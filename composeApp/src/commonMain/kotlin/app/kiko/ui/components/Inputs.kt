@@ -143,7 +143,7 @@ fun KikoCheckRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, text: Str
         Box(
             Modifier
                 .size(26.dp)
-                .background(if (checked) c.primary else c.surface, RoundedCornerShape(8.dp))
+                .background(if (checked) c.primaryFill else c.surface, RoundedCornerShape(8.dp))
                 .border(2.dp, if (checked) c.primary else c.hair, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {

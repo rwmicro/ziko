@@ -72,7 +72,7 @@ fun KikoTag(text: String, modifier: Modifier = Modifier, style: KikoTagStyle = K
 @Composable
 fun KikoLevelBadge(level: String, modifier: Modifier = Modifier) {
     val c = Kiko.colors
-    Box(modifier.background(c.primary, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+    Box(modifier.background(c.primaryFill, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp)) {
         Text(level, style = Kiko.type.micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), color = c.onPrimary)
     }
 }

@@ -109,7 +109,7 @@ fun KikoMessageBubble(
     }
     Box(modifier.fillMaxWidth(), contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart) {
         val face = if (outgoing) {
-            Modifier.relief(shape, c.primary, c.primaryEdge, KikoDepth.small)
+            Modifier.relief(shape, c.primaryFill, c.primaryEdge, KikoDepth.small)
         } else {
             Modifier.background(c.surface, shape).border(KikoDepth.border, c.hair, shape)
         }
@@ -341,7 +341,7 @@ fun KikoChatInput(
         Box(
             Modifier
                 .size(46.dp)
-                .background(if (canSend) c.primary else c.primary.copy(alpha = 0.45f), CircleShape)
+                .background(if (canSend) c.primaryFill else c.primaryFill.copy(alpha = 0.45f), CircleShape)
                 .clickable(enabled = canSend, role = Role.Button, onClick = onSend),
             contentAlignment = Alignment.Center,
         ) {

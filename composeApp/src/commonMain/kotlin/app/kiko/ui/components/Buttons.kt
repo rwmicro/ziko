@@ -56,7 +56,7 @@ fun KikoButton(
     val depth = if (large) KikoDepth.large else KikoDepth.small
     val look = when {
         !enabled -> Look(c.hair, c.hair, c.soft, null)
-        style == KikoButtonStyle.Primary -> Look(c.primary, c.primaryEdge, c.onPrimary, null)
+        style == KikoButtonStyle.Primary -> Look(c.primaryFill, c.primaryEdge, c.onPrimary, null)
         style == KikoButtonStyle.White -> Look(c.surface, c.hair, c.primary, c.hair)
         style == KikoButtonStyle.Soft -> Look(c.primaryLight, c.primaryLightEdge, c.primaryDark, null)
         style == KikoButtonStyle.Ink -> Look(c.ink, Color.Black, c.paper, null)
@@ -113,7 +113,7 @@ fun KikoIconButton(
 ) {
     val c = Kiko.colors
     val (face, edge, tint) = when (style) {
-        KikoButtonStyle.Primary -> Triple(c.primary, c.primaryEdge, c.onPrimary)
+        KikoButtonStyle.Primary -> Triple(c.primaryFill, c.primaryEdge, c.onPrimary)
         KikoButtonStyle.White -> Triple(c.surface, c.hair, c.ink)
         KikoButtonStyle.Soft -> Triple(c.primaryLight, c.primaryLightEdge, c.primaryDark)
         KikoButtonStyle.Sun -> Triple(c.sun, c.sunEdge, Color(0xFF2A1F1A))
