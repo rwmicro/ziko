@@ -73,7 +73,7 @@ private object W {
     val mid = Color(0xFF6E6259)
     val surface = Color(0xFFFFFFFF)
     val hair = Color(0xFFE9DFCB)
-    val primary = Color(0xFFDD3F1A)
+    val primary = Color(0xFFC8381A)
     val primaryLight = Color(0xFFFFE4D6)
     val sunLight = Color(0xFFFFEFC2)
     val sunInk = Color(0xFF7A5A00)

@@ -10,6 +10,9 @@ import androidx.compose.ui.graphics.Color
  * Les noms suivent les variables CSS de la maquette : paper, tint, hair, ink, mid, soft,
  * pri (primary), apr (apricot), sun, ok et err. Chaque couleur « Edge » est la tranche
  * pleine dessinée sous un élément en relief (le `box-shadow: 0 4px 0` des maquettes).
+ *
+ * Contraste (WCAG AA, 4,5:1 pour le petit texte) : `primary` et `soft` passent sur `paper`
+ * dans les deux thèmes, et le blanc passe sur `primary` en thème clair.
  */
 @Immutable
 data class KikoPalette(
@@ -60,8 +63,8 @@ val LightPalette = KikoPalette(
     surface = Color(0xFFFFFFFF),
     ink = Color(0xFF2A1F1A),
     mid = Color(0xFF6E6259),
-    soft = Color(0xFFA59A8F),
-    primary = Color(0xFFDD3F1A),
+    soft = Color(0xFF7D7166),
+    primary = Color(0xFFC8381A),
     onPrimary = Color(0xFFFFFFFF),
     primaryEdge = Color(0xFFA82C0E),
     primaryDark = Color(0xFFA82C0E),
@@ -90,7 +93,7 @@ val DarkPalette = KikoPalette(
     surface = Color(0xFF221A15),
     ink = Color(0xFFF6EEE2),
     mid = Color(0xFFB8AA9B),
-    soft = Color(0xFF85776A),
+    soft = Color(0xFF9A8B7D),
     primary = Color(0xFFF2542D),
     onPrimary = Color(0xFFFFFFFF),
     primaryEdge = Color(0xFF8E2A12),

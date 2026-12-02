@@ -74,7 +74,7 @@ enum KikoColor {
     static let paper = Color(red: 1.0, green: 0.976, blue: 0.925)
     static let ink = Color(red: 0.165, green: 0.122, blue: 0.102)
     static let mid = Color(red: 0.431, green: 0.384, blue: 0.349)
-    static let primary = Color(red: 0.867, green: 0.247, blue: 0.102)
+    static let primary = Color(red: 0.784, green: 0.220, blue: 0.102)
     static let primaryLight = Color(red: 1.0, green: 0.894, blue: 0.839)
     static let sun = Color(red: 0.965, green: 0.725, blue: 0.231)
     static let sunLight = Color(red: 1.0, green: 0.937, blue: 0.761)

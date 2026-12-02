@@ -294,7 +294,7 @@ object KikoNotifier {
         val conv = data["conversation_id"]
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_kiko)
-            .setColor(0xFFDD3F1A.toInt())
+            .setColor(0xFFC8381A.toInt())
             .setContentTitle(data["title"])
             .setContentText(data["body"])
             .setAutoCancel(true)
@@ -311,7 +311,7 @@ object KikoNotifier {
     private fun summary(context: Context) {
         val builder = NotificationCompat.Builder(context, ChannelMessages)
             .setSmallIcon(R.drawable.ic_stat_kiko)
-            .setColor(0xFFDD3F1A.toInt())
+            .setColor(0xFFC8381A.toInt())
             .setStyle(NotificationCompat.InboxStyle().setSummaryText("Kiko"))
             .setGroup(Group)
             .setGroupSummary(true)
