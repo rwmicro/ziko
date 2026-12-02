@@ -1,6 +1,6 @@
 // De la liste des personnes à relancer aux lignes de la file d'envoi.
 import { choose } from "./variants.ts";
-import { type Candidate, eligible, templates } from "./copy.ts";
+import { type Candidate, eligible, moodOf, templates } from "./copy.ts";
 
 export interface Planned {
   user_id: string;
@@ -24,6 +24,7 @@ export function plan(people: Candidate[], history: Map<string, Map<string, Date>
       conversation_id: c.conversation_id,
       partner_name: c.partner_name,
       streak: c.streak,
+      mood: moodOf(t, c),
     };
     if (c.kind === "streak_risk" && c.minutes_left != null) {
       payload.deadline = new Date(now.getTime() + c.minutes_left * 60_000).toISOString();

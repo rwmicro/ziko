@@ -25,7 +25,9 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import app.kiko.android.MainActivity
 import app.kiko.android.R
+import app.kiko.notifications.MascotMood
 import app.kiko.notifications.WidgetBridge
+import app.kiko.ui.components.KikoMascotMood
 import java.time.Instant
 import kotlin.math.abs
 
@@ -37,6 +39,8 @@ import kotlin.math.abs
  * - Corrections : l'ancien texte barré, le nouveau en gras, « Merci » et « Répondre » (maquette 23).
  * - Appel qui approche et série en danger : mises à jour en direct d'Android 16 (maquette 36),
  *   avec la pastille de la barre d'état ; une notification permanente avant Android 16.
+ * - Rappels : la vignette est la tête de la mascotte qui va avec le ton (`mood`), paniquée pour
+ *   la série en danger.
  */
 object KikoNotifier {
     const val ChannelMessages = "messages"
@@ -160,7 +164,13 @@ object KikoNotifier {
     private fun simple(context: Context, data: Map<String, String>, channel: String, id: Int) {
         val builder = base(context, channel, data)
             .setStyle(NotificationCompat.BigTextStyle().bigText(data["body"]))
-        (data["sender_name"] ?: data["partner_name"])?.let { builder.setLargeIcon(initials(it)) }
+        // Les rappels portent la tête de la mascotte qui va avec leur ton ; le reste, l'initiale de la personne.
+        val mood = MascotMood.of(data["mood"])
+        if (mood != null) {
+            builder.setLargeIcon(MascotBitmaps.of(mood.face))
+        } else {
+            (data["sender_name"] ?: data["partner_name"])?.let { builder.setLargeIcon(initials(it)) }
+        }
         if (channel == ChannelReminders) builder.setCategory(NotificationCompat.CATEGORY_REMINDER)
         post(context, id, builder.build())
     }
@@ -239,15 +249,14 @@ object KikoNotifier {
         val id = chatId(data) + 3
         val partner = data["partner_name"] ?: "ton partenaire"
         val open = openChat(context, conv, data["outbox_id"], "streak_risk", id)
-        val reply = replyAction(context, conv, partner, id)
         val timeout = deadline - System.currentTimeMillis()
-        val dayMs = 24 * 3600 * 1000L
-        val elapsed = (100 - timeout * 100 / dayMs).toInt().coerceIn(0, 100)
+        val elapsed = (100 - timeout * 100 / (24 * 3600 * 1000L)).toInt().coerceIn(0, 100)
         val notification = if (Build.VERSION.SDK_INT >= 36) {
             Notification.Builder(context, ChannelLive)
                 .setSmallIcon(Icon.createWithResource(context, R.drawable.ic_stat_kiko))
                 .setContentTitle(data["title"] ?: "Sauve votre série")
                 .setContentText(data["body"])
+                .setLargeIcon(Icon.createWithBitmap(MascotBitmaps.of(KikoMascotMood.Panic)))
                 .setContentIntent(open)
                 .setOngoing(true)
                 .setWhen(deadline)
@@ -274,6 +283,7 @@ object KikoNotifier {
                 .setSmallIcon(R.drawable.ic_stat_kiko)
                 .setContentTitle(data["title"] ?: "Sauve votre série")
                 .setContentText(data["body"])
+                .setLargeIcon(MascotBitmaps.of(KikoMascotMood.Panic))
                 .setContentIntent(open)
                 .setOngoing(true)
                 .setWhen(deadline)
@@ -282,7 +292,7 @@ object KikoNotifier {
                 .setChronometerCountDown(true)
                 .setProgress(100, elapsed, false)
                 .setTimeoutAfter(timeout)
-                .addAction(reply)
+                .addAction(replyAction(context, conv, partner, id))
                 .build()
         }
         post(context, id, notification)

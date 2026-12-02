@@ -72,6 +72,15 @@ Deno.test("plan : une ligne par personne, avec l'échéance de la série", () =>
   assert.equal(rows.length, 1);
   assert.equal(rows[0].payload.deadline, "2026-11-22T00:00:00.000Z");
   assert.ok(rows[0].template?.startsWith("streak_"));
+  assert.equal(rows[0].payload.mood, "worried");
+});
+
+Deno.test("la mascotte panique dans les 90 dernières minutes et boude après trois jours", () => {
+  const now = new Date("2026-11-21T22:30:00Z");
+  const late = plan([{ ...base, kind: "streak_risk", minutes_left: 90, dedupe_key: "s" }], new Map(), now);
+  assert.equal(late[0].payload.mood, "panic");
+  const away = plan([{ ...base, kind: "reengage", days_inactive: 7, dedupe_key: "r" }], new Map(), now);
+  assert.equal(away[0].payload.mood, "sulk");
 });
 
 Deno.test("heures et jours à l'heure de la personne", () => {

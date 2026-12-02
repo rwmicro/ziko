@@ -12,6 +12,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.AndroidRemoteViews
@@ -39,13 +41,19 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import app.kiko.android.MainActivity
 import app.kiko.android.R
+import app.kiko.android.push.MascotBitmaps
+import app.kiko.notifications.MoodLine
+import app.kiko.notifications.MoodMoment
 import app.kiko.notifications.WidgetBridge
+import app.kiko.notifications.mascotMood
 import app.kiko.notifications.WidgetPartner
 import app.kiko.notifications.WidgetSnapshot
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.time.ZoneId
+import java.time.ZonedDateTime
 import kotlin.math.abs
 
 /**
@@ -137,7 +145,7 @@ private fun SignedOut(context: Context, background: Color) {
     }
 }
 
-// ---------------------------------------------------------------------------- série (2 × 2)
+// ---------------------------------------------------------------------------- humeur et série (2 × 2)
 
 class StreakWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -146,25 +154,46 @@ class StreakWidget : GlanceAppWidget() {
     }
 }
 
+/**
+ * L'humeur de la mascotte maintenant (maquette « L'humeur de la journée ») : l'heure locale,
+ * l'heure chez le partenaire de la série et les jours depuis la dernière ouverture de l'app.
+ */
+internal fun moodNow(snapshot: WidgetSnapshot, now: ZonedDateTime = ZonedDateTime.now()): MoodLine {
+    val streak = snapshot.streak
+    val partnerZone = snapshot.partners.firstOrNull { it.conversationId == streak?.conversationId }?.timeZone
+    val partnerHour = partnerZone?.let { runCatching { now.withZoneSameInstant(ZoneId.of(it)).hour }.getOrNull() }
+    val daysAway = ((now.toInstant().toEpochMilli() - snapshot.updatedAt) / 86_400_000L).toInt().coerceAtLeast(0)
+    return mascotMood(streak, MoodMoment(now.hour, now.minute, partnerHour, daysAway))
+}
+
 @Composable
 private fun StreakContent(context: Context, snapshot: WidgetSnapshot?) {
     val streak = snapshot?.streak
     if (snapshot == null) return SignedOut(context, W.sunLight)
+    val mood = moodNow(snapshot)
+    // La mascotte reste dans le cadre : une image carrée, pas de débordement.
     Column(
-        GlanceModifier.fillMaxSize().cornerRadius(W.radius).background(W.sunLight).padding(14.dp)
+        GlanceModifier.fillMaxSize().cornerRadius(W.radius).background(W.sunLight).padding(12.dp)
             .clickable(openApp(context, streak?.conversationId)),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (streak == null) {
-            Text("🔥", style = text(W.sunInk, 26f))
-            Text("Écris à un partenaire pour lancer une série", style = text(W.sunInk, 12f, bold = true))
-        } else {
-            Text("🔥", style = text(W.sunInk, 24f))
-            Text("${streak.days}", style = text(W.sunInk, 44f, bold = true))
-            Text("série avec ${streak.partnerName}", style = text(W.ink, 12f, bold = true))
-            if (streak.waitingForMe) Text("${streak.partnerName} attend ton message", style = text(W.mid, 11f))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Image(
+                ImageProvider(MascotBitmaps.of(mood.mood.face, 160)),
+                contentDescription = null,
+                modifier = GlanceModifier.size(56.dp),
+            )
+            if (streak != null) {
+                Spacer(GlanceModifier.width(6.dp))
+                Column {
+                    Text("${streak.days}", style = text(W.sunInk, 30f, bold = true))
+                    Text(if (streak.days > 1) "jours" else "jour", style = text(W.sunInk, 12f, bold = true))
+                }
+            }
         }
+        Spacer(GlanceModifier.height(6.dp))
+        Text(mood.text, style = text(W.ink, 12f, bold = true), maxLines = 3)
     }
 }
 

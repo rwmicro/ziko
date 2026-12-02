@@ -108,12 +108,13 @@ struct CallLockScreen: View {
     }
 }
 
-/// Série en danger (maquettes 34 et 36) : la flamme et le temps qui reste avant minuit (UTC).
+/// Série en danger (maquettes 34 et 36, et « Îlot dynamique et activités en direct ») : la mascotte
+/// en panique et le temps qui reste avant minuit. Après 22 h, cette activité remplace les rappels.
 struct StreakLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: StreakAttributes.self) { context in
             HStack(spacing: 12) {
-                Text("🔥").font(.system(size: 34))
+                MascotHead(mood: .panic).frame(width: 46, height: 46)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Sauve votre série de \(context.state.streak) jours")
                         .font(.system(size: 16, weight: .heavy, design: .rounded))
@@ -135,9 +136,12 @@ struct StreakLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("\(context.state.streak) jours", systemImage: "flame.fill")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundColor(KikoColor.sun)
+                    HStack(spacing: 6) {
+                        MascotHead(mood: .panic).frame(width: 40, height: 40)
+                        Label("\(context.state.streak) jours", systemImage: "flame.fill")
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(KikoColor.sun)
+                    }
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     Text(timerInterval: Date()...max(Date(), context.state.deadline), countsDown: true)
@@ -151,7 +155,7 @@ struct StreakLiveActivity: Widget {
                         .foregroundColor(.secondary)
                 }
             } compactLeading: {
-                Image(systemName: "flame.fill").foregroundColor(KikoColor.sun)
+                MascotHead(mood: .panic).frame(width: 24, height: 24)
             } compactTrailing: {
                 Text(timerInterval: Date()...max(Date(), context.state.deadline), countsDown: true)
                     .font(.system(size: 14, weight: .bold, design: .rounded))

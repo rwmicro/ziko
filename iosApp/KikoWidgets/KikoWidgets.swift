@@ -62,16 +62,18 @@ extension View {
     }
 }
 
-// MARK: - Série à deux (petit, et écran verrouillé)
+// MARK: - L'humeur de la journée et la série (petit, et écran verrouillé)
 
+/// La mascotte change d'humeur avec l'heure et la série (maquettes « Une mascotte qui a des humeurs »,
+/// 1, 3 et 5). Elle reste dans le cadre, comme iOS l'impose, et l'écran verrouillé est d'une seule teinte.
 struct StreakWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "KikoStreak", provider: KikoProvider()) { entry in
             StreakView(entry: entry)
         }
-        .configurationDisplayName("Série à deux")
-        .description("Ta plus longue série, et qui attend ton message.")
-        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryInline])
+        .configurationDisplayName("Humeur et série")
+        .description("La mascotte et ta plus longue série : son humeur suit l'heure.")
+        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
 
@@ -81,41 +83,58 @@ struct StreakView: View {
 
     var body: some View {
         let streak = entry.snapshot?.streak
+        let mood = KikoMood.now(entry.snapshot, at: entry.date)
         switch family {
         case .accessoryInline:
-            Text(streak.map { "🔥 \($0.days) jours avec \($0.partnerName)" } ?? "Kiko")
+            Text(streak.map { "🔥 \($0.days) jours avec \($0.partnerName)" } ?? "Ziko")
                 .widgetURL(KikoLink.chat(streak?.conversationId))
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
-                VStack(spacing: 0) {
-                    Image(systemName: "flame.fill").font(.system(size: 12))
-                    Text("\(streak?.days ?? 0)").font(.system(size: 20, weight: .heavy, design: .rounded))
+                VStack(spacing: -2) {
+                    MascotHead(mood: mood.mood).frame(width: 30, height: 30)
+                    Text("\(streak?.days ?? 0)").font(.system(size: 14, weight: .heavy, design: .rounded))
+                }
+            }
+            .widgetURL(KikoLink.chat(streak?.conversationId))
+            .kikoBackground(.clear)
+        case .accessoryRectangular:
+            HStack(spacing: 6) {
+                MascotHead(mood: mood.mood).frame(width: 36, height: 36)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(streak.map { "\($0.days) jours avec \($0.partnerName)" } ?? "Ziko")
+                        .font(.system(size: 14, weight: .bold))
+                        .lineLimit(1)
+                    Text(mood.text).font(.system(size: 12)).lineLimit(2)
                 }
             }
             .widgetURL(KikoLink.chat(streak?.conversationId))
             .kikoBackground(.clear)
         default:
-            VStack(spacing: 2) {
-                Text("🔥").font(.system(size: 26))
-                if let streak {
-                    Text("\(streak.days)")
-                        .font(.system(size: 46, weight: .black, design: .rounded))
-                        .foregroundColor(KikoColor.sunInk)
-                    Text(streak.waitingForMe ? "\(streak.partnerName) attend ton message" : "série avec \(streak.partnerName)")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(KikoColor.ink)
-                        .multilineTextAlignment(.center)
-                } else {
-                    Text("Écris à un partenaire pour lancer une série")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(KikoColor.sunInk)
-                        .multilineTextAlignment(.center)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .center, spacing: 6) {
+                    MascotHead(mood: mood.mood).frame(width: 58, height: 58)
+                    if let streak {
+                        VStack(alignment: .leading, spacing: -4) {
+                            Text("\(streak.days)")
+                                .font(.system(size: 30, weight: .black, design: .rounded))
+                                .foregroundColor(KikoColor.sunInk)
+                            Text(streak.days > 1 ? "jours" : "jour")
+                                .font(.system(size: 12, weight: .heavy))
+                                .foregroundColor(KikoColor.sunInk)
+                        }
+                    }
                 }
+                Spacer(minLength: 0)
+                Text(mood.text)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(KikoColor.ink)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.85)
             }
-            .padding(6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .widgetURL(KikoLink.chat(streak?.conversationId))
-            .kikoBackground(KikoColor.sunLight)
+            .kikoBackground(mood.mood == .panic ? KikoColor.primaryLight : KikoColor.sunLight)
         }
     }
 }
