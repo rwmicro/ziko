@@ -159,3 +159,14 @@ select pg_temp.check((select count(*) >= 1 from public.admin_daily_activity(7) w
 select count(*) from public.admin_cohorts();
 select public.admin_retention();
 select public.admin_refresh_live_probes();
+
+\echo 'Communauté et annonces'
+select pg_temp.check((select count(*) >= 0 from public.admin_suggestions('00000000-0000-0000-0000-00000000000c')), 'suggestions');
+select public.admin_nudge(array['00000000-0000-0000-0000-00000000000c']::uuid[]);
+select public.admin_create_announcement('Bonjour', 'Texte', 'Halo', 'Teks', 'id', now() - interval '1 minute') as ann \gset
+reset role;
+select public.run_announcements();
+select pg_temp.check((select recipients = 1 from public.announcements where id = :'ann'), 'annonce envoyée aux Indonésiens');
+select pg_temp.check((select payload ->> 'title' = 'Halo' from public.push_outbox where kind = 'announcement'), 'annonce en indonésien');
+set role authenticated;
+select pg_temp.check((public.admin_community_stats() ->> 'nudged_week')::int = 1, 'relance comptée');

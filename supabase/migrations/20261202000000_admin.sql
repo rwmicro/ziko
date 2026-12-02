@@ -358,6 +358,9 @@ do $$
 begin
     insert into storage.buckets (id, name, public) values ('selfies', 'selfies', false)
     on conflict (id) do nothing;
+    -- Archives d'export RGPD : déposées et signées (7 jours) par le serveur du tableau de bord.
+    insert into storage.buckets (id, name, public) values ('gdpr-exports', 'gdpr-exports', false)
+    on conflict (id) do nothing;
 exception when others then
     raise notice 'stockage indisponible : %', sqlerrm;
 end;
@@ -661,11 +664,13 @@ create table if not exists public.announcements (
     id uuid primary key default gen_random_uuid(),
     title_fr text not null, body_fr text not null,
     title_id text not null, body_id text not null,
-    audience text not null default 'all',
+    audience text not null default 'all' check (audience in ('all', 'fr', 'id', 'inactive')),
     scheduled_at timestamptz not null default now(),
     created_by uuid references auth.users (id) on delete set null,
     created_at timestamptz not null default now(),
-    cancelled_at timestamptz
+    cancelled_at timestamptz,
+    sent_at timestamptz,
+    recipients int
 );
 alter table public.announcements enable row level security;
 revoke all on public.announcements from public, anon, authenticated;
@@ -1092,46 +1097,90 @@ exception when others then
 end;
 $$;
 
--- Sondes calculées dans la base, mises à jour à chaque ouverture de l'écran.
+-- Sondes calculées dans la base, mises à jour à chaque ouverture de l'écran. Les autres sondes
+-- (LiveKit, push, stores…) sont écrites par la tâche de surveillance avec la clé service_role.
 create or replace function public.admin_refresh_live_probes()
 returns void language plpgsql security definer set search_path = '' as $$
 declare
     backlog int;
     oldest interval;
+    started timestamptz := clock_timestamp();
+    size_gb numeric;
+    plan_gb numeric := 8; -- forfait Supabase Pro
+    last_purge timestamptz;
+    purge_status text;
 begin
     perform public.admin_require('support');
+
+    perform 1 from public.profiles limit 1;
+    update public.service_probes set state = 'ok',
+           value = greatest(1, extract(milliseconds from clock_timestamp() - started)::int) || ' ms',
+           sub = 'requête de contrôle', checked_at = now()
+    where id = 'db';
+
     select count(*), now() - min(o.created_at) into backlog, oldest from public.push_outbox o where o.sent_at is null;
     update public.service_probes set
         state = case when backlog > 500 or oldest > interval '30 minutes' then 'down'
                      when backlog > 100 or oldest > interval '5 minutes' then 'warn' else 'ok' end,
-        value = backlog || ' en attente',
-        sub = case when backlog = 0 then 'file vide' else 'plus ancien : ' || to_char(oldest, 'HH24"h"MI') end,
+        value = backlog || ' tâche' || case when backlog > 1 then 's' else '' end,
+        sub = case when backlog = 0 then 'file vide' else 'plus ancienne : ' || to_char(oldest, 'HH24"h"MI') end,
         checked_at = now()
-    where id = 'push-outbox';
-    update public.service_probes set state = 'ok', value = 'répond', sub = 'requête de contrôle', checked_at = now()
-    where id = 'db';
+    where id = 'queue';
+
+    size_gb := round(pg_database_size(current_database()) / 1024.0 ^ 3, 1);
     update public.service_probes set
-        state = case when x.n > 0 then 'warn' else 'ok' end,
-        value = x.n || ' en retard', sub = 'réponse promise sous 24 h', checked_at = now()
-    from (select count(*) n from public.reports r where r.status = 'open' and r.created_at < now() - interval '24 hours') x
-    where id = 'reports-sla';
+        state = case when size_gb / plan_gb >= 0.8 then 'warn' else 'ok' end,
+        value = replace(size_gb::text, '.', ',') || ' / ' || plan_gb || ' Go',
+        sub = round(100 * size_gb / plan_gb) || ' %', usage = round(100 * size_gb / plan_gb), checked_at = now()
+    where id = 'q-db';
+
+    begin
+        select d.start_time, d.status into last_purge, purge_status
+        from cron.job j join cron.job_run_details d on d.jobid = j.jobid
+        where j.jobname = 'kiko-privacy-cleanup' order by d.start_time desc limit 1;
+        update public.service_probes set
+            state = case when last_purge is null then 'unknown'
+                         when purge_status <> 'succeeded' or last_purge < now() - interval '26 hours' then 'warn' else 'ok' end,
+            value = coalesce(to_char(last_purge at time zone 'Europe/Paris', 'DD/MM HH24:MI'), 'jamais'),
+            sub = coalesce(purge_status, '—'), checked_at = now()
+        where id = 'purge';
+    exception when others then
+        null; -- pg_cron absent (base locale)
+    end;
 exception when undefined_table then
     null;
 end;
 $$;
 
+-- Même découpage que l'écran : 27 sondes en 5 couches.
 insert into public.service_probes (id, layer, name) values
-    ('db', 'Base de données', 'Base Supabase'),
-    ('push-outbox', 'Notifications', 'File d''envoi des notifications'),
-    ('reports-sla', 'Modération', 'Délai de réponse aux signalements'),
-    ('auth', 'Base de données', 'Connexion (Supabase Auth)'),
-    ('storage', 'Base de données', 'Stockage des photos'),
-    ('realtime', 'Base de données', 'Temps réel'),
-    ('fcm', 'Notifications', 'Firebase (Android)'),
-    ('apns', 'Notifications', 'APNs (iPhone)'),
-    ('livekit', 'Appels', 'Serveur d''appels LiveKit'),
-    ('deepl', 'Services externes', 'Traduction DeepL'),
-    ('brevo', 'Services externes', 'E-mails Brevo')
+    ('db', 'Supabase', 'Base de données'),
+    ('auth', 'Supabase', 'Connexion (Auth)'),
+    ('storage', 'Supabase', 'Stockage photos'),
+    ('realtime', 'Supabase', 'Temps réel (chat)'),
+    ('edge', 'Supabase', 'Edge Functions'),
+    ('queue', 'Supabase', 'Files d''attente'),
+    ('lk-eu', 'Services externes', 'LiveKit Europe'),
+    ('lk-sg', 'Services externes', 'LiveKit Singapour'),
+    ('powersync', 'Services externes', 'PowerSync'),
+    ('push', 'Services externes', 'Notifications push'),
+    ('email', 'Services externes', 'E-mails'),
+    ('purge', 'Filets de sécurité', 'Purge des données'),
+    ('backup', 'Filets de sécurité', 'Sauvegarde'),
+    ('domain', 'Filets de sécurité', 'Domaine et certificat'),
+    ('scans', 'Filets de sécurité', 'Scans de sécurité'),
+    ('q-db', 'Quotas des forfaits', 'Base de données (taille)'),
+    ('q-storage', 'Quotas des forfaits', 'Stockage photos (quota)'),
+    ('q-bw', 'Quotas des forfaits', 'Bande passante'),
+    ('q-lk', 'Quotas des forfaits', 'Minutes LiveKit'),
+    ('q-deepl', 'Quotas des forfaits', 'DeepL (caractères)'),
+    ('crash-a', 'App et sécurité', 'Plantages Android'),
+    ('crash-i', 'App et sécurité', 'Plantages iOS'),
+    ('api', 'App et sécurité', 'Erreurs de l''API'),
+    ('attack', 'App et sécurité', 'Signes d''attaque'),
+    ('deliver', 'App et sécurité', 'Délivrabilité e-mails'),
+    ('push-ok', 'App et sécurité', 'Notifications push'),
+    ('stores', 'App et sécurité', 'Stores')
 on conflict (id) do nothing;
 
 ---------------------------------------------------------------------------
@@ -1574,6 +1623,138 @@ begin
 end;
 $$;
 
+-- Annonces : chaque annonce due part dans la file des notifications (texte dans la langue maternelle).
+create or replace function public.run_announcements()
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+    a public.announcements;
+    n int;
+begin
+    for a in select * from public.announcements
+             where sent_at is null and cancelled_at is null and scheduled_at <= now() for update skip locked loop
+        insert into public.push_outbox (user_id, kind, dedupe_key, payload)
+        select p.id, 'announcement', 'announcement:' || a.id || ':' || p.id,
+               case when native.language_code = 'id'
+                    then jsonb_build_object('title', a.title_id, 'body', a.body_id)
+                    else jsonb_build_object('title', a.title_fr, 'body', a.body_fr) end
+        from public.profiles p
+        left join public.user_languages native on native.user_id = p.id and native.is_native
+        where case a.audience
+                when 'fr' then native.language_code = 'fr'
+                when 'id' then native.language_code = 'id'
+                when 'inactive' then p.last_seen_at < now() - interval '14 days'
+                else true end
+        on conflict (dedupe_key) do nothing;
+        get diagnostics n = row_count;
+        update public.announcements set sent_at = now(), recipients = n where id = a.id;
+    end loop;
+end;
+$$;
+revoke execute on function public.run_announcements() from public, anon, authenticated;
+
+create or replace function public.admin_audience_sizes()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+    perform public.admin_require('support');
+    return jsonb_build_object(
+        'all', (select count(*) from public.profiles),
+        'fr', (select count(*) from public.user_languages l where l.is_native and l.language_code = 'fr'),
+        'id', (select count(*) from public.user_languages l where l.is_native and l.language_code = 'id'),
+        'inactive', (select count(*) from public.profiles p where p.last_seen_at < now() - interval '14 days'));
+end;
+$$;
+
+create or replace function public.admin_cancel_announcement(p_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+    perform public.admin_require('admin');
+    update public.announcements set cancelled_at = now() where id = p_id and sent_at is null;
+    if not found then raise exception 'already sent'; end if;
+    perform public.admin_log('content', null, (select a.title_fr from public.announcements a where a.id = p_id), 'Annonce annulée');
+end;
+$$;
+
+-- Communauté : partenaires possibles pour un membre isolé (même logique que l'écran Partenaires).
+create or replace function public.admin_suggestions(p_user uuid, p_limit int default 5)
+returns table (id uuid, first_name text, city text, time_zone text, common_interests text[], score int)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+    perform public.admin_require('support');
+    return query
+    select p.id, p.first_name, case when p.show_city then p.city end, p.time_zone,
+           array(select unnest(p.interests) intersect select unnest(me.interests)),
+           least(99, 50 + 10 * cardinality(array(select unnest(p.interests) intersect select unnest(me.interests)))
+                     + case when p.last_seen_at > now() - interval '2 days' then 15 else 0 end
+                     + case when p.is_verified then 10 else 0 end)::int
+    from public.profiles me
+    join public.profiles p on p.id <> me.id and p.is_verified
+    where me.id = p_user
+      and exists (select 1 from public.user_languages a join public.user_languages b
+                    on b.user_id = p.id and not b.is_native and b.language_code = a.language_code
+                  where a.user_id = me.id and a.is_native)
+      and exists (select 1 from public.user_languages a join public.user_languages b
+                    on b.user_id = me.id and not b.is_native and b.language_code = a.language_code
+                  where a.user_id = p.id and a.is_native)
+      and not exists (select 1 from public.blocks b where (b.blocker_id = me.id and b.blocked_id = p.id)
+                                                     or (b.blocker_id = p.id and b.blocked_id = me.id))
+      and not exists (select 1 from public.conversation_members x join public.conversation_members y
+                        on y.conversation_id = x.conversation_id and y.user_id = p.id where x.user_id = me.id)
+      and public.member_status(p.id) not in ('banned', 'suspended')
+    order by 6 desc, p.last_seen_at desc
+    limit least(greatest(p_limit, 1), 20);
+end;
+$$;
+
+-- Relancer des membres isolés : une notification, une fois par jour au plus.
+create or replace function public.admin_nudge(p_users uuid[])
+returns int language plpgsql security definer set search_path = '' as $$
+declare
+    n int;
+begin
+    perform public.admin_require('moderator');
+    insert into public.push_outbox (user_id, kind, dedupe_key, payload)
+    select p.id, 'reengage', 'nudge:' || p.id || ':' || current_date,
+           case when native.language_code = 'id'
+                then '{"title": "Partner baru menunggumu", "body": "Ada orang yang belajar bahasamu. Sapa mereka!"}'::jsonb
+                else '{"title": "De nouveaux partenaires t''attendent", "body": "Des membres apprennent ta langue. Dis-leur bonjour !"}'::jsonb end
+    from public.profiles p
+    left join public.user_languages native on native.user_id = p.id and native.is_native
+    where p.id = any(p_users)
+    on conflict (dedupe_key) do nothing;
+    get diagnostics n = row_count;
+    perform public.admin_log('content', null, n || ' membre(s)', 'Relance des membres isolés', jsonb_build_object('nudge', p_users));
+    return n;
+end;
+$$;
+
+-- Présenter deux membres : chacun reçoit une notification avec le prénom de l'autre.
+create or replace function public.admin_introduce(p_a uuid, p_b uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+    perform public.admin_require('moderator');
+    insert into public.push_outbox (user_id, kind, dedupe_key, payload)
+    select me.id, 'reengage', 'intro:' || me.id || ':' || other.id,
+           jsonb_build_object('title', 'Ziko pense que vous allez bien vous entendre',
+                              'body', other.first_name || ' apprend ta langue. Envoie-lui un salut !',
+                              'partner_id', other.id)
+    from public.profiles me join public.profiles other on (me.id, other.id) in ((p_a, p_b), (p_b, p_a))
+    on conflict (dedupe_key) do nothing;
+    perform public.admin_log('content', p_a, (select p.first_name from public.profiles p where p.id = p_a),
+        'Présenté·e à ' || (select p.first_name from public.profiles p where p.id = p_b), jsonb_build_object('introduce', p_b));
+end;
+$$;
+
+create or replace function public.admin_community_stats()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+    perform public.admin_require('support');
+    return jsonb_build_object(
+        'unanswered', (select count(*) from public.conversations c where c.status = 'requested' and c.created_at < now() - interval '48 hours'),
+        'nudged_week', (select coalesce(sum(jsonb_array_length(a.details -> 'nudge')), 0) from public.admin_audit_log a
+                        where a.details ? 'nudge' and a.at > now() - interval '7 days'));
+end;
+$$;
+
 -- Équipe : changer un rôle, retirer quelqu'un. L'invitation (e-mail) passe par le serveur.
 create or replace function public.admin_set_member_role(p_user uuid, p_name text, p_role public.admin_role)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -1642,6 +1823,7 @@ revoke execute on function public.admin_can_read() from anon;
 do $$
 begin
     perform cron.schedule('ziko-audit-purge', '17 4 * * 0', 'select public.purge_audit_log()');
+    perform cron.schedule('ziko-announcements', '*/5 * * * *', 'select public.run_announcements()');
 exception when others then
     raise notice 'pg_cron indisponible (base locale ?) : %', sqlerrm;
 end;
