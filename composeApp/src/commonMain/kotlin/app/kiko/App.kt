@@ -27,6 +27,7 @@ import app.kiko.data.ChatService
 import app.kiko.data.SupabaseChatService
 import app.kiko.data.SupabasePartnerService
 import app.kiko.notifications.DemoNotificationService
+import app.kiko.plus.DemoSubscriptionService
 import app.kiko.notifications.NotificationService
 import app.kiko.notifications.SupabaseNotificationService
 import app.kiko.onboarding.OnboardingStep
@@ -132,6 +133,7 @@ fun App() {
                     onSignOut = { screen = Screen.Welcome },
                     onDeleteAccount = {},
                     startOnPartners = true,
+                    subscriptions = remember { DemoSubscriptionService() },
                 )
                 is Screen.Home -> if (partners != null && chats != null && notifications != null) {
                     MainScreen(
