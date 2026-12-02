@@ -25,3 +25,8 @@ grant usage, select on sequence realtime.messages_id_seq to anon, authenticated;
 -- Données de compte et identités (connexion Apple, Google, e-mail), réduites à ce que lisent les migrations.
 alter table auth.users add column if not exists raw_user_meta_data jsonb default '{}';
 create table auth.identities(id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, provider text not null, identity_data jsonb not null default '{}');
+-- Tableau de bord d'administration : jeton (double authentification « aal »), e-mail, bannissement, facteurs MFA.
+create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+grant execute on function auth.jwt() to anon, authenticated;
+alter table auth.users add column if not exists email text, add column if not exists banned_until timestamptz, add column if not exists last_sign_in_at timestamptz;
+create table auth.mfa_factors(id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade, status text not null default 'verified');
