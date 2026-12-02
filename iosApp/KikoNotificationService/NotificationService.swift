@@ -24,9 +24,12 @@ final class NotificationService: UNNotificationServiceExtension {
         updateWidget(info: info, type: type)
 
         // Les rappels portent la tête de la mascotte qui va avec leur ton, en vignette à droite.
+        // ImageRenderer ne dessine que sur le fil principal.
         if let mood = (info["mood"] as? String).flatMap(KikoMood.init(rawValue:)) {
-            if let attachment = Self.mascotAttachment(mood) { content.attachments = [attachment] }
-            contentHandler(content)
+            Task { @MainActor in
+                if let attachment = Self.mascotAttachment(mood) { content.attachments = [attachment] }
+                contentHandler(content)
+            }
             return
         }
 
@@ -93,6 +96,7 @@ final class NotificationService: UNNotificationServiceExtension {
     }
 
     /// La tête de la mascotte sur la couleur de son ton, en PNG dans le dossier temporaire.
+    @MainActor
     static func mascotAttachment(_ mood: KikoMood) -> UNNotificationAttachment? {
         guard #available(iOSApplicationExtension 16.0, *) else { return nil }
         let view = MascotHead(mood: mood)
