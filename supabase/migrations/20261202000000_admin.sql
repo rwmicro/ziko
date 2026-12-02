@@ -159,14 +159,25 @@ create policy "team reads settings"
 
 insert into public.app_settings (key, value) values
     ('kill_switches', '{"signups": true, "signups_id": true, "video": true, "photos": false, "maintenance": false}'),
-    ('limits', '{"requests": 20, "messages": 30, "calls": 10, "reports": 5}'),
+    ('limits', '{"requests": 30, "messages": 30, "calls": 10, "reports": 20}'),
     ('banned_words', '["whatsapp", "telegram", "line.me", "bit.ly", "transfer uang", "crypto", "investasi", "sugar daddy"]'),
     ('comfort', '{"blur": true, "mute": true, "pause": true}'),
     ('risk_thresholds', '{"review": 60, "limit": 80}'),
-    ('business_alerts', '{}'),
-    ('interests', '[]'),
-    ('topics', '[]'),
-    ('faq', '[]')
+    ('business_alerts', '{"al-1": {"enabled": true, "channel": "telephone"}, "al-2": {"enabled": true, "channel": "telephone-email"},
+                          "al-3": {"enabled": true, "channel": "telephone"}, "al-4": {"enabled": true, "channel": "telephone"},
+                          "al-5": {"enabled": true, "channel": "rapport"}, "al-6": {"enabled": false, "channel": "email"}}'),
+    ('weekly_report', '{"enabled": true, "recipients": []}'),
+    -- Factures saisies à la main chaque mois (aucune API de facturation branchée) ; null = pas encore saisi.
+    ('monthly_costs', '{"budget": 150, "items": [{"label": "Supabase Pro", "value": 25}, {"label": "LiveKit (appels)", "value": null},
+                        {"label": "Stockage et sauvegardes", "value": null}]}'),
+    ('maintenance_message', '"Ziko fait une petite pause, retour très vite"'),
+    ('interests', '["Cuisine", "Cinéma", "Musique", "Voyages", "Football", "Badminton", "Jeux vidéo", "K-pop", "Photo", "Lecture", "Randonnée", "Mode"]'),
+    ('topics', '[{"fr": "Quel plat de ton pays me conseilles-tu ?", "id": "Makanan apa dari negaramu yang kamu sarankan?"},
+                 {"fr": "Comment se passe une journée type chez toi ?", "id": "Seperti apa hari biasa di tempatmu?"},
+                 {"fr": "Un mot de ta langue intraduisible ?", "id": "Satu kata dari bahasamu yang tak bisa diterjemahkan?"},
+                 {"fr": "Ta chanson du moment ?", "id": "Lagu favoritmu sekarang?"}]'),
+    ('faq', '[{"q": "Pourquoi mon selfie a été refusé ?"}, {"q": "Comment signaler quelqu''un ?"},
+              {"q": "Mes appels coupent, que faire ?"}, {"q": "Comment supprimer mon compte ?"}]')
 on conflict (key) do nothing;
 
 create or replace function public.admin_set_setting(p_key text, p_value jsonb, p_reason text default '')
@@ -202,13 +213,24 @@ values ('ios', '1.0.0', '1.0.0'), ('android', '1.0.0', '1.0.0')
 on conflict (platform) do nothing;
 
 create or replace function public.app_config()
-returns jsonb language sql stable security definer set search_path = '' as $$
-    select jsonb_build_object(
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+    return jsonb_build_object(
         'switches', (select s.value from public.app_settings s where s.key = 'kill_switches'),
+        'maintenance_message', (select s.value from public.app_settings s where s.key = 'maintenance_message'),
         'limits', (select s.value from public.app_settings s where s.key = 'limits'),
+        'interests', (select s.value from public.app_settings s where s.key = 'interests'),
+        'topics', (select s.value from public.app_settings s where s.key = 'topics'),
         'versions', (select coalesce(jsonb_object_agg(v.platform,
                         jsonb_build_object('min', v.min_version, 'latest', v.latest_version)), '{}')
-                     from public.app_versions v));
+                     from public.app_versions v),
+        -- Bandeau en cours : le plus récent des 7 derniers jours.
+        'banner', (select jsonb_build_object('fr', a.body_fr, 'id', a.body_id, 'audience', a.audience)
+                   from public.announcements a
+                   where a.kind = 'banner' and a.cancelled_at is null
+                     and a.scheduled_at <= now() and a.scheduled_at > now() - interval '7 days'
+                   order by a.scheduled_at desc limit 1));
+end;
 $$;
 revoke execute on function public.app_config() from public;
 grant execute on function public.app_config() to anon, authenticated;
@@ -223,6 +245,84 @@ begin
     if not found then raise exception 'unknown platform'; end if;
     perform public.admin_log('content', null, 'version ' || p_platform, '',
         jsonb_build_object('min', p_min, 'latest', p_latest));
+end;
+$$;
+
+
+-- Les limites anti-spam réglées dans le tableau de bord s'appliquent dans la base :
+-- demandes de discussion par jour (send_greeting) et signalements par jour (report_user).
+create or replace function public.app_limit(p_key text, p_default int)
+returns int language sql stable security definer set search_path = '' as $$
+    select coalesce((select (s.value ->> p_key)::int from public.app_settings s where s.key = 'limits'), p_default);
+$$;
+revoke execute on function public.app_limit(text, int) from public, anon, authenticated;
+
+create or replace function public.send_greeting(partner uuid, greeting text)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare
+    conv uuid;
+begin
+    if auth.uid() is null or partner is null or partner = auth.uid() then
+        raise exception 'invalid partner';
+    end if;
+    if greeting is null or char_length(btrim(greeting)) = 0 then
+        raise exception 'empty greeting';
+    end if;
+    if not exists (select 1 from public.profiles where id = auth.uid())
+       or not exists (select 1 from public.profiles where id = partner) then
+        raise exception 'invalid partner';
+    end if;
+    if exists (
+        select 1 from public.blocks b
+        where (b.blocker_id = partner and b.blocked_id = auth.uid())
+           or (b.blocker_id = auth.uid() and b.blocked_id = partner)
+    ) then
+        raise exception 'blocked';
+    end if;
+    if exists (
+        select 1
+        from public.conversation_members mine
+        join public.conversation_members theirs on theirs.conversation_id = mine.conversation_id
+        where mine.user_id = auth.uid() and theirs.user_id = partner
+    ) then
+        raise exception 'already greeted';
+    end if;
+    if (
+        select count(*) from public.conversations c
+        where c.requested_by = auth.uid() and c.created_at > now() - interval '1 day'
+    ) >= public.app_limit('requests', 30) then
+        raise exception 'too many greetings';
+    end if;
+
+    insert into public.conversations (requested_by) values (auth.uid()) returning id into conv;
+    insert into public.conversation_members (conversation_id, user_id)
+        values (conv, auth.uid()), (conv, partner);
+    insert into public.messages (id, conversation_id, sender_id, kind, body)
+        values (gen_random_uuid(), conv, auth.uid(), 'text', btrim(greeting));
+    return conv;
+end;
+$$;
+
+create or replace function public.report_user(target uuid, reason text, details text default null, conv uuid default null)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+    if auth.uid() is null or target is null or target = auth.uid() then
+        raise exception 'invalid report';
+    end if;
+    -- Une conversation citée doit être la nôtre, avec cette personne.
+    if conv is not null and not exists (
+        select 1 from public.conversation_members me
+        join public.conversation_members other on other.conversation_id = me.conversation_id
+        where me.conversation_id = conv and me.user_id = auth.uid() and other.user_id = target
+    ) then
+        raise exception 'invalid report';
+    end if;
+    if (select count(*) from public.reports r
+        where r.reporter_id = auth.uid() and r.created_at > now() - interval '1 day') >= public.app_limit('reports', 20) then
+        raise exception 'too many reports';
+    end if;
+    insert into public.reports (reporter_id, reported_id, conversation_id, reason, details)
+    values (auth.uid(), target, conv, reason, nullif(btrim(details), ''));
 end;
 $$;
 
@@ -665,6 +765,7 @@ create table if not exists public.announcements (
     title_fr text not null, body_fr text not null,
     title_id text not null, body_id text not null,
     audience text not null default 'all' check (audience in ('all', 'fr', 'id', 'inactive')),
+    kind text not null default 'push' check (kind in ('push', 'banner')),
     scheduled_at timestamptz not null default now(),
     created_by uuid references auth.users (id) on delete set null,
     created_at timestamptz not null default now(),
@@ -885,7 +986,7 @@ end;
 $$;
 
 -- Comptes au score élevé, signalés ou non.
-create or replace function public.admin_suspicious(p_min int default 60)
+create or replace function public.admin_suspicious(p_min int default null)
 returns table (id uuid, name text, score int, reason text)
 language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -895,7 +996,8 @@ begin
            (select string_agg(f.label, ', ' order by f.points desc) from public.risk_factors(x.id) f)
     from (select p.id, p.first_name, public.risk_score(p.id) as score
           from public.profiles p where p.last_seen_at > now() - interval '7 days') x
-    where x.score >= p_min and public.member_status(x.id) not in ('banned', 'suspended')
+    where x.score >= coalesce(p_min, (select (s.value ->> 'review')::int from public.app_settings s where s.key = 'risk_thresholds'), 60)
+      and public.member_status(x.id) not in ('banned', 'suspended')
     order by x.score desc limit 50;
 end;
 $$;
@@ -987,78 +1089,551 @@ begin
 end;
 $$;
 
--- Cohortes hebdomadaires : part des inscrits d'une semaine qui écrivent encore N semaines plus tard.
-create or replace function public.admin_cohorts(p_weeks int default 6)
-returns table (week date, size int, retention int[])
+-- Cohortes hebdomadaires : part des inscrits d'une semaine qui écrivent encore à J1, J7, J14 et J30.
+-- J1 = pendant le 2e jour ; J7, J14, J30 = pendant les 7 jours qui suivent. Une personne ne compte
+-- qu'une fois sa fenêtre passée : la dernière cohorte se remplit au fil des jours.
+create or replace function public.admin_cohorts(p_weeks int default 8)
+returns table (week date, size int, d1 int, d7 int, d14 int, d30 int)
 language plpgsql stable security definer set search_path = '' as $$
 begin
     perform public.admin_require('support');
     return query
     with c as (
-        select date_trunc('week', p.created_at)::date as w, p.id from public.profiles p
-        where p.created_at > date_trunc('week', now()) - make_interval(weeks => p_weeks)),
-    g as (select c.w, count(*)::int as size from c group by c.w)
-    select g.w, g.size,
-           array(select (100.0 * count(distinct m.sender_id) / g.size)::int
-                 from generate_series(1, p_weeks) k
-                 left join public.messages m
-                        on m.sender_id in (select c2.id from c c2 where c2.w = g.w)
-                       and m.created_at >= g.w + k * 7 and m.created_at < g.w + (k + 1) * 7
-                 where g.w + k * 7 <= current_date
-                 group by k order by k)
-    from g order by g.w;
+        select date_trunc('week', p.created_at at time zone 'Europe/Paris')::date as w, p.id, p.created_at
+        from public.profiles p
+        where p.created_at >= date_trunc('week', now()) - make_interval(weeks => least(greatest(p_weeks, 1), 26) - 1)),
+    a as (
+        select c.w,
+               c.created_at + interval '2 days' <= now() as e1,
+               exists (select 1 from public.messages m where m.sender_id = c.id
+                       and m.created_at >= c.created_at + interval '1 day' and m.created_at < c.created_at + interval '2 days') as a1,
+               c.created_at + interval '14 days' <= now() as e7,
+               exists (select 1 from public.messages m where m.sender_id = c.id
+                       and m.created_at >= c.created_at + interval '7 days' and m.created_at < c.created_at + interval '14 days') as a7,
+               c.created_at + interval '21 days' <= now() as e14,
+               exists (select 1 from public.messages m where m.sender_id = c.id
+                       and m.created_at >= c.created_at + interval '14 days' and m.created_at < c.created_at + interval '21 days') as a14,
+               c.created_at + interval '37 days' <= now() as e30,
+               exists (select 1 from public.messages m where m.sender_id = c.id
+                       and m.created_at >= c.created_at + interval '30 days' and m.created_at < c.created_at + interval '37 days') as a30
+        from c)
+    select a.w, count(*)::int,
+           (100.0 * count(*) filter (where a.e1 and a.a1) / nullif(count(*) filter (where a.e1), 0))::int,
+           (100.0 * count(*) filter (where a.e7 and a.a7) / nullif(count(*) filter (where a.e7), 0))::int,
+           (100.0 * count(*) filter (where a.e14 and a.a14) / nullif(count(*) filter (where a.e14), 0))::int,
+           (100.0 * count(*) filter (where a.e30 and a.a30) / nullif(count(*) filter (where a.e30), 0))::int
+    from a group by a.w order by a.w;
 end;
 $$;
 
--- Fidélisation : durée des partenariats et paires qui s'éteignent.
+-- Départs : un compte supprimé ne laisse qu'une ligne anonyme (date, langue maternelle, ancienneté),
+-- pour compter les départs. Aucun identifiant n'est gardé.
+create table if not exists public.account_deletions (
+    id bigint generated always as identity primary key,
+    deleted_at timestamptz not null default now(),
+    native text,
+    age_days int
+);
+alter table public.account_deletions enable row level security;
+revoke all on public.account_deletions from public, anon, authenticated;
+
+create or replace function public.count_account_deletion()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+    insert into public.account_deletions (native, age_days)
+    values ((select l.language_code from public.user_languages l where l.user_id = old.id and l.is_native limit 1),
+            extract(day from now() - old.created_at)::int);
+    return old;
+end;
+$$;
+revoke execute on function public.count_account_deletion() from public, anon, authenticated;
+drop trigger if exists profiles_count_deletion on public.profiles;
+create trigger profiles_count_deletion before delete on public.profiles
+    for each row execute function public.count_account_deletion();
+
+-- « Pourquoi tu pars ? » : l'app peut demander la raison juste avant la suppression. Réponse anonyme.
+create table if not exists public.exit_reasons (
+    id bigint generated always as identity primary key,
+    at timestamptz not null default now(),
+    reason text not null check (reason in ('partners', 'no_reply', 'time', 'calls', 'bad_experience', 'other'))
+);
+alter table public.exit_reasons enable row level security;
+revoke all on public.exit_reasons from public, anon, authenticated;
+
+create or replace function public.record_exit_reason(p_reason text)
+returns void language sql security definer set search_path = '' as $$
+    insert into public.exit_reasons (reason) select p_reason where auth.uid() is not null;
+$$;
+revoke execute on function public.record_exit_reason(text) from public, anon;
+grant execute on function public.record_exit_reason(text) to authenticated;
+
+-- Statistiques sur une période (dates de Paris, bornes incluses), avec la période précédente de même durée.
+create or replace function public.admin_stats(p_from date, p_to date)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+    t0 timestamptz := p_from::timestamp at time zone 'Europe/Paris';
+    t1 timestamptz := (p_to + 1)::timestamp at time zone 'Europe/Paris';
+    span interval;
+    days int := greatest(1, p_to - p_from + 1);
+    result jsonb;
+begin
+    perform public.admin_require('support');
+    if p_to < p_from or p_to - p_from > 366 then
+        raise exception 'invalid range' using errcode = '22023';
+    end if;
+    span := t1 - t0;
+    with natives as (
+        select l.user_id, l.language_code from public.user_languages l where l.is_native),
+    learners as (
+        select p.id, n.language_code as native
+        from public.profiles p join natives n on n.user_id = p.id
+        where p.last_seen_at >= t1 - interval '30 days' and p.created_at < t1
+          and exists (select 1 from public.user_languages l where l.user_id = p.id and not l.is_native
+                      and l.language_code = case n.language_code when 'fr' then 'id' else 'fr' end)),
+    first_reply as (
+        select n.language_code as side,
+               (select min(m.created_at) from public.messages m
+                 where m.conversation_id = c.id and m.sender_id <> c.requested_by) - c.created_at as wait
+        from public.conversations c left join natives n on n.user_id = c.requested_by
+        where c.created_at >= t0 and c.created_at < t1),
+    cohort as (
+        select p.id from public.profiles p where p.is_verified and p.created_at >= t0 and p.created_at < t1),
+    calls_in as (
+        select c.status, c.answered_at, c.ended_at from public.calls c where c.created_at >= t0 and c.created_at < t1)
+    select jsonb_build_object(
+        'days', days,
+        'mau', (select count(distinct m.sender_id) from public.messages m
+                 where m.created_at >= t1 - interval '30 days' and m.created_at < t1),
+        'mau_prev', (select count(distinct m.sender_id) from public.messages m
+                      where m.created_at >= t1 - interval '60 days' and m.created_at < t1 - interval '30 days'),
+        'dau', round((select count(distinct (m.sender_id, (m.created_at at time zone 'Europe/Paris')::date))
+                        from public.messages m where m.created_at >= t0 and m.created_at < t1)::numeric / days),
+        'conversations', (select count(*) from public.conversations c where c.created_at >= t0 and c.created_at < t1),
+        'conversations_prev', (select count(*) from public.conversations c where c.created_at >= t0 - span and c.created_at < t0),
+        'calls', (select count(*) from public.calls c where c.answered_at >= t0 and c.answered_at < t1),
+        'calls_prev', (select count(*) from public.calls c where c.answered_at >= t0 - span and c.answered_at < t0),
+        'deletions', (select count(*) from public.account_deletions d where d.deleted_at >= t0 and d.deleted_at < t1),
+        'deletions_prev', (select count(*) from public.account_deletions d where d.deleted_at >= t0 - span and d.deleted_at < t0),
+        'balance', jsonb_build_object(
+            'fr', (select count(*) from learners where native = 'fr'),
+            'id', (select count(*) from learners where native = 'id')),
+        'first_reply_minutes', jsonb_build_object(
+            'fr', (select round(percentile_cont(0.5) within group (order by extract(epoch from wait)) / 60)
+                     from first_reply where side = 'fr' and wait is not null),
+            'id', (select round(percentile_cont(0.5) within group (order by extract(epoch from wait)) / 60)
+                     from first_reply where side = 'id' and wait is not null)),
+        'funnel', jsonb_build_object(
+            'verified', (select count(*) from cohort),
+            'requested', (select count(*) from cohort k where exists (
+                select 1 from public.conversations c where c.requested_by = k.id)),
+            'accepted', (select count(*) from cohort k where exists (
+                select 1 from public.conversation_members cm join public.conversations c on c.id = cm.conversation_id
+                where cm.user_id = k.id and c.status = 'accepted')),
+            'ten_messages', (select count(*) from cohort k where exists (
+                select 1 from public.conversation_members cm
+                where cm.user_id = k.id
+                  and (select count(*) from public.messages m where m.conversation_id = cm.conversation_id) >= 10)),
+            'called', (select count(*) from cohort k where exists (
+                select 1 from public.calls c where c.answered_at is not null and k.id in (c.caller_id, c.callee_id)))),
+        'call_quality', jsonb_build_object(
+            'total', (select count(*) from calls_in),
+            'unanswered', (select count(*) from calls_in where status in ('missed', 'declined', 'cancelled')),
+            'answered', (select count(*) from calls_in where answered_at is not null),
+            'short', (select count(*) from calls_in where answered_at is not null and ended_at is not null
+                        and ended_at - answered_at < interval '1 minute'),
+            'median_minutes', (select round((percentile_cont(0.5) within group (
+                                   order by extract(epoch from ended_at - answered_at)) / 60)::numeric, 1)
+                               from calls_in where answered_at is not null and ended_at is not null))
+    ) into result;
+    return result;
+end;
+$$;
+
+-- Fidélisation : conversations vivantes, activation, réciprocité, durée des partenariats, progrès, segments.
+-- « Revenu à J7 / J30 » = la personne a rouvert l'app au moins 7 / 30 jours après son inscription.
 create or replace function public.admin_retention()
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
     result jsonb;
 begin
     perform public.admin_require('support');
-    with pairs as (
-        select c.id, c.created_at, c.last_message_at,
-               (select count(*) from public.messages m where m.conversation_id = c.id) as n,
-               (select string_agg(coalesce(p.first_name, '?'), ' et ' order by p.first_name)
-                  from public.conversation_members cm left join public.profiles p on p.id = cm.user_id
-                 where cm.conversation_id = c.id) as names
-        from public.conversations c where c.status = 'accepted')
+    with natives as (
+        select l.user_id, l.language_code from public.user_languages l where l.is_native),
+    two_way as (
+        select c.id, c.created_at, c.requested_by,
+               min(m.created_at) filter (where m.sender_id <> c.requested_by) as first_reply,
+               max(m.created_at) as last_at
+        from public.conversations c join public.messages m on m.conversation_id = c.id
+        where c.status = 'accepted'
+        group by c.id, c.created_at, c.requested_by
+        having count(distinct m.sender_id) >= 2),
+    signups as (
+        select p.id, p.created_at, p.last_seen_at, p.country_code,
+               (select l.level::text from public.user_languages l where l.user_id = p.id and not l.is_native
+                order by l.level limit 1) as level,
+               exists (select 1 from public.conversation_members cm
+                       where cm.user_id = p.id
+                         and (select count(distinct m.sender_id) from public.messages m
+                              where m.conversation_id = cm.conversation_id
+                                and m.created_at < p.created_at + interval '48 hours') >= 2) as activated,
+               exists (select 1 from public.messages m where m.sender_id = p.id
+                       and m.created_at < p.created_at + interval '48 hours') as wrote
+        from public.profiles p where p.created_at > now() - interval '120 days'),
+    replies as (
+        select m.created_at,
+               exists (select 1 from public.messages r where r.conversation_id = m.conversation_id
+                       and r.sender_id is distinct from m.sender_id
+                       and r.created_at > m.created_at and r.created_at <= m.created_at + interval '24 hours') as ok
+        from public.messages m
+        where m.created_at > now() - interval '60 days' and m.created_at < now() - interval '24 hours'
+          and m.sender_id is not null),
+    week_senders as (
+        select m.sender_id, count(distinct (m.created_at at time zone 'Europe/Paris')::date) as days
+        from public.messages m where m.created_at > now() - interval '7 days' and m.sender_id is not null
+        group by m.sender_id),
+    lengths as (
+        select extract(epoch from t.last_at - t.created_at) / 86400 as d from two_way t),
+    segs as (
+        select s.*, s.created_at < now() - interval '48 hours' as e48,
+               s.created_at < now() - interval '7 days' as e7,
+               s.created_at < now() - interval '30 days' as e30
+        from signups s where s.created_at > now() - interval '90 days')
     select jsonb_build_object(
+        'live', (select count(*) from (select m.conversation_id from public.messages m
+                  where m.created_at > now() - interval '7 days' group by 1 having count(distinct m.sender_id) >= 2) x),
+        'live_prev', (select count(*) from (select m.conversation_id from public.messages m
+                       where m.created_at between now() - interval '14 days' and now() - interval '7 days'
+                       group by 1 having count(distinct m.sender_id) >= 2) x),
+        'activated_48h', (select round(100.0 * count(*) filter (where activated) / nullif(count(*), 0))
+                          from signups where created_at between now() - interval '30 days' and now() - interval '48 hours'),
+        'reply_24h', (select round(100.0 * count(*) filter (where ok) / nullif(count(*), 0))
+                      from replies where created_at > now() - interval '30 days'),
+        'reply_24h_prev', (select round(100.0 * count(*) filter (where ok) / nullif(count(*), 0))
+                           from replies where created_at <= now() - interval '30 days'),
+        'long_partnerships', (select round(100.0 * count(*) filter (where d > 14) / nullif(count(*), 0)) from lengths),
+        'median_days', (select round(percentile_cont(0.5) within group (order by d)::numeric) from lengths),
+        'aha', (select jsonb_build_object(
+                    'two_way', round(100.0 * count(*) filter (where activated and last_seen_at >= created_at + interval '30 days')
+                                     / nullif(count(*) filter (where activated), 0)),
+                    'no_reply', round(100.0 * count(*) filter (where wrote and not activated and last_seen_at >= created_at + interval '30 days')
+                                      / nullif(count(*) filter (where wrote and not activated), 0)),
+                    'silent', round(100.0 * count(*) filter (where not wrote and not activated and last_seen_at >= created_at + interval '30 days')
+                                    / nullif(count(*) filter (where not wrote and not activated), 0)),
+                    'sample', count(*))
+                from signups where created_at < now() - interval '30 days'),
+        'first_reply_minutes', jsonb_build_object(
+            'all', (select round(percentile_cont(0.5) within group (order by extract(epoch from first_reply - created_at)) / 60)
+                      from two_way where created_at > now() - interval '30 days'),
+            'fr', (select round(percentile_cont(0.5) within group (order by extract(epoch from t.first_reply - t.created_at)) / 60)
+                     from two_way t join natives n on n.user_id = t.requested_by and n.language_code = 'fr'
+                    where t.created_at > now() - interval '30 days'),
+            'id', (select round(percentile_cont(0.5) within group (order by extract(epoch from t.first_reply - t.created_at)) / 60)
+                     from two_way t join natives n on n.user_id = t.requested_by and n.language_code = 'id'
+                    where t.created_at > now() - interval '30 days')),
+        'ghosting', (select round(100.0 * count(*) filter (where t.last_at < now() - interval '7 days'
+                                  and not exists (select 1 from public.blocks b
+                                                  join public.conversation_members x on x.conversation_id = t.id and x.user_id = b.blocker_id
+                                                  join public.conversation_members y on y.conversation_id = t.id and y.user_id = b.blocked_id))
+                            / nullif(count(*), 0))
+                     from two_way t where t.created_at > now() - interval '90 days'),
         'lengths', jsonb_build_array(
-            jsonb_build_object('label', '< 1 sem.', 'value', (select count(*) from pairs where last_message_at - created_at < interval '7 days')),
-            jsonb_build_object('label', '1–4 sem.', 'value', (select count(*) from pairs where last_message_at - created_at between interval '7 days' and interval '28 days')),
-            jsonb_build_object('label', '1–3 mois', 'value', (select count(*) from pairs where last_message_at - created_at between interval '28 days' and interval '90 days')),
-            jsonb_build_object('label', '> 3 mois', 'value', (select count(*) from pairs where last_message_at - created_at > interval '90 days'))),
-        'at_risk', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'names', names, 'messages', n,
-                                 'silent_days', extract(day from now() - last_message_at)::int) order by n desc)
-                             from (select * from pairs where n >= 20 and last_message_at between now() - interval '21 days' and now() - interval '5 days'
-                                   order by n desc limit 20) x), '[]'),
-        'by_country', coalesce((select jsonb_agg(jsonb_build_object('name', coalesce(country_code::text, '—'), 'signups', s, 'activated', a))
-                                from (select p.country_code, count(*) s, count(*) filter (where p.is_verified) a
-                                      from public.profiles p where p.created_at > now() - interval '30 days' group by 1) x), '[]'),
-        'by_level', coalesce((select jsonb_agg(jsonb_build_object('name', lvl, 'signups', s, 'activated', a))
-                              from (select l.level::text lvl, count(*) s, count(*) filter (where p.is_verified) a
-                                    from public.profiles p join public.user_languages l on l.user_id = p.id and not l.is_native
-                                    where p.created_at > now() - interval '30 days' group by 1) x), '[]')
+            jsonb_build_object('bucket', '< 1 j', 'part', (select round(100.0 * count(*) filter (where d < 1) / nullif(count(*), 0)) from lengths)),
+            jsonb_build_object('bucket', '1-3 j', 'part', (select round(100.0 * count(*) filter (where d >= 1 and d < 4) / nullif(count(*), 0)) from lengths)),
+            jsonb_build_object('bucket', '4-7 j', 'part', (select round(100.0 * count(*) filter (where d >= 4 and d < 8) / nullif(count(*), 0)) from lengths)),
+            jsonb_build_object('bucket', '1-2 sem', 'part', (select round(100.0 * count(*) filter (where d >= 8 and d < 15) / nullif(count(*), 0)) from lengths)),
+            jsonb_build_object('bucket', '2-4 sem', 'part', (select round(100.0 * count(*) filter (where d >= 15 and d < 31) / nullif(count(*), 0)) from lengths)),
+            jsonb_build_object('bucket', '> 1 mois', 'part', (select round(100.0 * count(*) filter (where d >= 31) / nullif(count(*), 0)) from lengths))),
+        'corrections_week', (select count(*) from public.messages m where m.kind = 'correction' and m.created_at > now() - interval '7 days'),
+        'corrections_per_member', (select round((select count(*) from public.messages m where m.kind = 'correction'
+                                                  and m.created_at > now() - interval '7 days')::numeric
+                                                / nullif((select count(*) from week_senders), 0), 1)),
+        'streaks', (select round(100.0 * count(*) filter (where days >= 7) / nullif(count(*), 0)) from week_senders),
+        'pairs_with_call', (select round(100.0 * count(*) filter (where exists (
+                                select 1 from public.calls c where c.conversation_id = t.id and c.answered_at is not null))
+                            / nullif(count(*), 0)) from two_way t),
+        'exit_reasons', (select coalesce(jsonb_agg(jsonb_build_object('reason', reason, 'n', n) order by n desc), '[]')
+                         from (select e.reason, count(*) n from public.exit_reasons e
+                               where e.at > now() - interval '30 days' group by 1) x),
+        'segments', jsonb_build_object(
+            'pays', (select coalesce(jsonb_agg(jsonb_build_object(
+                         'name', name, 'signups', n, 'activated', act, 'd7', d7, 'd30', d30) order by n desc), '[]')
+                     from (select coalesce(country_code::text, '—') as name, count(*) n,
+                                  round(100.0 * count(*) filter (where e48 and activated) / nullif(count(*) filter (where e48), 0)) act,
+                                  round(100.0 * count(*) filter (where e7 and last_seen_at >= created_at + interval '7 days') / nullif(count(*) filter (where e7), 0)) d7,
+                                  round(100.0 * count(*) filter (where e30 and last_seen_at >= created_at + interval '30 days') / nullif(count(*) filter (where e30), 0)) d30
+                           from segs group by 1) x),
+            'niveau', (select coalesce(jsonb_agg(jsonb_build_object(
+                           'name', name, 'signups', n, 'activated', act, 'd7', d7, 'd30', d30) order by name), '[]')
+                       from (select coalesce(level, '—') as name, count(*) n,
+                                    round(100.0 * count(*) filter (where e48 and activated) / nullif(count(*) filter (where e48), 0)) act,
+                                    round(100.0 * count(*) filter (where e7 and last_seen_at >= created_at + interval '7 days') / nullif(count(*) filter (where e7), 0)) d7,
+                                    round(100.0 * count(*) filter (where e30 and last_seen_at >= created_at + interval '30 days') / nullif(count(*) filter (where e30), 0)) d30
+                             from segs group by 1) x))
     ) into result;
     return result;
 end;
 $$;
 
--- Calendrier des pics : messages par jour de la semaine et par heure (heure de Paris), 4 semaines.
-create or replace function public.admin_heatmap()
-returns table (dow int, hour int, n int)
+-- Risque de départ : des signaux simples, additionnés. Aucune décision automatique : l'équipe relance.
+create or replace function public.admin_churn_risk(p_limit int default 100)
+returns table (id uuid, name text, score int, signals text[], action text)
 language plpgsql stable security definer set search_path = '' as $$
 begin
     perform public.admin_require('support');
     return query
-    select (extract(isodow from m.created_at at time zone 'Europe/Paris')::int - 1),
-           extract(hour from m.created_at at time zone 'Europe/Paris')::int, count(*)::int
-    from public.messages m where m.created_at > now() - interval '28 days'
-    group by 1, 2;
+    with base as (
+        select p.id, p.first_name, p.last_seen_at,
+               (select count(*) from public.conversations c where c.requested_by = p.id and c.status = 'requested'
+                  and c.created_at < now() - interval '48 hours')::int as unanswered,
+               (select max(c.last_message_at) from public.conversation_members cm
+                  join public.conversations c on c.id = cm.conversation_id
+                 where cm.user_id = p.id and c.status = 'accepted') as last_live,
+               exists (select 1 from public.blocks b where b.blocked_id = p.id
+                       and b.created_at > now() - interval '14 days') as blocked,
+               exists (select 1 from public.conversation_members cm
+                       join public.conversations c on c.id = cm.conversation_id and c.status = 'accepted'
+                       join public.conversation_members o on o.conversation_id = cm.conversation_id and o.user_id <> cm.user_id
+                       join public.profiles op on op.id = o.user_id
+                       where cm.user_id = p.id and op.last_seen_at < now() - interval '14 days'
+                         and c.last_message_at > now() - interval '45 days') as partner_gone,
+               coalesce((select not n.messages from public.notification_prefs n where n.user_id = p.id), false) as muted
+        from public.profiles p
+        where p.is_verified and p.created_at < now() - interval '3 days'
+          and p.last_seen_at > now() - interval '30 days'),
+    scored as (
+        select b.*,
+               (b.last_live is null or b.last_live < now() - interval '7 days') as alone,
+               least(100,
+                   case when b.unanswered >= 2 then 25 else 0 end
+                 + case when b.last_live is null or b.last_live < now() - interval '7 days' then 25 else 0 end
+                 + case when b.blocked then 20 else 0 end
+                 + case when b.partner_gone then 15 else 0 end
+                 + case when b.muted then 10 else 0 end
+                 + case when b.last_seen_at < now() - interval '5 days' then 20 else 0 end) as total
+        from base b)
+    select s.id, s.first_name, s.total,
+           array_remove(array[
+               case when s.unanswered >= 2 then s.unanswered || ' demandes sans réponse' end,
+               case when s.last_live is null then 'aucune discussion'
+                    when s.alone then 'seul depuis ' || extract(day from now() - s.last_live)::int || ' j' end,
+               case when s.blocked then 'bloqué par un partenaire' end,
+               case when s.partner_gone then 'partenaire parti' end,
+               case when s.muted then 'notifications coupées' end,
+               case when s.last_seen_at < now() - interval '5 days'
+                    then 'absent depuis ' || extract(day from now() - s.last_seen_at)::int || ' j' end], null),
+           case when s.blocked then 'Message de soutien'
+                when s.alone or s.partner_gone or s.unanswered >= 2 then 'Suggérer un partenaire'
+                else 'Relancer' end
+    from scored s
+    where s.total >= 50
+    order by s.total desc, s.last_seen_at
+    limit least(greatest(p_limit, 1), 500);
 end;
 $$;
+
+-- Calendrier des pics : messages et signalements par jour de la semaine et par heure (Paris), 4 semaines.
+create or replace function public.admin_heatmap()
+returns table (dow int, hour int, messages int, reports int)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+    perform public.admin_require('support');
+    return query
+    with m as (
+        select (extract(isodow from x.created_at at time zone 'Europe/Paris')::int - 1) d,
+               extract(hour from x.created_at at time zone 'Europe/Paris')::int h, count(*)::int n
+        from public.messages x where x.created_at > now() - interval '28 days' group by 1, 2),
+    r as (
+        select (extract(isodow from x.created_at at time zone 'Europe/Paris')::int - 1) d,
+               extract(hour from x.created_at at time zone 'Europe/Paris')::int h, count(*)::int n
+        from public.reports x where x.created_at > now() - interval '28 days' group by 1, 2)
+    select g.d, hh.h, coalesce(m.n, 0), coalesce(r.n, 0)
+    from generate_series(0, 6) as g(d) cross join generate_series(0, 23) as hh(h)
+    left join m on m.d = g.d and m.h = hh.h
+    left join r on r.d = g.d and r.h = hh.h;
+end;
+$$;
+
+-- Alertes métier : les chiffres qui disent que l'app va mal même quand tout fonctionne.
+-- Les règles sont fixes ici ; l'équipe choisit lesquelles sont actives et qui prévenir (réglage business_alerts).
+create table if not exists public.business_alert_events (
+    id bigint generated always as identity primary key,
+    alert_id text not null,
+    at timestamptz not null default now(),
+    value text not null,
+    emailed_at timestamptz
+);
+create index if not exists business_alert_events_idx on public.business_alert_events (alert_id, at desc);
+alter table public.business_alert_events enable row level security;
+revoke all on public.business_alert_events from public, anon, authenticated;
+grant select, update on public.business_alert_events to service_role;
+
+-- Calcul brut, sans contrôle de rôle : appelé par admin_business_alerts et par la tâche planifiée.
+create or replace function public.business_alert_values()
+returns table (id text, value numeric, current text, near boolean, triggered boolean)
+language plpgsql stable security definer set search_path = '' as $$
+declare
+    id_now int; id_prev int; change numeric;
+    fr_n int; id_n int; ratio numeric;
+    reports_h int;
+    selfies int; oldest_h int;
+    isolated int;
+    costs jsonb; cost numeric;
+begin
+    select count(*) filter (where p.created_at > now() - interval '3 days'),
+           count(*) filter (where p.created_at <= now() - interval '3 days')
+      into id_now, id_prev
+    from public.profiles p join public.user_languages l on l.user_id = p.id and l.is_native and l.language_code = 'id'
+    where p.created_at > now() - interval '6 days';
+    change := case when id_prev > 0 then round(100.0 * (id_now - id_prev) / id_prev) end;
+
+    select count(*) filter (where n.language_code = 'fr'), count(*) filter (where n.language_code = 'id')
+      into fr_n, id_n
+    from public.profiles p join public.user_languages n on n.user_id = p.id and n.is_native
+    where p.last_seen_at > now() - interval '30 days';
+    ratio := case when id_n > 0 then round(fr_n::numeric / id_n, 2) end;
+
+    select count(*) into reports_h from public.reports r where r.created_at > now() - interval '1 hour';
+    select count(*), extract(epoch from now() - min(v.submitted_at))::int / 3600
+      into selfies, oldest_h from public.selfie_verifications v where v.status = 'pending';
+    select count(*) into isolated from public.profiles p
+    where p.is_verified and p.created_at < now() - interval '3 days' and p.last_seen_at > now() - interval '14 days'
+      and not exists (select 1 from public.conversation_members m join public.conversations c on c.id = m.conversation_id
+                      where m.user_id = p.id and c.status = 'accepted' and c.last_message_at > now() - interval '7 days');
+    select s.value into costs from public.app_settings s where s.key = 'monthly_costs';
+    select sum((i ->> 'value')::numeric) into cost from jsonb_array_elements(coalesce(costs -> 'items', '[]')) i
+    where jsonb_typeof(i -> 'value') = 'number';
+
+    return query values
+        ('al-1', change, coalesce(case when change > 0 then '+' else '' end || change || ' %', '—'),
+         coalesce(change < -20, false), coalesce(change < -30, false)),
+        ('al-2', ratio, coalesce(replace(ratio::text, '.', ','), '—'),
+         coalesce(ratio >= 1.7, false), coalesce(ratio > 2, false)),
+        ('al-3', reports_h::numeric, reports_h || ' / h', reports_h > 7, reports_h > 10),
+        ('al-4', selfies::numeric, selfies || coalesce(' · ' || oldest_h || ' h', ''),
+         selfies > 20 or coalesce(oldest_h > 12, false), selfies > 30 or coalesce(oldest_h > 24, false)),
+        ('al-5', isolated::numeric, isolated::text, isolated > 80, isolated > 100),
+        ('al-6', cost, coalesce(cost || ' $', '—'), coalesce(cost > 100, false), coalesce(cost > 120, false));
+end;
+$$;
+revoke execute on function public.business_alert_values() from public, anon, authenticated;
+
+create or replace function public.admin_business_alerts()
+returns table (id text, current text, near boolean, triggered boolean, last_at timestamptz, last_value text)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+    perform public.admin_require('support');
+    return query
+    select v.id, v.current, v.near, v.triggered, e.at, e.value
+    from public.business_alert_values() v
+    left join lateral (select x.at, x.value from public.business_alert_events x
+                       where x.alert_id = v.id order by x.at desc limit 1) e on true;
+end;
+$$;
+
+-- Toutes les heures : une alerte active qui se déclenche est notée (une fois par 24 h au plus) et part
+-- sur le téléphone des membres de l'équipe qui ont aussi un compte dans l'app. L'e-mail part par « team-mail ».
+create or replace function public.run_business_alerts()
+returns int language plpgsql security definer set search_path = '' as $$
+declare
+    config jsonb;
+    a record;
+    n int := 0;
+    names constant jsonb := '{"al-1": "Inscriptions indonésiennes", "al-2": "Ratio FR / ID", "al-3": "Pic de signalements",
+                              "al-4": "Selfies en attente", "al-5": "Membres isolés", "al-6": "Coût du mois"}';
+begin
+    select s.value into config from public.app_settings s where s.key = 'business_alerts';
+    for a in select v.* from public.business_alert_values() v where v.triggered loop
+        continue when coalesce((config -> a.id ->> 'enabled')::boolean, true) is false;
+        continue when exists (select 1 from public.business_alert_events e
+                              where e.alert_id = a.id and e.at > now() - interval '24 hours');
+        insert into public.business_alert_events (alert_id, value) values (a.id, a.current);
+        n := n + 1;
+        if coalesce(config -> a.id ->> 'channel', 'telephone') like 'telephone%' then
+            insert into public.push_outbox (user_id, kind, dedupe_key, payload)
+            select t.user_id, 'announcement', 'alert:' || a.id || ':' || t.user_id || ':' || current_date,
+                   jsonb_build_object('title', 'Alerte Ziko : ' || (names ->> a.id), 'body', 'Valeur actuelle : ' || a.current)
+            from public.admin_members t join public.profiles p on p.id = t.user_id
+            on conflict (dedupe_key) do nothing;
+        end if;
+    end loop;
+    return n;
+end;
+$$;
+revoke execute on function public.run_business_alerts() from public, anon, authenticated;
+
+-- Rapport du lundi : la semaine écoulée (lundi → dimanche, heure de Paris) et la précédente.
+create table if not exists public.weekly_report_runs (
+    week date primary key,
+    sent_at timestamptz not null default now(),
+    recipients int not null default 0
+);
+alter table public.weekly_report_runs enable row level security;
+revoke all on public.weekly_report_runs from public, anon, authenticated;
+grant select, insert, update on public.weekly_report_runs to service_role;
+
+create or replace function public.weekly_report_data()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+    w1 timestamptz := date_trunc('week', now() at time zone 'Europe/Paris') at time zone 'Europe/Paris';
+    w0 timestamptz := w1 - interval '7 days';
+    wp timestamptz := w0 - interval '7 days';
+    costs jsonb;
+    result jsonb;
+begin
+    select s.value into costs from public.app_settings s where s.key = 'monthly_costs';
+    select jsonb_build_object(
+        'week_start', (w0 at time zone 'Europe/Paris')::date,
+        'week_end', (w1 at time zone 'Europe/Paris')::date - 1,
+        'active', (select count(distinct m.sender_id) from public.messages m where m.created_at >= w0 and m.created_at < w1),
+        'active_prev', (select count(distinct m.sender_id) from public.messages m where m.created_at >= wp and m.created_at < w0),
+        'signups', (select count(*) from public.profiles p where p.created_at >= w0 and p.created_at < w1),
+        'signups_prev', (select count(*) from public.profiles p where p.created_at >= wp and p.created_at < w0),
+        'calls', (select count(*) from public.calls c where c.answered_at >= w0 and c.answered_at < w1),
+        'calls_prev', (select count(*) from public.calls c where c.answered_at >= wp and c.answered_at < w0),
+        'departures', (select count(*) from public.account_deletions d where d.deleted_at >= w0 and d.deleted_at < w1),
+        'departures_prev', (select count(*) from public.account_deletions d where d.deleted_at >= wp and d.deleted_at < w0),
+        'queues', jsonb_build_object(
+            'selfies', (select count(*) from public.selfie_verifications v where v.status = 'pending'),
+            'reports', (select count(*) from public.reports r where r.status = 'open'),
+            'appeals', (select count(*) from public.support_tickets t where t.status = 'open'),
+            'gdpr', (select count(*) from public.gdpr_requests g where g.state <> 'done')),
+        'ratio', (select v.value from public.business_alert_values() v where v.id = 'al-2'),
+        'isolated', (select v.value from public.business_alert_values() v where v.id = 'al-5'),
+        'cost', (select v.value from public.business_alert_values() v where v.id = 'al-6'),
+        'budget', (costs ->> 'budget')::numeric,
+        'alerts', (select coalesce(jsonb_agg(jsonb_build_object('alert', e.alert_id, 'value', e.value, 'at', e.at) order by e.at), '[]')
+                   from public.business_alert_events e where e.at >= w0 and e.at < w1)
+    ) into result;
+    return result;
+end;
+$$;
+revoke execute on function public.weekly_report_data() from public, anon, authenticated;
+grant execute on function public.weekly_report_data() to service_role;
+
+create or replace function public.admin_weekly_report()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+    perform public.admin_require('support');
+    return public.weekly_report_data();
+end;
+$$;
+
+-- Destinataires du rapport et des alertes par e-mail (lu par la fonction Edge « team-mail »).
+create or replace function public.team_mail_recipients(p_kind text)
+returns table (user_id uuid, display_name text, email text)
+language sql stable security definer set search_path = '' as $$
+    select t.user_id, t.display_name, u.email::text
+    from public.admin_members t join auth.users u on u.id = t.user_id
+    cross join (select coalesce((select s.value from public.app_settings s where s.key = 'weekly_report'), '{}') as v) cfg
+    where u.email is not null
+      and case when jsonb_array_length(coalesce(cfg.v -> 'recipients', '[]')) > 0
+               then (cfg.v -> 'recipients') ? t.user_id::text
+               else t.role = 'admin' end
+      and (p_kind <> 'weekly' or coalesce((cfg.v ->> 'enabled')::boolean, true));
+$$;
+revoke execute on function public.team_mail_recipients(text) from public, anon, authenticated;
+grant execute on function public.team_mail_recipients(text) to service_role;
+grant execute on function public.business_alert_values() to service_role;
 
 -- Communauté : membres vérifiés sans aucune discussion acceptée depuis 7 jours.
 create or replace function public.admin_isolated()
@@ -1607,19 +2182,35 @@ end;
 $$;
 
 -- Annonces.
+drop function if exists public.admin_create_announcement(text, text, text, text, text, timestamptz);
 create or replace function public.admin_create_announcement(
-    p_title_fr text, p_body_fr text, p_title_id text, p_body_id text, p_audience text, p_at timestamptz)
+    p_title_fr text, p_body_fr text, p_title_id text, p_body_id text, p_audience text, p_at timestamptz,
+    p_kind text default 'push')
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
     a uuid;
 begin
     perform public.admin_require('admin');
-    insert into public.announcements (title_fr, body_fr, title_id, body_id, audience, scheduled_at, created_by)
-    values (p_title_fr, p_body_fr, p_title_id, p_body_id, coalesce(p_audience, 'all'), coalesce(p_at, now()), auth.uid())
+    insert into public.announcements (title_fr, body_fr, title_id, body_id, audience, scheduled_at, created_by, kind)
+    values (p_title_fr, p_body_fr, p_title_id, p_body_id, coalesce(p_audience, 'all'), coalesce(p_at, now()), auth.uid(),
+            coalesce(p_kind, 'push'))
     returning id into a;
-    perform public.admin_log('content', null, p_title_fr, 'Annonce programmée',
-        jsonb_build_object('announcement', a, 'audience', p_audience, 'at', p_at));
+    perform public.admin_log('content', null, left(p_body_fr, 60), 'Annonce programmée',
+        jsonb_build_object('announcement', a, 'audience', p_audience, 'at', p_at, 'kind', p_kind));
     return a;
+end;
+$$;
+
+-- « M'envoyer un test » : seulement si la personne de l'équipe a aussi un profil dans l'app.
+create or replace function public.admin_test_announcement(p_title text, p_body text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+    perform public.admin_require('admin');
+    if not exists (select 1 from public.profiles p where p.id = auth.uid()) then
+        raise exception 'no app profile';
+    end if;
+    insert into public.push_outbox (user_id, kind, payload)
+    values (auth.uid(), 'announcement', jsonb_build_object('title', p_title, 'body', p_body));
 end;
 $$;
 
@@ -1631,7 +2222,8 @@ declare
     n int;
 begin
     for a in select * from public.announcements
-             where sent_at is null and cancelled_at is null and scheduled_at <= now() for update skip locked loop
+             where kind = 'push' and sent_at is null and cancelled_at is null and scheduled_at <= now()
+             for update skip locked loop
         insert into public.push_outbox (user_id, kind, dedupe_key, payload)
         select p.id, 'announcement', 'announcement:' || a.id || ':' || p.id,
                case when native.language_code = 'id'
@@ -1706,15 +2298,20 @@ end;
 $$;
 
 -- Relancer des membres isolés : une notification, une fois par jour au plus.
-create or replace function public.admin_nudge(p_users uuid[])
+create or replace function public.admin_nudge(p_users uuid[], p_kind text default 'partners')
 returns int language plpgsql security definer set search_path = '' as $$
 declare
     n int;
 begin
     perform public.admin_require('moderator');
+    if p_kind not in ('partners', 'support') then raise exception 'unknown nudge %', p_kind using errcode = '22023'; end if;
     insert into public.push_outbox (user_id, kind, dedupe_key, payload)
     select p.id, 'reengage', 'nudge:' || p.id || ':' || current_date,
-           case when native.language_code = 'id'
+           case when p_kind = 'support' and native.language_code = 'id'
+                then '{"title": "Semua baik-baik saja?", "body": "Tim Ziko ada di sini kalau kamu butuh bantuan."}'::jsonb
+                when p_kind = 'support'
+                then '{"title": "Tout va bien ?", "body": "L''équipe Ziko est là si tu as besoin d''aide."}'::jsonb
+                when native.language_code = 'id'
                 then '{"title": "Partner baru menunggumu", "body": "Ada orang yang belajar bahasamu. Sapa mereka!"}'::jsonb
                 else '{"title": "De nouveaux partenaires t''attendent", "body": "Des membres apprennent ta langue. Dis-leur bonjour !"}'::jsonb end
     from public.profiles p
@@ -1780,6 +2377,26 @@ begin
 end;
 $$;
 
+-- Téléphone perdu : un administrateur efface la double authentification d'un membre de l'équipe,
+-- qui en enregistre une nouvelle à sa prochaine connexion. Ses sessions aal2 en cours restent
+-- valables jusqu'à expiration du jeton (1 h au plus).
+create or replace function public.admin_reset_mfa(p_user uuid)
+returns int language plpgsql security definer set search_path = '' as $$
+declare
+    n int;
+    name text;
+begin
+    perform public.admin_require('admin');
+    if p_user = auth.uid() then raise exception 'cannot reset your own second factor'; end if;
+    select m.display_name into name from public.admin_members m where m.user_id = p_user;
+    if name is null then raise exception 'not a team member'; end if;
+    delete from auth.mfa_factors f where f.user_id = p_user;
+    get diagnostics n = row_count;
+    perform public.admin_log('team', p_user, name, 'Double authentification réinitialisée');
+    return n;
+end;
+$$;
+
 -- Équipe, avec l'état de la double authentification de chacun.
 create or replace function public.admin_team()
 returns table (user_id uuid, display_name text, role public.admin_role, email text, two_factor boolean, pending boolean)
@@ -1824,6 +2441,9 @@ do $$
 begin
     perform cron.schedule('ziko-audit-purge', '17 4 * * 0', 'select public.purge_audit_log()');
     perform cron.schedule('ziko-announcements', '*/5 * * * *', 'select public.run_announcements()');
+    -- Toutes les heures : alertes métier, puis e-mails de l'équipe (alertes, et rapport le lundi à 8 h).
+    perform cron.schedule('ziko-business-alerts', '7 * * * *',
+        'select public.run_business_alerts(); select public.call_edge_function(''team-mail'');');
 exception when others then
     raise notice 'pg_cron indisponible (base locale ?) : %', sqlerrm;
 end;

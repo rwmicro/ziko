@@ -20,10 +20,11 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      - name: Déployer push, reminders, delete-account et livekit-token
+      - name: Déployer push, reminders, delete-account, livekit-token et team-mail
         working-directory: supabase
         run: |
           supabase functions deploy push --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt
           supabase functions deploy reminders --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt
           supabase functions deploy delete-account --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt
           supabase functions deploy livekit-token --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt
+          supabase functions deploy team-mail --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt

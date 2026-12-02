@@ -151,6 +151,9 @@ select pg_temp.check(public.admin_gdpr_can_delete(:'deletion') = '00000000-0000-
 
 \echo 'Réglages et fiche'
 select public.admin_set_setting('limits', '{"requests": 10, "messages": 30, "calls": 10, "reports": 5}', 'vague de spam');
+reset role;
+select pg_temp.check(public.app_limit('requests', 30) = 10, 'limite de demandes appliquée par la base');
+set role authenticated;
 select pg_temp.check((public.app_config() -> 'limits' ->> 'requests') = '10', 'limite lue par l''app');
 select pg_temp.check((public.admin_member_file('00000000-0000-0000-0000-00000000000b') -> 'partners' -> 0 ->> 'name') = 'Ayu', 'fiche : partenaires');
 select pg_temp.check((select count(*) >= 1 from public.admin_audit_log where action = 'data_view'), 'ouverture de fiche tracée');
@@ -170,3 +173,38 @@ select pg_temp.check((select recipients = 1 from public.announcements where id =
 select pg_temp.check((select payload ->> 'title' = 'Halo' from public.push_outbox where kind = 'announcement'), 'annonce en indonésien');
 set role authenticated;
 select pg_temp.check((public.admin_community_stats() ->> 'nudged_week')::int = 1, 'relance comptée');
+
+\echo 'Statistiques, fidélisation, alertes et rapport du lundi'
+select pg_temp.check((public.admin_stats(current_date - 29, current_date) ->> 'conversations')::int >= 1, 'statistiques : conversations');
+select pg_temp.check((public.admin_stats(current_date - 29, current_date) -> 'funnel' ->> 'verified') is not null, 'statistiques : parcours');
+select pg_temp.refused($$select public.admin_stats(current_date, current_date - 1)$$);
+select pg_temp.check((select count(*) >= 1 from public.admin_cohorts(8)), 'cohortes');
+select pg_temp.check((public.admin_retention() ->> 'live') is not null, 'fidélisation : conversations vivantes');
+select pg_temp.check(jsonb_array_length(public.admin_retention() -> 'lengths') = 6, 'fidélisation : durée des partenariats');
+select count(*) from public.admin_churn_risk();
+select pg_temp.check((select count(*) = 168 from public.admin_heatmap()), 'calendrier des pics : 7 × 24');
+select pg_temp.check((select count(*) = 6 from public.admin_business_alerts()), 'six alertes métier');
+select pg_temp.check((public.admin_weekly_report() -> 'queues' ->> 'reports') is not null, 'rapport du lundi');
+select public.admin_nudge(array['00000000-0000-0000-0000-00000000000b']::uuid[], 'support');
+select pg_temp.refused($$select public.business_alert_values()$$);
+select pg_temp.refused($$select public.weekly_report_data()$$);
+reset role;
+update public.app_settings set value = '{"budget": 150, "items": [{"label": "Supabase Pro", "value": 130}]}' where key = 'monthly_costs';
+select pg_temp.check(public.run_business_alerts() = 0, 'alerte coût coupée par défaut');
+update public.app_settings set value = value || '{"al-6": {"enabled": true, "channel": "email"}}' where key = 'business_alerts';
+select pg_temp.check(public.run_business_alerts() = 1, 'alerte coût déclenchée');
+select pg_temp.check(public.run_business_alerts() = 0, 'une fois par 24 h au plus');
+select pg_temp.check((select count(*) = 1 from public.team_mail_recipients('weekly')), 'rapport : les administrateurs');
+delete from public.profiles where id = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.check((select count(*) = 1 from public.account_deletions), 'départ compté sans identifiant');
+
+\echo 'Double authentification perdue'
+insert into auth.mfa_factors (user_id, status)
+values ('00000000-0000-0000-0000-0000000000a3', 'verified');
+set role authenticated;
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a1');
+select pg_temp.check(public.admin_reset_mfa('00000000-0000-0000-0000-0000000000a3') = 1, '2FA réinitialisée par un admin');
+select pg_temp.refused($$select public.admin_reset_mfa('00000000-0000-0000-0000-0000000000a1')$$);
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a2');
+select pg_temp.refused($$select public.admin_reset_mfa('00000000-0000-0000-0000-0000000000a3')$$);
+reset role;
