@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -190,11 +191,27 @@ fun KikoCorrectionChip(author: String, count: Int, onOpen: () -> Unit, modifier:
 
 private val KikoDepth4 = 4.dp
 
-enum class KikoMascotMood { Smile, Yay }
+/**
+ * Les têtes de la mascotte, une par ton (maquette « Une tête par ton »).
+ * [Smile] est « Content », [Yay] est « Fête ».
+ */
+enum class KikoMascotMood { Smile, Yay, Hello, Worried, Panic, Sad, Sulk, Sleep }
 
 /** L'axolotl des maquettes. */
 @Composable
 fun KikoMascot(modifier: Modifier = Modifier, size: Dp = 46.dp, mood: KikoMascotMood = KikoMascotMood.Smile) {
-    val vector = if (mood == KikoMascotMood.Yay) MascotVectors.Yay else MascotVectors.Smile
-    Image(rememberVectorPainter(vector), contentDescription = null, modifier = modifier.size(size))
+    Image(rememberVectorPainter(mascotVector(mood)), contentDescription = null, modifier = modifier.size(size))
 }
+
+/** Le dessin d'une humeur : sert aussi aux vignettes des notifications et aux widgets Android. */
+fun mascotVector(mood: KikoMascotMood): ImageVector =
+    when (mood) {
+        KikoMascotMood.Smile -> MascotVectors.Smile
+        KikoMascotMood.Yay -> MascotVectors.Yay
+        KikoMascotMood.Hello -> MascotFaces.Hello
+        KikoMascotMood.Worried -> MascotFaces.Worried
+        KikoMascotMood.Panic -> MascotFaces.Panic
+        KikoMascotMood.Sad -> MascotFaces.Sad
+        KikoMascotMood.Sulk -> MascotFaces.Sulk
+        KikoMascotMood.Sleep -> MascotFaces.Sleep
+    }

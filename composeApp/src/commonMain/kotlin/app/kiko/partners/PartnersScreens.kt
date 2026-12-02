@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.kiko.Languages
 import app.kiko.data.AccountException
+import app.kiko.data.GREETING_LIMIT_MESSAGE
 import app.kiko.data.Partner
 import app.kiko.data.PartnerService
 import app.kiko.ui.components.KikoAvatar
@@ -91,6 +92,8 @@ fun PartnersTab(
     onOpen: (Partner?) -> Unit,
     contentPadding: PaddingValues,
     onGreeted: () -> Unit = {},
+    /** La limite de saluts gratuits est atteinte (maquette 11). */
+    onGreetingLimit: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
@@ -138,8 +141,15 @@ fun PartnersTab(
             GreetSheet(
                 partner = partner,
                 onDismiss = { greeting = null },
-                onSend = { text ->
-                    service.greet(partner.id, text)
+                onSend = send@{ text ->
+                    try {
+                        service.greet(partner.id, text)
+                    } catch (e: AccountException) {
+                        if (e.message != GREETING_LIMIT_MESSAGE) throw e
+                        greeting = null
+                        onGreetingLimit()
+                        return@send
+                    }
                     onGreeted()
                     greeting = null
                     onOpen(null)

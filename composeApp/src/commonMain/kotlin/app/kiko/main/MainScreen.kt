@@ -56,6 +56,10 @@ import app.kiko.notifications.WidgetBridge
 import app.kiko.notifications.rememberPushPermissionRequest
 import app.kiko.notifications.widgetSnapshot
 import app.kiko.chats.SheetOverlay
+import app.kiko.plus.PlusController
+import app.kiko.plus.PlusProfile
+import app.kiko.plus.StoreNotConnectedSubscriptionService
+import app.kiko.plus.SubscriptionService
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
@@ -85,6 +89,10 @@ fun MainScreen(
     startOnPartners: Boolean = false,
     /** Ce que l'appareil garde des discussions ; la démo reste en mémoire. */
     chatCache: ChatCache = remember { MemoryChatCache() },
+    /** Ziko Plus : le magasin de la plateforme quand il sera branché, la démo sinon. */
+    subscriptions: SubscriptionService = remember { StoreNotConnectedSubscriptionService() },
+    nativeLanguage: String = "fr",
+    learningLanguage: String = "id",
 ) {
     var tab by remember { mutableIntStateOf(if (startOnPartners) TabPartners else TabFeed) }
     var openedPartner by remember { mutableStateOf<Partner?>(null) }
@@ -95,8 +103,12 @@ fun MainScreen(
     var deleting by remember { mutableStateOf(false) }
     var deleteBusy by remember { mutableStateOf(false) }
     var deleteError by remember { mutableStateOf<String?>(null) }
+    val plus = remember(subscriptions) { PlusController(subscriptions, scope) }
+    val plusUi = remember { PlusUiState() }
+    val plusProfile = plusProfileOf(firstName, nativeLanguage, learningLanguage, chatStore)
 
     LaunchedEffect(Unit) { partners.markActive() }
+    LaunchedEffect(plus) { plus.load() }
     LaunchedEffect(chatStore) { chatStore.start() }
     // De retour dans l'app : les messages écrits hors ligne retentent tout de suite.
     LifecycleResumeEffect(chatStore) {
@@ -147,6 +159,7 @@ fun MainScreen(
                 onOpen = { openedPartner = it },
                 contentPadding = PaddingValues(bottom = BarSpace),
                 onGreeted = chatStore::reload,
+                onGreetingLimit = { plusUi.greetingLimit = true },
                 bottomBar = { Box(Modifier.fillMaxSize()) { Bar(tabs, tab, selectTab) } },
             )
             TabChats -> ChatsTab(
@@ -163,6 +176,9 @@ fun MainScreen(
             TabMe -> MeTab(
                 firstName,
                 alerts,
+                plusSection = {
+                    PlusSection(plus, plusProfile, onPlus = { plusUi.route = it }, onTravel = { plusUi.travel = true })
+                },
                 onEnableAlerts = askSystem,
                 onSignOut = {
                     scope.launch {
@@ -217,6 +233,15 @@ fun MainScreen(
             )
         }
 
+        // Ziko Plus : la limite de saluts, le mode voyage et les écrans en plein écran.
+        PlusLayer(
+            ui = plusUi,
+            plus = plus,
+            profile = plusProfile,
+            incomingRequests = chatStore.conversations.count { it.isIncomingRequest },
+            onFindPartners = { tab = TabPartners },
+        )
+
         // Un appel audio, entrant ou sortant, passe par-dessus tout le reste.
         CallOverlay()
     }
@@ -239,10 +264,29 @@ private fun Placeholder(title: String, message: String, action: String? = null, 
     }
 }
 
+/** Ce que les écrans Plus savent de la personne : le premier partenaire accepté sert au Duo. */
+private fun plusProfileOf(
+    firstName: String,
+    native: String,
+    learning: String,
+    store: ChatStore,
+): PlusProfile {
+    val partner = store.conversations.firstOrNull { it.status == app.kiko.data.ConversationStatus.Accepted }
+    return PlusProfile(
+        firstName.trim(),
+        native,
+        learning,
+        partnerId = partner?.partnerId,
+        partnerName = partner?.partnerName,
+    )
+}
+
 @Composable
 private fun MeTab(
     firstName: String,
     alerts: NotificationController,
+    /** La section Plus (maquette 10), sous le titre. */
+    plusSection: @Composable () -> Unit,
     onEnableAlerts: () -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
@@ -254,6 +298,7 @@ private fun MeTab(
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         KikoScreenTitle(firstName.trim(), subtitle = "Ton niveau et ton carnet arriveront ici.")
+        plusSection()
         NotificationSettings(alerts, onEnable = onEnableAlerts)
         KikoButton("Me déconnecter", onSignOut, Modifier.fillMaxWidth(), style = KikoButtonStyle.White)
         KikoButton("Supprimer mon compte", onDeleteAccount, Modifier.fillMaxWidth(), style = KikoButtonStyle.Soft)

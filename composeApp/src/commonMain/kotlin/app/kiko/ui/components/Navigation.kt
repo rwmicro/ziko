@@ -170,7 +170,7 @@ fun KikoWeekStreak(
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         labels.forEachIndexed { i, label ->
             val (bg, fg) = when {
-                i == today -> c.primary to c.onPrimary
+                i == today -> c.primaryFill to c.onPrimary
                 i < doneDays -> c.sun to Color(0xFF2A1F1A)
                 else -> c.hair to c.mid
             }

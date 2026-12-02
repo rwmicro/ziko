@@ -36,10 +36,18 @@ class DemoPartnerService : PartnerService {
         return partners.toList()
     }
 
+    private var greeted = 0
+
+    /** Comme le serveur : au-delà de la limite gratuite du jour, le salut est refusé (maquette 11). */
     override suspend fun greet(partnerId: String, message: String) {
         delay(400)
+        if (greeted >= FREE_GREETINGS) throw AccountException(GREETING_LIMIT_MESSAGE)
+        greeted++
         partners.removeAll { it.id == partnerId }
     }
 
     override suspend fun markActive() = Unit
 }
+
+/** La démo atteint vite la limite, pour montrer la feuille Plus. */
+private const val FREE_GREETINGS = 3

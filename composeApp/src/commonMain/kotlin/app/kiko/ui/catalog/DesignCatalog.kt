@@ -359,6 +359,10 @@ private fun FeedbackSection() = Section("Retours") {
         KikoMascot(size = 72.dp, mood = KikoMascotMood.Yay)
         listOf("fr", "id", "es", "it", "de", "jp", "mx").forEach { KikoFlag(it) }
     }
+    // Une tête par ton : coucou, content, inquiet, panique, fête, triste, boude, dodo.
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        KikoMascotMood.entries.forEach { KikoMascot(size = 40.dp, mood = it) }
+    }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { KikoToast("Ajouté au carnet") }
     KikoCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
         KikoEmptyState("Ton carnet est vide", "Les corrections que tu gardes arriveront ici.", action = "Trouver un partenaire")

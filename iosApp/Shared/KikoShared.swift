@@ -74,7 +74,7 @@ enum KikoColor {
     static let paper = Color(red: 1.0, green: 0.976, blue: 0.925)
     static let ink = Color(red: 0.165, green: 0.122, blue: 0.102)
     static let mid = Color(red: 0.431, green: 0.384, blue: 0.349)
-    static let primary = Color(red: 0.867, green: 0.247, blue: 0.102)
+    static let primary = Color(red: 0.784, green: 0.220, blue: 0.102)
     static let primaryLight = Color(red: 1.0, green: 0.894, blue: 0.839)
     static let sun = Color(red: 0.965, green: 0.725, blue: 0.231)
     static let sunLight = Color(red: 1.0, green: 0.937, blue: 0.761)
@@ -182,5 +182,153 @@ struct StreakAttributes: ActivityAttributes {
 enum KikoLink {
     static func chat(_ conversationId: String?) -> URL {
         URL(string: "kiko://chat/\(conversationId ?? "home")")!
+    }
+}
+
+// MARK: - Humeurs de la mascotte
+
+/// Les huit têtes de la mascotte. Les noms suivent MascotMood.kt (composeApp) et `mood` dans les
+/// notifications (supabase/functions/_shared/copy.ts) : les trois doivent rester d'accord.
+enum KikoMood: String {
+    case hello, happy, worried, panic, party, sad, sulk, sleep
+
+    /// La même règle que `mascotMood` côté Kotlin (MascotMood.kt) : détendue le matin, coucou à midi,
+    /// inquiète à 19 h, panique à 22 h 30, fête quand tu as écrit, dort quand il fait nuit chez l'autre,
+    /// boude après trois jours sans ouvrir l'app.
+    static func now(_ snapshot: KikoSnapshot?, at date: Date = Date()) -> (mood: KikoMood, text: String) {
+        let cal = Calendar.current
+        let hour = cal.component(.hour, from: date)
+        let minute = cal.component(.minute, from: date)
+        let clock = hour * 60 + minute
+        let streak = snapshot?.streak
+        let daysAway = snapshot.map { Int((date.timeIntervalSince1970 * 1000 - $0.updatedAt) / 86_400_000) } ?? 0
+        if daysAway >= 3 {
+            if let name = streak?.partnerName { return (.sulk, "Je ne boude pas. Enfin, un peu. \(name) a demandé si tu allais bien.") }
+            return (.sulk, "Je ne boude pas. Enfin, un peu.")
+        }
+        guard let streak else { return (.hello, "Un petit « halo » à quelqu'un ?") }
+        if !streak.waitingForMe { return (.party, "\(streak.days) jours ! \(streak.partnerName) et toi, c'est du solide.") }
+        let partnerHour = snapshot?.partners.first { $0.conversationId == streak.conversationId }
+            .map { KikoTime.hour(date, timeZone: $0.timeZone) }
+        if clock >= 22 * 60 + 30 { return (.panic, "Plus que \(remaining(24 * 60 - clock)) !") }
+        if clock >= 19 * 60 { return (.worried, "Ta série de \(streak.days) jours commence à transpirer.") }
+        if let h = partnerHour, h >= 23 || h < 7 { return (.sleep, "Il est \(h) h chez \(streak.partnerName). Ton message l'attendra à son réveil.") }
+        if clock >= 12 * 60 { return (.hello, "Un petit « halo » en passant ?") }
+        return (.happy, "\(streak.partnerName) t'a écrit. Tranquille, tu as la journée.")
+    }
+
+    /// « 1 h 30 », « 45 min ».
+    static func remaining(_ minutes: Int) -> String {
+        let h = minutes / 60, m = minutes % 60
+        if h == 0 { return "\(m) min" }
+        if m == 0 { return "\(h) h" }
+        return "\(h) h \(String(format: "%02d", m))"
+    }
+
+    /// La couleur du design system qui va avec le ton (fond des vignettes).
+    var tint: Color {
+        switch self {
+        case .hello, .happy: return KikoColor.sunLight
+        case .worried: return KikoColor.primaryLight
+        case .panic: return KikoColor.primary
+        case .party: return KikoColor.sun
+        case .sad, .sleep: return Color(red: 0.851, green: 0.906, blue: 0.965)
+        case .sulk: return KikoColor.okLight
+        }
+    }
+}
+
+/// La tête de la mascotte, dessinée dans un carré de 120 (mêmes repères que MascotVectors.kt).
+/// Sur l'écran verrouillé, iOS la rend d'une seule teinte : les formes restent lisibles en gris.
+struct MascotHead: View {
+    var mood: KikoMood
+
+    private static let skin = Color(red: 0.620, green: 0.722, blue: 0.290)
+    private static let skinDark = Color(red: 0.435, green: 0.541, blue: 0.173)
+    private static let ink = KikoColor.ink
+    private static let drop = Color(red: 0.427, green: 0.741, blue: 0.933)
+    private static let cheek = Color(red: 1.0, green: 0.561, blue: 0.478)
+
+    var body: some View {
+        Canvas { ctx, size in
+            ctx.scaleBy(x: size.width / 120, y: size.height / 120)
+            func disc(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ c: Color, _ a: Double = 1) {
+                ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(c.opacity(a)))
+            }
+            func oval(_ rect: CGRect, _ c: Color) { ctx.fill(Path(ellipseIn: rect), with: .color(c)) }
+            func curve(_ a: CGPoint, _ ctrl: CGPoint, _ b: CGPoint, _ w: CGFloat = 3, _ c: Color = MascotHead.ink) {
+                var p = Path(); p.move(to: a); p.addQuadCurve(to: b, control: ctrl)
+                ctx.stroke(p, with: .color(c), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
+            }
+            func line(_ pts: [CGPoint], _ w: CGFloat = 3) {
+                var p = Path(); p.addLines(pts)
+                ctx.stroke(p, with: .color(MascotHead.ink), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
+            }
+            func sweat(_ x: CGFloat, _ y: CGFloat) {
+                var p = Path(); p.move(to: CGPoint(x: x, y: y))
+                p.addQuadCurve(to: CGPoint(x: x, y: y + 13), control: CGPoint(x: x + 8, y: y + 10))
+                p.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: x - 8, y: y + 10))
+                ctx.fill(p, with: .color(MascotHead.drop))
+            }
+            func eyes(white: CGFloat = 9.5, pupil: CGFloat = 6.5, look: CGFloat = 1) {
+                disc(27, 44, white, .white); disc(93, 44, white, .white)
+                disc(29, 44 + look, pupil, MascotHead.ink); disc(91, 44 + look, pupil, MascotHead.ink)
+                disc(31, 42.5 + look, pupil / 3, .white); disc(93, 42.5 + look, pupil / 3, .white)
+            }
+            // Le corps et la tête.
+            oval(CGRect(x: 43, y: 70, width: 34, height: 40), MascotHead.skin)
+            oval(CGRect(x: 51, y: 82, width: 18, height: 24), Color(red: 0.957, green: 0.937, blue: 0.796))
+            oval(CGRect(x: 18, y: 22, width: 84, height: 52), MascotHead.skin)
+            disc(27, 44, 13, MascotHead.skin); disc(93, 44, 13, MascotHead.skin)
+            for (x, y) in [(20.0, 92.0), (27.0, 90.0), (100.0, 92.0), (93.0, 90.0)] { disc(x, y, 3.2, MascotHead.skin) }
+            disc(60, 30, 3, MascotHead.skinDark)
+            disc(34, 62, 6, MascotHead.cheek, 0.35); disc(86, 62, 6, MascotHead.cheek, 0.35)
+            // Le visage, selon l'humeur.
+            switch mood {
+            case .happy:
+                eyes(); curve(CGPoint(x: 44, y: 58), CGPoint(x: 60, y: 68), CGPoint(x: 76, y: 58))
+            case .hello:
+                disc(27, 44, 9.5, .white); disc(29, 45, 6.5, MascotHead.ink)
+                curve(CGPoint(x: 85, y: 46), CGPoint(x: 93, y: 36), CGPoint(x: 101, y: 46), 3.6)
+                curve(CGPoint(x: 42, y: 57), CGPoint(x: 60, y: 70), CGPoint(x: 78, y: 57))
+            case .party:
+                curve(CGPoint(x: 19, y: 46), CGPoint(x: 27, y: 36), CGPoint(x: 35, y: 46), 3.6)
+                curve(CGPoint(x: 85, y: 46), CGPoint(x: 93, y: 36), CGPoint(x: 101, y: 46), 3.6)
+                var mouth = Path(); mouth.move(to: CGPoint(x: 44, y: 55)); mouth.addLine(to: CGPoint(x: 76, y: 55))
+                mouth.addQuadCurve(to: CGPoint(x: 44, y: 55), control: CGPoint(x: 60, y: 76))
+                ctx.fill(mouth, with: .color(MascotHead.ink))
+            case .worried:
+                eyes(look: -1.5)
+                line([CGPoint(x: 18, y: 30), CGPoint(x: 33, y: 26)]); line([CGPoint(x: 102, y: 30), CGPoint(x: 87, y: 26)])
+                line([CGPoint(x: 46, y: 63), CGPoint(x: 52, y: 60), CGPoint(x: 58, y: 63), CGPoint(x: 64, y: 60), CGPoint(x: 70, y: 63), CGPoint(x: 74, y: 61)])
+                sweat(106, 20)
+            case .panic:
+                eyes(white: 11, pupil: 3.4, look: 0)
+                line([CGPoint(x: 16, y: 27), CGPoint(x: 32, y: 30)], 3.4); line([CGPoint(x: 104, y: 27), CGPoint(x: 88, y: 30)], 3.4)
+                disc(60, 63, 7.5, MascotHead.ink); disc(60, 66, 3.5, MascotHead.cheek)
+                sweat(106, 18); sweat(10, 22)
+            case .sad:
+                eyes(look: 3)
+                line([CGPoint(x: 19, y: 33), CGPoint(x: 33, y: 27)]); line([CGPoint(x: 101, y: 33), CGPoint(x: 87, y: 27)])
+                curve(CGPoint(x: 47, y: 66), CGPoint(x: 60, y: 57), CGPoint(x: 73, y: 66))
+                sweat(24, 56)
+            case .sulk:
+                eyes(look: 2)
+                var lids = Path()
+                lids.addArc(center: CGPoint(x: 27, y: 45), radius: 10.5, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
+                lids.addArc(center: CGPoint(x: 93, y: 45), radius: 10.5, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
+                ctx.fill(lids, with: .color(MascotHead.skin))
+                line([CGPoint(x: 17, y: 45), CGPoint(x: 38, y: 45)]); line([CGPoint(x: 82, y: 45), CGPoint(x: 103, y: 45)])
+                curve(CGPoint(x: 52, y: 63), CGPoint(x: 61, y: 60), CGPoint(x: 69, y: 64))
+                disc(34, 62, 6, MascotHead.cheek, 0.6); disc(86, 62, 6, MascotHead.cheek, 0.6)
+            case .sleep:
+                curve(CGPoint(x: 19, y: 43), CGPoint(x: 27, y: 51), CGPoint(x: 35, y: 43), 3.4)
+                curve(CGPoint(x: 85, y: 43), CGPoint(x: 93, y: 51), CGPoint(x: 101, y: 43), 3.4)
+                curve(CGPoint(x: 55, y: 60), CGPoint(x: 60, y: 64), CGPoint(x: 65, y: 60))
+                line([CGPoint(x: 98, y: 8), CGPoint(x: 107, y: 8), CGPoint(x: 98, y: 18), CGPoint(x: 107, y: 18)], 2.6)
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityHidden(true)
     }
 }

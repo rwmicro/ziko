@@ -10,6 +10,14 @@ import androidx.compose.ui.graphics.Color
  * Les noms suivent les variables CSS de la maquette : paper, tint, hair, ink, mid, soft,
  * pri (primary), apr (apricot), sun, ok et err. Chaque couleur « Edge » est la tranche
  * pleine dessinée sous un élément en relief (le `box-shadow: 0 4px 0` des maquettes).
+ *
+ * Contraste (WCAG AA, 4,5:1 pour le petit texte) : `primary` et `soft` passent sur `paper`
+ * dans les deux thèmes, et le blanc passe sur `primaryFill` dans les deux thèmes.
+ *
+ * `primary` sert au texte orange (liens, mots en valeur) ; `primaryFill` aux surfaces orange
+ * qui portent du texte blanc (boutons, bulles envoyées, badges). En thème clair c'est le même
+ * orange ; en thème sombre, l'orange vif `#F2542D` ne donnait que 3,5:1 sous du blanc, les
+ * surfaces prennent donc l'orange du thème clair `#C8381A` (5,2:1).
  */
 @Immutable
 data class KikoPalette(
@@ -27,6 +35,8 @@ data class KikoPalette(
     val soft: Color,
     val primary: Color,
     val onPrimary: Color,
+    /** Surface orange sous du texte [onPrimary] : boutons, bulles envoyées, badges. */
+    val primaryFill: Color,
     /** Tranche sous les boutons primaires. */
     val primaryEdge: Color,
     /** Texte sur fond [primaryLight]. */
@@ -60,9 +70,10 @@ val LightPalette = KikoPalette(
     surface = Color(0xFFFFFFFF),
     ink = Color(0xFF2A1F1A),
     mid = Color(0xFF6E6259),
-    soft = Color(0xFFA59A8F),
-    primary = Color(0xFFDD3F1A),
+    soft = Color(0xFF7D7166),
+    primary = Color(0xFFC8381A),
     onPrimary = Color(0xFFFFFFFF),
+    primaryFill = Color(0xFFC8381A),
     primaryEdge = Color(0xFFA82C0E),
     primaryDark = Color(0xFFA82C0E),
     primaryLight = Color(0xFFFFE4D6),
@@ -90,10 +101,11 @@ val DarkPalette = KikoPalette(
     surface = Color(0xFF221A15),
     ink = Color(0xFFF6EEE2),
     mid = Color(0xFFB8AA9B),
-    soft = Color(0xFF85776A),
+    soft = Color(0xFF9A8B7D),
     primary = Color(0xFFF2542D),
     onPrimary = Color(0xFFFFFFFF),
-    primaryEdge = Color(0xFF8E2A12),
+    primaryFill = Color(0xFFC8381A),
+    primaryEdge = Color(0xFF7A230E),
     primaryDark = Color(0xFFFFA98F),
     primaryLight = Color(0xFF4A1F12),
     primaryLightEdge = Color(0xFF6B2C18),

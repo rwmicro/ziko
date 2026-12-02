@@ -1,0 +1,255 @@
+package app.kiko.onboarding
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import app.kiko.Language
+import app.kiko.Languages
+import app.kiko.ui.components.KikoButton
+import app.kiko.ui.components.KikoFlag
+import app.kiko.ui.components.KikoLinkButton
+import app.kiko.ui.components.KikoMascot
+import app.kiko.ui.components.relief
+import app.kiko.ui.theme.Kiko
+
+/**
+ * Premier lancement : l'accueil choisi sur le Canvas Ziko (« Accueil classique »).
+ * Le mot ZIKO, la mascotte qui salue dans les deux langues sur un soleil, la promesse,
+ * la paire de langues à inverser, puis Commencer et J'ai déjà un compte.
+ *
+ * [onStart] reçoit la langue placée en premier : c'est la langue natale proposée à l'inscription.
+ * Un appui long sur le mot ZIKO ouvre les outils de développement (démo, design system).
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun WelcomeScreen(
+    supabaseReady: Boolean,
+    onStart: (nativeLanguage: String) -> Unit,
+    onSignIn: () -> Unit,
+    onDemo: () -> Unit,
+    onCatalog: () -> Unit,
+    footnote: String,
+) {
+    val c = Kiko.colors
+    var swapped by remember { mutableStateOf(false) }
+    var devTools by remember { mutableStateOf(false) }
+    val pair = Languages.beta.take(2).let { if (swapped) it.reversed() else it }
+    val greeting = if (swapped) "Halo ! Salut !" else "Salut ! Halo !"
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .padding(horizontal = 22.dp)
+            .padding(top = 14.dp, bottom = 22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(
+            Modifier.weight(1f).widthIn(max = 440.dp).verticalScroll(rememberScrollState()),
+        ) {
+            Text(
+                "ZIKO",
+                style = Kiko.type.button.copy(fontSize = 18.sp, letterSpacing = 0.14.em, fontWeight = FontWeight.Black),
+                color = c.primary,
+                modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { devTools = !devTools }),
+            )
+            WelcomeHero(greeting, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp, bottom = 6.dp))
+            Text(
+                buildAnnotatedString {
+                    append("Parle avec de vraies personnes, ")
+                    withStyle(SpanStyle(color = c.primary)) { append("dans leur langue.") }
+                },
+                style = Kiko.type.display.copy(fontSize = 31.sp),
+                color = c.ink,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            Text(
+                "Tu apprends sa langue, elle apprend la tienne. Et c'est toi qui choisis qui peut t'écrire.",
+                style = Kiko.type.body,
+                color = c.mid,
+                modifier = Modifier.padding(top = 10.dp),
+            )
+            Row(
+                Modifier.padding(top = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LanguageChip(pair[0])
+                SwapButton(swapped) { swapped = !swapped }
+                LanguageChip(pair[1])
+            }
+        }
+        Column(
+            Modifier.fillMaxWidth().widthIn(max = 440.dp).padding(top = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            KikoButton("Commencer", { onStart(pair[0].code) }, Modifier.fillMaxWidth(), enabled = supabaseReady)
+            KikoLinkButton("J'ai déjà un compte", onSignIn, Modifier.fillMaxWidth().padding(vertical = 4.dp))
+            Text(
+                if (supabaseReady) "Parler et se corriger restent gratuits" else footnote,
+                style = Kiko.type.micro,
+                color = c.soft,
+                textAlign = TextAlign.Center,
+            )
+            if (devTools || !supabaseReady) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 6.dp)) {
+                    KikoLinkButton("Démo sans compte", onDemo, color = c.mid)
+                    KikoLinkButton("Design system", onCatalog, color = c.mid)
+                }
+                if (supabaseReady) Text(footnote, style = Kiko.type.micro, color = c.soft)
+            }
+        }
+    }
+}
+
+/** La mascotte sur son soleil, qui se balance, avec sa bulle « Salut ! Halo ! ». */
+@Composable
+private fun WelcomeHero(
+    greeting: String,
+    modifier: Modifier = Modifier,
+) {
+    val c = Kiko.colors
+    val bob = rememberInfiniteTransition(label = "bob")
+    val t by bob.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "bob",
+    )
+    Box(modifier.size(width = 210.dp, height = 190.dp)) {
+        Box(
+            Modifier
+                .offset(x = 15.dp, y = 10.dp)
+                .size(180.dp)
+                .background(
+                    Brush.radialGradient(0f to c.sunLight, 0.55f to c.sunLight, 0.72f to c.paper, 1f to c.paper),
+                    CircleShape,
+                ),
+        )
+        KikoMascot(
+            size = 150.dp,
+            modifier =
+                Modifier
+                    .offset(x = 30.dp, y = 16.dp)
+                    .graphicsLayer {
+                        translationY = -6.dp.toPx() * t
+                        rotationZ = -2f * t
+                    },
+        )
+        Box(
+            Modifier
+                .align(Alignment.TopEnd)
+                .offset(x = 18.dp, y = 6.dp)
+                .relief(
+                    RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomEnd = 16.dp, bottomStart = 4.dp),
+                    c.surface,
+                    c.hair,
+                    3.dp,
+                    borderColor = c.hair,
+                    borderWidth = 2.dp,
+                ).padding(horizontal = 10.dp, vertical = 6.dp),
+        ) {
+            Text(
+                greeting,
+                style = Kiko.type.captionStrong.copy(fontWeight = FontWeight.ExtraBold, fontSize = 13.sp),
+                color = c.ink,
+            )
+        }
+    }
+}
+
+/** Une langue de la paire : drapeau rond et nom natif, en relief. */
+@Composable
+private fun LanguageChip(language: Language) {
+    val c = Kiko.colors
+    Row(
+        Modifier
+            .relief(RoundedCornerShape(50), c.surface, c.hair, 3.dp, borderColor = c.hair, borderWidth = 2.dp)
+            .padding(start = 8.dp, end = 12.dp, top = 7.dp, bottom = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            Modifier.size(20.dp).clip(CircleShape).border(1.dp, c.hair, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            KikoFlag(language.code, width = 30.dp)
+        }
+        Text(
+            language.nativeName,
+            style = Kiko.type.captionStrong.copy(fontWeight = FontWeight.ExtraBold, fontSize = 14.sp),
+            color = c.ink,
+        )
+    }
+}
+
+/** Le bouton ⇄ qui inverse la paire : il fait un demi-tour à chaque appui. */
+@Composable
+private fun SwapButton(
+    swapped: Boolean,
+    onClick: () -> Unit,
+) {
+    val c = Kiko.colors
+    val turn by animateFloatAsState(if (swapped) 180f else 0f, tween(300), label = "swap")
+    Box(
+        Modifier
+            .size(34.dp)
+            .clip(CircleShape)
+            .background(c.tint, CircleShape)
+            .border(2.dp, c.hair, CircleShape)
+            .clickable(role = Role.Button, onClickLabel = "Inverser les langues", onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "⇄",
+            style = Kiko.type.bodyStrong.copy(fontWeight = FontWeight.Black),
+            color = c.mid,
+            modifier = Modifier.rotate(turn),
+        )
+    }
+}

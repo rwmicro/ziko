@@ -42,6 +42,25 @@ export function duration(months: number): string {
   return years === 1 ? "1 an" : `${years} ans`;
 }
 
+/**
+ * La tête de la mascotte qui accompagne une notification (maquette « Une tête par ton »).
+ * Les apps la lisent dans `mood` pour choisir la vignette ; les noms suivent MascotMood.kt.
+ */
+export type Mood = "hello" | "happy" | "worried" | "panic" | "party" | "sad" | "sulk" | "sleep";
+
+/** L'humeur d'une relance : panique dans les trois dernières heures, boude à partir de trois jours d'absence. */
+export function moodOf(t: Template, c: Candidate): Mood {
+  switch (t.kind) {
+    case "streak_risk":
+      return (c.minutes_left ?? 999) <= 90 ? "panic" : "worried";
+    case "anniversary":
+      return "party";
+    default:
+      if (t.id === "d3_melted") return "sad";
+      return (c.days_inactive ?? 0) >= 3 ? "sulk" : "hello";
+  }
+}
+
 export const templates: Template[] = [
   // Série en danger (maquettes 21 et 22) : l'autre a écrit aujourd'hui, il ne manque que toi.
   {

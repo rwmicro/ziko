@@ -1,11 +1,13 @@
 import Intents
+import SwiftUI
 import UIKit
 import UserNotifications
 import WidgetKit
 
 /// Enrichit les notifications avant leur affichage (maquette 22) : un message qui vient de
 /// quelqu'un devient une « notification de communication », avec son avatar à la place de
-/// l'icône de l'app. Met aussi à jour le widget de la discussion.
+/// l'icône de l'app. Un rappel reçoit la tête de la mascotte qui va avec son ton.
+/// Met aussi à jour le widget de la discussion.
 final class NotificationService: UNNotificationServiceExtension {
     private var contentHandler: ((UNNotificationContent) -> Void)?
     private var bestAttempt: UNMutableNotificationContent?
@@ -20,6 +22,16 @@ final class NotificationService: UNNotificationServiceExtension {
         let info = content.userInfo["kiko"] as? [String: Any] ?? [:]
         let type = info["type"] as? String ?? ""
         updateWidget(info: info, type: type)
+
+        // Les rappels portent la tête de la mascotte qui va avec leur ton, en vignette à droite.
+        // ImageRenderer ne dessine que sur le fil principal.
+        if let mood = (info["mood"] as? String).flatMap(KikoMood.init(rawValue:)) {
+            Task { @MainActor in
+                if let attachment = Self.mascotAttachment(mood) { content.attachments = [attachment] }
+                contentHandler(content)
+            }
+            return
+        }
 
         let fromPerson: Set<String> = ["message", "correction", "request", "call", "call_accepted"]
         guard fromPerson.contains(type), let name = info["sender_name"] as? String else {
@@ -81,6 +93,26 @@ final class NotificationService: UNNotificationServiceExtension {
         }
         snapshot.save()
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// La tête de la mascotte sur la couleur de son ton, en PNG dans le dossier temporaire.
+    @MainActor
+    static func mascotAttachment(_ mood: KikoMood) -> UNNotificationAttachment? {
+        guard #available(iOSApplicationExtension 16.0, *) else { return nil }
+        let view = MascotHead(mood: mood)
+            .padding(10)
+            .frame(width: 120, height: 120)
+            .background(mood.tint, in: RoundedRectangle(cornerRadius: 28))
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 3
+        guard let data = renderer.uiImage?.pngData() else { return nil }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("mascot-\(mood.rawValue)-\(UUID().uuidString).png")
+        do {
+            try data.write(to: url)
+            return try UNNotificationAttachment(identifier: "mascot", url: url, options: nil)
+        } catch {
+            return nil
+        }
     }
 
     /// L'avatar sans photo de l'app : l'initiale sur la teinte du prénom.

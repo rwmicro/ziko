@@ -108,7 +108,7 @@ fun KikoVoiceBubble(
     val ink = if (outgoing) c.onPrimary else c.ink
     Box(modifier.fillMaxWidth(), contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart) {
         val face = if (outgoing) {
-            Modifier.relief(shape, c.primary, c.primaryEdge, KikoDepth.small)
+            Modifier.relief(shape, c.primaryFill, c.primaryEdge, KikoDepth.small)
         } else {
             Modifier.background(c.surface, shape).border(KikoDepth.border, c.hair, shape)
         }
@@ -210,7 +210,7 @@ fun KikoRecordingBar(elapsed: String, onCancel: () -> Unit, onSend: () -> Unit, 
             Text("Enregistrement · $elapsed", style = Kiko.type.bodyStrong, color = c.ink)
         }
         Box(
-            Modifier.size(46.dp).background(c.primary, CircleShape).clickable(role = Role.Button, onClick = onSend),
+            Modifier.size(46.dp).background(c.primaryFill, CircleShape).clickable(role = Role.Button, onClick = onSend),
             contentAlignment = Alignment.Center,
         ) {
             Icon(KikoIcons.Send, contentDescription = "Envoyer le vocal", tint = c.onPrimary, modifier = Modifier.size(20.dp))
