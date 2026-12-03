@@ -56,6 +56,8 @@ import app.kiko.notifications.WidgetBridge
 import app.kiko.notifications.rememberPushPermissionRequest
 import app.kiko.notifications.widgetSnapshot
 import app.kiko.chats.SheetOverlay
+import app.kiko.plus.DemoPerksService
+import app.kiko.plus.PerksService
 import app.kiko.plus.PlusController
 import app.kiko.plus.PlusProfile
 import app.kiko.plus.StoreNotConnectedSubscriptionService
@@ -84,13 +86,15 @@ fun MainScreen(
     chats: ChatService,
     notifications: NotificationService,
     onSignOut: () -> Unit,
-    /** Supprime le compte côté serveur ; une erreur est montrée telle quelle dans la feuille. */
-    onDeleteAccount: suspend () -> Unit,
+    /** Supprime le compte côté serveur, avec la raison choisie ; une erreur est montrée dans la feuille. */
+    onDeleteAccount: suspend (exitReason: String?) -> Unit,
     startOnPartners: Boolean = false,
     /** Ce que l'appareil garde des discussions ; la démo reste en mémoire. */
     chatCache: ChatCache = remember { MemoryChatCache() },
     /** Ziko Plus : le magasin de la plateforme quand il sera branché, la démo sinon. */
     subscriptions: SubscriptionService = remember { StoreNotConnectedSubscriptionService() },
+    /** Gels de série et mode voyage, tenus par le serveur ; null : la démo, en mémoire. */
+    perks: PerksService? = null,
     nativeLanguage: String = "fr",
     learningLanguage: String = "id",
 ) {
@@ -105,6 +109,7 @@ fun MainScreen(
     var deleteError by remember { mutableStateOf<String?>(null) }
     val plus = remember(subscriptions) { PlusController(subscriptions, scope) }
     val plusUi = remember { PlusUiState() }
+    val plusPerks = remember(perks) { perks ?: DemoPerksService { plus.isMember } }
     val plusProfile = plusProfileOf(firstName, nativeLanguage, learningLanguage, chatStore)
 
     LaunchedEffect(Unit) { partners.markActive() }
@@ -199,11 +204,11 @@ fun MainScreen(
                 DeleteAccountSheet(
                     busy = deleteBusy,
                     error = deleteError,
-                    onConfirm = {
+                    onConfirm = { reason ->
                         scope.launch {
                             deleteBusy = true
                             try {
-                                onDeleteAccount()
+                                onDeleteAccount(reason)
                                 PushRegistry.detach()
                                 WidgetBridge.clear()
                                 chatStore.forgetDevice()
@@ -237,9 +242,17 @@ fun MainScreen(
         PlusLayer(
             ui = plusUi,
             plus = plus,
+            perks = plusPerks,
             profile = plusProfile,
             incomingRequests = chatStore.conversations.count { it.isIncomingRequest },
+            streak = widgetSnapshot(chatStore.conversations, emptyList(), Clock.System.now()).streak,
             onFindPartners = { tab = TabPartners },
+            onOpenConversation = { conv ->
+                tab = TabChats
+                openedPartner = null
+                chatStore.openConversation(conv)
+            },
+            onStreakSaved = chatStore::reload,
         )
 
         // Un appel audio, entrant ou sortant, passe par-dessus tout le reste.

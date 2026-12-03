@@ -13,6 +13,7 @@ import io.github.jan.supabase.auth.status.SessionSource
 import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -93,7 +94,8 @@ interface AccountService {
     /** Les connexions terminées par le lien kiko://login, reçu pendant que l'app tournait. */
     fun signedInFromBrowser(): Flow<SignedInUser>
     /** Supprime le compte et tout ce qui s'y rattache (fonction Edge « delete-account »), puis déconnecte. */
-    suspend fun deleteAccount()
+    /** [exitReason] : la raison choisie avant de partir (record_exit_reason), anonyme. */
+    suspend fun deleteAccount(exitReason: String? = null)
 }
 
 @Suppress("TooManyFunctions")
@@ -190,8 +192,12 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
         .filter { it is SessionStatus.Authenticated && it.source is SessionSource.External }
         .mapNotNull { runCatching { currentUser() }.getOrNull() }
 
-    override suspend fun deleteAccount(): Unit = guard {
+    override suspend fun deleteAccount(exitReason: String?): Unit = guard {
         if (client.auth.currentSessionOrNull() == null) throw AccountException("Ta session a expiré. Reconnecte-toi.")
+        // La raison est gardée sans lien avec le compte : un échec ne bloque pas la suppression.
+        if (exitReason != null) {
+            runCatching { client.postgrest.rpc("record_exit_reason", buildJsonObject { put("p_reason", exitReason) }) }
+        }
         client.functions.invoke("delete-account")
         // Le compte n'existe plus côté serveur : on oublie seulement la session gardée sur l'appareil.
         runCatching { client.auth.signOut(SignOutScope.LOCAL) }

@@ -1,0 +1,156 @@
+package app.kiko.plus
+
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.coroutines.CancellationException
+import kotlinx.datetime.LocalDate
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/** Le voyage prévu : la ville et le jour d'arrivée. */
+data class TravelPlan(
+    val city: String,
+    val arrives: LocalDate,
+)
+
+/**
+ * Les avantages qui vivent sur le serveur : les gels de série (maquette 12) et le mode voyage
+ * (maquette 13). Les comptes sont tenus par la base, jamais par le téléphone.
+ */
+interface PerksService {
+    /** Gels restants ce mois-ci : 1 sans Plus, 3 avec. */
+    suspend fun freezesLeft(): Int
+
+    /** Gèle aujourd'hui pour cette discussion : la série tient sans message. Renvoie les gels restants. */
+    suspend fun useFreeze(conversationId: String): Int
+
+    suspend fun travel(): TravelPlan?
+
+    /** Partenaires possibles (même paire de langues) qui vivent dans [city]. */
+    suspend fun travelPartners(city: String): Int
+
+    /** Enregistre le voyage (Plus), ou le coupe avec une ville nulle. */
+    suspend fun setTravel(
+        city: String?,
+        arrives: LocalDate?,
+    )
+}
+
+class SupabasePerksService(
+    private val client: SupabaseClient,
+) : PerksService {
+    override suspend fun freezesLeft(): Int =
+        guard {
+            client.postgrest
+                .rpc("freezes_left")
+                .data
+                .trim()
+                .toIntOrNull() ?: 0
+        }
+
+    override suspend fun useFreeze(conversationId: String): Int =
+        guard {
+            client.postgrest
+                .rpc("use_streak_freeze", buildJsonObject { put("conv", conversationId) })
+                .data
+                .trim()
+                .toIntOrNull() ?: 0
+        }
+
+    override suspend fun travel(): TravelPlan? =
+        guard {
+            val row = perksJson.decodeFromString(TravelRow.serializer(), client.postgrest.rpc("my_travel").data)
+            val city = row.city ?: return@guard null
+            row.arrives?.let { runCatching { LocalDate.parse(it) }.getOrNull() }?.let { TravelPlan(city, it) }
+        }
+
+    override suspend fun travelPartners(city: String): Int =
+        guard {
+            client.postgrest
+                .rpc("travel_partners", buildJsonObject { put("city", city) })
+                .data
+                .trim()
+                .toIntOrNull() ?: 0
+        }
+
+    override suspend fun setTravel(
+        city: String?,
+        arrives: LocalDate?,
+    ): Unit =
+        guard {
+            client.postgrest.rpc(
+                "set_travel",
+                buildJsonObject {
+                    if (city == null) put("city", JsonNull) else put("city", city)
+                    if (arrives == null) put("arrives", JsonNull) else put("arrives", arrives.toString())
+                },
+            )
+        }
+
+    // Toute erreur du réseau ou du serveur devient une phrase claire.
+    @Suppress("TooGenericExceptionCaught")
+    private inline fun <T> guard(block: () -> T): T =
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw PlusException(perksMessage(e))
+        }
+}
+
+private val perksJson = Json { ignoreUnknownKeys = true }
+
+@Serializable
+private data class TravelRow(
+    val city: String? = null,
+    val arrives: String? = null,
+)
+
+/** Les refus du serveur, en phrases claires. */
+internal fun perksMessage(e: Throwable): String {
+    val raw = (e.message ?: "").lowercase()
+    return when {
+        "no freezes left" in raw -> "Tu as utilisé tous tes gels ce mois-ci."
+        "streak safe" in raw -> "Vous avez écrit tous les deux aujourd'hui : ta série ne risque rien."
+        "no streak" in raw -> "Il n'y a pas de série à protéger dans cette discussion."
+        "plus required" in raw -> "Le mode voyage fait partie de Ziko Plus."
+        "invalid date" in raw -> "Choisis une date d'arrivée dans l'année qui vient."
+        "could not find the function" in raw || "pgrst202" in raw ->
+            "Le serveur n'est pas encore à jour : il manque la migration Ziko Plus."
+        else -> "Le serveur n'a pas répondu. Réessaie."
+    }
+}
+
+/** La démo : un gel par mois, et une destination gardée en mémoire. */
+class DemoPerksService(
+    private val plus: () -> Boolean,
+) : PerksService {
+    private var used = 0
+    private var plan: TravelPlan? = null
+
+    override suspend fun freezesLeft(): Int =
+        (if (plus()) PlusLimits.PlusStreakFreezesPerMonth else PlusLimits.FreeStreakFreezesPerMonth) - used
+
+    override suspend fun useFreeze(conversationId: String): Int {
+        if (freezesLeft() <= 0) throw PlusException("Tu as utilisé tous tes gels ce mois-ci.")
+        used++
+        return freezesLeft()
+    }
+
+    override suspend fun travel(): TravelPlan? = plan
+
+    override suspend fun travelPartners(city: String): Int = if (city.isBlank()) 0 else DEMO_TRAVEL_PARTNERS
+
+    override suspend fun setTravel(
+        city: String?,
+        arrives: LocalDate?,
+    ) {
+        plan = if (city.isNullOrBlank() || arrives == null) null else TravelPlan(city.trim(), arrives)
+    }
+}
+
+private const val DEMO_TRAVEL_PARTNERS = 86

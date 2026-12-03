@@ -87,8 +87,14 @@ class SupabasePartnerService(private val client: SupabaseClient) : PartnerServic
     }
 }
 
-/** La limite de saluts du jour est atteinte : l'onglet Partenaires ouvre la feuille Plus (maquette 11). */
-internal const val GREETING_LIMIT_MESSAGE = "Tu as envoyé beaucoup de saluts aujourd'hui. Réessaie demain."
+/**
+ * Les saluts gratuits du jour sont épuisés (« free greeting limit », levée par Plus) :
+ * l'onglet Partenaires ouvre la feuille Plus (maquette 11).
+ */
+internal const val GREETING_LIMIT_MESSAGE = "Tu as utilisé tes saluts gratuits du jour."
+
+/** Le garde-fou anti-spam, pour tout le monde, membres Plus compris : pas de feuille Plus. */
+internal const val GREETING_SPAM_MESSAGE = "Tu as envoyé beaucoup de saluts aujourd'hui. Réessaie demain."
 
 /** Erreurs des fonctions Partenaires, en phrases claires. */
 internal fun partnerMessage(e: Throwable): String {
@@ -96,7 +102,8 @@ internal fun partnerMessage(e: Throwable): String {
     return when {
         "already greeted" in raw -> "Tu as déjà salué cette personne. Retrouve-la dans Discussions."
         "blocked" in raw -> "Tu ne peux pas écrire à cette personne."
-        "too many greetings" in raw -> GREETING_LIMIT_MESSAGE
+        "free greeting limit" in raw -> GREETING_LIMIT_MESSAGE
+        "too many greetings" in raw -> GREETING_SPAM_MESSAGE
         "empty greeting" in raw -> "Écris un petit message avant d'envoyer."
         "invalid partner" in raw -> "Ce profil n'est plus disponible."
         "could not find the function" in raw || "pgrst202" in raw ->

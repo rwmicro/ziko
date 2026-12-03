@@ -5,10 +5,12 @@ import app.kiko.android.calls.AndroidCallSystem
 import app.kiko.android.calls.CallNotifications
 import app.kiko.android.calls.LiveKitMedia
 import app.kiko.android.push.KikoNotifier
+import app.kiko.android.store.PlayStore
 import app.kiko.calls.Calls
 import app.kiko.android.widgets.KikoWidgets
 import app.kiko.notifications.KikoAndroid
 import app.kiko.notifications.PushRegistry
+import app.kiko.plus.Store
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.messaging.FirebaseMessaging
@@ -22,6 +24,8 @@ class KikoApplication : Application() {
         CallNotifications.createChannels(this)
         // Appels audio : LiveKit pour le son, notification d'appel et Telecom pour le téléphone.
         Calls.install(LiveKitMedia(this), AndroidCallSystem(this))
+        // Ziko Plus : Google Play Billing ; le serveur vérifie chaque achat auprès de Google.
+        Store.bridge = PlayStore(this)
         startFirebase()
     }
 

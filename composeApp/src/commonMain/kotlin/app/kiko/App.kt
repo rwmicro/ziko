@@ -28,6 +28,12 @@ import app.kiko.data.SupabaseChatService
 import app.kiko.data.SupabasePartnerService
 import app.kiko.notifications.DemoNotificationService
 import app.kiko.plus.DemoSubscriptionService
+import app.kiko.plus.PerksService
+import app.kiko.plus.Store
+import app.kiko.plus.StoreNotConnectedSubscriptionService
+import app.kiko.plus.StoreSubscriptionService
+import app.kiko.plus.SubscriptionService
+import app.kiko.plus.SupabasePerksService
 import app.kiko.notifications.NotificationService
 import app.kiko.notifications.SupabaseNotificationService
 import app.kiko.onboarding.OnboardingStep
@@ -70,6 +76,16 @@ fun App() {
     val notifications: NotificationService? = remember(client) { client?.let(::SupabaseNotificationService) }
     var screen by remember { mutableStateOf<Screen>(if (account == null) Screen.Welcome else Screen.Loading) }
     val scope = rememberCoroutineScope()
+    // Ziko Plus : le magasin de la plateforme quand il est posé (iPhone, Android), sinon les achats restent fermés.
+    val subscriptions: SubscriptionService = remember(client) {
+        val store = Store.bridge
+        if (client != null && store != null) {
+            StoreSubscriptionService(store, client, scope)
+        } else {
+            StoreNotConnectedSubscriptionService()
+        }
+    }
+    val perks: PerksService? = remember(client) { client?.let(::SupabasePerksService) }
     var beforeCatalog by remember { mutableStateOf<Screen>(Screen.Welcome) }
 
     // Une personne déjà connectée retrouve son accueil, ou reprend l'inscription là où elle l'a laissée.
@@ -145,10 +161,12 @@ fun App() {
                             screen = Screen.Welcome
                             account?.let { a -> scope.launch { runCatching { a.signOut() } } }
                         },
-                        onDeleteAccount = {
-                            account?.deleteAccount() ?: throw AccountException("Connexion au serveur impossible.")
+                        onDeleteAccount = { reason ->
+                            account?.deleteAccount(reason) ?: throw AccountException("Connexion au serveur impossible.")
                         },
                         chatCache = rememberChatCache(),
+                        subscriptions = subscriptions,
+                        perks = perks,
                     )
                 }
             }
