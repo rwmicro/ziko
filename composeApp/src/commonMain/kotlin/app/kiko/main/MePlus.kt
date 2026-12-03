@@ -235,7 +235,7 @@ internal fun BoxScope.PlusLayer(
 @Suppress("TooGenericExceptionCaught")
 @OptIn(ExperimentalTime::class)
 @Composable
-private fun StreakDangerLayer(
+private fun BoxScope.StreakDangerLayer(
     ui: PlusUiState,
     danger: WidgetStreak,
     member: Boolean,
@@ -287,7 +287,7 @@ private fun StreakDangerLayer(
 @Suppress("TooGenericExceptionCaught")
 @OptIn(ExperimentalTime::class)
 @Composable
-private fun TravelLayer(
+private fun BoxScope.TravelLayer(
     ui: PlusUiState,
     plus: PlusController,
     perks: PerksService,
