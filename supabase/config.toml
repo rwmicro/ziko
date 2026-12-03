@@ -91,3 +91,7 @@ verify_jwt = false
 # team-mail : appelée chaque heure par la base (secret Vault), ou depuis le dashboard avec le jeton d'un admin.
 [functions.team-mail]
 verify_jwt = false
+
+# plus : l'app (jeton vérifié par la fonction), Apple et Google (notifications, relues chez le magasin).
+[functions.plus]
+verify_jwt = false

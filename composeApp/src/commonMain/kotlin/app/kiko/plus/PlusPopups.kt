@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,9 +22,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonStyle
+import app.kiko.ui.components.KikoChip
 import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoMascotMood
+import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.theme.Kiko
 import kotlinx.datetime.LocalDateTime
 
@@ -137,7 +140,7 @@ internal fun GreetingLimitSheet(
     }
 }
 
-/** Maquette 12 · Série en danger, à 23 h : écrire, ou utiliser un gel. */
+/** Maquette 12 · Série en danger, le soir : écrire, ou utiliser un gel. */
 @Composable
 internal fun StreakDangerSheet(
     partner: String,
@@ -147,18 +150,21 @@ internal fun StreakDangerSheet(
     plus: Boolean,
     onWrite: () -> Unit,
     onFreeze: () -> Unit,
+    busy: Boolean = false,
+    error: String? = null,
 ) {
     PlusSheet(KikoMascotMood.Worried) {
         SheetTitle("Ta série avec $partner est en danger")
         SheetBody("Il est $clock. Écris-lui avant minuit pour garder vos $days jours.")
         KikoButton("Écrire à $partner", onWrite, Modifier.fillMaxWidth().padding(top = 6.dp))
         KikoButton(
-            "❄️ Utiliser un gel · $freezesLeft restant${if (freezesLeft > 1) "s" else ""}",
+            if (busy) "Un instant…" else "❄️ Utiliser un gel · $freezesLeft restant${if (freezesLeft > 1) "s" else ""}",
             onFreeze,
             Modifier.fillMaxWidth(),
             style = KikoButtonStyle.White,
-            enabled = freezesLeft > 0,
+            enabled = freezesLeft > 0 && !busy,
         )
+        if (error != null) SheetError(error)
         if (!plus) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Avec", style = Kiko.type.micro, color = Kiko.colors.soft)
@@ -173,33 +179,83 @@ internal fun StreakDangerSheet(
     }
 }
 
+@Composable
+private fun SheetError(text: String) {
+    Text(text, style = Kiko.type.caption, color = Kiko.colors.error, textAlign = TextAlign.Center)
+}
+
+/** Quand on arrive : dans une, deux ou trois semaines, un mois, ou déjà sur place. */
+internal enum class TravelWhen(
+    val label: String,
+    val days: Int,
+) {
+    OneWeek("dans 1 semaine", 7),
+    TwoWeeks("dans 2 semaines", 14),
+    ThreeWeeks("dans 3 semaines", 21),
+    OneMonth("dans 1 mois", 30),
+    Now("déjà sur place", 0),
+}
+
 /** Maquette 13 · Mode voyage : ton profil s'affiche dans la ville où tu pars. */
 @Composable
 internal fun TravelModeSheet(
     destination: String,
-    dates: String,
-    partners: Int,
+    onDestination: (String) -> Unit,
+    arrival: TravelWhen,
+    onArrival: (TravelWhen) -> Unit,
+    partners: Int?,
     plus: Boolean,
+    active: Boolean,
+    busy: Boolean,
+    error: String?,
     onUnlock: () -> Unit,
+    onStop: () -> Unit,
     onLater: () -> Unit,
 ) {
+    val city = destination.trim()
     PlusSheet(KikoMascotMood.Hello) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Tu pars bientôt ?", style = Kiko.type.title, color = Kiko.colors.ink)
             PlusBadge()
         }
-        TravelField("Destination", destination)
-        TravelField("Dates", dates)
-        Text("$partners partenaires à $destination", style = Kiko.type.bodyStrong, color = Kiko.colors.ok)
+        KikoTextField(
+            destination,
+            { onDestination(it.take(TRAVEL_CITY_MAX)) },
+            Modifier.fillMaxWidth(),
+            label = "Destination",
+            placeholder = "Jakarta, Bali, Yogyakarta…",
+        )
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Arrivée", style = Kiko.type.captionStrong, color = Kiko.colors.mid)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TravelWhen.entries.forEach { w ->
+                    KikoChip(w.label, selected = w == arrival, onClick = { onArrival(w) })
+                }
+            }
+        }
+        if (city.isNotEmpty() && partners != null) {
+            val s = if (partners > 1) "s" else ""
+            Text("$partners partenaire$s à $city", style = Kiko.type.bodyStrong, color = Kiko.colors.ok)
+        }
         KikoButton(
-            if (plus) "Activer le mode voyage" else "Débloquer le mode voyage",
+            when {
+                busy -> "Un instant…"
+                !plus -> "Débloquer le mode voyage"
+                active -> "Mettre à jour"
+                else -> "Activer le mode voyage"
+            },
             onUnlock,
             Modifier.fillMaxWidth().padding(top = 6.dp),
             style = KikoButtonStyle.Sun,
+            enabled = city.isNotEmpty() && !busy,
         )
-        KikoLinkButton("Plus tard", onLater)
+        if (error != null) SheetError(error)
+        if (active) KikoLinkButton("Couper le mode voyage", onStop) else KikoLinkButton("Plus tard", onLater)
         Text(
-            "Ton profil s'affiche à $destination 7 jours avant ton arrivée.",
+            "Ton profil s'affiche à ${city.ifEmpty { "destination" }} 7 jours avant ton arrivée.",
             style = Kiko.type.micro,
             color = Kiko.colors.soft,
             textAlign = TextAlign.Center,
@@ -207,22 +263,4 @@ internal fun TravelModeSheet(
     }
 }
 
-@Composable
-private fun TravelField(
-    label: String,
-    value: String,
-) {
-    val c = Kiko.colors
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .background(
-                c.surface,
-                RoundedCornerShape(16.dp),
-            ).border(2.dp, c.hair, RoundedCornerShape(16.dp))
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-    ) {
-        Text(label.uppercase(), style = Kiko.type.label, color = c.soft)
-        Text(value, style = Kiko.type.bodyStrong, color = c.ink)
-    }
-}
+private const val TRAVEL_CITY_MAX = 80

@@ -21,6 +21,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         KikoBridge.shared.start()
         // PushKit doit être prêt dès le lancement : un appel peut être ce qui a réveillé l'app.
         KikoCalls.shared.start()
+        // Ziko Plus : StoreKit 2, et les achats qui arrivent seuls (renouvellement, accord parental).
+        KikoStore.shared.start()
         return true
     }
 

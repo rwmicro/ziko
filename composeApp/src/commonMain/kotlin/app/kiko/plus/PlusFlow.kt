@@ -113,6 +113,8 @@ class PlusController(
             busy = false
             val failure = result.exceptionOrNull()
             if (failure is CancellationException) throw failure
+            // Fenêtre du magasin fermée sans acheter : on reste sur l'écran, sans message.
+            if (failure is PurchaseCancelledException) return@launch
             if (failure != null) {
                 error = failure.message ?: "Le magasin n'a pas répondu. Réessaie."
             } else {

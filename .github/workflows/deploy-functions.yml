@@ -28,3 +28,4 @@ jobs:
           supabase functions deploy delete-account --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt
           supabase functions deploy livekit-token --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt
           supabase functions deploy team-mail --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt
+          supabase functions deploy plus --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt

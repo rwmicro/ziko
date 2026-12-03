@@ -80,5 +80,7 @@ dependencies {
     // Appels audio : LiveKit pour le son, Telecom pour que le téléphone sache qu'un appel est en cours.
     implementation(libs.livekit.android)
     implementation(libs.androidx.core.telecom)
+    // Ziko Plus : Google Play Billing (le serveur vérifie chaque achat auprès de Google).
+    implementation(libs.play.billing)
     debugImplementation(libs.compose.ui.tooling)
 }
