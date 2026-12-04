@@ -72,7 +72,11 @@ maquettes (35,88 €, 5,99 €, 53,88 €, 4,99 €, 12,99 €) sont à reprendr
    « Afficher les données financières » et « Gérer les commandes et les abonnements ».
 6. Notifications en temps réel : créer un sujet Pub/Sub (par exemple `ziko-play`), donner le rôle
    « Éditeur Pub/Sub » à `google-play-developer-notifications@system.gserviceaccount.com`, puis un
-   abonnement **push** vers `https://<projet>.supabase.co/functions/v1/plus/google?secret=<PLAY_RTDN_SECRET>`.
+   abonnement **push** vers `https://<projet>.supabase.co/functions/v1/plus/google`, avec
+   **« Activer l'authentification »** coché : choisir un compte de service dédié (par exemple
+   `rtdn-push@<projet-gcp>.iam.gserviceaccount.com`, sans aucun rôle) et laisser l'audience vide (Google
+   met alors l'URL du point de terminaison). Pub/Sub envoie un jeton OIDC signé par Google que `plus`
+   vérifie : aucun secret ne passe dans l'URL, donc aucun dans les journaux.
    Dans la Play Console > Monétiser > Configuration de la monétisation, renseigner le nom du sujet.
 7. Testeurs de licence (Paramètres > Test de licence) : leurs achats ne sont pas facturés et les
    abonnements se renouvellent en quelques minutes.
@@ -87,7 +91,9 @@ maquettes (35,88 €, 5,99 €, 53,88 €, 4,99 €, 12,99 €) sont à reprendr
 | `APPLE_BUNDLE_ID` | `app.kiko` |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT` | Contenu du fichier JSON du compte de service, en entier |
 | `PLAY_PACKAGE_NAME` | `app.kiko` |
-| `PLAY_RTDN_SECRET` | Une longue chaîne aléatoire, reprise dans l'URL de l'abonnement Pub/Sub |
+| `PLAY_RTDN_AUDIENCE` | L'URL exacte du point de terminaison : `https://<projet>.supabase.co/functions/v1/plus/google` |
+| `PLAY_RTDN_SERVICE_ACCOUNT` | L'adresse du compte de service choisi dans l'abonnement push |
+| `PLAY_RTDN_SECRET` | Ancien mode, à supprimer une fois les deux lignes ci-dessus en place : chaîne reprise dans l'URL (`?secret=`). Ignorée dès que `PLAY_RTDN_AUDIENCE` est défini |
 
 Sans ces secrets, `plus` répond « store not configured » et l'app affiche « Les achats ne sont pas
 encore ouverts ». La fonction est déployée par `deploy-functions.yml` avec les autres.

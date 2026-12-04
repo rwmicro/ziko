@@ -72,8 +72,9 @@ Sans ce compte, l'iPhone n'a ni notifications, ni widgets qui lisent les donnée
      **Elle est secrète.**
    Sans cette clé, aucun e-mail ne part et aucun compte inactif n'est supprimé.
 5. Déploie les fonctions `push`, `reminders`, `delete-account` et `livekit-token` :
-   - soit l'onglet Actions de GitHub → « Déployer les fonctions Edge » (secrets GitHub
-     `SUPABASE_ACCESS_TOKEN` et `SUPABASE_PROJECT_REF` à créer une fois) ;
+   - soit l'onglet Actions de GitHub → « Déployer les fonctions Edge », en choisissant `staging` ou
+     `production` (la production attend l'approbation). Valeurs lues dans l'environnement GitHub :
+     variable `SUPABASE_PROJECT_REF` et secret `SUPABASE_ACCESS_TOKEN`, les mêmes que pour la base ;
    - soit, en local : `supabase functions deploy push --no-verify-jwt` puis la même chose pour `reminders`
      `delete-account` et `livekit-token`. Sans `delete-account`, le bouton « Supprimer mon compte » de l'onglet
      Moi échoue ; sans `livekit-token`, les appels ne se connectent pas.

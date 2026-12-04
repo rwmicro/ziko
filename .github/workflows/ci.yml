@@ -39,14 +39,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: denoland/setup-deno@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         with:
           deno-version: v2.x
-      - name: Vérifier les types
-        run: deno check supabase/functions/push/index.ts supabase/functions/reminders/index.ts supabase/functions/delete-account/index.ts supabase/functions/livekit-token/index.ts supabase/functions/plus/index.ts supabase/functions/_shared/*.ts
-      - name: Tests des textes, du choix des relances et des envois
-        run: deno test --no-check supabase/functions/_shared
+      # --frozen : les dépendances npm doivent correspondre exactement à supabase/functions/deno.lock
+      # (versions et empreintes). Pour mettre à jour : changer la version dans les imports, puis
+      # relancer la même commande sans --frozen et committer le deno.lock.
+      - name: Vérifier les types et les dépendances verrouillées
+        run: deno check --lock=supabase/functions/deno.lock --frozen supabase/functions/*/index.ts supabase/functions/_shared/*.ts
+      - name: Tests des textes, du choix des relances, des envois et de l'authentification Pub/Sub
+        run: deno test --no-check --lock=supabase/functions/deno.lock --frozen supabase/functions/_shared
 
   web:
     name: Web (aperçu WebAssembly)

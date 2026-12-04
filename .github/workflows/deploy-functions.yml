@@ -1,31 +1,59 @@
 name: Déployer les fonctions Edge
 
-# Lancement à la main (onglet Actions → « Déployer les fonctions Edge » → Run workflow).
-# Secrets GitHub à créer une fois : SUPABASE_ACCESS_TOKEN (supabase.com → Account → Access Tokens)
-# et SUPABASE_PROJECT_REF (l'identifiant du projet, dans l'URL du tableau de bord).
+# Lancement à la main (onglet Actions → « Déployer les fonctions Edge » → Run workflow),
+# en choisissant l'environnement. Même schéma que « Déploiement de la base » :
+#
+#   staging    : déploie tout de suite sur le projet de TEST
+#   production : attend l'approbation (Settings > Environments > production > Required reviewers)
+#
+# Valeurs lues dans l'environnement GitHub choisi (celles de deploy-database.yml) :
+#   variable SUPABASE_PROJECT_REF, secret SUPABASE_ACCESS_TOKEN.
+# Les anciens secrets du dépôt (SUPABASE_PROJECT_REF, SUPABASE_ACCESS_TOKEN) servent encore de
+# repli tant que l'environnement ne les définit pas.
+#
+# --no-verify-jwt : voulu. Chaque fonction vérifie elle-même qui l'appelle (jeton de la personne,
+# secret partagé avec la base, signature Apple ou jeton OIDC de Google), voir supabase/config.toml.
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: "Environnement"
+        type: choice
+        options: [staging, production]
+        default: staging
 
 permissions:
   contents: read
 
+concurrency:
+  group: deploy-functions-${{ inputs.target }}
+  cancel-in-progress: false
+
+env:
+  SUPABASE_CLI_VERSION: "2.122.1" # même version que deploy-database.yml
+
 jobs:
   deploy:
+    name: Fonctions Edge → ${{ inputs.target }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    timeout-minutes: 15
+    environment: ${{ inputs.target }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: supabase/setup-cli@v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
-          version: latest
-      - name: Déployer push, reminders, delete-account, livekit-token et team-mail
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - name: Déployer push, reminders, delete-account, livekit-token, team-mail et plus
         working-directory: supabase
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF || secrets.SUPABASE_PROJECT_REF }}
+          TARGET: ${{ inputs.target }}
         run: |
-          supabase functions deploy push --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt
-          supabase functions deploy reminders --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt
-          supabase functions deploy delete-account --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt
-          supabase functions deploy livekit-token --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt
-          supabase functions deploy team-mail --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt
-          supabase functions deploy plus --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --no-verify-jwt
+          if [ -z "$PROJECT_REF" ] || [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::SUPABASE_PROJECT_REF ou SUPABASE_ACCESS_TOKEN manquant pour l'environnement $TARGET."
+            exit 1
+          fi
+          for fn in push reminders delete-account livekit-token team-mail plus; do
+            supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
+          done
