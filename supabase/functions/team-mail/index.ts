@@ -2,23 +2,20 @@
 // - Appelée chaque heure par la base (secret rangé dans Vault) : envoie ce qui est dû.
 // - Appelée depuis le dashboard avec le jeton d'un membre de l'équipe : lui envoie le rapport de la semaine.
 // Secrets : BREVO_API_KEY (comme delete-account), DASHBOARD_URL facultatif (lien dans l'e-mail).
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import { adminClient, authorized, json } from "../_shared/db.ts";
 import { mailConfigured, sendMail } from "../_shared/mail.ts";
 import { alertMail, isReportTime, weeklyReport, type WeeklyData } from "../_shared/report.ts";
 
 const dashboardUrl = Deno.env.get("DASHBOARD_URL") || undefined;
 
-const cors = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+// Pas de CORS : la base et le serveur du dashboard (action serveur) l'appellent, jamais un navigateur.
+// Sans Access-Control-Allow-Origin, aucune page web ne peut la déclencher avec un jeton volé.
 
 type Recipient = { user_id: string; display_name: string; email: string };
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (req.method === "OPTIONS") return new Response(null, { status: 204 });
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
   if (!mailConfigured()) return json({ skipped: "BREVO_API_KEY manquant" });
   const db = adminClient();
