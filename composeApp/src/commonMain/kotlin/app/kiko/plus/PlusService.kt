@@ -99,6 +99,11 @@ data class ProfileVisit(
     val city: String?,
     val whenLabel: String,
     val partnerId: String? = null,
+    /**
+     * Visite comptée mais floutée : sans Plus, le serveur ne renvoie que la plus récente en clair,
+     * les autres arrivent sans nom ni identifiant.
+     */
+    val hidden: Boolean = false,
 )
 
 /**
@@ -275,13 +280,7 @@ class DemoSubscriptionService(
     override suspend fun perks() =
         PlusPerks(
             impact = PlusImpact(partnersFromTravel = 12, streaksSaved = 4, greetingsSent = 214),
-            visits =
-                listOf(
-                    ProfileVisit("Ayu", 24, "Jakarta", "hier"),
-                    ProfileVisit("Putri", 27, "Bandung", "lundi"),
-                    ProfileVisit("Dewi", 22, "Yogyakarta", "lundi"),
-                    ProfileVisit("Budi", 30, "Surabaya", "dimanche"),
-                ),
+            visits = DemoVisits,
         )
 }
 

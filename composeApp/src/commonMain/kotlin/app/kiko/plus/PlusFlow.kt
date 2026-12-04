@@ -71,6 +71,8 @@ data class PlusProfile(
 class PlusController(
     private val service: SubscriptionService,
     private val scope: CoroutineScope,
+    /** Les vraies visites du profil, lues sur le serveur ; null : celles du service d'abonnement (démo). */
+    private val visitsSource: (suspend () -> List<ProfileVisit>)? = null,
 ) {
     var offers by mutableStateOf(ProposedOffers)
         private set
@@ -90,9 +92,13 @@ class PlusController(
     suspend fun load() {
         runCatching { offers = service.offers() }
         runCatching { status = service.status() }
-        runCatching { service.perks() }.onSuccess {
-            impact = it.impact
-            visits = it.visits
+        val perks = runCatching { service.perks() }.getOrNull()
+        perks?.let { impact = it.impact }
+        val source = visitsSource
+        if (source == null) {
+            perks?.let { visits = it.visits }
+        } else {
+            runCatching { source() }.onSuccess { visits = it }
         }
     }
 

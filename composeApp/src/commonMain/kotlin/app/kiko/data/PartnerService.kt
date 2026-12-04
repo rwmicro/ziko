@@ -44,6 +44,9 @@ interface PartnerService {
 
     /** Note que la personne connectée est active, pour la pastille « en ligne ». */
     suspend fun markActive()
+
+    /** J'ai ouvert la fiche de [partnerId] : la visite compte pour son écran « Visites du profil ». */
+    suspend fun recordVisit(partnerId: String)
 }
 
 class SupabasePartnerService(private val client: SupabaseClient) : PartnerService {
@@ -73,6 +76,17 @@ class SupabasePartnerService(private val client: SupabaseClient) : PartnerServic
             throw e
         } catch (_: Exception) {
             // La présence est un bonus : un échec ne doit rien bloquer.
+        }
+    }
+
+    override suspend fun recordVisit(partnerId: String) {
+        if (client.auth.currentUserOrNull() == null) return
+        try {
+            client.postgrest.rpc("record_profile_visit", buildJsonObject { put("viewed", partnerId) })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Une visite perdue n'empêche pas de lire la fiche.
         }
     }
 
