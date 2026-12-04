@@ -143,6 +143,23 @@ jobs:
             --output-file=osv-scanner.sarif
             --recursive
             ./
+      - name: Résumé lisible des failles
+        # Même scan, en tableau : visible dans le résumé du run et dans le journal.
+        if: steps.scan.outcome == 'failure'
+        continue-on-error: true
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --config=osv-scanner.toml
+            --format=markdown
+            --output-file=osv-scanner.md
+            --recursive
+            ./
+      - name: Publier le résumé
+        if: steps.scan.outcome == 'failure' && hashFiles('osv-scanner.md') != ''
+        run: |
+          cat osv-scanner.md
+          cat osv-scanner.md >> "$GITHUB_STEP_SUMMARY"
       - name: Vérifier que le scan a abouti
         # Toute autre erreur que « failles trouvées » (1) fait échouer le job.
         if: steps.scan.outcome == 'failure'
