@@ -34,10 +34,11 @@ class ProfileVisitsTest {
 
     @Test
     fun labelsFollowTheLocalDay() {
-        // 23 h 30 le 3 à Paris, mais déjà le 4 au matin à Jakarta.
+        // Visite à 23 h 30 le 3 à Paris, déjà le 4 au matin à Jakarta ; lue le 4 à midi (Paris), 17 h (Jakarta).
         val lateEvening = Instant.parse("2026-12-03T22:30:00Z")
-        assertEquals("hier", visitLabel(lateEvening, now, paris))
-        assertEquals("aujourd'hui", visitLabel(lateEvening, now, TimeZone.of("Asia/Jakarta")))
+        val noon = Instant.parse("2026-12-04T11:00:00Z")
+        assertEquals("hier", visitLabel(lateEvening, noon, paris))
+        assertEquals("aujourd'hui", visitLabel(lateEvening, noon, TimeZone.of("Asia/Jakarta")))
     }
 
     @Test
