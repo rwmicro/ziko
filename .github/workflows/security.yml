@@ -66,7 +66,7 @@ jobs:
             --config p/sql-injection \
             --sarif --output semgrep.sarif \
             --error --severity ERROR
-      - uses: github/codeql-action/upload-sarif@d2aacf54c2fbc910db8d7ec338fdb54ea48c692d # v3.39.4
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: always()
         with:
           sarif_file: semgrep.sarif
@@ -91,7 +91,7 @@ jobs:
         run: |
           pip install --quiet mobsfscan semgrep
           mobsfscan --config .mobsf --sarif --output mobsfscan.sarif androidApp composeApp iosApp
-      - uses: github/codeql-action/upload-sarif@d2aacf54c2fbc910db8d7ec338fdb54ea48c692d # v3.39.4
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: always()
         with:
           sarif_file: mobsfscan.sarif
@@ -151,7 +151,7 @@ jobs:
             echo "::error::OSV-Scanner n'a pas produit de rapport, voir l'étape précédente."
             exit 1
           fi
-      - uses: github/codeql-action/upload-sarif@d2aacf54c2fbc910db8d7ec338fdb54ea48c692d # v3.39.4
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         if: always() && hashFiles('osv-scanner.sarif') != ''
         with:
           sarif_file: osv-scanner.sarif
