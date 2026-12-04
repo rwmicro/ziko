@@ -130,14 +130,6 @@ jobs:
             echo "::error::Aucun gradle.lockfile produit : OSV-Scanner n'aurait rien à analyser."
             exit 1
           fi
-      - name: Conserver les gradle.lockfile (pour savoir d'où vient une faille)
-        # Chaque ligne indique les configurations qui tirent la dépendance : livrée dans
-        # l'app (…RuntimeClasspath) ou seulement outil de build (lint, compilateur Kotlin…).
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: osv-gradle-lockfiles
-          path: "**/gradle.lockfile"
-          retention-days: 14
       - name: Scanner les dépendances
         # Code de sortie 1 = failles trouvées : on continue pour envoyer le rapport,
         # c'est Code scanning qui décide (nouvelles alertes seulement sur une PR).
@@ -165,9 +157,23 @@ jobs:
             ./
       - name: Publier le résumé
         if: steps.scan.outcome == 'failure' && hashFiles('osv-scanner.md') != ''
+        # Ajoute, pour chaque paquet touché, les configurations Gradle qui le tirent :
+        # …RuntimeClasspath = livré dans l'app ; lint, kotlinCompiler… = outil de build seulement.
         run: |
-          cat osv-scanner.md
-          cat osv-scanner.md >> "$GITHUB_STEP_SUMMARY"
+          {
+            cat osv-scanner.md
+            echo
+            echo "### D'où viennent les paquets touchés"
+            echo
+            awk -F'|' 'NR > 2 && $5 ~ /:/ { gsub(/ /, "", $5); gsub(/ /, "", $6); print $5 ":" $6 }' osv-scanner.md \
+              | sort -u | while read -r coord; do
+                  echo "- \`$coord\`"
+                  grep -h "^$coord=" $(cat lockfiles.txt) | cut -d= -f2 | tr ',' '\n' | sort -u \
+                    | sed 's/^/  - /'
+                done
+          } > osv-summary.md
+          cat osv-summary.md
+          cat osv-summary.md >> "$GITHUB_STEP_SUMMARY"
       - name: Vérifier que le scan a abouti
         # Toute autre erreur que « failles trouvées » (1) fait échouer le job.
         if: steps.scan.outcome == 'failure'
