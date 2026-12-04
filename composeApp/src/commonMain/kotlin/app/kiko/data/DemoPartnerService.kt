@@ -47,6 +47,8 @@ class DemoPartnerService : PartnerService {
     }
 
     override suspend fun markActive() = Unit
+
+    override suspend fun recordVisit(partnerId: String) = Unit
 }
 
 /** La démo atteint vite la limite, pour montrer la feuille Plus. */

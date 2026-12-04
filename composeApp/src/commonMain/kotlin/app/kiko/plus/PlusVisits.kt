@@ -63,10 +63,11 @@ internal fun ProfileVisitsScreen(
                 subtitle = if (n == 0) "Salue quelqu'un : on regarde souvent le profil de qui nous a salué." else null,
             )
             visits.forEachIndexed { i, v ->
-                VisitRow(v, hidden = !plus && i > 0, onGreet = { onGreet(v) })
+                VisitRow(v, hidden = v.hidden || (!plus && i > 0), onGreet = { onGreet(v) })
             }
         }
-        if (!plus && visits.size > 1) {
+        val hiddenCount = visits.withIndex().count { (i, v) -> v.hidden || (!plus && i > 0) }
+        if (hiddenCount > 0) {
             Column(
                 Modifier.fillMaxWidth().background(PlusColors.night).padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -78,7 +79,7 @@ internal fun ProfileVisitsScreen(
                 ) {
                     PlusBadge()
                     Text(
-                        "Vois les ${visits.size - 1} autres et salue-les en premier",
+                        hiddenVisitsLabel(hiddenCount),
                         style = Kiko.type.bodyStrong,
                         color = PlusColors.text,
                     )
@@ -88,6 +89,13 @@ internal fun ProfileVisitsScreen(
         }
     }
 }
+
+/** L'appel sous les visites floutées : « Vois les 3 autres et salue-les en premier ». */
+internal fun hiddenVisitsLabel(count: Int): String =
+    when (count) {
+        1 -> "Vois qui d'autre est passé et salue en premier"
+        else -> "Vois les $count autres et salue-les en premier"
+    }
 
 @Composable
 private fun VisitRow(

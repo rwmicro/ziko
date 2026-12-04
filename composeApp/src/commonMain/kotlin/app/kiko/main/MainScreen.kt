@@ -107,12 +107,16 @@ fun MainScreen(
     var deleting by remember { mutableStateOf(false) }
     var deleteBusy by remember { mutableStateOf(false) }
     var deleteError by remember { mutableStateOf<String?>(null) }
-    val plus = remember(subscriptions) { PlusController(subscriptions, scope) }
+    val plus = remember(subscriptions, perks) {
+        PlusController(subscriptions, scope, visitsSource = perks?.let { p -> { p.profileVisits() } })
+    }
     val plusUi = remember { PlusUiState() }
     val plusPerks = remember(perks) { perks ?: DemoPerksService { plus.isMember } }
     val plusProfile = plusProfileOf(firstName, nativeLanguage, learningLanguage, chatStore)
 
     LaunchedEffect(Unit) { partners.markActive() }
+    // Ouvrir une fiche de partenaire laisse une visite : la personne la verra sur son écran « Visites du profil ».
+    LaunchedEffect(openedPartner?.id) { openedPartner?.id?.let { partners.recordVisit(it) } }
     LaunchedEffect(plus) { plus.load() }
     LaunchedEffect(chatStore) { chatStore.start() }
     // De retour dans l'app : les messages écrits hors ligne retentent tout de suite.

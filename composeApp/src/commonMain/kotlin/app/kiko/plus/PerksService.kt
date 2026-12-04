@@ -4,11 +4,14 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 /** Le voyage prévu : la ville et le jour d'arrivée. */
 data class TravelPlan(
@@ -37,8 +40,15 @@ interface PerksService {
         city: String?,
         arrives: LocalDate?,
     )
+
+    /**
+     * Qui a vu ma fiche cette semaine (maquette 14), la visite la plus récente d'abord.
+     * Sans Plus, le serveur ne nomme que la plus récente ; les autres sont [ProfileVisit.hidden].
+     */
+    suspend fun profileVisits(): List<ProfileVisit>
 }
 
+@OptIn(ExperimentalTime::class)
 class SupabasePerksService(
     private val client: SupabaseClient,
 ) : PerksService {
@@ -88,6 +98,12 @@ class SupabasePerksService(
                     if (arrives == null) put("arrives", JsonNull) else put("arrives", arrives.toString())
                 },
             )
+        }
+
+    override suspend fun profileVisits(): List<ProfileVisit> =
+        guard {
+            val rows = client.postgrest.rpc("my_profile_visits").decodeList<ProfileVisitRow>()
+            visitsFrom(rows, Clock.System.now(), TimeZone.currentSystemDefault())
         }
 
     // Toute erreur du réseau ou du serveur devient une phrase claire.
@@ -151,6 +167,9 @@ class DemoPerksService(
     ) {
         plan = if (city.isNullOrBlank() || arrives == null) null else TravelPlan(city.trim(), arrives)
     }
+
+    /** La démo floute elle-même sans Plus : l'écran montre les mêmes quatre visiteurs. */
+    override suspend fun profileVisits(): List<ProfileVisit> = DemoVisits
 }
 
 private const val DEMO_TRAVEL_PARTNERS = 86
