@@ -36,7 +36,7 @@ private class AndroidSocialSignIn(private val context: Context, private val acco
     override suspend fun signIn(provider: SocialProvider): SignedInUser? = when {
         provider == SocialProvider.Google && BuildEnv.GOOGLE_WEB_CLIENT_ID.isNotBlank() -> google()
         else -> {
-            // Apple n'a pas de fenêtre native sur Android : onglet du navigateur, retour par kiko://login.
+            // Apple n'a pas de fenêtre native sur Android : onglet du navigateur, retour par ziko://login.
             account.startBrowserSignIn(provider)
             null
         }
@@ -86,7 +86,7 @@ private class AndroidSocialSignIn(private val context: Context, private val acco
 
 /**
  * À appeler par l'activité (onCreate et onNewIntent) : termine une connexion Apple ou Google
- * faite dans le navigateur, quand celui-ci renvoie vers kiko://login?code=…
+ * faite dans le navigateur, quand celui-ci renvoie vers ziko://login?code=…
  */
 fun handleAuthCallback(intent: Intent?) {
     if (intent?.data?.scheme != app.kiko.data.AUTH_CALLBACK_SCHEME) return

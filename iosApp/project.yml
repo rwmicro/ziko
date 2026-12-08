@@ -2,7 +2,7 @@
 # Le .xcodeproj n'est pas versionné : on peut tout construire sans Mac via GitHub Actions.
 name: iosApp
 options:
-  bundleIdPrefix: app.kiko
+  bundleIdPrefix: app.ziko
   deploymentTarget:
     iOS: "15.0"
 packages:
@@ -27,16 +27,16 @@ targets:
       properties:
         aps-environment: development
         com.apple.security.application-groups:
-          - group.app.kiko
+          - group.app.ziko
         com.apple.developer.usernotifications.communication: true
         com.apple.developer.usernotifications.time-sensitive: true
-        # « Se connecter avec Apple » : capacité à cocher aussi pour l'identifiant app.kiko sur developer.apple.com.
+        # « Se connecter avec Apple » : capacité à cocher aussi pour l'identifiant app.ziko sur developer.apple.com.
         com.apple.developer.applesignin:
           - Default
     info:
       path: iosApp/Info.plist
       properties:
-        CFBundleDisplayName: Kiko
+        CFBundleDisplayName: Ziko
         # Activités en direct (appel prévu, série en danger) et notifications de communication.
         NSSupportsLiveActivities: true
         NSUserActivityTypes:
@@ -46,19 +46,19 @@ targets:
           - remote-notification
           - voip
           - audio
-        # Les widgets ouvrent une discussion par kiko://chat/<conversation>.
+        # Les widgets ouvrent une discussion par ziko://chat/<conversation>.
         CFBundleURLTypes:
-          - CFBundleURLName: app.kiko
+          - CFBundleURLName: app.ziko
             CFBundleURLSchemes:
-              - kiko
+              - ziko
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: "1"
         CADisableMinimumFrameDurationOnPhone: true
         # Seul HTTPS est utilisé (chiffrement exempté) : évite la question d'export à chaque build TestFlight.
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
-        NSMicrophoneUsageDescription: "Kiko utilise le micro pour les appels avec tes partenaires et pour enregistrer les messages vocaux que tu leur envoies."
-        NSPhotoLibraryUsageDescription: "Kiko ouvre tes photos pour que tu choisisses celle à envoyer dans une discussion."
+        NSMicrophoneUsageDescription: "Ziko utilise le micro pour les appels avec tes partenaires et pour enregistrer les messages vocaux que tu leur envoies."
+        NSPhotoLibraryUsageDescription: "Ziko ouvre tes photos pour que tu choisisses celle à envoyer dans une discussion."
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -69,7 +69,7 @@ targets:
           - UIInterfaceOrientationLandscapeRight
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.kiko
+        PRODUCT_BUNDLE_IDENTIFIER: app.ziko
         PRODUCT_NAME: Kiko
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"
@@ -106,18 +106,18 @@ targets:
       path: KikoWidgets/KikoWidgets.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.app.kiko
+          - group.app.ziko
     info:
       path: KikoWidgets/Info.plist
       properties:
-        CFBundleDisplayName: Kiko
+        CFBundleDisplayName: Ziko
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: "1"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.kiko.widgets
+        PRODUCT_BUNDLE_IDENTIFIER: app.ziko.widgets
         PRODUCT_NAME: KikoWidgets
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"
@@ -134,11 +134,11 @@ targets:
       path: KikoNotificationService/KikoNotificationService.entitlements
       properties:
         com.apple.security.application-groups:
-          - group.app.kiko
+          - group.app.ziko
     info:
       path: KikoNotificationService/Info.plist
       properties:
-        CFBundleDisplayName: Kiko
+        CFBundleDisplayName: Ziko
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: "1"
         NSExtension:
@@ -146,7 +146,7 @@ targets:
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.kiko.notifications
+        PRODUCT_BUNDLE_IDENTIFIER: app.ziko.notifications
         PRODUCT_NAME: KikoNotificationService
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_VERSION: "5.0"

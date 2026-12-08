@@ -44,7 +44,7 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
 select pg_temp.check((public.my_plus() ->> 'active')::boolean = false, 'Kevin n''est pas membre');
 select pg_temp.check((public.my_plus() ->> 'freezes_left')::int = 1, 'un gel par mois sans Plus');
 select pg_temp.refused($$insert into public.subscriptions (user_id, plan, platform, status) values ('00000000-0000-0000-0000-00000000000b', 'yearly', 'ios', 'active')$$);
-select pg_temp.refused($$select public.plus_record_subscription('00000000-0000-0000-0000-00000000000b', 'ios', 'x', 'app.kiko.plus.yearly', 'yearly', 'active', now() + interval '1 year', null, true)$$);
+select pg_temp.refused($$select public.plus_record_subscription('00000000-0000-0000-0000-00000000000b', 'ios', 'x', 'app.ziko.plus.yearly', 'yearly', 'active', now() + interval '1 year', null, true)$$);
 select pg_temp.refused($$select public.plus_record_gift('ios', 't', '00000000-0000-0000-0000-00000000000c', '00000000-0000-0000-0000-00000000000b', 3)$$);
 select pg_temp.refused($$select public.is_plus('00000000-0000-0000-0000-00000000000c')$$);
 select pg_temp.refused($$select public.set_travel('Jakarta', current_date + 21)$$);
@@ -74,10 +74,10 @@ select pg_temp.refused($$select public.send_greeting('00000000-0000-0000-0000-00
 \echo 'Achat vérifié par le serveur : Kevin devient membre (essai), avec un numéro'
 reset role;
 set role service_role;
-select public.plus_record_subscription('00000000-0000-0000-0000-00000000000b', 'ios', '2000000111', 'app.kiko.plus.duo',
+select public.plus_record_subscription('00000000-0000-0000-0000-00000000000b', 'ios', '2000000111', 'app.ziko.plus.duo',
     'duo', 'trial', now() + interval '7 days', now() + interval '7 days', true, '89,99 €');
 -- Le même reçu ne sert pas deux comptes.
-select pg_temp.refused($$select public.plus_record_subscription('00000000-0000-0000-0000-00000000000c', 'ios', '2000000111', 'app.kiko.plus.duo', 'duo', 'active', now() + interval '1 year', null, true)$$);
+select pg_temp.refused($$select public.plus_record_subscription('00000000-0000-0000-0000-00000000000c', 'ios', '2000000111', 'app.ziko.plus.duo', 'duo', 'active', now() + interval '1 year', null, true)$$);
 reset role;
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
@@ -102,7 +102,7 @@ select pg_temp.check((public.my_plus() ->> 'active')::boolean, 'Ayu profite de P
 \echo 'Fin du Duo : Ayu perd Plus avec l''abonnement de Kevin'
 reset role;
 set role service_role;
-select public.plus_record_subscription('00000000-0000-0000-0000-00000000000b', 'ios', '2000000111', 'app.kiko.plus.yearly',
+select public.plus_record_subscription('00000000-0000-0000-0000-00000000000b', 'ios', '2000000111', 'app.ziko.plus.yearly',
     'yearly', 'active', now() + interval '1 year', null, true, '59,99 €');
 reset role;
 set role authenticated;
@@ -122,7 +122,7 @@ select pg_temp.check(public.plus_record_gift('android', 'GPA.1', '00000000-0000-
 -- Un cadeau à quelqu'un qui paie déjà est mis de côté, puis appliqué quand son abonnement s'arrête.
 select pg_temp.check(public.plus_record_gift('ios', '2000000999', '00000000-0000-0000-0000-00000000000c',
     '00000000-0000-0000-0000-00000000000b', 1) = 'pending', 'cadeau à un membre payant mis de côté');
-select public.plus_record_subscription('00000000-0000-0000-0000-00000000000b', 'ios', '2000000111', 'app.kiko.plus.yearly',
+select public.plus_record_subscription('00000000-0000-0000-0000-00000000000b', 'ios', '2000000111', 'app.ziko.plus.yearly',
     'yearly', 'expired', now() - interval '1 minute', null, false);
 reset role;
 set role authenticated;

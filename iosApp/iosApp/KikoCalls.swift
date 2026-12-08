@@ -63,7 +63,7 @@ final class KikoCalls: NSObject, CallSystem {
         let action = CXStartCallAction(call: uuid, handle: CXHandle(type: .generic, value: partnerName))
         action.isVideo = false
         controller.request(CXTransaction(action: action)) { error in
-            if let error { print("Kiko : CallKit refuse l'appel sortant (\(error.localizedDescription))") }
+            if let error { print("Ziko : CallKit refuse l'appel sortant (\(error.localizedDescription))") }
         }
     }
 
@@ -138,7 +138,7 @@ extension KikoCalls: PKPushRegistryDelegate {
         let kind = info["type"] as? String
         let callId = (info["call_id"] as? String ?? "").lowercased()
         let conversation = info["conversation_id"] as? String ?? ""
-        let name = info["caller_name"] as? String ?? "Kiko"
+        let name = info["caller_name"] as? String ?? "Ziko"
         // Apple exige un appel CallKit pour chaque push VoIP, même illisible.
         let uuid = UUID(uuidString: callId) ?? UUID()
 

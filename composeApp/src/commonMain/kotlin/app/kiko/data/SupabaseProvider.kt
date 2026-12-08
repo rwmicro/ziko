@@ -31,10 +31,10 @@ data class SupabaseConfig(val url: String, val anonKey: String) {
 }
 
 /**
- * Lien de retour après une connexion Apple ou Google faite dans le navigateur : kiko://login.
+ * Lien de retour après une connexion Apple ou Google faite dans le navigateur : ziko://login.
  * À ajouter dans Supabase > Authentication > URL Configuration > Redirect URLs.
  */
-const val AUTH_CALLBACK_SCHEME = "kiko"
+const val AUTH_CALLBACK_SCHEME = "ziko"
 const val AUTH_CALLBACK_HOST = "login"
 const val AUTH_CALLBACK_URL = "$AUTH_CALLBACK_SCHEME://$AUTH_CALLBACK_HOST"
 
@@ -47,7 +47,7 @@ object SupabaseProvider {
     /**
      * Le client de l'app, un seul par processus : l'interface, les actions des notifications
      * (répondre depuis l'écran verrouillé) et le retour d'une connexion faite dans le navigateur
-     * (lien kiko://login) partagent la même session et le même renouvellement.
+     * (lien ziko://login) partagent la même session et le même renouvellement.
      */
     fun shared(): SupabaseClient = shared ?: create(SupabaseConfig.Default).also { shared = it }
 

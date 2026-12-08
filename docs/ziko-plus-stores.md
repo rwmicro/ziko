@@ -31,11 +31,11 @@ Duo : le ou la titulaire invite un partenaire de discussion, qui a Plus tant que
 
 | Identifiant | Type | Contenu |
 | --- | --- | --- |
-| `app.kiko.plus.yearly` | Abonnement, 1 an | Essai gratuit de 7 jours |
-| `app.kiko.plus.monthly` | Abonnement, 1 mois | Essai gratuit de 7 jours |
-| `app.kiko.plus.duo` | Abonnement, 1 an | Deux comptes |
-| `app.kiko.plus.gift.1m` | Achat unique, consommable | 1 mois offert |
-| `app.kiko.plus.gift.3m` | Achat unique, consommable | 3 mois offerts |
+| `app.ziko.plus.yearly` | Abonnement, 1 an | Essai gratuit de 7 jours |
+| `app.ziko.plus.monthly` | Abonnement, 1 mois | Essai gratuit de 7 jours |
+| `app.ziko.plus.duo` | Abonnement, 1 an | Deux comptes |
+| `app.ziko.plus.gift.1m` | Achat unique, consommable | 1 mois offert |
+| `app.ziko.plus.gift.3m` | Achat unique, consommable | 3 mois offerts |
 
 Les prix affichés dans l'app viennent du magasin (devise et taxes de la personne) ; les prix des
 maquettes (35,88 €, 5,99 €, 53,88 €, 4,99 €, 12,99 €) sont à reprendre dans les deux consoles.
@@ -46,11 +46,11 @@ maquettes (35,88 €, 5,99 €, 53,88 €, 4,99 €, 12,99 €) sont à reprendr
 
 1. Accords, taxes et activités : signer l'accord « Apps payantes » et renseigner banque et fiscalité
    (sans cela, aucun produit n'est renvoyé à l'app).
-2. App `app.kiko` > Monétisation > **Abonnements** : créer un groupe « Ziko Plus », puis les trois
-   abonnements `app.kiko.plus.yearly`, `app.kiko.plus.monthly`, `app.kiko.plus.duo` dans ce groupe
+2. App `app.ziko` > Monétisation > **Abonnements** : créer un groupe « Ziko Plus », puis les trois
+   abonnements `app.ziko.plus.yearly`, `app.ziko.plus.monthly`, `app.ziko.plus.duo` dans ce groupe
    (un même groupe permet de changer de formule sans double paiement).
    Pour l'annuel et le mensuel : Offre de lancement > **Essai gratuit**, 1 semaine.
-3. Monétisation > **Achats intégrés** : créer `app.kiko.plus.gift.1m` et `app.kiko.plus.gift.3m`,
+3. Monétisation > **Achats intégrés** : créer `app.ziko.plus.gift.1m` et `app.ziko.plus.gift.3m`,
    type « Consommable ».
 4. Utilisateurs et accès > Intégrations > **Achats intégrés** : générer une clé. Noter son ID de clé
    et l'ID de l'émetteur (Issuer ID), télécharger le fichier `.p8` (une seule fois possible).
@@ -62,10 +62,10 @@ maquettes (35,88 €, 5,99 €, 53,88 €, 4,99 €, 12,99 €) sont à reprendr
 ### Google Play Console
 
 1. Profil de paiement : le relier au compte de développeur (Paramètres > Profil de paiement).
-2. App `app.kiko` > Monétiser > Produits > **Abonnements** : créer `app.kiko.plus.yearly` (forfait de
-   base annuel, renouvellement automatique), `app.kiko.plus.monthly` (mensuel), `app.kiko.plus.duo` (annuel).
+2. App `app.ziko` > Monétiser > Produits > **Abonnements** : créer `app.ziko.plus.yearly` (forfait de
+   base annuel, renouvellement automatique), `app.ziko.plus.monthly` (mensuel), `app.ziko.plus.duo` (annuel).
    Pour l'annuel et le mensuel, ajouter une offre « Essai gratuit » de 7 jours, éligibilité « Nouveaux clients ».
-3. Monétiser > Produits > **Produits intégrés** : `app.kiko.plus.gift.1m` et `app.kiko.plus.gift.3m`.
+3. Monétiser > Produits > **Produits intégrés** : `app.ziko.plus.gift.1m` et `app.ziko.plus.gift.3m`.
 4. Google Cloud (même projet que la Play Console, ou un projet relié) : activer l'API
    **Google Play Android Developer**, créer un compte de service et télécharger sa clé JSON.
 5. Play Console > Utilisateurs et autorisations : inviter l'adresse du compte de service avec
@@ -84,9 +84,9 @@ maquettes (35,88 €, 5,99 €, 53,88 €, 4,99 €, 12,99 €) sont à reprendr
 | `APPLE_ISSUER_ID` | Issuer ID de l'étape 4 d'App Store Connect |
 | `APPLE_KEY_ID` | ID de la clé « Achats intégrés » |
 | `APPLE_PRIVATE_KEY` | Contenu du fichier `.p8`, en entier |
-| `APPLE_BUNDLE_ID` | `app.kiko` |
+| `APPLE_BUNDLE_ID` | `app.ziko` |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT` | Contenu du fichier JSON du compte de service, en entier |
-| `PLAY_PACKAGE_NAME` | `app.kiko` |
+| `PLAY_PACKAGE_NAME` | `app.ziko` |
 | `PLAY_RTDN_SECRET` | Une longue chaîne aléatoire, reprise dans l'URL de l'abonnement Pub/Sub |
 
 Sans ces secrets, `plus` répond « store not configured » et l'app affiche « Les achats ne sont pas

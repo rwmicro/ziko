@@ -95,7 +95,7 @@ fun App() {
         screen = screenFor(user)
     }
 
-    // Connexion Apple ou Google terminée dans le navigateur (retour par kiko://login) :
+    // Connexion Apple ou Google terminée dans le navigateur (retour par ziko://login) :
     // on quitte l'accueil ou le formulaire, jamais un écran déjà connecté.
     LaunchedEffect(account) {
         account?.signedInFromBrowser()?.collect { user ->

@@ -9,11 +9,11 @@ import kotlin.coroutines.resumeWithException
  * Ils se créent à la main dans App Store Connect et la Play Console (docs/ziko-plus-stores.md).
  */
 object PlusProducts {
-    const val YEARLY = "app.kiko.plus.yearly"
-    const val MONTHLY = "app.kiko.plus.monthly"
-    const val DUO = "app.kiko.plus.duo"
-    const val GIFT_ONE_MONTH = "app.kiko.plus.gift.1m"
-    const val GIFT_THREE_MONTHS = "app.kiko.plus.gift.3m"
+    const val YEARLY = "app.ziko.plus.yearly"
+    const val MONTHLY = "app.ziko.plus.monthly"
+    const val DUO = "app.ziko.plus.duo"
+    const val GIFT_ONE_MONTH = "app.ziko.plus.gift.1m"
+    const val GIFT_THREE_MONTHS = "app.ziko.plus.gift.3m"
 
     val subscriptions = listOf(YEARLY, MONTHLY, DUO)
     val all = subscriptions + listOf(GIFT_ONE_MONTH, GIFT_THREE_MONTHS)

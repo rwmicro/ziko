@@ -17,7 +17,7 @@ import app.kiko.data.SocialProvider
 interface SocialSignIn {
     /**
      * Le compte connecté ; null si la personne a fermé la fenêtre, ou si la connexion continue
-     * dans le navigateur (elle revient alors par kiko://login, voir AccountService.signedInFromBrowser).
+     * dans le navigateur (elle revient alors par ziko://login, voir AccountService.signedInFromBrowser).
      * Lève AccountException avec un message à montrer tel quel.
      */
     suspend fun signIn(provider: SocialProvider): SignedInUser?

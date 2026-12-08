@@ -243,7 +243,7 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                     localError = null
                     Calls.controller.call(conv.id, conv.partnerName)
                 } else {
-                    localError = "Kiko n'a pas accès au micro. Autorise-le dans les réglages pour appeler."
+                    localError = "Ziko n'a pas accès au micro. Autorise-le dans les réglages pour appeler."
                 }
             }
         }
@@ -452,7 +452,7 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                                 if (recorder.start()) {
                                     recordingSince = Clock.System.now()
                                 } else {
-                                    localError = "Kiko n'a pas accès au micro. Autorise-le dans les réglages pour envoyer un vocal."
+                                    localError = "Ziko n'a pas accès au micro. Autorise-le dans les réglages pour envoyer un vocal."
                                 }
                             }
                         },

@@ -19,7 +19,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 
 /** Groupe d'apps partagé avec l'extension des widgets et celle des notifications. */
-const val AppGroup = "group.app.kiko"
+const val AppGroup = "group.app.ziko"
 
 /**
  * Implémenté en Swift (iosApp/iosApp/KikoBridge.swift) : redessine les widgets et lance

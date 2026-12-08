@@ -13,11 +13,11 @@ export type Status = "trial" | "active" | "grace" | "paused" | "expired";
 
 /** Les produits vendus, identiques dans les deux magasins. */
 export const PRODUCTS: Record<string, { plan: Plan } | { giftMonths: 1 | 3 }> = {
-  "app.kiko.plus.monthly": { plan: "monthly" },
-  "app.kiko.plus.yearly": { plan: "yearly" },
-  "app.kiko.plus.duo": { plan: "duo" },
-  "app.kiko.plus.gift.1m": { giftMonths: 1 },
-  "app.kiko.plus.gift.3m": { giftMonths: 3 },
+  "app.ziko.plus.monthly": { plan: "monthly" },
+  "app.ziko.plus.yearly": { plan: "yearly" },
+  "app.ziko.plus.duo": { plan: "duo" },
+  "app.ziko.plus.gift.1m": { giftMonths: 1 },
+  "app.ziko.plus.gift.3m": { giftMonths: 3 },
 };
 
 /** Ce que la base enregistre d'un abonnement (plus_record_subscription). */

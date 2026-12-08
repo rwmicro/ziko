@@ -79,7 +79,7 @@ fun CallScreen(
     }
     val status = when (state.phase) {
         CallPhase.Calling -> "Ça sonne chez ${state.partnerName}…"
-        CallPhase.Incoming -> "t'appelle sur Kiko"
+        CallPhase.Incoming -> "t'appelle sur Ziko"
         CallPhase.Connecting -> "Connexion…"
         CallPhase.Active -> state.startedAt?.let { elapsed((now - it).inWholeSeconds) } ?: "En ligne"
         CallPhase.Reconnecting -> "Connexion perdue, on réessaie…"

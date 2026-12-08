@@ -122,7 +122,7 @@ fun NotificationPrimer(partnerName: String, onEnable: () -> Unit, onLater: () ->
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                "Kiko te prévient quand quelqu'un te répond ou te corrige. Jamais la nuit chez toi, jamais plus d'un rappel par jour.",
+                "Ziko te prévient quand quelqu'un te répond ou te corrige. Jamais la nuit chez toi, jamais plus d'un rappel par jour.",
                 style = Kiko.type.body,
                 color = c.mid,
                 textAlign = TextAlign.Center,

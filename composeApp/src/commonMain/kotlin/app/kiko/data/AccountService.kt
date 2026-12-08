@@ -81,17 +81,17 @@ interface AccountService {
 
     /**
      * Ouvre la connexion Apple ou Google dans le navigateur (Android pour Apple, aperçu web).
-     * Elle se termine par le lien kiko://login : voir [signedInFromBrowser].
+     * Elle se termine par le lien ziko://login : voir [signedInFromBrowser].
      */
     suspend fun startBrowserSignIn(provider: SocialProvider)
 
     /** Adresse de la page de connexion du fournisseur, pour une fenêtre de connexion intégrée (iOS). */
     fun browserSignInUrl(provider: SocialProvider): String
 
-    /** Termine une connexion faite dans une fenêtre intégrée, avec le code reçu sur kiko://login. */
+    /** Termine une connexion faite dans une fenêtre intégrée, avec le code reçu sur ziko://login. */
     suspend fun completeBrowserSignIn(code: String): SignedInUser
 
-    /** Les connexions terminées par le lien kiko://login, reçu pendant que l'app tournait. */
+    /** Les connexions terminées par le lien ziko://login, reçu pendant que l'app tournait. */
     fun signedInFromBrowser(): Flow<SignedInUser>
     /** Supprime le compte et tout ce qui s'y rattache (fonction Edge « delete-account »), puis déconnecte. */
     /** [exitReason] : la raison choisie avant de partir (record_exit_reason), anonyme. */
@@ -175,7 +175,7 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
     }
 
     override suspend fun startBrowserSignIn(provider: SocialProvider): Unit = guard {
-        // Adresse de retour par défaut : kiko://login sur mobile, la page elle-même dans l'aperçu web.
+        // Adresse de retour par défaut : ziko://login sur mobile, la page elle-même dans l'aperçu web.
         client.auth.signInWith(provider.toSupabase())
     }
 

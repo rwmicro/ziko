@@ -14,7 +14,7 @@ import kotlin.time.Instant
  * Ce que les widgets et les activités en direct affichent, écrit par l'app à chaque mise à jour
  * de la liste des discussions. Un seul petit JSON, lu par :
  *  - les widgets Glance d'Android (androidApp, préférences « kiko_widgets ») ;
- *  - les widgets SwiftUI de l'iPhone (UserDefaults du groupe d'apps « group.app.kiko »).
+ *  - les widgets SwiftUI de l'iPhone (UserDefaults du groupe d'apps « group.app.ziko »).
  * Les heures sont en millisecondes depuis 1970 ; les noms de champs sont repris tels quels en Swift.
  */
 @Serializable
