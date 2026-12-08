@@ -92,7 +92,7 @@ object KikoNotifier {
 
     private fun message(context: Context, data: Map<String, String>) {
         val conv = data["conversation_id"] ?: return
-        val name = data["sender_name"] ?: "Kiko"
+        val name = data["sender_name"] ?: "Ziko"
         val id = chatId(data)
         val sender = person(name, data["sender_id"] ?: name)
         val style = activeStyle(context, id) ?: NotificationCompat.MessagingStyle(me())
@@ -140,7 +140,7 @@ object KikoNotifier {
 
     private fun correction(context: Context, data: Map<String, String>) {
         val conv = data["conversation_id"] ?: return
-        val name = data["sender_name"] ?: "Kiko"
+        val name = data["sender_name"] ?: "Ziko"
         val id = chatId(data) + 1
         val text = SpannableStringBuilder().apply {
             data["original"]?.let {
@@ -322,7 +322,7 @@ object KikoNotifier {
         val builder = NotificationCompat.Builder(context, ChannelMessages)
             .setSmallIcon(R.drawable.ic_stat_kiko)
             .setColor(0xFFC8381A.toInt())
-            .setStyle(NotificationCompat.InboxStyle().setSummaryText("Kiko"))
+            .setStyle(NotificationCompat.InboxStyle().setSummaryText("Ziko"))
             .setGroup(Group)
             .setGroupSummary(true)
             .setSilent(true)

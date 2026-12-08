@@ -195,7 +195,7 @@ internal fun ReportSheet(name: String, busy: Boolean, onSend: (ReportReason, Str
     var alsoBlock by remember { mutableStateOf(true) }
     KikoSheet("Signaler $name", SheetModifier.verticalScroll(rememberScrollState())) {
         Text(
-            "Ton signalement reste anonyme. L'équipe Kiko le lit et peut suspendre le compte.",
+            "Ton signalement reste anonyme. L'équipe Ziko le lit et peut suspendre le compte.",
             style = Kiko.type.caption,
             color = Kiko.colors.mid,
         )

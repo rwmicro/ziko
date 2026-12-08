@@ -7,8 +7,8 @@ Les boutons sont sur « Crée ton compte » et sur « J'ai déjà un compte ».
 
 | | Apple | Google |
 | --- | --- | --- |
-| iPhone, iPad | Fenêtre native (Face ID), jeton envoyé à Supabase | Fenêtre de connexion intégrée (ASWebAuthenticationSession), retour sur `kiko://login` |
-| Android | Onglet du navigateur (Custom Tabs), retour sur `kiko://login` | Fenêtre native du Gestionnaire d'identifiants si `kiko.googleWebClientId` est renseigné, sinon onglet du navigateur |
+| iPhone, iPad | Fenêtre native (Face ID), jeton envoyé à Supabase | Fenêtre de connexion intégrée (ASWebAuthenticationSession), retour sur `ziko://login` |
+| Android | Onglet du navigateur (Custom Tabs), retour sur `ziko://login` | Fenêtre native du Gestionnaire d'identifiants si `kiko.googleWebClientId` est renseigné, sinon onglet du navigateur |
 | Aperçu web | Redirection | Redirection |
 
 Le retour par le navigateur utilise PKCE : seul un code à usage unique passe dans le lien, jamais les jetons.
@@ -28,13 +28,13 @@ par le ménage de nuit (voir `20261121010000_privacy.sql`).
 
 ### Supabase (projet de test, puis de production)
 
-1. Authentication > URL Configuration > Redirect URLs : ajouter `kiko://login`.
+1. Authentication > URL Configuration > Redirect URLs : ajouter `ziko://login`.
 2. Authentication > Sign In / Providers > **Google** : activer, puis
    - Client IDs : l'ID client « Application Web » (en premier), puis l'ID client iOS s'il existe ;
    - Client Secret : le secret du client « Application Web » ;
    - laisser « Skip nonce check » décoché.
 3. Authentication > Sign In / Providers > **Apple** : activer, puis
-   - Client IDs : l'ID de services (par exemple `app.kiko.signin`), puis `app.kiko` (identifiant du bundle iOS) ;
+   - Client IDs : l'ID de services (par exemple `app.ziko.signin`), puis `app.ziko` (identifiant du bundle iOS) ;
    - Secret Key : le secret généré à partir de la clé `.p8` (Supabase explique comment ; il expire tous les 6 mois).
 
 ### Google Cloud (console.cloud.google.com > API et services > Identifiants)
@@ -43,14 +43,14 @@ par le ménage de nuit (voir `20261121010000_privacy.sql`).
 2. ID client **Application Web** : URI de redirection autorisée
    `https://<projet>.supabase.co/auth/v1/callback`. Son ID va dans `kiko.googleWebClientId`
    (gradle.properties pour le test, `-Pkiko.googleWebClientId=…` en production). Ce n'est pas un secret.
-3. ID client **Android** : paquet `app.kiko`, empreinte SHA-1 de la clé de signature
+3. ID client **Android** : paquet `app.ziko`, empreinte SHA-1 de la clé de signature
    (debug : `./gradlew :androidApp:signingReport` ; production : celle de Google Play > Intégrité de l'app).
    Sans lui, la fenêtre native Google répond « aucun identifiant ».
 
 ### Apple (developer.apple.com, une fois le compte développeur créé)
 
-1. Identifiers > `app.kiko` : cocher **Sign in with Apple**.
-2. Identifiers > Services IDs : créer `app.kiko.signin`, cocher Sign in with Apple, domaine
+1. Identifiers > `app.ziko` : cocher **Sign in with Apple**.
+2. Identifiers > Services IDs : créer `app.ziko.signin`, cocher Sign in with Apple, domaine
    `<projet>.supabase.co`, URL de retour `https://<projet>.supabase.co/auth/v1/callback`.
    C'est lui qui sert pour Android et l'aperçu web.
 3. Keys : créer une clé avec Sign in with Apple, télécharger le `.p8` (une seule fois) pour générer le secret.

@@ -28,7 +28,7 @@ object CallNotifications {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(ChannelIncoming, "Appels entrants", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Quand un partenaire t'appelle sur Kiko."
+                description = "Quand un partenaire t'appelle sur Ziko."
                 setSound(
                     ringtone,
                     AudioAttributes.Builder()
@@ -54,7 +54,7 @@ object CallNotifications {
         val notification = NotificationCompat.Builder(context, ChannelIncoming)
             .setSmallIcon(R.drawable.ic_stat_kiko)
             .setContentTitle(callerName)
-            .setContentText("t'appelle sur Kiko")
+            .setContentText("t'appelle sur Ziko")
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -77,10 +77,10 @@ object CallNotifications {
     }
 
     fun ongoing(context: Context, callId: String, partnerName: String, connected: Boolean): Notification {
-        val partner = Person.Builder().setName(partnerName.ifBlank { "Kiko" }).setImportant(true).build()
+        val partner = Person.Builder().setName(partnerName.ifBlank { "Ziko" }).setImportant(true).build()
         return NotificationCompat.Builder(context, ChannelOngoing)
             .setSmallIcon(R.drawable.ic_stat_kiko)
-            .setContentTitle(partnerName.ifBlank { "Appel Kiko" })
+            .setContentTitle(partnerName.ifBlank { "Appel Ziko" })
             .setContentText(if (connected) "Appel en cours" else "Ça sonne…")
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setOngoing(true)

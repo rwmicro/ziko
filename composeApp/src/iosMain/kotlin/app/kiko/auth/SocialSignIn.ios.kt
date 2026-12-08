@@ -80,7 +80,7 @@ private class IosSocialSignIn(private val account: AccountService) : SocialSignI
         return account.signInWithIdToken(SocialProvider.Apple, idToken, rawNonce)
     }
 
-    /** Page de connexion du fournisseur dans une fenêtre intégrée, qui se ferme sur kiko://login?code=… */
+    /** Page de connexion du fournisseur dans une fenêtre intégrée, qui se ferme sur ziko://login?code=… */
     private suspend fun inAppBrowser(provider: SocialProvider): SignedInUser? {
         val url = NSURL(string = account.browserSignInUrl(provider))
         val callback = suspendCancellableCoroutine<NSURL?> { cont ->

@@ -113,7 +113,7 @@ Deno.test("Android reçoit des données seulement, l'iPhone une alerte enrichiss
     id: 9, user_id: "u", kind: "message", template: null, quiet: false, time_zone: "Europe/Paris",
     payload: { conversation_id: "c1", sender_name: "Ayu", preview: "Halo!", streak: 3 }, devices,
   };
-  const [android, ios] = deliveries(row, new Date(), "app.kiko");
+  const [android, ios] = deliveries(row, new Date(), "app.ziko");
   assert.equal(android.fcm?.data.type, "message");
   assert.equal(android.fcm?.data.streak, "3");
   assert.equal(android.fcm?.android.priority, "HIGH");
@@ -129,7 +129,7 @@ Deno.test("la nuit : pas de son, priorité basse", () => {
     id: 9, user_id: "u", kind: "message", template: null, quiet: true, time_zone: "UTC",
     payload: { sender_name: "Ayu", preview: "x" }, devices,
   };
-  const [android, ios] = deliveries(row, new Date(), "app.kiko");
+  const [android, ios] = deliveries(row, new Date(), "app.ziko");
   assert.equal(android.fcm?.android.priority, "NORMAL");
   assert.equal(ios.apns?.body.aps.sound, undefined);
   assert.equal(ios.apns?.body.aps["interruption-level"], "passive");
@@ -142,10 +142,10 @@ Deno.test("appel bientôt : activité en direct quand l'iPhone a un jeton push-t
     payload: { call_id: "m1", conversation_id: "c1", partner_name: "Ayu", at: "2026-11-21T19:00:00Z", minutes: 20, partner_time_zone: "Asia/Jakarta" },
     devices: [...devices, { token: "start-1", platform: "ios", kind: "activity_start", activity: "call", sandbox: false }],
   };
-  const out = deliveries(row, now, "app.kiko");
+  const out = deliveries(row, now, "app.ziko");
   assert.deepEqual(out.map((d) => d.device.token), ["android-1", "start-1"]);
   const aps = out[1].apns!.body.aps;
-  assert.equal(out[1].apns!.headers["apns-topic"], "app.kiko.push-type.liveactivity");
+  assert.equal(out[1].apns!.headers["apns-topic"], "app.ziko.push-type.liveactivity");
   assert.equal(aps.event, "start");
   assert.equal(aps["attributes-type"], "CallAttributes");
   assert.equal(aps.attributes.partnerCity, "Jakarta");
@@ -162,7 +162,7 @@ Deno.test("fin d'activité : seulement les jetons de cette activité, oubliés e
       { token: "upd-2", platform: "ios", kind: "activity_update", activity: "streak:c2", sandbox: false },
     ],
   };
-  const out = deliveries(row, new Date(), "app.kiko");
+  const out = deliveries(row, new Date(), "app.ziko");
   assert.deepEqual(out.map((d) => d.device.token), ["upd-1"]);
   assert.equal(out[0].dropAfter, true);
   assert.equal(out[0].apns!.body.aps.event, "end");
@@ -200,7 +200,7 @@ const ringRow: OutboxRow = {
 };
 
 Deno.test("un appel sonne par VoIP sur iPhone et par FCM prioritaire sur Android, même la nuit", () => {
-  const out = deliveries(ringRow, new Date("2026-11-21T12:00:00Z"), "app.kiko");
+  const out = deliveries(ringRow, new Date("2026-11-21T12:00:00Z"), "app.ziko");
   assert.equal(out.length, 2);
   const android = out.find((d) => d.fcm)!;
   assert.equal(android.fcm!.android.priority, "HIGH");
@@ -209,16 +209,16 @@ Deno.test("un appel sonne par VoIP sur iPhone et par FCM prioritaire sur Android
   const ios = out.find((d) => d.apns)!;
   assert.equal(ios.device.token, "ios-voip");
   assert.equal(ios.apns!.headers["apns-push-type"], "voip");
-  assert.equal(ios.apns!.headers["apns-topic"], "app.kiko.voip");
+  assert.equal(ios.apns!.headers["apns-topic"], "app.ziko.voip");
   assert.equal(ios.apns!.body.kiko.call_id, ringRow.payload.call_id);
 });
 
 Deno.test("sans jeton VoIP, l'iPhone reçoit une alerte d'appel ; un appel annulé ne part qu'en VoIP", () => {
   const noVoip = { ...ringRow, devices: ringRow.devices.filter((d) => d.kind !== "voip") };
-  const alert = deliveries(noVoip, new Date(), "app.kiko").find((d) => d.apns)!;
+  const alert = deliveries(noVoip, new Date(), "app.ziko").find((d) => d.apns)!;
   assert.equal(alert.apns!.headers["apns-push-type"], "alert");
   assert.equal(alert.apns!.body.aps["interruption-level"], "time-sensitive");
-  const cancel = deliveries({ ...noVoip, kind: "call_cancel" }, new Date(), "app.kiko");
+  const cancel = deliveries({ ...noVoip, kind: "call_cancel" }, new Date(), "app.ziko");
   assert.deepEqual(cancel.map((d) => d.device.token), ["android-1"]);
   assert.equal(cancel[0].fcm!.data.caller_name, undefined);
 });

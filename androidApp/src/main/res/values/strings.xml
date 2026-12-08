@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Kiko</string>
+    <string name="app_name">Ziko</string>
     <string name="widget_streak_description">La mascotte et ta plus longue série : son humeur suit l\'heure</string>
     <string name="widget_conversation_description">Ta dernière discussion, avec l\'heure chez l\'autre</string>
     <string name="widget_partners_description">Tes partenaires en un toucher</string>

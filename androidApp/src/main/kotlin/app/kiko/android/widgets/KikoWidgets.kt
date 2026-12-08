@@ -98,7 +98,7 @@ private fun text(color: Color, size: Float, bold: Boolean = false) =
 private fun openApp(context: Context, conversationId: String? = null): Action =
     actionStartActivity(
         Intent(context, MainActivity::class.java)
-            .setData(Uri.parse("kiko://chat/${conversationId ?: "home"}"))
+            .setData(Uri.parse("ziko://chat/${conversationId ?: "home"}"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .apply { if (conversationId != null) putExtra(MainActivity.ExtraConversation, conversationId) },
     )
@@ -141,7 +141,7 @@ private fun SignedOut(context: Context, background: Color) {
         GlanceModifier.fillMaxSize().cornerRadius(W.radius).background(background).padding(16.dp).clickable(openApp(context)),
         contentAlignment = Alignment.Center,
     ) {
-        Text("Ouvre Kiko pour voir tes partenaires ici.", style = text(W.mid, 13f))
+        Text("Ouvre Ziko pour voir tes partenaires ici.", style = text(W.mid, 13f))
     }
 }
 

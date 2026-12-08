@@ -9,9 +9,9 @@ struct iOSApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                // Un widget ou une activité en direct touché : kiko://chat/<conversation>.
+                // Un widget ou une activité en direct touché : ziko://chat/<conversation>.
                 .onOpenURL { url in
-                    guard url.scheme == "kiko", url.host == "chat" else { return }
+                    guard url.scheme == "ziko", url.host == "chat" else { return }
                     let id = url.lastPathComponent
                     DeepLinks.shared.open(conversationId: id == "home" ? nil : id, outboxId: nil, type: "widget")
                 }

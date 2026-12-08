@@ -36,12 +36,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Retour d'une connexion Apple ou Google faite dans le navigateur : kiko://login?code=… -->
+            <!-- Retour d'une connexion Apple ou Google faite dans le navigateur : ziko://login?code=… -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="kiko" android:host="login" />
+                <data android:scheme="ziko" android:host="login" />
             </intent-filter>
         </activity>
 

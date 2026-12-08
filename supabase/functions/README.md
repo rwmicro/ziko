@@ -25,16 +25,16 @@ tâche planifiée ─┘        (base Supabase)                           └─
 Sans ce compte, l'iPhone n'a ni notifications, ni widgets qui lisent les données de l'app, ni îlot dynamique.
 
 1. developer.apple.com → Certificates, Identifiers & Profiles → **Identifiers** :
-   - `app.kiko` avec **Push Notifications**, **App Groups** (`group.app.kiko`),
+   - `app.ziko` avec **Push Notifications**, **App Groups** (`group.app.ziko`),
      **Communication Notifications** et **Time Sensitive Notifications** ;
-   - `app.kiko.widgets` et `app.kiko.notifications` avec **App Groups** (`group.app.kiko`).
+   - `app.ziko.widgets` et `app.ziko.notifications` avec **App Groups** (`group.app.ziko`).
 2. **Keys** → nouvelle clé avec **Apple Push Notifications service (APNs)**. Télécharge le fichier `.p8`
    (une seule fois possible), note le **Key ID** et ton **Team ID** (en haut à droite du portail).
 
 ## 2. Firebase (Android)
 
 1. console.firebase.google.com → nouveau projet (Analytics inutile).
-2. Ajoute une app **Android** avec le nom de paquet `app.kiko`.
+2. Ajoute une app **Android** avec le nom de paquet `app.ziko`.
 3. Paramètres du projet → Vos applications → recopie dans `androidApp/firebase.properties` :
    `app_id` (ID d'application), `api_key` (clé API Web), `project_id`, `sender_id` (numéro du projet).
    Ce sont des identifiants publics, ils peuvent être commités. Gitleaks risque de signaler la clé API :
@@ -90,7 +90,7 @@ Sans ce compte, l'iPhone n'a ni notifications, ni widgets qui lisent les donnée
    Europe si on te le propose. Settings → **API Keys** → nouvelle clé : note l'URL `wss://…`, la clé et
    le secret, et range-les dans les secrets des fonctions Edge (étape 3). On peut aussi héberger LiveKit
    soi-même plus tard : seules ces trois valeurs changent.
-2. Apple : sur l'identifiant `app.kiko`, rien de plus à cocher (le push VoIP utilise la même clé `.p8`
+2. Apple : sur l'identifiant `app.ziko`, rien de plus à cocher (le push VoIP utilise la même clé `.p8`
    que les notifications). Sans compte Apple Developer, l'iPhone ne reçoit pas les appels, mais peut appeler.
 3. Android : rien à faire de plus que Firebase (étape 2). Sur Android 14 et plus, la sonnerie plein
    écran demande l'autorisation « Notifications plein écran » ; sans elle, l'appel arrive en bannière.
