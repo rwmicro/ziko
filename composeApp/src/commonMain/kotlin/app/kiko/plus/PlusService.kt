@@ -1,5 +1,6 @@
 package app.kiko.plus
 
+import app.kiko.i18n.DateWords
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -284,35 +285,17 @@ class DemoSubscriptionService(
         )
 }
 
-private val ShortMonths =
-    listOf("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.")
-private val LongMonths =
-    listOf(
-        "janvier",
-        "février",
-        "mars",
-        "avril",
-        "mai",
-        "juin",
-        "juillet",
-        "août",
-        "septembre",
-        "octobre",
-        "novembre",
-        "décembre",
-    )
-
-/** « 28 nov. » */
-fun LocalDate.shortFr(): String = "$day ${ShortMonths[month.ordinal]}"
+/** « 28 nov. » (« 28 Nov » en indonésien) */
+fun LocalDate.shortFr(): String = "$day ${DateWords.current().shortMonth(month)}"
 
 /** « 28 nov. 2027 » */
 fun LocalDate.shortFrWithYear(): String = "${shortFr()} $year"
 
 /** « 28 novembre » */
-fun LocalDate.longFr(): String = "$day ${LongMonths[month.ordinal]}"
+fun LocalDate.longFr(): String = "$day ${DateWords.current().month(month)}"
 
 /** « nov. 2026 » */
-fun LocalDate.monthYearFr(): String = "${ShortMonths[month.ordinal]} $year"
+fun LocalDate.monthYearFr(): String = "${DateWords.current().shortMonth(month)} $year"
 
 /** « N° 004 812 » */
 fun memberNumberLabel(n: Int): String {

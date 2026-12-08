@@ -24,8 +24,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.kiko.resources.Res
+import app.kiko.resources.common_greet
+import app.kiko.resources.common_listen
+import app.kiko.resources.corrections_count
+import app.kiko.resources.row_translate
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoDepth
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Filet entre deux lignes de liste (2 px dans les maquettes). */
 @Composable
@@ -87,7 +94,7 @@ fun KikoPartnerRow(
                         .size(width = 50.dp, height = 45.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(KikoIcons.Wave, contentDescription = "Saluer", tint = androidx.compose.ui.graphics.Color(0xFF2A1F1A), modifier = Modifier.size(20.dp))
+                    Icon(KikoIcons.Wave, contentDescription = stringResource(Res.string.common_greet), tint = androidx.compose.ui.graphics.Color(0xFF2A1F1A), modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -304,10 +311,10 @@ fun KikoPostCard(
             }
             Text(text, style = Kiko.type.body, color = c.ink)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                Text("Traduire", style = Kiko.type.captionStrong, color = c.primaryDark, modifier = Modifier.clickable(onClick = onTranslate))
-                Text("Écouter", style = Kiko.type.captionStrong, color = c.primaryDark, modifier = Modifier.clickable(onClick = onListen))
+                Text(stringResource(Res.string.row_translate), style = Kiko.type.captionStrong, color = c.primaryDark, modifier = Modifier.clickable(onClick = onTranslate))
+                Text(stringResource(Res.string.common_listen), style = Kiko.type.captionStrong, color = c.primaryDark, modifier = Modifier.clickable(onClick = onListen))
                 Box(Modifier.weight(1f))
-                if (corrections > 0) KikoTag("$corrections correction${if (corrections > 1) "s" else ""}", style = KikoTagStyle.Ok)
+                if (corrections > 0) KikoTag(pluralStringResource(Res.plurals.corrections_count, corrections, corrections), style = KikoTagStyle.Ok)
             }
         }
         KikoDivider()

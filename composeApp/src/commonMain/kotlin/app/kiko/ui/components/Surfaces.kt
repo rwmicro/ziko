@@ -21,8 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.kiko.resources.Res
+import app.kiko.resources.daily_question_answer
+import app.kiko.resources.daily_question_kicker
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoDepth
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Carte blanche en relief (`.task`, `.req`, `.fix`) : filet de 2 dp et tranche neutre.
@@ -83,8 +87,8 @@ fun KikoQuestionOfDay(
     question: String,
     onAnswer: () -> Unit,
     modifier: Modifier = Modifier,
-    kicker: String = "Question du jour",
-    action: String = "Répondre",
+    kicker: String = stringResource(Res.string.daily_question_kicker),
+    action: String = stringResource(Res.string.daily_question_answer),
 ) {
     val c = Kiko.colors
     Row(

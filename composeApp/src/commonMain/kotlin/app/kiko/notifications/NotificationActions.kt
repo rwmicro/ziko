@@ -6,12 +6,15 @@ import app.kiko.data.ChatMessage
 import app.kiko.data.SupabaseChatService
 import app.kiko.data.SupabaseProvider
 import app.kiko.data.newMessageId
+import app.kiko.resources.Res
+import app.kiko.resources.thanks_for_correction
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import org.jetbrains.compose.resources.getString
 
 /**
  * Les boutons des notifications, sans ouvrir l'app (maquettes 23 et 26) : répondre, marquer comme
@@ -31,7 +34,8 @@ object NotificationActions {
     suspend fun markRead(conversationId: String): Boolean = act { chats.markRead(conversationId) }
 
     suspend fun thank(conversationId: String): Boolean = act {
-        chats.send(ChatMessage(newMessageId(), conversationId, chats.myId, "Merci pour la correction !", Clock.System.now()))
+        val thanks = getString(Res.string.thanks_for_correction)
+        chats.send(ChatMessage(newMessageId(), conversationId, chats.myId, thanks, Clock.System.now()))
     }
 
     private suspend fun act(block: suspend () -> Unit): Boolean = runCatching {

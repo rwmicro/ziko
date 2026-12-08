@@ -37,12 +37,30 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.kiko.i18n.text
+import app.kiko.resources.Res
+import app.kiko.resources.call_answer
+import app.kiko.resources.call_connecting
+import app.kiko.resources.call_ended
+import app.kiko.resources.call_hang_up
+import app.kiko.resources.call_incoming
+import app.kiko.resources.call_mic
+import app.kiko.resources.call_muted
+import app.kiko.resources.call_reconnecting
+import app.kiko.resources.call_ringing
+import app.kiko.resources.call_speaker
+import app.kiko.resources.call_status_a11y
+import app.kiko.resources.common_cancel
+import app.kiko.resources.common_close
+import app.kiko.resources.common_online
+import app.kiko.resources.common_refuse
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.theme.Kiko
-import kotlinx.coroutines.delay
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * L'écran d'appel, par-dessus toute l'app tant qu'un appel est en cours. Sur iPhone, CallKit montre
@@ -78,14 +96,15 @@ fun CallScreen(
         }
     }
     val status = when (state.phase) {
-        CallPhase.Calling -> "Ça sonne chez ${state.partnerName}…"
-        CallPhase.Incoming -> "t'appelle sur Ziko"
-        CallPhase.Connecting -> "Connexion…"
-        CallPhase.Active -> state.startedAt?.let { elapsed((now - it).inWholeSeconds) } ?: "En ligne"
-        CallPhase.Reconnecting -> "Connexion perdue, on réessaie…"
-        CallPhase.Ended -> state.message ?: "Appel terminé"
+        CallPhase.Calling -> stringResource(Res.string.call_ringing, state.partnerName)
+        CallPhase.Incoming -> stringResource(Res.string.call_incoming)
+        CallPhase.Connecting -> stringResource(Res.string.call_connecting)
+        CallPhase.Active -> state.startedAt?.let { elapsed((now - it).inWholeSeconds) } ?: stringResource(Res.string.common_online)
+        CallPhase.Reconnecting -> stringResource(Res.string.call_reconnecting)
+        CallPhase.Ended -> state.message?.text() ?: stringResource(Res.string.call_ended)
         CallPhase.Idle -> ""
     }
+    val a11y = stringResource(Res.string.call_status_a11y, state.partnerName, status)
     val sky = Brush.verticalGradient(listOf(c.primaryDark, c.primary))
     Box(
         Modifier
@@ -108,33 +127,33 @@ fun CallScreen(
                 style = Kiko.type.body,
                 color = Color.White.copy(alpha = 0.85f),
                 textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { contentDescription = "${state.partnerName} : $status" },
+                modifier = Modifier.semantics { contentDescription = a11y },
             )
             Spacer(Modifier.weight(1f))
             when (state.phase) {
                 CallPhase.Incoming -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    RoundButton(KikoIcons.Close, "Refuser", c.error, onHangUp)
-                    RoundButton(KikoIcons.Phone, "Décrocher", c.ok, onAnswer)
+                    RoundButton(KikoIcons.Close, stringResource(Res.string.common_refuse), c.error, onHangUp)
+                    RoundButton(KikoIcons.Phone, stringResource(Res.string.call_answer), c.ok, onAnswer)
                 }
-                CallPhase.Ended -> RoundButton(KikoIcons.Check, "Fermer", Color.White.copy(alpha = 0.22f), onHangUp)
+                CallPhase.Ended -> RoundButton(KikoIcons.Check, stringResource(Res.string.common_close), Color.White.copy(alpha = 0.22f), onHangUp)
                 else -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(28.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         RoundButton(
                             KikoIcons.Mic,
-                            if (state.muted) "Micro coupé" else "Micro",
+                            stringResource(if (state.muted) Res.string.call_muted else Res.string.call_mic),
                             if (state.muted) Color.White else Color.White.copy(alpha = 0.22f),
                             onMute,
                             tint = if (state.muted) c.primaryDark else Color.White,
                         )
                         RoundButton(
                             KikoIcons.Wave,
-                            "Haut-parleur",
+                            stringResource(Res.string.call_speaker),
                             if (state.speaker) Color.White else Color.White.copy(alpha = 0.22f),
                             onSpeaker,
                             tint = if (state.speaker) c.primaryDark else Color.White,
                         )
                     }
-                    RoundButton(KikoIcons.Phone, if (state.phase == CallPhase.Calling) "Annuler" else "Raccrocher", c.error, onHangUp)
+                    RoundButton(KikoIcons.Phone, stringResource(if (state.phase == CallPhase.Calling) Res.string.common_cancel else Res.string.call_hang_up), c.error, onHangUp)
                 }
             }
         }

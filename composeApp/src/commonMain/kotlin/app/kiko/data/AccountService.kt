@@ -1,5 +1,23 @@
 package app.kiko.data
 
+import app.kiko.i18n.UiText
+import app.kiko.i18n.load
+import app.kiko.i18n.ui
+import app.kiko.resources.Res
+import app.kiko.resources.common_session_expired
+import app.kiko.resources.err_account_exists
+import app.kiko.resources.err_bad_code
+import app.kiko.resources.err_bad_credentials
+import app.kiko.resources.err_email_not_confirmed
+import app.kiko.resources.err_no_connection
+import app.kiko.resources.err_permission_denied
+import app.kiko.resources.err_provider_disabled
+import app.kiko.resources.err_rate_limit
+import app.kiko.resources.err_sign_in_failed
+import app.kiko.resources.err_sign_in_with_failed
+import app.kiko.resources.err_token_unverified
+import app.kiko.resources.err_unknown
+import app.kiko.resources.err_weak_password
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.SignOutScope
@@ -26,6 +44,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import org.jetbrains.compose.resources.StringResource
 
 /** Ce que l'inscription enregistre à la fin du parcours. */
 data class NewProfile(
@@ -57,12 +76,29 @@ enum class SignUpOutcome { NeedsCode, SignedIn }
 /** Comptes Apple et Google : l'e-mail vient du fournisseur, le prénom et la date de naissance sont demandés ensuite. */
 enum class SocialProvider(val label: String) { Apple("Apple"), Google("Google") }
 
-/** Erreur à montrer telle quelle à la personne. */
-open class AccountException(message: String, cause: Throwable? = null) : Exception(message, cause)
+/**
+ * Erreur à montrer à la personne. [text] est traduit au moment de l'afficher (voir [describe]) ;
+ * [message] garde la clé du texte, pour les journaux.
+ */
+open class AccountException(val text: UiText, cause: Throwable? = null) : Exception(text.debugKey(), cause) {
+    constructor(res: StringResource, cause: Throwable? = null) : this(res.ui(), cause)
+    constructor(message: String, cause: Throwable? = null) : this(UiText.Plain(message), cause)
+}
+
+private fun UiText.debugKey(): String = when (this) {
+    is UiText.Res -> id.key
+    is UiText.Plain -> text
+}
+
+/** Le texte d'une erreur, traduit dans la langue de l'appareil. */
+suspend fun Throwable.describe(): String? = (this as? AccountException)?.text?.load() ?: message
+
+/** Le texte d'une erreur, à traduire au moment de l'afficher. */
+fun Throwable.uiText(): UiText? = (this as? AccountException)?.text ?: message?.let { UiText.Plain(it) }
 
 /** Le compte existe mais l'e-mail n'a pas été confirmé : il faut passer par le code. */
 class EmailNotConfirmedException(cause: Throwable? = null) :
-    AccountException("Ton e-mail n'est pas encore confirmé. Entre le code reçu par e-mail.", cause)
+    AccountException(Res.string.err_email_not_confirmed, cause)
 
 /** Compte et profil, côté serveur : une fonction par façon de se connecter, c'est voulu. */
 @Suppress("TooManyFunctions")
@@ -131,11 +167,11 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
             this.email = email.trim()
             this.password = password
         }
-        currentUser() ?: throw AccountException("La connexion n'a pas abouti. Réessaie.")
+        currentUser() ?: throw AccountException(Res.string.err_sign_in_failed)
     }
 
     override suspend fun saveProfile(profile: NewProfile): Unit = guard {
-        val id = client.auth.currentUserOrNull()?.id ?: throw AccountException("Ta session a expiré. Reconnecte-toi.")
+        val id = client.auth.currentUserOrNull()?.id ?: throw AccountException(Res.string.common_session_expired)
         // Insertion simple : la mise à jour du profil n'est permise que sur certaines colonnes.
         // Si le profil existe déjà (deuxième essai après une coupure), on garde l'existant.
         try {
@@ -171,7 +207,7 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
             this.idToken = idToken
             this.nonce = rawNonce
         }
-        currentUser() ?: throw AccountException("La connexion avec ${provider.label} n'a pas abouti. Réessaie.")
+        currentUser() ?: throw AccountException(Res.string.err_sign_in_with_failed.ui(provider.label))
     }
 
     override suspend fun startBrowserSignIn(provider: SocialProvider): Unit = guard {
@@ -185,7 +221,7 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
 
     override suspend fun completeBrowserSignIn(code: String): SignedInUser = guard {
         client.auth.exchangeCodeForSession(code)
-        currentUser() ?: throw AccountException("La connexion n'a pas abouti. Réessaie.")
+        currentUser() ?: throw AccountException(Res.string.err_sign_in_failed)
     }
 
     override fun signedInFromBrowser(): Flow<SignedInUser> = client.auth.sessionStatus
@@ -193,7 +229,7 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
         .mapNotNull { runCatching { currentUser() }.getOrNull() }
 
     override suspend fun deleteAccount(exitReason: String?): Unit = guard {
-        if (client.auth.currentSessionOrNull() == null) throw AccountException("Ta session a expiré. Reconnecte-toi.")
+        if (client.auth.currentSessionOrNull() == null) throw AccountException(Res.string.common_session_expired)
         // La raison est gardée sans lien avec le compte : un échec ne bloque pas la suppression.
         if (exitReason != null) {
             runCatching { client.postgrest.rpc("record_exit_reason", buildJsonObject { put("p_reason", exitReason) }) }
@@ -236,30 +272,30 @@ private fun SocialProvider.toSupabase(): IDTokenProvider = when (this) {
 }
 
 /** Traduit les erreurs Supabase les plus courantes en phrases claires. */
-internal fun friendlyMessage(e: Throwable): String {
+internal fun friendlyMessage(e: Throwable): UiText {
     val raw = (e.message ?: "").lowercase()
     return when {
         "already registered" in raw || "already been registered" in raw || "user_already_exists" in raw ->
-            "Un compte existe déjà avec cet e-mail. Connecte-toi plutôt."
+            Res.string.err_account_exists.ui()
         "invalid login credentials" in raw || "invalid_credentials" in raw ->
-            "E-mail ou mot de passe incorrect."
+            Res.string.err_bad_credentials.ui()
         "email not confirmed" in raw || "email_not_confirmed" in raw ->
-            "Ton e-mail n'est pas encore confirmé. Entre le code reçu par e-mail."
+            Res.string.err_email_not_confirmed.ui()
         "provider is not enabled" in raw || "unsupported provider" in raw || "provider_disabled" in raw ->
-            "Cette méthode de connexion n'est pas encore activée. Utilise ton e-mail pour l'instant."
+            Res.string.err_provider_disabled.ui()
         "nonce" in raw || "audience" in raw || "bad_jwt" in raw || "id token" in raw ->
-            "La connexion n'a pas pu être vérifiée. Réessaie, ou utilise ton e-mail."
+            Res.string.err_token_unverified.ui()
         "token has expired" in raw || "otp_expired" in raw || "invalid otp" in raw || "token" in raw && "invalid" in raw ->
-            "Code incorrect ou expiré. Vérifie-le, ou demande un nouveau code."
+            Res.string.err_bad_code.ui()
         "password" in raw && ("weak" in raw || "at least" in raw || "should be" in raw) ->
-            "Mot de passe trop faible : 8 caractères minimum, avec des lettres et des chiffres."
+            Res.string.err_weak_password.ui()
         "rate limit" in raw || "429" in raw || "over_email_send_rate_limit" in raw ->
-            "Trop d'e-mails envoyés pour l'instant. Réessaie dans quelques minutes."
+            Res.string.err_rate_limit.ui()
         "permission denied" in raw || "42501" in raw ->
-            "Le serveur a refusé l'enregistrement (droits manquants)."
+            Res.string.err_permission_denied.ui()
         "failed to fetch" in raw || "unable to resolve" in raw || "timeout" in raw || "connect" in raw ->
-            "Connexion au serveur impossible. Vérifie ta connexion internet."
-        else -> "Une erreur est survenue : ${e.message ?: e::class.simpleName}"
+            Res.string.err_no_connection.ui()
+        else -> Res.string.err_unknown.ui(e.message ?: e::class.simpleName.orEmpty())
     }
 }
 

@@ -46,6 +46,40 @@ import app.kiko.data.ChatBackground
 import app.kiko.data.ChatMessage
 import app.kiko.data.CorrectionPayload
 import app.kiko.data.ReportReason
+import app.kiko.resources.Res
+import app.kiko.resources.bg_auto
+import app.kiko.resources.bg_same_for_both
+import app.kiko.resources.call_no_slot
+import app.kiko.resources.call_now
+import app.kiko.resources.call_other_time
+import app.kiko.resources.call_pick_later
+import app.kiko.resources.call_sheet_minutes
+import app.kiko.resources.call_slots_note
+import app.kiko.resources.chat_background
+import app.kiko.resources.chat_block_name
+import app.kiko.resources.chat_confirm_block_name
+import app.kiko.resources.chat_propose_call
+import app.kiko.resources.chat_report_name
+import app.kiko.resources.common_apply
+import app.kiko.resources.common_cancel
+import app.kiko.resources.common_report
+import app.kiko.resources.common_send
+import app.kiko.resources.correct_back_to_words
+import app.kiko.resources.correct_name_wrote
+import app.kiko.resources.correct_note
+import app.kiko.resources.correct_nothing
+import app.kiko.resources.correct_rewrite_all
+import app.kiko.resources.correct_rewrite_hint
+import app.kiko.resources.correct_send_count
+import app.kiko.resources.correct_tap_word
+import app.kiko.resources.correct_title
+import app.kiko.resources.report_also_block
+import app.kiko.resources.report_anonymous
+import app.kiko.resources.report_details
+import app.kiko.resources.tag_grammar
+import app.kiko.resources.tag_natural
+import app.kiko.resources.tag_spelling
+import app.kiko.resources.time_at
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonStyle
@@ -61,10 +95,12 @@ import app.kiko.ui.components.KikoSlotOption
 import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.components.KikoWordChip
 import app.kiko.ui.theme.Kiko
-import kotlinx.datetime.TimeZone
-import org.jetbrains.compose.resources.imageResource
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.imageResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Les feuilles du chat, une à la fois. */
 internal sealed interface ChatSheet {
@@ -111,11 +147,11 @@ internal fun MoreSheet(
     KikoSheet(name) {
         Column {
             if (background != null) {
-                KikoMenuRow("Fond de la discussion", icon = KikoIcons.Palette, value = background.label, onClick = onBackground)
+                KikoMenuRow(stringResource(Res.string.chat_background), icon = KikoIcons.Palette, value = stringResource(background.label), onClick = onBackground)
             }
-            KikoMenuRow("Signaler $name", icon = KikoIcons.Flag, destructive = true, onClick = onReport)
+            KikoMenuRow(stringResource(Res.string.chat_report_name, name), icon = KikoIcons.Flag, destructive = true, onClick = onReport)
             KikoMenuRow(
-                if (confirmBlock) "Confirmer : bloquer $name" else "Bloquer $name",
+                stringResource(if (confirmBlock) Res.string.chat_confirm_block_name else Res.string.chat_block_name, name),
                 icon = KikoIcons.Block,
                 destructive = true,
                 onClick = { if (confirmBlock) onBlock() else confirmBlock = true },
@@ -136,7 +172,7 @@ internal fun BackgroundSheet(
 ) {
     var choice by remember(current) { mutableStateOf(current) }
     val c = Kiko.colors
-    KikoSheet("Fond de la discussion", SheetModifier.verticalScroll(rememberScrollState())) {
+    KikoSheet(stringResource(Res.string.chat_background), SheetModifier.verticalScroll(rememberScrollState())) {
         ChatBackground.entries.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { bg ->
@@ -167,22 +203,22 @@ internal fun BackgroundSheet(
                             }
                             if (bg == ChatBackground.Sky) {
                                 Text(
-                                    "Auto",
+                                    stringResource(Res.string.bg_auto),
                                     style = Kiko.type.micro,
                                     color = c.ink,
                                     modifier = Modifier.padding(6.dp).background(c.surface, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp),
                                 )
                             }
                         }
-                        Text(bg.label, style = Kiko.type.micro, color = if (selected) c.primaryDark else c.mid)
+                        Text(stringResource(bg.label), style = Kiko.type.micro, color = if (selected) c.primaryDark else c.mid)
                     }
                 }
             }
         }
-        KikoMascotNote("$name verra le même fond que toi.")
+        KikoMascotNote(stringResource(Res.string.bg_same_for_both, name))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            KikoButton("Annuler", onCancel, Modifier.weight(1f), style = KikoButtonStyle.White)
-            KikoButton("Appliquer", { onApply(choice) }, Modifier.weight(1f), enabled = !busy)
+            KikoButton(stringResource(Res.string.common_cancel), onCancel, Modifier.weight(1f), style = KikoButtonStyle.White)
+            KikoButton(stringResource(Res.string.common_apply), { onApply(choice) }, Modifier.weight(1f), enabled = !busy)
         }
     }
 }
@@ -193,28 +229,28 @@ internal fun ReportSheet(name: String, busy: Boolean, onSend: (ReportReason, Str
     var reason by remember { mutableStateOf<ReportReason?>(null) }
     var details by remember { mutableStateOf("") }
     var alsoBlock by remember { mutableStateOf(true) }
-    KikoSheet("Signaler $name", SheetModifier.verticalScroll(rememberScrollState())) {
+    KikoSheet(stringResource(Res.string.chat_report_name, name), SheetModifier.verticalScroll(rememberScrollState())) {
         Text(
-            "Ton signalement reste anonyme. L'équipe Ziko le lit et peut suspendre le compte.",
+            stringResource(Res.string.report_anonymous),
             style = Kiko.type.caption,
             color = Kiko.colors.mid,
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ReportReason.entries.forEach { r ->
-                KikoRadioOption(r.label, selected = reason == r, onClick = { reason = r })
+                KikoRadioOption(stringResource(r.label), selected = reason == r, onClick = { reason = r })
             }
         }
         KikoTextField(
             details,
             { details = it.take(1000) },
-            placeholder = "Ce qui s'est passé (facultatif)",
+            placeholder = stringResource(Res.string.report_details),
             singleLine = false,
         )
-        KikoCheckRow(alsoBlock, { alsoBlock = it }, "Bloquer aussi $name : vous ne pourrez plus vous écrire.")
+        KikoCheckRow(alsoBlock, { alsoBlock = it }, stringResource(Res.string.report_also_block, name))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            KikoButton("Annuler", onCancel, Modifier.weight(1f), style = KikoButtonStyle.White)
+            KikoButton(stringResource(Res.string.common_cancel), onCancel, Modifier.weight(1f), style = KikoButtonStyle.White)
             KikoButton(
-                "Signaler",
+                stringResource(Res.string.common_report),
                 { reason?.let { onSend(it, details, alsoBlock) } },
                 Modifier.weight(1f),
                 enabled = reason != null && !busy,
@@ -238,20 +274,24 @@ internal fun CallSheet(
     val all = remember(now.epochSeconds / 60) { callSlots(now, mine, theirs, count = 9) }
     val slots = all.drop(page * 3).take(3).ifEmpty { all.take(3) }
     var choice by remember(page) { mutableStateOf(slots.firstOrNull()) }
-    KikoSheet("Proposer un appel", SheetModifier.verticalScroll(rememberScrollState()), counter = "15 min") {
+    KikoSheet(
+        stringResource(Res.string.chat_propose_call),
+        SheetModifier.verticalScroll(rememberScrollState()),
+        counter = stringResource(Res.string.call_sheet_minutes),
+    ) {
         if (onCallNow != null) {
-            KikoButton("Appeler maintenant", onCallNow, Modifier.fillMaxWidth(), style = KikoButtonStyle.Sun, icon = KikoIcons.Phone)
-            Text("Ou choisis un moment pour plus tard :", style = Kiko.type.caption, color = Kiko.colors.mid)
+            KikoButton(stringResource(Res.string.call_now), onCallNow, Modifier.fillMaxWidth(), style = KikoButtonStyle.Sun, icon = KikoIcons.Phone)
+            Text(stringResource(Res.string.call_pick_later), style = Kiko.type.caption, color = Kiko.colors.mid)
         }
-        KikoMascotNote("Voici des moments où vous êtes réveillés tous les deux. $name choisira de dire oui.")
+        KikoMascotNote(stringResource(Res.string.call_slots_note, name))
         if (slots.isEmpty()) {
-            Text("Aucun créneau commun cette semaine.", style = Kiko.type.caption, color = Kiko.colors.mid)
+            Text(stringResource(Res.string.call_no_slot), style = Kiko.type.caption, color = Kiko.colors.mid)
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             slots.forEach { at ->
                 KikoSlotOption(
                     title = slotTitle(at, now, mine),
-                    detail = "${clockTime(at, theirs)} chez $name",
+                    detail = stringResource(Res.string.time_at, clockTime(at, theirs), name),
                     selected = at == choice,
                     onClick = { choice = at },
                 )
@@ -259,22 +299,22 @@ internal fun CallSheet(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             KikoButton(
-                "Autre heure",
+                stringResource(Res.string.call_other_time),
                 { page = if ((page + 1) * 3 < all.size) page + 1 else 0 },
                 Modifier.weight(1f),
                 style = KikoButtonStyle.White,
                 enabled = all.size > 3,
             )
-            KikoButton("Envoyer", { choice?.let(onSend) }, Modifier.weight(1f), enabled = choice != null)
+            KikoButton(stringResource(Res.string.common_send), { choice?.let(onSend) }, Modifier.weight(1f), enabled = choice != null)
         }
-        KikoLinkButton("Annuler", onCancel, Modifier.align(Alignment.CenterHorizontally), color = Kiko.colors.mid)
+        KikoLinkButton(stringResource(Res.string.common_cancel), onCancel, Modifier.align(Alignment.CenterHorizontally), color = Kiko.colors.mid)
     }
 }
 
 private val CorrectionTags = listOf(
-    CorrectionPayload.TagGrammar to "Grammaire",
-    CorrectionPayload.TagSpelling to "Orthographe",
-    CorrectionPayload.TagNatural to "Plus naturel",
+    CorrectionPayload.TagGrammar to Res.string.tag_grammar,
+    CorrectionPayload.TagSpelling to Res.string.tag_spelling,
+    CorrectionPayload.TagNatural to Res.string.tag_natural,
 )
 
 /**
@@ -298,9 +338,9 @@ internal fun CorrectSheet(message: ChatMessage, name: String, onSend: (String, S
     }.replace(Regex(" {2,}"), " ").trim()
     val count = if (rewrite != null) changedRanges(original, corrected).size else replacements.count { (i, r) -> r != tokens.getOrNull(i)?.first }
 
-    KikoSheet("Corriger le message", SheetModifier.verticalScroll(rememberScrollState())) {
+    KikoSheet(stringResource(Res.string.correct_title), SheetModifier.verticalScroll(rememberScrollState())) {
         Text(
-            if (rewrite == null) "Touche un mot pour le changer." else "Réécris la phrase comme tu la dirais.",
+            stringResource(if (rewrite == null) Res.string.correct_tap_word else Res.string.correct_rewrite_hint),
             style = Kiko.type.caption,
             color = c.mid,
         )
@@ -310,7 +350,7 @@ internal fun CorrectSheet(message: ChatMessage, name: String, onSend: (String, S
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 KikoAvatar(name, size = 20.dp)
-                Text("$name a écrit", style = Kiko.type.micro, color = c.mid)
+                Text(stringResource(Res.string.correct_name_wrote, name), style = Kiko.type.micro, color = c.mid)
             }
             if (rewrite == null) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -331,7 +371,7 @@ internal fun CorrectSheet(message: ChatMessage, name: String, onSend: (String, S
                     replacements[index] ?: tokens[index].first,
                     { replacements[index] = it.take(80) },
                     Modifier.weight(1f),
-                    placeholder = "Rien (supprimer le mot)",
+                    placeholder = stringResource(Res.string.correct_nothing),
                 )
             }
         }
@@ -339,7 +379,7 @@ internal fun CorrectSheet(message: ChatMessage, name: String, onSend: (String, S
             KikoTextField(rewrite.orEmpty(), { rewrite = it.take(4000) }, singleLine = false)
         }
         KikoLinkButton(
-            if (rewrite == null) "Réécrire toute la phrase" else "Revenir aux mots",
+            stringResource(if (rewrite == null) Res.string.correct_rewrite_all else Res.string.correct_back_to_words),
             {
                 rewrite = if (rewrite == null) corrected else null
                 open = null
@@ -349,21 +389,17 @@ internal fun CorrectSheet(message: ChatMessage, name: String, onSend: (String, S
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CorrectionTags.forEach { (tag, label) ->
-                KikoChip(label, selected = tags[tag] == true, onClick = { tags[tag] = tags[tag] != true })
+                KikoChip(stringResource(label), selected = tags[tag] == true, onClick = { tags[tag] = tags[tag] != true })
             }
         }
-        KikoTextField(note, { note = it.take(280) }, placeholder = "Un petit mot d'explication (facultatif)", singleLine = false)
+        KikoTextField(note, { note = it.take(280) }, placeholder = stringResource(Res.string.correct_note), singleLine = false)
 
         KikoButton(
-            when (count) {
-                0 -> "Envoyer"
-                1 -> "Envoyer 1 correction"
-                else -> "Envoyer $count corrections"
-            },
+            if (count == 0) stringResource(Res.string.common_send) else pluralStringResource(Res.plurals.correct_send_count, count, count),
             { onSend(corrected, note, tags.filterValues { it }.keys.toList()) },
             Modifier.fillMaxWidth(),
             enabled = count > 0 && corrected.isNotBlank() && corrected != original,
         )
-        KikoLinkButton("Annuler", onCancel, Modifier.align(Alignment.CenterHorizontally), color = c.mid)
+        KikoLinkButton(stringResource(Res.string.common_cancel), onCancel, Modifier.align(Alignment.CenterHorizontally), color = c.mid)
     }
 }

@@ -29,7 +29,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.kiko.resources.Res
+import app.kiko.resources.chat_corrected_you
+import app.kiko.resources.corrections_count_see
+import app.kiko.resources.lesson_done
 import app.kiko.ui.theme.Kiko
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Drapeau d'une langue ou d'un pays, dessiné (les émojis drapeaux ne s'affichent
@@ -137,7 +143,7 @@ fun KikoStepList(
                 }
                 Box(Modifier.size(28.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
                     if (step.state == KikoStepState.Done) {
-                        Icon(KikoIcons.Check, contentDescription = "Fait", tint = fg, modifier = Modifier.size(16.dp))
+                        Icon(KikoIcons.Check, contentDescription = stringResource(Res.string.lesson_done), tint = fg, modifier = Modifier.size(16.dp))
                     } else {
                         Text("${i + 1}", style = Kiko.type.micro.copy(fontWeight = FontWeight.ExtraBold), color = fg)
                     }
@@ -179,9 +185,9 @@ fun KikoCorrectionChip(author: String, count: Int, onOpen: () -> Unit, modifier:
             horizontalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             KikoAvatar(author, size = 20.dp)
-            Text("$author t'a corrigé", style = Kiko.type.caption.copy(fontWeight = FontWeight.Bold), color = c.ink)
+            Text(stringResource(Res.string.chat_corrected_you, author), style = Kiko.type.caption.copy(fontWeight = FontWeight.Bold), color = c.ink)
             Text(
-                "$count correction${if (count > 1) "s" else ""} · Voir",
+                pluralStringResource(Res.plurals.corrections_count_see, count, count),
                 style = Kiko.type.caption.copy(fontWeight = FontWeight.ExtraBold),
                 color = c.primaryDark,
             )

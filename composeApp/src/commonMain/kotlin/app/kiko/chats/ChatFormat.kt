@@ -5,19 +5,34 @@ package app.kiko.chats
 import app.kiko.data.ChatMessage
 import app.kiko.data.Conversation
 import app.kiko.data.MessageKind
-import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.minus
-import kotlinx.datetime.toLocalDateTime
-import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.plus
-import kotlinx.datetime.toInstant
+import app.kiko.i18n.DateWords
+import app.kiko.i18n.UiText
+import app.kiko.i18n.ui
+import app.kiko.resources.Res
+import app.kiko.resources.common_photo
+import app.kiko.resources.common_voice_message
+import app.kiko.resources.filter_all_chats
+import app.kiko.resources.filter_requests
+import app.kiko.resources.filter_unread
+import app.kiko.resources.kind_call
+import app.kiko.resources.kind_correction
+import app.kiko.resources.preview_mine
+import app.kiko.resources.preview_new_chat
+import app.kiko.resources.preview_request_sent
+import app.kiko.resources.preview_wants_to_talk
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.StringResource
 
 private fun two(n: Int) = n.toString().padStart(2, '0')
 
@@ -27,33 +42,26 @@ fun clockTime(instant: Instant, zone: TimeZone): String {
     return "${two(t.hour)}:${two(t.minute)}"
 }
 
-private val ShortDays = mapOf(
-    DayOfWeek.MONDAY to "Lun.", DayOfWeek.TUESDAY to "Mar.", DayOfWeek.WEDNESDAY to "Mer.",
-    DayOfWeek.THURSDAY to "Jeu.", DayOfWeek.FRIDAY to "Ven.", DayOfWeek.SATURDAY to "Sam.", DayOfWeek.SUNDAY to "Dim.",
-)
-
 /** Date à droite d'une discussion : l'heure aujourd'hui, « Hier », le jour de la semaine, puis la date. */
 fun listTime(instant: Instant, now: Instant, zone: TimeZone): String {
     val day = instant.toLocalDateTime(zone).date
     val today = now.toLocalDateTime(zone).date
     return when {
         day == today -> clockTime(instant, zone)
-        day == today.minus(DatePeriod(days = 1)) -> "Hier"
-        day > today.minus(DatePeriod(days = 7)) -> ShortDays.getValue(day.dayOfWeek)
+        day == today.minus(DatePeriod(days = 1)) -> DateWords.current().yesterday
+        day > today.minus(DatePeriod(days = 7)) -> DateWords.current().shortDay(day.dayOfWeek)
         else -> "${two(day.day)}/${two(day.month.ordinal + 1)}"
     }
 }
 
-private val MonthNames = listOf(
-    "janvier", "février", "mars", "avril", "mai", "juin",
-    "juillet", "août", "septembre", "octobre", "novembre", "décembre",
-)
-
 /** Étiquette entre deux jours de messages : « Aujourd'hui », « Hier », « 14 novembre ». */
-fun dayLabel(day: LocalDate, today: LocalDate): String = when (day) {
-    today -> "Aujourd'hui"
-    today.minus(DatePeriod(days = 1)) -> "Hier"
-    else -> "${day.day} ${MonthNames[day.month.ordinal]}" + if (day.year != today.year) " ${day.year}" else ""
+fun dayLabel(day: LocalDate, today: LocalDate): String {
+    val w = DateWords.current()
+    return when (day) {
+        today -> w.today
+        today.minus(DatePeriod(days = 1)) -> w.yesterday
+        else -> "${day.day} ${w.month(day.month)}" + if (day.year != today.year) " ${day.year}" else ""
+    }
 }
 
 /** Les messages groupés par jour, dans l'ordre. */
@@ -61,23 +69,23 @@ fun groupByDay(messages: List<ChatMessage>, zone: TimeZone): List<Pair<LocalDate
     messages.groupBy { it.createdAt.toLocalDateTime(zone).date }.toList()
 
 /** Ce qu'on montre d'un message qui n'est pas du texte. */
-fun kindLabel(kind: MessageKind): String? = when (kind) {
+fun kindLabel(kind: MessageKind): StringResource? = when (kind) {
     MessageKind.Text -> null
-    MessageKind.Photo -> "Photo"
-    MessageKind.Voice -> "Message vocal"
-    MessageKind.Correction -> "Correction"
-    MessageKind.CallProposal -> "Appel"
+    MessageKind.Photo -> Res.string.common_photo
+    MessageKind.Voice -> Res.string.common_voice_message
+    MessageKind.Correction -> Res.string.kind_correction
+    MessageKind.CallProposal -> Res.string.kind_call
 }
 
 /** Aperçu sous le prénom dans la liste. */
-fun Conversation.preview(): String {
-    val last = kindLabel(lastMessageKind) ?: lastMessage
+fun Conversation.preview(): UiText {
+    val last: Any? = kindLabel(lastMessageKind)?.ui() ?: lastMessage
     return when {
-        isIncomingRequest -> "Veut discuter avec toi"
-        last == null -> "Nouvelle discussion"
-        isOutgoingRequest -> "Demande envoyée · $last"
-        lastMessageMine -> "Toi : $last"
-        else -> last
+        isIncomingRequest -> Res.string.preview_wants_to_talk.ui()
+        last == null -> Res.string.preview_new_chat.ui()
+        isOutgoingRequest -> Res.string.preview_request_sent.ui(last)
+        lastMessageMine -> Res.string.preview_mine.ui(last)
+        else -> last as? UiText ?: UiText.Plain(last.toString())
     }
 }
 
@@ -151,27 +159,27 @@ fun callSlots(now: Instant, mine: TimeZone, theirs: TimeZone, count: Int = 3): L
     return slots
 }
 
-private val LongDays = mapOf(
-    DayOfWeek.MONDAY to "Lundi", DayOfWeek.TUESDAY to "Mardi", DayOfWeek.WEDNESDAY to "Mercredi",
-    DayOfWeek.THURSDAY to "Jeudi", DayOfWeek.FRIDAY to "Vendredi", DayOfWeek.SATURDAY to "Samedi", DayOfWeek.SUNDAY to "Dimanche",
-)
-
 /** « Ce soir · 20:00 », « Demain · 11:00 », « Jeudi · 21:00 », « 2 décembre · 9:00 ». */
 fun slotTitle(at: Instant, now: Instant, zone: TimeZone): String {
     val t = at.toLocalDateTime(zone)
     val today = now.toLocalDateTime(zone).date
+    val w = DateWords.current()
     val day = when {
-        t.date == today && t.hour >= 18 -> "Ce soir"
-        t.date == today -> "Aujourd'hui"
-        t.date == today.plus(DatePeriod(days = 1)) -> "Demain"
-        t.date < today.plus(DatePeriod(days = 7)) -> LongDays.getValue(t.date.dayOfWeek)
-        else -> "${t.date.day} ${MonthNames[t.date.month.ordinal]}"
+        t.date == today && t.hour >= 18 -> w.tonight
+        t.date == today -> w.today
+        t.date == today.plus(DatePeriod(days = 1)) -> w.tomorrow
+        t.date < today.plus(DatePeriod(days = 7)) -> w.longDay(t.date.dayOfWeek)
+        else -> "${t.date.day} ${w.month(t.date.month)}"
     }
     return "$day · ${clockTime(at, zone)}"
 }
 
 /** Filtres en haut de la liste. */
-enum class ChatFilter(val label: String) { All("Toutes"), Unread("Non lues"), Requests("Demandes") }
+enum class ChatFilter(val label: StringResource) {
+    All(Res.string.filter_all_chats),
+    Unread(Res.string.filter_unread),
+    Requests(Res.string.filter_requests),
+}
 
 fun List<Conversation>.filtered(filter: ChatFilter, query: String): List<Conversation> {
     val q = query.trim()

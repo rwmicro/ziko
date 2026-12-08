@@ -2,6 +2,22 @@
 
 package app.kiko.calls
 
+import app.kiko.data.uiText
+import app.kiko.i18n.UiText
+import app.kiko.i18n.ui
+import app.kiko.resources.Res
+import app.kiko.resources.call_connection_lost
+import app.kiko.resources.call_declined
+import app.kiko.resources.call_ended_duration
+import app.kiko.resources.call_failed
+import app.kiko.resources.call_hung_up
+import app.kiko.resources.call_missed_from
+import app.kiko.resources.call_no_answer
+import app.kiko.resources.call_only_in_app
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -11,10 +27,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
 
 /**
  * Le son de l'appel : LiveKit, en Kotlin sur Android (androidApp/.../calls/LiveKitMedia.kt),
@@ -79,7 +91,7 @@ data class CallState(
     val muted: Boolean = false,
     val speaker: Boolean = false,
     val startedAt: Instant? = null,
-    val message: String? = null,
+    val message: UiText? = null,
 ) {
     val busy: Boolean get() = phase != CallPhase.Idle && phase != CallPhase.Ended
 }
@@ -109,14 +121,14 @@ class CallController(
     /** Appeler un partenaire depuis sa discussion. */
     fun call(conversationId: String, partnerName: String) {
         if (current.value.busy) return
-        val media = media ?: return finish(null, CallEndReason.Failed, "Les appels ne marchent que dans l'app iPhone ou Android.")
+        val media = media ?: return finish(null, CallEndReason.Failed, Res.string.call_only_in_app.ui())
         closer?.cancel()
         current.value = CallState(CallPhase.Calling, null, conversationId, partnerName, outgoing = true)
         scope.launch {
             val started = try {
                 service().start(conversationId, partnerName)
             } catch (e: Exception) {
-                return@launch finish(null, CallEndReason.Failed, e.message ?: "L'appel n'a pas pu se faire.")
+                return@launch finish(null, CallEndReason.Failed, e.uiText() ?: Res.string.call_failed.ui())
             }
             if (current.value.phase != CallPhase.Calling || current.value.callId != null) {
                 // Raccroché pendant la mise en relation : l'appel ne doit pas sonner chez l'autre.
@@ -157,7 +169,7 @@ class CallController(
         ringTimer = scope.launch {
             delay(RingTimeout)
             if (current.value.callId == callId && current.value.phase == CallPhase.Incoming) {
-                finish(callId, CallEndReason.Missed, "Appel manqué de $callerName")
+                finish(callId, CallEndReason.Missed, Res.string.call_missed_from.ui(callerName))
             }
         }
     }
@@ -169,7 +181,7 @@ class CallController(
             system?.reportEnded(callId, CallEndReason.Missed)
             return
         }
-        finish(callId, CallEndReason.Missed, "Appel manqué de ${now.partnerName}")
+        finish(callId, CallEndReason.Missed, Res.string.call_missed_from.ui(now.partnerName))
     }
 
     /** Décrocher : depuis l'écran de l'app, CallKit, ou la notification Android. */
@@ -183,10 +195,10 @@ class CallController(
             val status = try {
                 service().answer(callId)
             } catch (e: Exception) {
-                return@launch finish(callId, CallEndReason.Failed, e.message ?: "L'appel n'a pas pu se faire.")
+                return@launch finish(callId, CallEndReason.Failed, e.uiText() ?: Res.string.call_failed.ui())
             }
             if (status != CallStatus.Active) {
-                return@launch finish(callId, CallEndReason.Remote, "${now.partnerName} a raccroché.")
+                return@launch finish(callId, CallEndReason.Remote, Res.string.call_hung_up.ui(now.partnerName))
             }
             join(callId, media)
         }
@@ -199,9 +211,9 @@ class CallController(
         val id = now.callId
         if (id != null) scope.launch { runCatching { service().end(id) } }
         val message = when {
-            missed -> "${now.partnerName} n'a pas répondu."
+            missed -> Res.string.call_no_answer.ui(now.partnerName)
             now.phase == CallPhase.Incoming -> null
-            now.startedAt != null -> "Appel terminé · ${duration(now.startedAt)}"
+            now.startedAt != null -> Res.string.call_ended_duration.ui(duration(now.startedAt))
             else -> null
         }
         finish(id, if (now.phase == CallPhase.Incoming) CallEndReason.Declined else CallEndReason.Local, message, tellSystem = true)
@@ -212,7 +224,7 @@ class CallController(
         val now = current.value
         if (now.callId != callId || !now.busy) return
         scope.launch { runCatching { service().end(callId) } }
-        finish(callId, CallEndReason.Local, now.startedAt?.let { "Appel terminé · ${duration(it)}" }, tellSystem = false)
+        finish(callId, CallEndReason.Local, now.startedAt?.let { Res.string.call_ended_duration.ui(duration(it)) }, tellSystem = false)
     }
 
     fun toggleMute() = setMuted(!current.value.muted)
@@ -241,7 +253,7 @@ class CallController(
             service().access(callId)
         } catch (e: Exception) {
             runCatching { service().end(callId) }
-            return finish(callId, CallEndReason.Failed, e.message ?: "L'appel n'a pas pu se faire.")
+            return finish(callId, CallEndReason.Failed, e.uiText() ?: Res.string.call_failed.ui())
         }
         if (current.value.callId != callId || !current.value.busy) return
         media.connect(access.url, access.token, Listener(callId))
@@ -256,8 +268,8 @@ class CallController(
                 val status = runCatching { service().status(callId) }.getOrNull() ?: continue
                 if (current.value.callId != callId || current.value.phase != CallPhase.Calling) break
                 when (status) {
-                    CallStatus.Declined -> finish(callId, CallEndReason.Declined, "${current.value.partnerName} ne peut pas répondre pour l'instant.")
-                    CallStatus.Missed -> finish(callId, CallEndReason.Missed, "${current.value.partnerName} n'a pas répondu.")
+                    CallStatus.Declined -> finish(callId, CallEndReason.Declined, Res.string.call_declined.ui(current.value.partnerName))
+                    CallStatus.Missed -> finish(callId, CallEndReason.Missed, Res.string.call_no_answer.ui(current.value.partnerName))
                     CallStatus.Cancelled, CallStatus.Ended -> finish(callId, CallEndReason.Remote, null)
                     CallStatus.Active, CallStatus.Ringing -> Unit
                 }
@@ -282,7 +294,7 @@ class CallController(
             if (!mine() || current.value.phase == CallPhase.Calling) return
             val started = current.value.startedAt
             scope.launch { runCatching { service().end(callId) } }
-            finish(callId, CallEndReason.Remote, started?.let { "Appel terminé · ${duration(it)}" })
+            finish(callId, CallEndReason.Remote, started?.let { Res.string.call_ended_duration.ui(duration(it)) })
         }
 
         override fun onReconnecting() {
@@ -296,7 +308,7 @@ class CallController(
         override fun onFailed(message: String) {
             if (!mine()) return
             scope.launch { runCatching { service().end(callId) } }
-            finish(callId, CallEndReason.Failed, "La connexion a été perdue.")
+            finish(callId, CallEndReason.Failed, Res.string.call_connection_lost.ui())
         }
 
         private fun live() {
@@ -308,7 +320,7 @@ class CallController(
         }
     }
 
-    private fun finish(callId: String?, reason: CallEndReason, message: String?, tellSystem: Boolean = true) {
+    private fun finish(callId: String?, reason: CallEndReason, message: UiText?, tellSystem: Boolean = true) {
         ringTimer?.cancel()
         watcher?.cancel()
         val wasBusy = current.value.busy

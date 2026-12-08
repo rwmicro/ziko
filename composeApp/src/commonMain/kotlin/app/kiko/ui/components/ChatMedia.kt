@@ -30,8 +30,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import app.kiko.resources.Res
+import app.kiko.resources.common_listen
+import app.kiko.resources.common_photo
+import app.kiko.resources.media_discard_voice
+import app.kiko.resources.media_pause
+import app.kiko.resources.media_recording
+import app.kiko.resources.media_send_voice
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoDepth
+import org.jetbrains.compose.resources.stringResource
 
 private fun bubbleShape(outgoing: Boolean) = if (outgoing) {
     RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomEnd = 5.dp, bottomStart = 18.dp)
@@ -69,7 +77,7 @@ fun KikoPhotoBubble(
                 val ratio = (image.width.toFloat() / image.height.coerceAtLeast(1)).coerceIn(0.6f, 1.8f)
                 Image(
                     image,
-                    contentDescription = "Photo",
+                    contentDescription = stringResource(Res.string.common_photo),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth().aspectRatio(ratio).clip(inner),
                 )
@@ -126,7 +134,7 @@ fun KikoVoiceBubble(
             ) {
                 Icon(
                     if (playing) KikoIcons.Pause else KikoIcons.Play,
-                    contentDescription = if (playing) "Pause" else "Écouter",
+                    contentDescription = stringResource(if (playing) Res.string.media_pause else Res.string.common_listen),
                     tint = if (outgoing) c.onPrimary else c.primary,
                     modifier = Modifier.size(18.dp),
                 )
@@ -199,7 +207,7 @@ fun KikoRecordingBar(elapsed: String, onCancel: () -> Unit, onSend: () -> Unit, 
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(Modifier.size(40.dp).clickable(role = Role.Button, onClick = onCancel), contentAlignment = Alignment.Center) {
-            Icon(KikoIcons.Trash, contentDescription = "Jeter le vocal", tint = c.error, modifier = Modifier.size(22.dp))
+            Icon(KikoIcons.Trash, contentDescription = stringResource(Res.string.media_discard_voice), tint = c.error, modifier = Modifier.size(22.dp))
         }
         Row(
             Modifier.weight(1f).heightIn(min = 46.dp).background(c.surface, CircleShape).border(2.dp, c.hair, CircleShape).padding(horizontal = 16.dp),
@@ -207,13 +215,13 @@ fun KikoRecordingBar(elapsed: String, onCancel: () -> Unit, onSend: () -> Unit, 
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(Modifier.size(10.dp).background(c.error, CircleShape))
-            Text("Enregistrement · $elapsed", style = Kiko.type.bodyStrong, color = c.ink)
+            Text(stringResource(Res.string.media_recording, elapsed), style = Kiko.type.bodyStrong, color = c.ink)
         }
         Box(
             Modifier.size(46.dp).background(c.primaryFill, CircleShape).clickable(role = Role.Button, onClick = onSend),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(KikoIcons.Send, contentDescription = "Envoyer le vocal", tint = c.onPrimary, modifier = Modifier.size(20.dp))
+            Icon(KikoIcons.Send, contentDescription = stringResource(Res.string.media_send_voice), tint = c.onPrimary, modifier = Modifier.size(20.dp))
         }
     }
 }
