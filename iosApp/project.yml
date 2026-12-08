@@ -59,6 +59,7 @@ targets:
         UILaunchScreen: {}
         NSMicrophoneUsageDescription: "Ziko utilise le micro pour les appels avec tes partenaires et pour enregistrer les messages vocaux que tu leur envoies."
         NSPhotoLibraryUsageDescription: "Ziko ouvre tes photos pour que tu choisisses celle à envoyer dans une discussion."
+        NSCameraUsageDescription: "Ziko ouvre la caméra pour le selfie de vérification. Il sert seulement à vérifier ton profil et n'est jamais affiché."
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

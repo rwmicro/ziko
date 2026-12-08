@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.kiko.CefrLevel
 import app.kiko.Languages
+import app.kiko.PRIVACY_POLICY_URL
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoCard
@@ -59,6 +60,10 @@ import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.components.KikoTip
 import app.kiko.ui.theme.Kiko
 import kotlinx.datetime.LocalDate
+import app.kiko.chats.MediaFile
+import app.kiko.media.prepareImage
+import app.kiko.media.rememberSelfieCamera
+import androidx.compose.ui.platform.LocalUriHandler
 
 /**
  * Parcours d'inscription : un écran par étape, état tenu par l'appelant.
@@ -97,6 +102,17 @@ fun OnboardingFlow(
     }
     val back = { onChange(state.back()) }
     val next = { onChange(state.next()) }
+
+    // Le selfie est pris avant que le profil existe ; il part à la fin du parcours, une fois le profil créé.
+    val gesture = remember { SelfieGestures.random() }
+    var selfie by remember { mutableStateOf<MediaFile?>(null) }
+    val openCamera = rememberSelfieCamera { file ->
+        if (file != null) {
+            run {
+                selfie = prepareImage(file) ?: throw AccountException("La photo n'a pas pu être lue. Réessaie.")
+            }
+        }
+    }
 
     when (state.step) {
         OnboardingStep.Account -> StepScaffold(
@@ -171,12 +187,20 @@ fun OnboardingFlow(
             state, today, onBack = back, busy = busy,
             title = "Montre que c'est bien toi",
             subtitle = "Un selfie avec un geste demandé au hasard. Il sert seulement à la vérification et n'est jamais affiché.",
-            primaryLabel = "Prendre le selfie",
-            onPrimary = next,
-            secondaryLabel = "Plus tard",
-            onSecondary = next,
+            primaryLabel = when {
+                openCamera == null || selfie != null -> "Continuer"
+                else -> "Prendre le selfie"
+            },
+            onPrimary = if (openCamera == null || selfie != null) next else openCamera,
+            secondaryLabel = when {
+                openCamera == null -> null
+                selfie != null -> "Reprendre la photo"
+                else -> "Plus tard"
+            },
+            onSecondary = if (selfie != null && openCamera != null) openCamera else next,
             headerLabel = "Sécurité",
-        ) { SelfieExplainer() }
+            problem = serverError,
+        ) { SelfieExplainer(gesture = gesture, taken = selfie != null, hasCamera = openCamera != null) }
 
         OnboardingStep.NativeLanguage -> StepScaffold(
             state, today, onBack = back, busy = busy, onPrimary = next,
@@ -220,6 +244,10 @@ fun OnboardingFlow(
                     val profile = state.toNewProfile(TimeZone.currentSystemDefault().id)
                         ?: throw AccountException("Il manque une réponse plus haut dans le parcours.")
                     account.saveProfile(profile)
+                    // Le selfie ne bloque pas l'inscription : s'il ne part pas, le profil reste « non vérifié ».
+                    selfie?.let { photo ->
+                        runCatching { account.submitSelfie(photo, gesture) }.onSuccess { selfie = null }
+                    }
                     onChange(state.next())
                 }
             },
@@ -324,6 +352,8 @@ private fun TermsRow(state: OnboardingState, onChange: (OnboardingState) -> Unit
         onCheckedChange = { onChange(state.copy(acceptedTerms = it)) },
         text = "J'accepte les conditions d'utilisation et la politique de confidentialité",
     )
+    val links = LocalUriHandler.current
+    KikoLinkButton("Lire la politique de confidentialité", { links.openUri(PRIVACY_POLICY_URL) })
 }
 
 @Composable
@@ -356,16 +386,33 @@ private fun DigitsField(value: String, placeholder: String, max: Int, modifier: 
     )
 }
 
+/** Gestes demandés pour le selfie, tirés au hasard : une photo trouvée ailleurs ne les montre pas. */
+private val SelfieGestures = listOf(
+    "main levée",
+    "pouce levé",
+    "deux doigts en V",
+    "main sur la joue",
+    "index sur le nez",
+)
+
 @Composable
-private fun SelfieExplainer() {
+private fun SelfieExplainer(gesture: String, taken: Boolean, hasCamera: Boolean) {
     KikoStepList(
         listOf(
-            KikoStep("Photo de profil ajoutée", KikoStepState.Done),
-            KikoStep("Selfie avec le geste : main levée", KikoStepState.Current),
+            KikoStep("Selfie avec le geste : $gesture", if (taken) KikoStepState.Done else KikoStepState.Current),
+            KikoStep("L'équipe compare le geste demandé", if (taken) KikoStepState.Current else KikoStepState.Todo),
             KikoStep("Badge « Vérifié » sur ton profil", KikoStepState.Todo),
         ),
     )
-    KikoTip("La caméra n'est disponible que dans l'app sur téléphone. Dans cet aperçu, passe cette étape.")
+    when {
+        !hasCamera -> KikoTip(
+            "La caméra n'est disponible que dans l'app sur téléphone. Dans cet aperçu, passe cette étape.",
+        )
+        taken -> KikoTip(
+            "Photo prise. Elle part à la fin de l'inscription et sera effacée une fois la vérification faite.",
+        )
+        else -> KikoTip("Fais le geste demandé, visage bien visible, puis prends la photo.")
+    }
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package app.kiko.data
 
+import app.kiko.chats.MediaFile
 import app.kiko.i18n.UiText
 import app.kiko.i18n.load
 import app.kiko.i18n.ui
@@ -33,6 +34,8 @@ import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.storage.storage
+import io.ktor.http.ContentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
@@ -132,6 +135,12 @@ interface AccountService {
     /** Supprime le compte et tout ce qui s'y rattache (fonction Edge « delete-account »), puis déconnecte. */
     /** [exitReason] : la raison choisie avant de partir (record_exit_reason), anonyme. */
     suspend fun deleteAccount(exitReason: String? = null)
+
+    /**
+     * Envoie le selfie de vérification (seau privé « selfies ») et ouvre la demande pour l'équipe.
+     * À appeler une fois le profil créé : la demande s'y rattache.
+     */
+    suspend fun submitSelfie(photo: MediaFile, gesture: String)
 }
 
 @Suppress("TooManyFunctions")
@@ -253,6 +262,21 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
         )
     }
 
+    override suspend fun submitSelfie(photo: MediaFile, gesture: String): Unit = guard {
+        val id = client.auth.currentUserOrNull()?.id ?: throw AccountException("Ta session a expiré. Reconnecte-toi.")
+        val path = "$id/${newMessageId()}.${photo.extension}"
+        client.storage.from(SELFIE_BUCKET).upload(path, photo.bytes) {
+            contentType = ContentType.parse(photo.contentType)
+        }
+        client.postgrest.rpc(
+            "submit_selfie_verification",
+            buildJsonObject {
+                put("p_path", path)
+                put("p_gesture", gesture)
+            },
+        )
+    }
+
     private inline fun <T> guard(block: () -> T): T = try {
         block()
     } catch (e: AccountException) {
@@ -321,3 +345,6 @@ private data class LanguageRow(
     @SerialName("is_native") val isNative: Boolean,
     val level: String?,
 )
+
+/** Seau privé des selfies de vérification (supabase/migrations/…_admin.sql) ; effacés dès la décision. */
+private const val SELFIE_BUCKET = "selfies"
