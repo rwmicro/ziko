@@ -124,7 +124,7 @@
     <ID>MaxLineLength:ChatsScreens.kt$clip == null || length &lt; 700.milliseconds -&gt; localError = "Vocal trop court : garde l'enregistrement un peu plus longtemps."</ID>
     <ID>MaxLineLength:ChatsScreens.kt$if (conv.partnerVerified) "Profil vérifié par selfie. Vous n'avez pas encore échangé." else "Vous n'avez pas encore échangé."</ID>
     <ID>MaxLineLength:ChatsScreens.kt$if (photo == null) localError = "Cette photo n'a pas pu être envoyée : choisis une image JPEG, PNG ou WebP de moins de 10 Mo." else store.sendPhoto(photo)</ID>
-    <ID>MaxLineLength:ChatsScreens.kt$localError = "Kiko n'a pas accès au micro. Autorise-le dans les réglages pour envoyer un vocal."</ID>
+    <ID>MaxLineLength:ChatsScreens.kt$localError = "Ziko n'a pas accès au micro. Autorise-le dans les réglages pour envoyer un vocal."</ID>
     <ID>MaxLineLength:ChatsScreens.kt$modifier = Modifier.fillMaxWidth().clickable { localError = null }.padding(horizontal = 16.dp, vertical = 6.dp)</ID>
     <ID>MaxLineLength:ChatsScreens.kt$modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))</ID>
     <ID>MaxLineLength:ChatsScreens.kt$store.loading &amp;&amp; all.isEmpty()</ID>
@@ -220,7 +220,7 @@
     <ID>MaxLineLength:Navigation.kt$if (tab.badge &gt; 0) KikoCountBadge(tab.badge, Modifier.align(Alignment.TopCenter).offset(x = 13.dp, y = 2.dp))</ID>
     <ID>MaxLineLength:Navigation.kt$style = Kiko.type.micro.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = (-0.01).em)</ID>
     <ID>MaxLineLength:NotificationActions.kt$NotificationActions$chats.send(ChatMessage(newMessageId(), conversationId, chats.myId, "Merci pour la correction !", Clock.System.now()))</ID>
-    <ID>MaxLineLength:NotificationScreens.kt$"Kiko te prévient quand quelqu'un te répond ou te corrige. Jamais la nuit chez toi, jamais plus d'un rappel par jour."</ID>
+    <ID>MaxLineLength:NotificationScreens.kt$"Ziko te prévient quand quelqu'un te répond ou te corrige. Jamais la nuit chez toi, jamais plus d'un rappel par jour."</ID>
     <ID>MaxLineLength:NotificationScreens.kt$KikoButton("Activer", onEnable, Modifier.padding(vertical = 6.dp).fillMaxWidth(), size = KikoButtonSize.Small)</ID>
     <ID>MaxLineLength:NotificationScreens.kt$Modifier.align(Alignment.BottomEnd).size(16.dp).background(c.surface, RoundedCornerShape(5.dp)).padding(2.dp)</ID>
     <ID>MaxLineLength:NotificationScreens.kt$PreviewNotification(partnerName, "$partnerName a corrigé ton message", "« Saya sangat suka film itu » est plus naturel.", "2 min")</ID>
@@ -348,7 +348,7 @@
     <ID>TopLevelPropertyNaming:MainScreen.kt$private const val TabFeed = 2</ID>
     <ID>TopLevelPropertyNaming:MainScreen.kt$private const val TabMe = 4</ID>
     <ID>TopLevelPropertyNaming:Media.kt$/** Une photo ne dépasse pas la limite du stockage (10 Mo). */ const val MaxMediaBytes = 10 * 1024 * 1024</ID>
-    <ID>TopLevelPropertyNaming:Notifications.ios.kt$/** Groupe d'apps partagé avec l'extension des widgets et celle des notifications. */ const val AppGroup = "group.app.kiko"</ID>
+    <ID>TopLevelPropertyNaming:Notifications.ios.kt$/** Groupe d'apps partagé avec l'extension des widgets et celle des notifications. */ const val AppGroup = "group.app.ziko"</ID>
     <ID>TopLevelPropertyNaming:OnboardingState.kt$const val MinInterests = 3</ID>
     <ID>TopLevelPropertyNaming:OnboardingState.kt$const val MinPasswordLength = 8</ID>
     <ID>TopLevelPropertyNaming:OnboardingState.kt$const val MinimumAge = 18</ID>
