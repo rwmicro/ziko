@@ -1,6 +1,6 @@
 // De la liste des personnes à relancer aux lignes de la file d'envoi.
 import { choose } from "./variants.ts";
-import { type Candidate, eligible, moodOf, templates } from "./copy.ts";
+import { type Candidate, eligible, moodOf, templates, textOf } from "./copy.ts";
 
 export interface Planned {
   user_id: string;
@@ -18,9 +18,10 @@ export function plan(people: Candidate[], history: Map<string, Map<string, Date>
     const id = choose(options.map((t) => t.id), history.get(c.user_id) ?? new Map());
     const t = templates.find((x) => x.id === id);
     if (!t) continue;
+    const text = textOf(t, c);
     const payload: Record<string, unknown> = {
-      title: t.title(c),
-      body: t.body(c),
+      title: text.title,
+      body: text.body,
       conversation_id: c.conversation_id,
       partner_name: c.partner_name,
       streak: c.streak,

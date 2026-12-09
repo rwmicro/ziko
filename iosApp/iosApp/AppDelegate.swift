@@ -32,7 +32,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
     }
 
     func application(_ application: UIApplication, didFailToRegisterForRemoteNotificationsWithError error: Error) {
-        print("Kiko : pas de jeton APNs (\(error.localizedDescription))")
+        print("Ziko : pas de jeton APNs (\(error.localizedDescription))")
     }
 
     // L'app est ouverte : la discussion affichée n'a pas besoin de bannière.
@@ -55,7 +55,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
         // Sonnerie de secours (iPhone sans jeton VoIP) : toucher l'alerte fait sonner l'appel dans l'app.
         if type == "call_ring", let call = info["call_id"] as? String {
-            Calls.shared.onIncoming(callId: call.lowercased(), conversationId: conv ?? "", callerName: info["caller_name"] as? String ?? "Kiko")
+            Calls.shared.onIncoming(callId: call.lowercased(), conversationId: conv ?? "", callerName: info["caller_name"] as? String ?? "Ziko")
             completionHandler()
             return
         }

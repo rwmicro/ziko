@@ -2,7 +2,7 @@
 
 package app.kiko.plus
 
-import kotlinx.datetime.DayOfWeek
+import app.kiko.i18n.DateWords
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
@@ -22,7 +22,7 @@ internal data class ProfileVisitRow(
     val hidden: Boolean = false,
 )
 
-/** Le nom posé sous le flou : le serveur ne dit pas qui c'est. */
+/** Le nom posé sous le flou : le serveur ne dit pas qui c'est. L'écran affiche sa traduction (plus_hidden_visitor). */
 internal const val HIDDEN_VISITOR_NAME = "Membre Ziko"
 
 internal fun visitsFrom(
@@ -43,17 +43,6 @@ internal fun visitsFrom(
         )
     }
 
-private val Weekdays =
-    mapOf(
-        DayOfWeek.MONDAY to "lundi",
-        DayOfWeek.TUESDAY to "mardi",
-        DayOfWeek.WEDNESDAY to "mercredi",
-        DayOfWeek.THURSDAY to "jeudi",
-        DayOfWeek.FRIDAY to "vendredi",
-        DayOfWeek.SATURDAY to "samedi",
-        DayOfWeek.SUNDAY to "dimanche",
-    )
-
 private const val DAYS_IN_WEEK = 7
 
 /** « aujourd'hui », « hier », « lundi »… puis « il y a 7 jours » (le jour seul serait ambigu). */
@@ -64,11 +53,12 @@ internal fun visitLabel(
 ): String {
     val day = at.toLocalDateTime(zone).date
     val days = day.daysUntil(now.toLocalDateTime(zone).date)
+    val w = DateWords.current()
     return when {
-        days <= 0 -> "aujourd'hui"
-        days == 1 -> "hier"
-        days < DAYS_IN_WEEK -> Weekdays.getValue(day.dayOfWeek)
-        else -> "il y a $days jours"
+        days <= 0 -> w.today.lowercase()
+        days == 1 -> w.yesterday.lowercase()
+        days < DAYS_IN_WEEK -> w.inSentence(w.longDay(day.dayOfWeek))
+        else -> w.daysAgo(days)
     }
 }
 

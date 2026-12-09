@@ -29,6 +29,48 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import app.kiko.i18n.text
+import app.kiko.resources.Res
+import app.kiko.resources.common_continue
+import app.kiko.resources.common_yes
+import app.kiko.resources.compare_all
+import app.kiko.resources.compare_badge
+import app.kiko.resources.compare_free
+import app.kiko.resources.compare_freezes
+import app.kiko.resources.compare_greetings
+import app.kiko.resources.compare_last
+import app.kiko.resources.compare_path
+import app.kiko.resources.compare_per_month
+import app.kiko.resources.compare_safety
+import app.kiko.resources.compare_talk
+import app.kiko.resources.compare_translations
+import app.kiko.resources.compare_unlimited_f
+import app.kiko.resources.compare_unlimited_m
+import app.kiko.resources.compare_visitors
+import app.kiko.resources.per_month
+import app.kiko.resources.plus_cancel_anytime
+import app.kiko.resources.plus_compare
+import app.kiko.resources.plus_essentials_free
+import app.kiko.resources.plus_essentials_lead
+import app.kiko.resources.plus_headline
+import app.kiko.resources.plus_lead
+import app.kiko.resources.plus_restore
+import app.kiko.resources.plus_travel_mode
+import app.kiko.resources.plus_try_free_days
+import app.kiko.resources.see_plans
+import app.kiko.resources.travel_headline
+import app.kiko.resources.travel_kicker
+import app.kiko.resources.travel_lead
+import app.kiko.resources.travel_you_in_days
+import app.kiko.resources.trial_end
+import app.kiko.resources.trial_how
+import app.kiko.resources.trial_price_month
+import app.kiko.resources.trial_price_year
+import app.kiko.resources.trial_quote
+import app.kiko.resources.trial_quote_author
+import app.kiko.resources.trial_reminder
+import app.kiko.resources.trial_today
+import app.kiko.resources.trial_today_detail
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLinkButton
@@ -40,6 +82,7 @@ import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import org.jetbrains.compose.resources.stringResource
 
 /** Écran 1 · Ziko Plus : la mascotte, une phrase, deux formules et un bouton. */
 @Composable
@@ -54,26 +97,26 @@ internal fun PlusPaywallScreen(
     onCompare: () -> Unit,
     onClose: () -> Unit,
     /** Le texte du bouton : l'essai, ou « Changer de formule » depuis Mon abonnement. */
-    cta: String = "Essayer ${offers.trialDays} jours gratuits",
+    cta: String = stringResource(Res.string.plus_try_free_days, offers.trialDays),
 ) {
     PlusScaffold(
         onClose = onClose,
-        trailing = { PlusTopLink("Restaurer", onRestore) },
+        trailing = { PlusTopLink(stringResource(Res.string.plus_restore), onRestore) },
         foot = {
             KikoButton(cta, onTry, Modifier.fillMaxWidth(), enabled = !busy)
-            PlusFine("Annulable à tout moment")
+            PlusFine(stringResource(Res.string.plus_cancel_anytime))
             PlusError(error)
         },
     ) {
         PlusWordmark(Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
         GlowingMascot(Modifier.align(Alignment.CenterHorizontally))
-        PlusHeadline("Le monde entier, sans limite")
-        PlusLead("Traductions et saluts illimités, mode voyage et visites du profil.")
+        PlusHeadline(stringResource(Res.string.plus_headline))
+        PlusLead(stringResource(Res.string.plus_lead))
         offers.plans.filter { it.plan != PlusPlan.Duo }.forEach { offer ->
             PlanOption(offer, selected = offer.plan == selected, onClick = { onSelect(offer.plan) })
         }
         KikoLinkButton(
-            "Comparer gratuit et Plus",
+            stringResource(Res.string.plus_compare),
             onCompare,
             Modifier.align(Alignment.CenterHorizontally),
             color = PlusColors.textMuted,
@@ -145,12 +188,12 @@ private fun PlanOption(
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    offer.plan.title,
+                    stringResource(offer.plan.title),
                     style = Kiko.type.name.copy(fontSize = 20.sp),
                     color = if (selected) PlusColors.ink else PlusColors.text,
                 )
                 Text(
-                    offer.detail,
+                    offer.detail.text(),
                     style = Kiko.type.caption.copy(fontSize = 16.sp),
                     color = if (selected) Color(0xFF6E6259) else PlusColors.textMuted,
                 )
@@ -162,7 +205,7 @@ private fun PlanOption(
                     color = if (selected) PlusColors.primary else PlusColors.text,
                 )
                 Text(
-                    "par mois",
+                    stringResource(Res.string.per_month),
                     style = Kiko.type.caption.copy(fontSize = 16.sp),
                     color = if (selected) Color(0xFF6E6259) else PlusColors.textMuted,
                 )
@@ -198,36 +241,46 @@ internal fun PlusCompareScreen(
         onClose = onBack,
         back = true,
         trailing = { PlusTag("Plus") },
-        foot = { KikoButton("Essayer $trialDays jours gratuits", onTry, Modifier.fillMaxWidth(), enabled = !busy) },
+        foot = { KikoButton(
+            stringResource(Res.string.plus_try_free_days, trialDays),
+            onTry,
+            Modifier.fillMaxWidth(),
+            enabled = !busy,
+        ) },
     ) {
-        PlusHeadline("L'essentiel reste gratuit", center = false)
-        PlusLead("Parler, corriger et être protégé ne seront jamais payants. Plus ajoute du confort.", center = false)
+        PlusHeadline(stringResource(Res.string.plus_essentials_free), center = false)
+        PlusLead(stringResource(Res.string.plus_essentials_lead), center = false)
         PlusPanel {
-            CompareRow("", Cell.Header("Gratuit"), Cell.Header("Plus"))
-            CompareRow("Parler, s'appeler, corriger", Cell.Yes, Cell.Yes)
-            CompareRow("Sécurité et signalement", Cell.Yes, Cell.Yes)
-            CompareRow("Parcours et notes", Cell.Yes, Cell.Yes)
+            CompareRow("", Cell.Header(stringResource(Res.string.compare_free)), Cell.Header("Plus"))
+            CompareRow(stringResource(Res.string.compare_talk), Cell.Yes, Cell.Yes)
+            CompareRow(stringResource(Res.string.compare_safety), Cell.Yes, Cell.Yes)
+            CompareRow(stringResource(Res.string.compare_path), Cell.Yes, Cell.Yes)
             CompareRow(
-                "Traductions par jour",
+                stringResource(Res.string.compare_translations),
                 Cell.Text("${PlusLimits.FreeTranslationsPerDay}"),
-                Cell.Text("illimitées"),
+                Cell.Text(stringResource(Res.string.compare_unlimited_f)),
                 tinted = true,
             )
             CompareRow(
-                "Saluts par jour",
+                stringResource(Res.string.compare_greetings),
                 Cell.Text("${PlusLimits.FreeGreetingsPerDay}"),
-                Cell.Text("illimités"),
+                Cell.Text(stringResource(Res.string.compare_unlimited_m)),
                 tinted = true,
             )
-            CompareRow("Qui a vu ton profil", Cell.Text("le dernier"), Cell.Text("tous"), tinted = true)
             CompareRow(
-                "Gels de série",
-                Cell.Text("${PlusLimits.FreeStreakFreezesPerMonth} par mois"),
-                Cell.Text("${PlusLimits.PlusStreakFreezesPerMonth} par mois"),
+                stringResource(Res.string.compare_visitors),
+                Cell.Text(stringResource(Res.string.compare_last)),
+                Cell.Text(stringResource(Res.string.compare_all)),
                 tinted = true,
             )
-            CompareRow("Mode voyage", Cell.No, Cell.Yes, tinted = true)
-            CompareRow("Badge et carte de membre", Cell.No, Cell.Yes, tinted = true, last = true)
+            CompareRow(
+                stringResource(Res.string.compare_freezes),
+                Cell.Text(stringResource(Res.string.compare_per_month, PlusLimits.FreeStreakFreezesPerMonth)),
+                Cell.Text(stringResource(Res.string.compare_per_month, PlusLimits.PlusStreakFreezesPerMonth)),
+                tinted = true,
+            )
+            CompareRow(stringResource(Res.string.plus_travel_mode), Cell.No, Cell.Yes, tinted = true)
+            CompareRow(stringResource(Res.string.compare_badge), Cell.No, Cell.Yes, tinted = true, last = true)
         }
     }
 }
@@ -281,7 +334,12 @@ private fun CellView(
     val color = if (gold) PlusColors.gold else PlusColors.textMuted
     Box(modifier, contentAlignment = Alignment.Center) {
         when (cell) {
-            Cell.Yes -> Icon(KikoIcons.Check, contentDescription = "Oui", tint = color, modifier = Modifier.size(26.dp))
+            Cell.Yes -> Icon(
+                KikoIcons.Check,
+                contentDescription = stringResource(Res.string.common_yes),
+                tint = color,
+                modifier = Modifier.size(26.dp),
+            )
             Cell.No -> Text("–", style = Kiko.type.bodyStrong, color = PlusColors.textMuted)
             is Cell.Text ->
                 Text(
@@ -319,43 +377,50 @@ internal fun PlusTrialScreen(
         back = true,
         trailing = { PlusTag("Plus") },
         foot = {
-            KikoButton("Essayer $trialDays jours gratuits", onTry, Modifier.fillMaxWidth(), enabled = !busy)
-            KikoLinkButton("Voir les formules", onPlans)
+            KikoButton(
+                stringResource(Res.string.plus_try_free_days, trialDays),
+                onTry,
+                Modifier.fillMaxWidth(),
+                enabled = !busy,
+            )
+            KikoLinkButton(stringResource(Res.string.see_plans), onPlans)
             PlusError(error)
         },
     ) {
-        PlusHeadline("Comment marche l'essai", center = false)
+        PlusHeadline(stringResource(Res.string.trial_how), center = false)
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             TimelineStep(
-                "Aujourd'hui · ${today.shortFr()}",
-                "Tout Plus est débloqué. Tu ne paies rien.",
+                stringResource(Res.string.trial_today, today.shortFr()),
+                stringResource(Res.string.trial_today_detail),
                 KikoIcons.Check,
                 line = true,
             )
             TimelineStep(
                 reminder.shortFr(),
-                "On t'envoie un rappel : l'essai se termine dans 2 jours.",
+                stringResource(Res.string.trial_reminder),
                 KikoIcons.Bell,
                 line = true,
             )
             val price =
-                if (offer.plan ==
-                    PlusPlan.Monthly
-                ) {
-                    "${offer.price} pour le mois"
+                if (offer.plan == PlusPlan.Monthly) {
+                    stringResource(Res.string.trial_price_month, offer.price)
                 } else {
-                    "${offer.price} pour l'année, soit ${offer.perMonth} par mois"
+                    stringResource(Res.string.trial_price_year, offer.price, offer.perMonth)
                 }
-            TimelineStep(end.shortFr(), "$price. Annule avant, sans frais.", KikoIcons.Flame, line = false)
+            TimelineStep(end.shortFr(), stringResource(Res.string.trial_end, price), KikoIcons.Flame, line = false)
         }
         PlusPanel {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "« J'ai trouvé 4 partenaires à Madrid avant mon voyage. »",
+                    stringResource(Res.string.trial_quote),
                     style = Kiko.type.bodyStrong.copy(fontSize = 17.sp),
                     color = PlusColors.text,
                 )
-                Text("Inès, Plus depuis mars", style = Kiko.type.caption, color = PlusColors.textMuted)
+                Text(
+                    stringResource(Res.string.trial_quote_author),
+                    style = Kiko.type.caption,
+                    color = PlusColors.textMuted,
+                )
             }
         }
     }
@@ -394,7 +459,7 @@ internal fun PlusTravelPerkScreen(
     PlusScaffold(
         onClose = onBack,
         back = true,
-        foot = { KikoButton("Continuer", onContinue, Modifier.fillMaxWidth()) },
+        foot = { KikoButton(stringResource(Res.string.common_continue), onContinue, Modifier.fillMaxWidth()) },
     ) {
         Box(
             Modifier
@@ -417,18 +482,22 @@ internal fun PlusTravelPerkScreen(
                             RoundedCornerShape(14.dp),
                         ).padding(horizontal = 12.dp, vertical = 5.dp),
                 ) {
-                    Text("Toi, dans $daysUntil jours", style = Kiko.type.captionStrong, color = PlusColors.ink)
+                    Text(
+                        stringResource(Res.string.travel_you_in_days, daysUntil),
+                        style = Kiko.type.captionStrong,
+                        color = PlusColors.ink,
+                    )
                 }
             }
         }
         Text(
-            "MODE VOYAGE",
+            stringResource(Res.string.travel_kicker),
             style = Kiko.type.label.copy(fontSize = 15.sp, letterSpacing = 0.12.em),
             color = PlusColors.gold,
         )
-        PlusHeadline("Fais-toi des amis à $city avant d'y être", center = false)
+        PlusHeadline(stringResource(Res.string.travel_headline, city), center = false)
         PlusLead(
-            "Ton profil apparaît là-bas une semaine avant ton arrivée. $learners personnes y apprennent le français.",
+            stringResource(Res.string.travel_lead, learners),
             center = false,
         )
     }

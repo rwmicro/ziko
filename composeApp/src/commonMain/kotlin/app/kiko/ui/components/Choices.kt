@@ -27,8 +27,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.kiko.resources.Res
+import app.kiko.resources.badge_native
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoDepth
+import org.jetbrains.compose.resources.stringResource
 
 // Puces d'information (non cliquables)
 
@@ -79,7 +82,7 @@ fun KikoLevelBadge(level: String, modifier: Modifier = Modifier) {
 
 /** Mention « Natif » à côté d'une langue (`.nat`). */
 @Composable
-fun KikoNativeBadge(modifier: Modifier = Modifier, text: String = "Natif") {
+fun KikoNativeBadge(modifier: Modifier = Modifier, text: String = stringResource(Res.string.badge_native)) {
     val c = Kiko.colors
     Box(modifier.background(c.okLight, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
         Text(text.uppercase(), style = Kiko.type.label.copy(fontSize = Kiko.type.micro.fontSize), color = c.ok)

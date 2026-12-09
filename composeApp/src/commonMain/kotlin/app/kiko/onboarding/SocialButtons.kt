@@ -19,11 +19,17 @@ import app.kiko.data.AccountException
 import app.kiko.data.AccountService
 import app.kiko.data.SignedInUser
 import app.kiko.data.SocialProvider
+import app.kiko.data.describe
+import app.kiko.resources.Res
+import app.kiko.resources.social_apple
+import app.kiko.resources.social_divider
+import app.kiko.resources.social_google
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.theme.Kiko
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * « Continuer avec Apple » et « Continuer avec Google », puis un séparateur avant le formulaire e-mail.
@@ -38,7 +44,7 @@ fun SocialButtons(
     onBusy: (Boolean) -> Unit,
     onSignedIn: (SignedInUser) -> Unit,
     onError: (String?) -> Unit,
-    dividerLabel: String = "ou avec ton e-mail",
+    dividerLabel: String = stringResource(Res.string.social_divider),
 ) {
     val social = rememberSocialSignIn(account)
     val scope = rememberCoroutineScope()
@@ -50,7 +56,7 @@ fun SocialButtons(
             try {
                 social.signIn(provider)?.let(onSignedIn)
             } catch (e: AccountException) {
-                onError(e.message)
+                onError(e.describe())
             } finally {
                 onBusy(false)
             }
@@ -58,7 +64,7 @@ fun SocialButtons(
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         KikoButton(
-            "Continuer avec Apple",
+            stringResource(Res.string.social_apple),
             onClick = { start(SocialProvider.Apple) },
             style = KikoButtonStyle.Ink,
             icon = KikoIcons.AppleLogo,
@@ -67,7 +73,7 @@ fun SocialButtons(
             modifier = Modifier.fillMaxWidth(),
         )
         KikoButton(
-            "Continuer avec Google",
+            stringResource(Res.string.social_google),
             onClick = { start(SocialProvider.Google) },
             style = KikoButtonStyle.White,
             icon = KikoIcons.GoogleLogo,

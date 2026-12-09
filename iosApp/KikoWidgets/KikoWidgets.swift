@@ -161,7 +161,7 @@ struct PartnersView: View {
         if family == .accessoryRectangular {
             let p = partners.first
             VStack(alignment: .leading, spacing: 1) {
-                Text(p.map { "\($0.name)\($0.online(at: entry.date) ? " · en ligne" : "")" } ?? "Kiko")
+                Text(p.map { "\($0.name)\($0.online(at: entry.date) ? " · en ligne" : "")" } ?? "Ziko")
                     .font(.system(size: 14, weight: .bold))
                 if let p {
                     Text("\(KikoTime.clock(entry.date, timeZone: p.timeZone)) chez \(p.name)\(p.unread > 0 ? " · \(p.unread) message\(p.unread > 1 ? "s" : "")" : "")")
@@ -179,7 +179,7 @@ struct PartnersView: View {
                     .font(.system(size: 12, weight: .heavy))
                     .foregroundColor(KikoColor.mid)
                 if partners.isEmpty {
-                    Text("Salue quelqu'un dans Kiko pour le voir ici.")
+                    Text("Salue quelqu'un dans Ziko pour le voir ici.")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(KikoColor.ink)
                 }

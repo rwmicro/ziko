@@ -10,9 +10,10 @@ Le workflow `.github/workflows/release-mobile.yml` construit, signe et envoie le
 Le job de production attend ton approbation (environnement GitHub `production`, « Required reviewers »).
 Tant que les secrets d'un store manquent, son job est simplement sauté.
 
-> **Avant le premier envoi : renommage en Ziko.** L'identifiant de l'app (`app.kiko` aujourd'hui, dans
-> `androidApp/build.gradle.kts` et `iosApp/project.yml`) ne peut plus changer une fois l'app créée sur
-> les stores. Il faut donc faire le renommage (identifiants, nom affiché, icônes) avant de créer les fiches.
+> **Identifiant définitif : `app.ziko`** (dans `androidApp/build.gradle.kts` et `iosApp/project.yml`).
+> Il ne peut plus changer une fois l'app créée sur les stores. Les packages Kotlin gardent `app.kiko` :
+> c'est interne et invisible pour les stores. Lien de retour des connexions Apple et Google : `ziko://login`,
+> à ajouter dans Supabase (Authentication > URL Configuration > Redirect URLs).
 
 ## Mise en place, une fois
 

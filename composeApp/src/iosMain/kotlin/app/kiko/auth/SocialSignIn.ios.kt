@@ -9,6 +9,13 @@ import app.kiko.data.AccountService
 import app.kiko.data.AUTH_CALLBACK_SCHEME
 import app.kiko.data.SignedInUser
 import app.kiko.data.SocialProvider
+import app.kiko.i18n.UiText
+import app.kiko.i18n.ui
+import app.kiko.resources.Res
+import app.kiko.resources.err_cannot_open_sign_in
+import app.kiko.resources.err_no_id_token
+import app.kiko.resources.err_provider_refused
+import app.kiko.resources.err_sign_in_with_failed
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -80,7 +87,7 @@ private class IosSocialSignIn(private val account: AccountService) : SocialSignI
         return account.signInWithIdToken(SocialProvider.Apple, idToken, rawNonce)
     }
 
-    /** Page de connexion du fournisseur dans une fenêtre intégrée, qui se ferme sur kiko://login?code=… */
+    /** Page de connexion du fournisseur dans une fenêtre intégrée, qui se ferme sur ziko://login?code=… */
     private suspend fun inAppBrowser(provider: SocialProvider): SignedInUser? {
         val url = NSURL(string = account.browserSignInUrl(provider))
         val callback = suspendCancellableCoroutine<NSURL?> { cont ->
@@ -101,19 +108,21 @@ private class IosSocialSignIn(private val account: AccountService) : SocialSignI
             cont.invokeOnCancellation { session.cancel() }
             if (!session.start()) {
                 webSession = null
-                cont.resumeWithException(AccountException("Impossible d'ouvrir la connexion avec ${provider.label}."))
+                cont.resumeWithException(AccountException(Res.string.err_cannot_open_sign_in.ui(provider.label)))
             }
         } ?: return null
         val params = NSURLComponents(callback, false).queryItems.orEmpty()
             .mapNotNull { it as? NSURLQueryItem }
             .associate { it.name to it.value }
-        params["error_description"]?.let { throw AccountException("${provider.label} a refusé la connexion : $it") }
+        params["error_description"]?.let {
+            throw AccountException(Res.string.err_provider_refused.ui(provider.label, it))
+        }
         val code = params["code"] ?: throw AccountException(failed(provider))
         return account.completeBrowserSignIn(code)
     }
 }
 
-private fun failed(provider: SocialProvider) = "La connexion avec ${provider.label} n'a pas abouti. Réessaie."
+private fun failed(provider: SocialProvider): UiText = Res.string.err_sign_in_with_failed.ui(provider.label)
 
 private class AppleDelegate(
     private val onResult: (Result<String?>) -> Unit,
@@ -130,7 +139,7 @@ private class AppleDelegate(
             ?.let { NSString.create(data = it, encoding = NSUTF8StringEncoding)?.toString() }
         onResult(
             if (token != null) Result.success(token)
-            else Result.failure(AccountException("Apple n'a pas renvoyé d'identifiant. Réessaie.")),
+            else Result.failure(AccountException(Res.string.err_no_id_token.ui("Apple"))),
         )
     }
 
@@ -138,7 +147,7 @@ private class AppleDelegate(
         // ASAuthorizationErrorCanceled (1001) : la personne a fermé la fenêtre.
         onResult(
             if (didCompleteWithError.code == 1001L) Result.success(null)
-            else Result.failure(AccountException("La connexion avec Apple n'a pas abouti. Réessaie.")),
+            else Result.failure(AccountException(Res.string.err_sign_in_with_failed.ui("Apple"))),
         )
     }
 

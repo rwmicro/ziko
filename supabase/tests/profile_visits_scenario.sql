@@ -89,7 +89,7 @@ select pg_temp.check((select count(*) from public.my_profile_visits()) = 0, 'hor
 \echo 'Kevin devient membre : tout le monde en clair, ville cachée respectée'
 reset role;
 set role service_role;
-select public.plus_record_subscription('00000000-0000-0000-0000-00000000000b', 'ios', '3000000111', 'app.kiko.plus.yearly',
+select public.plus_record_subscription('00000000-0000-0000-0000-00000000000b', 'ios', '3000000111', 'app.ziko.plus.yearly',
     'yearly', 'active', now() + interval '1 year', null, true, '35,88 €');
 reset role;
 set role authenticated;

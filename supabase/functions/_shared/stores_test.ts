@@ -6,18 +6,18 @@ import { base64url } from "./fcm.ts";
 const tx = {
   transactionId: "2000000222",
   originalTransactionId: "2000000111",
-  bundleId: "app.kiko",
-  productId: "app.kiko.plus.yearly",
+  bundleId: "app.ziko",
+  productId: "app.ziko.plus.yearly",
   type: "Auto-Renewable Subscription",
   expiresDate: Date.UTC(2027, 0, 10),
   appAccountToken: "6F9619FF-8B86-D011-B42D-00C04FC964FF",
 };
 
 Deno.test("produits : formules et cadeaux", () => {
-  assert.equal(planOf("app.kiko.plus.duo"), "duo");
-  assert.equal(planOf("app.kiko.plus.gift.3m"), null);
-  assert.equal(giftMonthsOf("app.kiko.plus.gift.3m"), 3);
-  assert.equal(giftMonthsOf("app.kiko.plus.yearly"), null);
+  assert.equal(planOf("app.ziko.plus.duo"), "duo");
+  assert.equal(planOf("app.ziko.plus.gift.3m"), null);
+  assert.equal(giftMonthsOf("app.ziko.plus.gift.3m"), 3);
+  assert.equal(giftMonthsOf("app.ziko.plus.yearly"), null);
 });
 
 Deno.test("prix au format français", () => {
@@ -52,7 +52,7 @@ Deno.test("Apple : résilié mais encore payé, grâce, remboursé", () => {
 });
 
 Deno.test("Apple : un cadeau remboursé n'est pas valable", () => {
-  const gift = { ...tx, productId: "app.kiko.plus.gift.1m", type: "Consumable" };
+  const gift = { ...tx, productId: "app.ziko.plus.gift.1m", type: "Consumable" };
   assert.equal(appleOneTime(gift)!.months, 1);
   assert.equal(appleOneTime({ ...gift, revocationDate: 1 })!.valid, false);
   assert.equal(appleOneTime(tx), null);
@@ -63,7 +63,7 @@ Deno.test("Google : états d'abonnement", () => {
     subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
     externalAccountIdentifiers: { obfuscatedExternalAccountId: "6f9619ff-8b86-d011-b42d-00c04fc964ff" },
     lineItems: [{
-      productId: "app.kiko.plus.monthly",
+      productId: "app.ziko.plus.monthly",
       expiryTime: "2027-01-10T00:00:00Z",
       autoRenewingPlan: { autoRenewEnabled: true, recurringPrice: { currencyCode: "EUR", units: "7", nanos: 990000000 } },
     }],

@@ -18,6 +18,11 @@ import app.kiko.data.BuildEnv
 import app.kiko.data.SignedInUser
 import app.kiko.data.SocialProvider
 import app.kiko.data.SupabaseProvider
+import app.kiko.i18n.ui
+import app.kiko.resources.Res
+import app.kiko.resources.err_no_google_account
+import app.kiko.resources.err_no_id_token
+import app.kiko.resources.err_sign_in_with_failed
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
@@ -36,7 +41,7 @@ private class AndroidSocialSignIn(private val context: Context, private val acco
     override suspend fun signIn(provider: SocialProvider): SignedInUser? = when {
         provider == SocialProvider.Google && BuildEnv.GOOGLE_WEB_CLIENT_ID.isNotBlank() -> google()
         else -> {
-            // Apple n'a pas de fenêtre native sur Android : onglet du navigateur, retour par kiko://login.
+            // Apple n'a pas de fenêtre native sur Android : onglet du navigateur, retour par ziko://login.
             account.startBrowserSignIn(provider)
             null
         }
@@ -59,34 +64,31 @@ private class AndroidSocialSignIn(private val context: Context, private val acco
         } catch (@Suppress("SwallowedException") e: GetCredentialCancellationException) {
             null // La personne a fermé la fenêtre : rien à signaler.
         } catch (e: NoCredentialException) {
-            throw AccountException(NO_GOOGLE_ACCOUNT, e)
+            throw AccountException(Res.string.err_no_google_account, e)
         } catch (e: GetCredentialException) {
-            throw AccountException(GOOGLE_FAILED, e)
+            throw AccountException(Res.string.err_sign_in_with_failed.ui(GOOGLE), e)
         }
     }
 
     private fun googleIdToken(credential: Credential): String {
         val isGoogle = credential is CustomCredential &&
             credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-        if (!isGoogle) throw AccountException(NO_ID_TOKEN)
+        if (!isGoogle) throw AccountException(Res.string.err_no_id_token.ui(GOOGLE))
         return try {
             GoogleIdTokenCredential.createFrom(credential.data).idToken
         } catch (e: GoogleIdTokenParsingException) {
-            throw AccountException(NO_ID_TOKEN, e)
+            throw AccountException(Res.string.err_no_id_token.ui(GOOGLE), e)
         }
     }
 
     private companion object {
-        const val NO_GOOGLE_ACCOUNT =
-            "Aucun compte Google sur ce téléphone. Ajoute-en un dans les réglages, ou utilise ton e-mail."
-        const val GOOGLE_FAILED = "La connexion avec Google n'a pas abouti. Réessaie."
-        const val NO_ID_TOKEN = "Google n'a pas renvoyé d'identifiant valide. Réessaie."
+        const val GOOGLE = "Google"
     }
 }
 
 /**
  * À appeler par l'activité (onCreate et onNewIntent) : termine une connexion Apple ou Google
- * faite dans le navigateur, quand celui-ci renvoie vers kiko://login?code=…
+ * faite dans le navigateur, quand celui-ci renvoie vers ziko://login?code=…
  */
 fun handleAuthCallback(intent: Intent?) {
     if (intent?.data?.scheme != app.kiko.data.AUTH_CALLBACK_SCHEME) return

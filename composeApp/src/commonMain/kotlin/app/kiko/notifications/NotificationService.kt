@@ -3,18 +3,20 @@
 package app.kiko.notifications
 
 import app.kiko.data.AccountException
+import app.kiko.resources.Res
+import app.kiko.resources.err_notif_settings
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
 
 /** Ce que la personne veut recevoir (réglages, onglet Moi). */
 data class NotificationPrefs(val messages: Boolean = true, val reminders: Boolean = true)
@@ -86,7 +88,7 @@ class SupabaseNotificationService(private val client: SupabaseClient) : Notifica
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        throw AccountException("Les notifications n'ont pas pu être réglées. Vérifie ta connexion.", e)
+        throw AccountException(Res.string.err_notif_settings, e)
     }
 }
 

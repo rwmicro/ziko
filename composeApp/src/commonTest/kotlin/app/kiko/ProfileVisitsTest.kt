@@ -2,12 +2,15 @@
 
 package app.kiko
 
+import app.kiko.i18n.ui
 import app.kiko.plus.HIDDEN_VISITOR_NAME
 import app.kiko.plus.ProfileVisitRow
 import app.kiko.plus.hiddenVisitsLabel
 import app.kiko.plus.visitLabel
 import app.kiko.plus.visitsFrom
-import kotlinx.datetime.TimeZone
+import app.kiko.resources.Res
+import app.kiko.resources.visits_hidden_many
+import app.kiko.resources.visits_hidden_one
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -15,6 +18,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 class ProfileVisitsTest {
     private val paris = TimeZone.of("Europe/Paris")
@@ -71,7 +75,7 @@ class ProfileVisitsTest {
 
     @Test
     fun callToActionCountsHiddenVisits() {
-        assertEquals("Vois les 3 autres et salue-les en premier", hiddenVisitsLabel(3))
-        assertEquals("Vois qui d'autre est passé et salue en premier", hiddenVisitsLabel(1))
+        assertEquals(Res.string.visits_hidden_many.ui(3), hiddenVisitsLabel(3))
+        assertEquals(Res.string.visits_hidden_one.ui(), hiddenVisitsLabel(1))
     }
 }

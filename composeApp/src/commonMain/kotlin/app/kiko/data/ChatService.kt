@@ -2,6 +2,32 @@
 
 package app.kiko.data
 
+import app.kiko.i18n.UiText
+import app.kiko.i18n.ui
+import app.kiko.resources.Res
+import app.kiko.resources.bg_beach
+import app.kiko.resources.bg_forest
+import app.kiko.resources.bg_lagoon
+import app.kiko.resources.bg_none
+import app.kiko.resources.bg_sakura
+import app.kiko.resources.bg_sky
+import app.kiko.resources.common_session_expired
+import app.kiko.resources.err_background_not_allowed
+import app.kiko.resources.err_chat_migration
+import app.kiko.resources.err_empty_message
+import app.kiko.resources.err_file_too_large
+import app.kiko.resources.err_invalid_report
+import app.kiko.resources.err_media_bucket
+import app.kiko.resources.err_message_not_allowed
+import app.kiko.resources.err_missing_file
+import app.kiko.resources.err_request_already_answered
+import app.kiko.resources.err_too_many_reports
+import app.kiko.resources.report_fake
+import app.kiko.resources.report_harassment
+import app.kiko.resources.report_inappropriate
+import app.kiko.resources.report_minor
+import app.kiko.resources.report_other
+import app.kiko.resources.report_spam
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.exceptions.RestException
@@ -19,6 +45,10 @@ import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
 import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
@@ -28,10 +58,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
+import org.jetbrains.compose.resources.StringResource
 
 enum class ConversationStatus { Requested, Accepted, Declined }
 
@@ -50,13 +77,13 @@ enum class MessageKind(val wire: String) {
 }
 
 /** Fond d'une discussion (maquette 17), choisi par l'un et vu par les deux. */
-enum class ChatBackground(val wire: String, val label: String) {
-    Sky("sky", "Son ciel"),
-    Beach("beach", "Plage"),
-    Forest("forest", "Forêt"),
-    Lagoon("lagoon", "Lagon"),
-    Sakura("sakura", "Sakura"),
-    None("none", "Aucun"),
+enum class ChatBackground(val wire: String, val label: StringResource) {
+    Sky("sky", Res.string.bg_sky),
+    Beach("beach", Res.string.bg_beach),
+    Forest("forest", Res.string.bg_forest),
+    Lagoon("lagoon", Res.string.bg_lagoon),
+    Sakura("sakura", Res.string.bg_sakura),
+    None("none", Res.string.bg_none),
     ;
 
     companion object {
@@ -65,13 +92,13 @@ enum class ChatBackground(val wire: String, val label: String) {
 }
 
 /** Motifs de signalement, dans l'ordre où l'écran les propose. */
-enum class ReportReason(val wire: String, val label: String) {
-    Harassment("harassment", "Harcèlement ou insultes"),
-    Inappropriate("inappropriate", "Contenu sexuel ou déplacé"),
-    Spam("spam", "Spam, arnaque ou pub"),
-    Fake("fake", "Faux profil"),
-    Minor("minor", "Semble avoir moins de 18 ans"),
-    Other("other", "Autre chose"),
+enum class ReportReason(val wire: String, val label: StringResource) {
+    Harassment("harassment", Res.string.report_harassment),
+    Inappropriate("inappropriate", Res.string.report_inappropriate),
+    Spam("spam", Res.string.report_spam),
+    Fake("fake", Res.string.report_fake),
+    Minor("minor", Res.string.report_minor),
+    Other("other", Res.string.report_other),
 }
 
 /** Une ligne de l'onglet Discussions. */
@@ -169,7 +196,18 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
 
     override suspend fun messages(conversationId: String): List<ChatMessage> = guard {
         client.from("messages")
-            .select(Columns.list("id", "conversation_id", "sender_id", "kind", "body", "media_path", "reply_to_id", "created_at")) {
+            .select(
+                Columns.list(
+                    "id",
+                    "conversation_id",
+                    "sender_id",
+                    "kind",
+                    "body",
+                    "media_path",
+                    "reply_to_id",
+                    "created_at",
+                ),
+            ) {
                 filter { eq("conversation_id", conversationId) }
                 order("created_at", Order.DESCENDING)
                 limit(200)
@@ -182,9 +220,9 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
     override suspend fun send(message: ChatMessage): ChatMessage = guard {
         val body = message.body.trim()
         val media = message.kind == MessageKind.Photo || message.kind == MessageKind.Voice
-        if (body.isEmpty() && !media) throw AccountException("Écris un message avant d'envoyer.")
-        if (media && message.mediaPath == null) throw AccountException("Le fichier manque.")
-        val sender = myId ?: throw AccountException("Ta session a expiré. Reconnecte-toi.")
+        if (body.isEmpty() && !media) throw AccountException(Res.string.err_empty_message)
+        if (media && message.mediaPath == null) throw AccountException(Res.string.err_missing_file)
+        val sender = myId ?: throw AccountException(Res.string.common_session_expired)
         // Pas de created_at : c'est le serveur qui date le message.
         val row = NewMessageRow(
             id = message.id,
@@ -226,11 +264,16 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
     }
 
     override suspend fun block(partnerId: String): Unit = guard {
-        val me = myId ?: throw AccountException("Ta session a expiré. Reconnecte-toi.")
+        val me = myId ?: throw AccountException(Res.string.common_session_expired)
         client.from("blocks").upsert(BlockRow(me, partnerId)) { ignoreDuplicates = true }
     }
 
-    override suspend fun report(partnerId: String, conversationId: String?, reason: ReportReason, details: String?): Unit = guard {
+    override suspend fun report(
+        partnerId: String,
+        conversationId: String?,
+        reason: ReportReason,
+        details: String?,
+    ): Unit = guard {
         client.postgrest.rpc(
             "report_user",
             buildJsonObject {
@@ -335,19 +378,20 @@ private const val TYPING_EVENT = "typing"
 private data class TypingSignal(@SerialName("user_id") val userId: String)
 
 /** Erreurs des discussions, en phrases claires. */
-internal fun chatMessage(e: Throwable): String {
+internal fun chatMessage(e: Throwable): UiText {
     val raw = (e.message ?: "").lowercase()
     return when {
-        "no pending request" in raw -> "Cette demande a déjà reçu une réponse."
+        "no pending request" in raw -> Res.string.err_request_already_answered.ui()
         "row-level security" in raw && "messages" in raw ->
-            "Ce message n'a pas pu partir : la demande n'est pas encore acceptée, ou la conversation est bloquée."
+            Res.string.err_message_not_allowed.ui()
         "could not find the function" in raw || "pgrst202" in raw ->
-            "Le serveur n'est pas encore à jour : il manque une migration des Discussions."
-        "too many reports" in raw -> "Tu as déjà envoyé beaucoup de signalements aujourd'hui. Réessaie demain."
-        "invalid report" in raw -> "Ce signalement n'a pas pu être envoyé."
-        "not allowed" in raw -> "Le fond se choisit une fois la demande acceptée."
-        "payload too large" in raw || "maximum allowed size" in raw || "413" in raw -> "Ce fichier est trop lourd (10 Mo au plus)."
-        "bucket not found" in raw -> "Le serveur n'est pas encore à jour : il manque le stockage des photos et vocaux."
+            Res.string.err_chat_migration.ui()
+        "too many reports" in raw -> Res.string.err_too_many_reports.ui()
+        "invalid report" in raw -> Res.string.err_invalid_report.ui()
+        "not allowed" in raw -> Res.string.err_background_not_allowed.ui()
+        "payload too large" in raw || "maximum allowed size" in raw || "413" in raw ->
+            Res.string.err_file_too_large.ui()
+        "bucket not found" in raw -> Res.string.err_media_bucket.ui()
         else -> friendlyMessage(e)
     }
 }

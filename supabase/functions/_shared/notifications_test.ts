@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { choose } from "./variants.ts";
 import { mediaPaths } from "./forget.ts";
 import { CONTACT, inactivityWarning } from "./mail.ts";
-import { type Candidate, cityOf, eligible, formatDay, formatTime, render, templates } from "./copy.ts";
+import { type Candidate, cityOf, eligible, formatDay, formatTime, indonesian, render, templates, textOf } from "./copy.ts";
 import { deliveries, type OutboxRow } from "./payloads.ts";
 import { plan } from "./plan.ts";
 import { claims, isUuid, livekitToken } from "./livekit.ts";
@@ -32,6 +32,26 @@ Deno.test("chaque variante a un identifiant unique et un texte non vide", () => 
     assert.ok(t.title(c).length > 0 && t.body(c).length > 0, t.id);
     assert.ok(!t.body(c).includes("undefined") && !t.title(c).includes("null"), t.id);
   }
+});
+
+Deno.test("chaque variante existe aussi en indonésien, et la langue de l'app choisit le texte", () => {
+  for (const t of templates) {
+    const c = { ...base, kind: t.kind, days_inactive: t.day ?? 1, minutes_left: 47, months: 1, partner_waiting: true, ui_language: "id" };
+    assert.ok(indonesian[t.id], t.id);
+    const text = textOf(t, c);
+    assert.ok(text.title.length > 0 && text.body.length > 0, t.id);
+    assert.ok(!text.body.includes("undefined") && !text.title.includes("null"), t.id);
+    assert.notEqual(text.title + text.body, t.title(c) + t.body(c), t.id);
+  }
+  const d2 = templates.find((t) => t.id === "d2_waiting")!;
+  assert.equal(textOf(d2, { ...base, ui_language: null }).title, "Ayu attend ta réponse");
+  assert.equal(textOf(d2, { ...base, ui_language: "id" }).title, "Ayu menunggu balasanmu");
+});
+
+Deno.test("plan : la relance part dans la langue de l'app", () => {
+  const now = new Date("2026-11-21T19:30:00Z");
+  const rows = plan([{ ...base, kind: "reengage", days_inactive: 14, dedupe_key: "r", ui_language: "id" }], new Map(), now);
+  assert.equal(rows[0].payload.title, "Kami berhenti mengirim pengingat");
 });
 
 Deno.test("chaque jour de relance a au moins une variante, même sans partenaire ou de nuit chez lui", () => {
@@ -103,6 +123,16 @@ Deno.test("textes des messages, corrections et appels", () => {
   assert.equal(render("milestone", { partner_name: "Ayu", streak: 30 }, "UTC", now)?.title, "30 jours avec Ayu !");
 });
 
+Deno.test("textes des messages, corrections et appels en indonésien", () => {
+  const now = new Date("2026-11-21T10:00:00Z");
+  assert.equal(render("request", { sender_name: "Martin", preview: "Salut" }, "Asia/Jakarta", now, "id")?.title, "Martin ingin mengobrol denganmu");
+  assert.equal(render("call", { sender_name: "Martin", at: "2026-11-22T11:00:00Z" }, "Asia/Jakarta", now, "id")?.body, "Besok pukul 18:00");
+  const soon = render("call_soon", { partner_name: "Martin", at: "2026-11-21T10:09:00Z", partner_time_zone: "Europe/Paris" }, "Asia/Jakarta", now, "id");
+  assert.deepEqual(soon, { title: "Telepon dengan Martin dalam 9 menit", body: "17:09 di tempatmu · 11:09 di Paris" });
+  assert.equal(render("milestone", { partner_name: "Martin", streak: 7 }, "UTC", now, "id")?.title, "7 hari dengan Martin!");
+  assert.equal(formatDay("2026-11-24T19:00:00Z", "UTC", now, "id"), "Selasa, 24 November");
+});
+
 const devices = [
   { token: "android-1", platform: "android", kind: "alert", activity: null, sandbox: false },
   { token: "ios-1", platform: "ios", kind: "alert", activity: null, sandbox: true },
@@ -113,7 +143,7 @@ Deno.test("Android reçoit des données seulement, l'iPhone une alerte enrichiss
     id: 9, user_id: "u", kind: "message", template: null, quiet: false, time_zone: "Europe/Paris",
     payload: { conversation_id: "c1", sender_name: "Ayu", preview: "Halo!", streak: 3 }, devices,
   };
-  const [android, ios] = deliveries(row, new Date(), "app.kiko");
+  const [android, ios] = deliveries(row, new Date(), "app.ziko");
   assert.equal(android.fcm?.data.type, "message");
   assert.equal(android.fcm?.data.streak, "3");
   assert.equal(android.fcm?.android.priority, "HIGH");
@@ -129,7 +159,7 @@ Deno.test("la nuit : pas de son, priorité basse", () => {
     id: 9, user_id: "u", kind: "message", template: null, quiet: true, time_zone: "UTC",
     payload: { sender_name: "Ayu", preview: "x" }, devices,
   };
-  const [android, ios] = deliveries(row, new Date(), "app.kiko");
+  const [android, ios] = deliveries(row, new Date(), "app.ziko");
   assert.equal(android.fcm?.android.priority, "NORMAL");
   assert.equal(ios.apns?.body.aps.sound, undefined);
   assert.equal(ios.apns?.body.aps["interruption-level"], "passive");
@@ -142,10 +172,10 @@ Deno.test("appel bientôt : activité en direct quand l'iPhone a un jeton push-t
     payload: { call_id: "m1", conversation_id: "c1", partner_name: "Ayu", at: "2026-11-21T19:00:00Z", minutes: 20, partner_time_zone: "Asia/Jakarta" },
     devices: [...devices, { token: "start-1", platform: "ios", kind: "activity_start", activity: "call", sandbox: false }],
   };
-  const out = deliveries(row, now, "app.kiko");
+  const out = deliveries(row, now, "app.ziko");
   assert.deepEqual(out.map((d) => d.device.token), ["android-1", "start-1"]);
   const aps = out[1].apns!.body.aps;
-  assert.equal(out[1].apns!.headers["apns-topic"], "app.kiko.push-type.liveactivity");
+  assert.equal(out[1].apns!.headers["apns-topic"], "app.ziko.push-type.liveactivity");
   assert.equal(aps.event, "start");
   assert.equal(aps["attributes-type"], "CallAttributes");
   assert.equal(aps.attributes.partnerCity, "Jakarta");
@@ -162,7 +192,7 @@ Deno.test("fin d'activité : seulement les jetons de cette activité, oubliés e
       { token: "upd-2", platform: "ios", kind: "activity_update", activity: "streak:c2", sandbox: false },
     ],
   };
-  const out = deliveries(row, new Date(), "app.kiko");
+  const out = deliveries(row, new Date(), "app.ziko");
   assert.deepEqual(out.map((d) => d.device.token), ["upd-1"]);
   assert.equal(out[0].dropAfter, true);
   assert.equal(out[0].apns!.body.aps.event, "end");
@@ -200,7 +230,7 @@ const ringRow: OutboxRow = {
 };
 
 Deno.test("un appel sonne par VoIP sur iPhone et par FCM prioritaire sur Android, même la nuit", () => {
-  const out = deliveries(ringRow, new Date("2026-11-21T12:00:00Z"), "app.kiko");
+  const out = deliveries(ringRow, new Date("2026-11-21T12:00:00Z"), "app.ziko");
   assert.equal(out.length, 2);
   const android = out.find((d) => d.fcm)!;
   assert.equal(android.fcm!.android.priority, "HIGH");
@@ -209,16 +239,16 @@ Deno.test("un appel sonne par VoIP sur iPhone et par FCM prioritaire sur Android
   const ios = out.find((d) => d.apns)!;
   assert.equal(ios.device.token, "ios-voip");
   assert.equal(ios.apns!.headers["apns-push-type"], "voip");
-  assert.equal(ios.apns!.headers["apns-topic"], "app.kiko.voip");
+  assert.equal(ios.apns!.headers["apns-topic"], "app.ziko.voip");
   assert.equal(ios.apns!.body.kiko.call_id, ringRow.payload.call_id);
 });
 
 Deno.test("sans jeton VoIP, l'iPhone reçoit une alerte d'appel ; un appel annulé ne part qu'en VoIP", () => {
   const noVoip = { ...ringRow, devices: ringRow.devices.filter((d) => d.kind !== "voip") };
-  const alert = deliveries(noVoip, new Date(), "app.kiko").find((d) => d.apns)!;
+  const alert = deliveries(noVoip, new Date(), "app.ziko").find((d) => d.apns)!;
   assert.equal(alert.apns!.headers["apns-push-type"], "alert");
   assert.equal(alert.apns!.body.aps["interruption-level"], "time-sensitive");
-  const cancel = deliveries({ ...noVoip, kind: "call_cancel" }, new Date(), "app.kiko");
+  const cancel = deliveries({ ...noVoip, kind: "call_cancel" }, new Date(), "app.ziko");
   assert.deepEqual(cancel.map((d) => d.device.token), ["android-1"]);
   assert.equal(cancel[0].fcm!.data.caller_name, undefined);
 });

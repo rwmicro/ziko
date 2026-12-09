@@ -29,7 +29,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.kiko.resources.Res
+import app.kiko.resources.chat_corrected_you
+import app.kiko.resources.corrections_count_see
+import app.kiko.resources.lesson_done
 import app.kiko.ui.theme.Kiko
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Drapeau d'une langue ou d'un pays, dessiné (les émojis drapeaux ne s'affichent
@@ -42,7 +48,11 @@ fun KikoFlag(code: String, modifier: Modifier = Modifier, width: Dp = 22.dp) {
     val drawn = code.lowercase() in setOf("fr", "id", "es", "it", "de", "jp", "mx")
     if (!drawn) {
         Box(modifier.size(width, height).background(Kiko.colors.tint, shape), contentAlignment = Alignment.Center) {
-            Text(code.uppercase().take(2), style = Kiko.type.micro.copy(fontSize = Kiko.type.micro.fontSize * 0.7f), color = Kiko.colors.mid)
+            Text(
+                code.uppercase().take(2),
+                style = Kiko.type.micro.copy(fontSize = Kiko.type.micro.fontSize * 0.7f),
+                color = Kiko.colors.mid,
+            )
         }
         return
     }
@@ -98,11 +108,19 @@ fun KikoSelectRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (flag != null) KikoFlag(flag, width = 26.dp)
-            Text(text, style = Kiko.type.bodyStrong.copy(fontSize = Kiko.type.name.fontSize * 0.93f), color = if (selected) c.primary else c.ink, modifier = Modifier.weight(1f))
+            Text(
+                text,
+                style = Kiko.type.bodyStrong.copy(fontSize = Kiko.type.name.fontSize * 0.93f),
+                color = if (selected) c.primary else c.ink,
+                modifier = Modifier.weight(1f),
+            )
             if (detail != null) Text(detail, style = Kiko.type.caption, color = c.soft)
             Box(
                 Modifier.size(22.dp).then(
-                    if (selected) Modifier.background(c.primary, CircleShape).padding(6.dp).background(c.surface, CircleShape)
+                    if (selected) Modifier.background(
+                        c.primary,
+                        CircleShape,
+                    ).padding(6.dp).background(c.surface, CircleShape)
                     else Modifier.background(c.soft, CircleShape).padding(2.dp).background(c.paper, CircleShape),
                 ),
             )
@@ -137,7 +155,12 @@ fun KikoStepList(
                 }
                 Box(Modifier.size(28.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
                     if (step.state == KikoStepState.Done) {
-                        Icon(KikoIcons.Check, contentDescription = "Fait", tint = fg, modifier = Modifier.size(16.dp))
+                        Icon(
+                            KikoIcons.Check,
+                            contentDescription = stringResource(Res.string.lesson_done),
+                            tint = fg,
+                            modifier = Modifier.size(16.dp),
+                        )
                     } else {
                         Text("${i + 1}", style = Kiko.type.micro.copy(fontWeight = FontWeight.ExtraBold), color = fg)
                     }
@@ -172,16 +195,27 @@ fun KikoCorrectionChip(author: String, count: Int, onOpen: () -> Unit, modifier:
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
         Row(
             Modifier
-                .relief(RoundedCornerShape(17.dp), c.surface, c.hair, KikoDepth4, borderColor = c.hair, borderWidth = 2.dp)
+                .relief(
+                    RoundedCornerShape(17.dp),
+                    c.surface,
+                    c.hair,
+                    KikoDepth4,
+                    borderColor = c.hair,
+                    borderWidth = 2.dp,
+                )
                 .selectable(selected = false, role = Role.Button, onClick = onOpen)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             KikoAvatar(author, size = 20.dp)
-            Text("$author t'a corrigé", style = Kiko.type.caption.copy(fontWeight = FontWeight.Bold), color = c.ink)
             Text(
-                "$count correction${if (count > 1) "s" else ""} · Voir",
+                stringResource(Res.string.chat_corrected_you, author),
+                style = Kiko.type.caption.copy(fontWeight = FontWeight.Bold),
+                color = c.ink,
+            )
+            Text(
+                pluralStringResource(Res.plurals.corrections_count_see, count, count),
                 style = Kiko.type.caption.copy(fontWeight = FontWeight.ExtraBold),
                 color = c.primaryDark,
             )

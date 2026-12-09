@@ -1,4 +1,8 @@
-@file:OptIn(ExperimentalTime::class, ExperimentalResourceApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@file:OptIn(
+    ExperimentalTime::class,
+    ExperimentalResourceApi::class,
+    androidx.compose.foundation.ExperimentalFoundationApi::class,
+)
 
 package app.kiko.chats
 
@@ -37,21 +41,75 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import app.kiko.calls.Calls
+import app.kiko.calls.rememberMicrophoneAccess
 import app.kiko.data.ChatBackground
 import app.kiko.data.ChatMessage
 import app.kiko.data.Conversation
 import app.kiko.data.ConversationStatus
 import app.kiko.data.MessageKind
 import app.kiko.data.call
-import app.kiko.calls.Calls
-import app.kiko.calls.rememberMicrophoneAccess
 import app.kiko.data.correction
 import app.kiko.data.voice
+import app.kiko.i18n.text
 import app.kiko.media.audioType
 import app.kiko.media.prepareImage
 import app.kiko.media.rememberVoicePlayer
 import app.kiko.media.rememberVoiceRecorder
 import app.kiko.partners.localClock
+import app.kiko.resources.Res
+import app.kiko.resources.call_action
+import app.kiko.resources.call_noted_both
+import app.kiko.resources.call_planned
+import app.kiko.resources.call_slot_detail
+import app.kiko.resources.call_slot_past
+import app.kiko.resources.call_they_propose
+import app.kiko.resources.call_they_said_yes
+import app.kiko.resources.call_waiting_for
+import app.kiko.resources.call_works_for_me
+import app.kiko.resources.call_you_propose
+import app.kiko.resources.call_you_said_yes
+import app.kiko.resources.chat_correct_action
+import app.kiko.resources.chat_corrected_you
+import app.kiko.resources.chat_input_short
+import app.kiko.resources.chat_intro_new
+import app.kiko.resources.chat_intro_verified
+import app.kiko.resources.chat_intro_wants_to_talk
+import app.kiko.resources.chat_offline
+import app.kiko.resources.chat_request_read_note
+import app.kiko.resources.chat_request_waiting
+import app.kiko.resources.chat_thanks_sent
+import app.kiko.resources.chat_you_corrected
+import app.kiko.resources.chats_empty_message
+import app.kiko.resources.chats_empty_title
+import app.kiko.resources.chats_find_partner
+import app.kiko.resources.chats_load_failed
+import app.kiko.resources.chats_loading
+import app.kiko.resources.chats_no_match
+import app.kiko.resources.chats_nothing_here
+import app.kiko.resources.chats_offline_list
+import app.kiko.resources.common_accept
+import app.kiko.resources.common_block
+import app.kiko.resources.common_confirm_block
+import app.kiko.resources.common_loading
+import app.kiko.resources.common_online
+import app.kiko.resources.common_refuse
+import app.kiko.resources.common_report
+import app.kiko.resources.common_retry
+import app.kiko.resources.common_search
+import app.kiko.resources.common_sending
+import app.kiko.resources.filter_requests
+import app.kiko.resources.mic_denied_call
+import app.kiko.resources.mic_denied_voice
+import app.kiko.resources.msg_failed
+import app.kiko.resources.msg_queued
+import app.kiko.resources.msg_tap_retry
+import app.kiko.resources.photo_invalid
+import app.kiko.resources.photo_unreadable
+import app.kiko.resources.tab_chats
+import app.kiko.resources.time_at
+import app.kiko.resources.voice_too_short
+import app.kiko.resources.you
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoCallCard
@@ -78,17 +136,19 @@ import app.kiko.ui.components.KikoVoiceBubble
 import app.kiko.ui.theme.Kiko
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import org.jetbrains.compose.resources.ExperimentalResourceApi
-import org.jetbrains.compose.resources.decodeToImageBitmap
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.decodeToImageBitmap
+import org.jetbrains.compose.resources.stringResource
 
 /** Onglet Discussions : la liste, ou la conversation ouverte. */
 @Composable
@@ -105,7 +165,12 @@ fun ChatsTab(
         } else {
             ChatList(store, contentPadding, onFindPartners)
             store.notice?.let {
-                KikoToast(it, Modifier.align(Alignment.BottomCenter).padding(start = 20.dp, end = 20.dp, bottom = 110.dp).safeDrawingPadding())
+                KikoToast(
+                    it,
+                    Modifier.align(
+                        Alignment.BottomCenter,
+                    ).padding(start = 20.dp, end = 20.dp, bottom = 110.dp).safeDrawingPadding(),
+                )
             }
             bottomBar()
         }
@@ -122,23 +187,34 @@ private fun ChatList(store: ChatStore, contentPadding: PaddingValues, onFindPart
     val requests = all.count { it.isIncomingRequest }
     val unread = all.count { it.unread > 0 }
 
+    val names = ChatFilter.entries.associateWith { stringResource(it.label) }
     fun labelOf(f: ChatFilter) = when (f) {
-        ChatFilter.All -> f.label
-        ChatFilter.Unread -> if (unread > 0) "${f.label} $unread" else f.label
-        ChatFilter.Requests -> if (requests > 0) "${f.label} $requests" else f.label
+        ChatFilter.All -> names.getValue(f)
+        ChatFilter.Unread -> if (unread > 0) "${names.getValue(f)} $unread" else names.getValue(f)
+        ChatFilter.Requests -> if (requests > 0) "${names.getValue(f)} $requests" else names.getValue(f)
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
-        Text("Discussions", style = Kiko.type.title, color = Kiko.colors.ink, modifier = Modifier.padding(top = 28.dp, bottom = 12.dp))
+        Text(
+            stringResource(Res.string.tab_chats),
+            style = Kiko.type.title,
+            color = Kiko.colors.ink,
+            modifier = Modifier.padding(top = 28.dp, bottom = 12.dp),
+        )
         if (store.offline && all.isNotEmpty()) {
             Text(
-                "Hors ligne : la liste date de ta dernière connexion.",
+                stringResource(Res.string.chats_offline_list),
                 style = Kiko.type.captionStrong,
                 color = Kiko.colors.mid,
                 modifier = Modifier.padding(bottom = 8.dp),
             )
         }
-        KikoSearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = "Rechercher")
+        KikoSearchField(
+            query,
+            { query = it },
+            Modifier.fillMaxWidth(),
+            placeholder = stringResource(Res.string.common_search),
+        )
         KikoFilterChips(
             options = ChatFilter.entries.map(::labelOf),
             selected = labelOf(filter),
@@ -146,19 +222,22 @@ private fun ChatList(store: ChatStore, contentPadding: PaddingValues, onFindPart
             modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
         )
         when {
-            store.loading && all.isEmpty() -> Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
-                Text("Chargement des discussions…", style = Kiko.type.body, color = Kiko.colors.mid)
+            store.loading && all.isEmpty() -> Box(
+                Modifier.fillMaxWidth().padding(top = 48.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(Res.string.chats_loading), style = Kiko.type.body, color = Kiko.colors.mid)
             }
             store.error != null && all.isEmpty() -> KikoEmptyState(
-                title = "Impossible de charger les discussions",
+                title = stringResource(Res.string.chats_load_failed),
                 message = store.error.orEmpty(),
-                action = "Réessayer",
+                action = stringResource(Res.string.common_retry),
                 onAction = store::reload,
             )
             all.isEmpty() -> KikoEmptyState(
-                title = "Pas encore de discussion",
-                message = "Salue un partenaire : ta demande et sa réponse arriveront ici.",
-                action = "Trouver un partenaire",
+                title = stringResource(Res.string.chats_empty_title),
+                message = stringResource(Res.string.chats_empty_message),
+                action = stringResource(Res.string.chats_find_partner),
                 onAction = onFindPartners,
             )
             else -> {
@@ -170,7 +249,7 @@ private fun ChatList(store: ChatStore, contentPadding: PaddingValues, onFindPart
                     items(shown, key = { it.id }) { conv ->
                         KikoConversationRow(
                             name = conv.partnerName,
-                            preview = conv.preview(),
+                            preview = conv.preview().text(),
                             time = listTime(conv.lastActivity, now, zone),
                             unread = conv.unread,
                             verified = conv.partnerVerified,
@@ -180,7 +259,10 @@ private fun ChatList(store: ChatStore, contentPadding: PaddingValues, onFindPart
                         )
                     }
                     if (shown.isEmpty()) {
-                        item { KikoEmptyState(title = "Rien ici", message = "Aucune discussion ne correspond.") }
+                        item { KikoEmptyState(
+                                title = stringResource(Res.string.chats_nothing_here),
+                                message = stringResource(Res.string.chats_no_match),
+                            ) }
                     }
                 }
             }
@@ -198,8 +280,18 @@ private fun RequestsRow(count: Int, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Icon(KikoIcons.Wave, contentDescription = null, tint = c.ink, modifier = Modifier.size(22.dp).padding(start = 2.dp))
-            Text("Demandes", style = Kiko.type.bodyStrong, color = c.ink, modifier = Modifier.weight(1f))
+            Icon(
+                KikoIcons.Wave,
+                contentDescription = null,
+                tint = c.ink,
+                modifier = Modifier.size(22.dp).padding(start = 2.dp),
+            )
+            Text(
+                stringResource(Res.string.filter_requests),
+                style = Kiko.type.bodyStrong,
+                color = c.ink,
+                modifier = Modifier.weight(1f),
+            )
             KikoCountBadge(count, color = c.primary)
         }
         KikoDivider()
@@ -226,7 +318,7 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
     var draft by remember(conv.id) { mutableStateOf("") }
     var confirmBlock by remember(conv.id) { mutableStateOf(false) }
     var sheet by remember(conv.id) { mutableStateOf<ChatSheet?>(null) }
-    var localError by remember(conv.id) { mutableStateOf<String?>(null) }
+    var localError by remember(conv.id) { mutableStateOf<StringResource?>(null) }
     val listState = rememberLazyListState()
     val groups = groupByDay(store.messages, zone)
     val today = now.toLocalDateTime(zone).date
@@ -243,7 +335,7 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                     localError = null
                     Calls.controller.call(conv.id, conv.partnerName)
                 } else {
-                    localError = "Kiko n'a pas accès au micro. Autorise-le dans les réglages pour appeler."
+                    localError = Res.string.mic_denied_call
                 }
             }
         }
@@ -288,7 +380,7 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
             val clip = recorder.stop()
             val length = Clock.System.now() - since
             when {
-                clip == null || length < 700.milliseconds -> localError = "Vocal trop court : garde l'enregistrement un peu plus longtemps."
+                clip == null || length < 700.milliseconds -> localError = Res.string.voice_too_short
                 else -> store.sendVoice(clip, length.inWholeMilliseconds)
             }
         }
@@ -298,7 +390,7 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
         if (file != null) {
             scope.launch {
                 val photo = prepareImage(file)
-                if (photo == null) localError = "Cette photo n'a pas pu être envoyée : choisis une image JPEG, PNG ou WebP de moins de 10 Mo." else store.sendPhoto(photo)
+                if (photo == null) localError = Res.string.photo_invalid else store.sendPhoto(photo)
             }
         }
     }
@@ -314,8 +406,8 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
             KikoChatHeader(
                 name = conv.partnerName,
                 status = listOfNotNull(
-                    if (online) "En ligne" else null,
-                    theirClock?.let { "${it.time} chez ${conv.partnerName}" },
+                    if (online) stringResource(Res.string.common_online) else null,
+                    theirClock?.let { stringResource(Res.string.time_at, it.time, conv.partnerName) },
                 ).joinToString(" · ").ifEmpty { " " },
                 verified = conv.partnerVerified,
                 online = online,
@@ -324,7 +416,9 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                 onMore = { sheet = ChatSheet.More },
                 sky = period.brush,
                 onDark = period.onDark,
-                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+                modifier = Modifier.windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                ),
             )
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 ChatBackdrop(if (accepted) conv.background else ChatBackground.None, period, Modifier.matchParentSize())
@@ -337,9 +431,19 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                     item(key = "intro") {
                         if (conv.isIncomingRequest) {
                             KikoCard(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-                                Text("${conv.partnerName} veut discuter avec toi", style = Kiko.type.bodyStrong, color = c.ink)
                                 Text(
-                                    if (conv.partnerVerified) "Profil vérifié par selfie. Vous n'avez pas encore échangé." else "Vous n'avez pas encore échangé.",
+                                    stringResource(Res.string.chat_intro_wants_to_talk, conv.partnerName),
+                                    style = Kiko.type.bodyStrong,
+                                    color = c.ink,
+                                )
+                                Text(
+                                    stringResource(
+                                        if (conv.partnerVerified) {
+                                            Res.string.chat_intro_verified
+                                        } else {
+                                            Res.string.chat_intro_new
+                                        },
+                                    ),
                                     style = Kiko.type.micro,
                                     color = c.mid,
                                     modifier = Modifier.padding(top = 4.dp),
@@ -375,22 +479,27 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                 Modifier
                     .fillMaxWidth()
                     .background(c.paper)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                    ),
             ) {
                 if (store.offline) {
                     Text(
-                        "Hors ligne. Tes messages partiront dès que le réseau revient.",
+                        stringResource(Res.string.chat_offline),
                         style = Kiko.type.captionStrong,
                         color = c.mid,
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                     )
                 }
-                (localError ?: store.chatError)?.let {
+                (localError?.let { stringResource(it) } ?: store.chatError)?.let {
                     Text(
                         it,
                         style = Kiko.type.captionStrong,
                         color = c.error,
-                        modifier = Modifier.fillMaxWidth().clickable { localError = null }.padding(horizontal = 16.dp, vertical = 6.dp),
+                        modifier = Modifier.fillMaxWidth().clickable { localError = null }.padding(
+                            horizontal = 16.dp,
+                            vertical = 6.dp,
+                        ),
                     )
                 }
                 when {
@@ -398,22 +507,42 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        KikoMascotNote("Tant que tu n'as pas accepté, ${conv.partnerName} ne voit pas si tu as lu ses messages.")
+                        KikoMascotNote(stringResource(Res.string.chat_request_read_note, conv.partnerName))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            KikoButton("Refuser", { store.respond(false) }, Modifier.weight(1f), style = KikoButtonStyle.White, enabled = !store.busy)
-                            KikoButton("Accepter", { store.respond(true) }, Modifier.weight(1f), enabled = !store.busy)
+                            KikoButton(
+                                stringResource(Res.string.common_refuse),
+                                { store.respond(false) },
+                                Modifier.weight(1f),
+                                style = KikoButtonStyle.White,
+                                enabled = !store.busy,
+                            )
+                            KikoButton(
+                                stringResource(Res.string.common_accept),
+                                { store.respond(true) },
+                                Modifier.weight(1f),
+                                enabled = !store.busy,
+                            )
                         }
-                        Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                        Row(
+                            Modifier.align(Alignment.CenterHorizontally),
+                            horizontalArrangement = Arrangement.spacedBy(28.dp),
+                        ) {
                             KikoLinkButton(
-                                if (confirmBlock) "Confirmer : bloquer" else "Bloquer",
+                                stringResource(
+                                    if (confirmBlock) Res.string.common_confirm_block else Res.string.common_block,
+                                ),
                                 { if (confirmBlock) store.block() else confirmBlock = true },
                                 color = c.error,
                             )
-                            KikoLinkButton("Signaler", { sheet = ChatSheet.Report }, color = c.error)
+                            KikoLinkButton(
+                                stringResource(Res.string.common_report),
+                                { sheet = ChatSheet.Report },
+                                color = c.error,
+                            )
                         }
                     }
                     conv.isOutgoingRequest -> KikoMascotNote(
-                        "Ta demande attend la réponse de ${conv.partnerName}. Tu pourras écrire dès qu'elle sera acceptée.",
+                        stringResource(Res.string.chat_request_waiting, conv.partnerName),
                         Modifier.padding(16.dp),
                     )
                     recordingSince != null -> {
@@ -431,7 +560,11 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                                 delay(250)
                             }
                         }
-                        KikoRecordingBar(elapsed, onCancel = { stopRecording(send = false) }, onSend = { stopRecording(send = true) })
+                        KikoRecordingBar(
+                            elapsed,
+                            onCancel = { stopRecording(send = false) },
+                            onSend = { stopRecording(send = true) },
+                        )
                     }
                     else -> KikoChatInput(
                         value = draft,
@@ -443,7 +576,7 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                             store.send(draft)
                             draft = ""
                         },
-                        placeholder = "Écris…",
+                        placeholder = stringResource(Res.string.chat_input_short),
                         onVoice = {
                             localError = null
                             player.stop()
@@ -452,7 +585,7 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                                 if (recorder.start()) {
                                     recordingSince = Clock.System.now()
                                 } else {
-                                    localError = "Kiko n'a pas accès au micro. Autorise-le dans les réglages pour envoyer un vocal."
+                                    localError = Res.string.mic_denied_voice
                                 }
                             }
                         },
@@ -542,8 +675,8 @@ private fun MessageItem(
 ) {
     val mine = m.senderId == store.myId
     val time = when {
-        m.failed -> "Non envoyé · toucher pour réessayer"
-        m.pending -> if (store.offline) "Partira avec le réseau" else "Envoi…"
+        m.failed -> stringResource(Res.string.msg_failed)
+        m.pending -> stringResource(if (store.offline) Res.string.msg_queued else Res.string.common_sending)
         else -> clockTime(m.createdAt, zone)
     }
     val read = mine && !m.pending && readUpTo != null && m.createdAt <= readUpTo
@@ -561,9 +694,9 @@ private fun MessageItem(
                 outgoing = mine,
                 time = time,
                 status = when {
-                    failed -> "Toucher pour réessayer"
-                    bytes != null && image == null -> "Photo illisible"
-                    else -> "Chargement…"
+                    failed -> stringResource(Res.string.msg_tap_retry)
+                    bytes != null && image == null -> stringResource(Res.string.photo_unreadable)
+                    else -> stringResource(Res.string.common_loading)
                 },
                 onClick = when {
                     m.failed -> ({ store.retry(m) })
@@ -588,8 +721,11 @@ private fun MessageItem(
             } else {
                 val thanked = m.id in store.thanked
                 KikoCorrectionCard(
-                    author = if (mine) "Toi" else conv.partnerName,
-                    title = if (mine) "Tu as corrigé ${conv.partnerName}" else "${conv.partnerName} t'a corrigé",
+                    author = if (mine) stringResource(Res.string.you) else conv.partnerName,
+                    title = stringResource(
+                        if (mine) Res.string.chat_you_corrected else Res.string.chat_corrected_you,
+                        conv.partnerName,
+                    ),
                     original = fix.original,
                     corrected = fix.corrected,
                     changes = changedRanges(fix.original, fix.corrected),
@@ -598,7 +734,7 @@ private fun MessageItem(
                     alignEnd = !mine,
                     footer = when {
                         m.failed || m.pending -> time
-                        thanked -> "Merci envoyé"
+                        thanked -> stringResource(Res.string.chat_thanks_sent)
                         else -> null
                     },
                     onThanks = if (!mine && !thanked) ({ store.thank(m) }) else null,
@@ -613,34 +749,49 @@ private fun MessageItem(
                 TextBubble(m, mine, time, read, retry)
             } else {
                 val acceptance = store.acceptance(m)
-                val slotText = "${slotTitle(at, now, zone)} · ${clockTime(at, partnerZone)} chez ${conv.partnerName}"
+                val slotText = stringResource(
+                    Res.string.call_slot_detail,
+                    slotTitle(at, now, zone),
+                    clockTime(at, partnerZone),
+                    conv.partnerName,
+                )
                 when {
                     call.acceptedAt != null -> {
                         // C'est l'heure (15 minutes avant, jusqu'à la fin prévue) : on peut appeler d'ici.
                         val due = now >= at - 15.minutes && now <= at + call.minutes.minutes
                         KikoCallCard(
-                            title = "Appel prévu",
+                            title = stringResource(Res.string.call_planned),
                             detail = slotText,
                             outgoing = mine,
-                            status = if (mine) "Tu as dit oui" else "${conv.partnerName} a dit oui",
-                            action = if (due && onCallNow != null && !m.pending) "Appeler" else null,
+                            status = if (mine) stringResource(
+                                Res.string.call_you_said_yes,
+                            ) else stringResource(Res.string.call_they_said_yes, conv.partnerName),
+                            action = if (due && onCallNow != null && !m.pending) stringResource(
+                                Res.string.call_action,
+                            ) else null,
                             onAction = { onCallNow?.invoke() },
                             confirmed = true,
                             modifier = retry,
                         )
                     }
                     else -> KikoCallCard(
-                        title = if (mine) "Tu proposes un appel de ${call.minutes} min" else "${conv.partnerName} propose un appel de ${call.minutes} min",
+                        title = if (mine) {
+                            stringResource(Res.string.call_you_propose, call.minutes)
+                        } else {
+                            stringResource(Res.string.call_they_propose, conv.partnerName, call.minutes)
+                        },
                         detail = slotText,
                         outgoing = mine,
                         status = when {
                             m.failed || m.pending -> time
-                            acceptance != null -> "C'est noté pour les deux"
-                            at < now -> "Créneau passé"
-                            mine -> "En attente de la réponse de ${conv.partnerName}"
+                            acceptance != null -> stringResource(Res.string.call_noted_both)
+                            at < now -> stringResource(Res.string.call_slot_past)
+                            mine -> stringResource(Res.string.call_waiting_for, conv.partnerName)
                             else -> null
                         },
-                        action = if (!mine && acceptance == null && at >= now && !m.pending) "Ça me va" else null,
+                        action = if (!mine && acceptance == null && at >= now && !m.pending) stringResource(
+                            Res.string.call_works_for_me,
+                        ) else null,
                         onAction = { store.acceptCall(m) },
                         confirmed = acceptance != null,
                         modifier = retry,
@@ -653,7 +804,12 @@ private fun MessageItem(
             if (m.failed) {
                 retry
             } else if (!mine && conv.status == ConversationStatus.Accepted) {
-                Modifier.combinedClickable(onClickLabel = null, onLongClickLabel = "Corriger", onLongClick = onCorrect, onClick = {})
+                Modifier.combinedClickable(
+                    onClickLabel = null,
+                    onLongClickLabel = stringResource(Res.string.chat_correct_action),
+                    onLongClick = onCorrect,
+                    onClick = {},
+                )
             } else {
                 Modifier
             },

@@ -3,6 +3,7 @@ package app.kiko
 import app.kiko.data.GREETING_LIMIT_MESSAGE
 import app.kiko.data.GREETING_SPAM_MESSAGE
 import app.kiko.data.partnerMessage
+import app.kiko.i18n.ui
 import app.kiko.main.shouldWarnStreak
 import app.kiko.notifications.WidgetStreak
 import app.kiko.plus.GiftLength
@@ -14,14 +15,18 @@ import app.kiko.plus.offersFrom
 import app.kiko.plus.perksMessage
 import app.kiko.plus.plusMessage
 import app.kiko.plus.statusFrom
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
-import kotlinx.datetime.TimeZone
+import app.kiko.resources.Res
+import app.kiko.resources.err_no_freezes
+import app.kiko.resources.err_plus_other_account
+import app.kiko.resources.offer_per_year
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
 
 class PlusStoreTest {
     private val euros: (Long, String) -> String = { micros, _ ->
@@ -50,7 +55,7 @@ class PlusStoreTest {
             )!!
         val yearly = offers.offer(PlusPlan.Yearly)!!
         assertEquals("2,99 €", yearly.perMonth)
-        assertEquals("35,88 € par an", yearly.detail)
+        assertEquals(Res.string.offer_per_year.ui("35,88 €"), yearly.detail)
         assertEquals("−50 %", yearly.badge)
         assertEquals("2,25 €", offers.offer(PlusPlan.Duo)!!.perMonth)
         assertEquals(7, offers.trialDays)
@@ -96,8 +101,11 @@ class PlusStoreTest {
 
     @Test
     fun serverRefusalsReadClearly() {
-        assertTrue("autre compte" in plusMessage(Exception("{\"error\":\"receipt belongs to another account\"}")))
-        assertTrue("gels" in perksMessage(Exception("P0001: no freezes left")))
+        assertEquals(
+            Res.string.err_plus_other_account.ui(),
+            plusMessage(Exception("{\"error\":\"receipt belongs to another account\"}")),
+        )
+        assertEquals(Res.string.err_no_freezes.ui(), perksMessage(Exception("P0001: no freezes left")))
         assertEquals(GREETING_LIMIT_MESSAGE, partnerMessage(Exception("P0001: free greeting limit")))
         assertEquals(GREETING_SPAM_MESSAGE, partnerMessage(Exception("P0001: too many greetings")))
     }

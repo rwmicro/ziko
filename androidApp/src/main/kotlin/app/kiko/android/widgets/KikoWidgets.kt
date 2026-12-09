@@ -98,7 +98,7 @@ private fun text(color: Color, size: Float, bold: Boolean = false) =
 private fun openApp(context: Context, conversationId: String? = null): Action =
     actionStartActivity(
         Intent(context, MainActivity::class.java)
-            .setData(Uri.parse("kiko://chat/${conversationId ?: "home"}"))
+            .setData(Uri.parse("ziko://chat/${conversationId ?: "home"}"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             .apply { if (conversationId != null) putExtra(MainActivity.ExtraConversation, conversationId) },
     )
@@ -141,7 +141,7 @@ private fun SignedOut(context: Context, background: Color) {
         GlanceModifier.fillMaxSize().cornerRadius(W.radius).background(background).padding(16.dp).clickable(openApp(context)),
         contentAlignment = Alignment.Center,
     ) {
-        Text("Ouvre Kiko pour voir tes partenaires ici.", style = text(W.mid, 13f))
+        Text(context.getString(R.string.widget_signed_out), style = text(W.mid, 13f))
     }
 }
 
@@ -188,7 +188,10 @@ private fun StreakContent(context: Context, snapshot: WidgetSnapshot?) {
                 Spacer(GlanceModifier.width(6.dp))
                 Column {
                     Text("${streak.days}", style = text(W.sunInk, 30f, bold = true))
-                    Text(if (streak.days > 1) "jours" else "jour", style = text(W.sunInk, 12f, bold = true))
+                    Text(
+                        context.resources.getQuantityString(R.plurals.widget_days, streak.days),
+                        style = text(W.sunInk, 12f, bold = true),
+                    )
                 }
             }
         }
@@ -218,7 +221,7 @@ private fun ConversationContent(context: Context, snapshot: WidgetSnapshot?) {
         Box(
             GlanceModifier.fillMaxSize().cornerRadius(W.radius).background(W.primaryLight).padding(16.dp).clickable(openApp(context)),
             contentAlignment = Alignment.Center,
-        ) { Text("Salue quelqu'un pour commencer une discussion.", style = text(W.ink, 14f, bold = true)) }
+        ) { Text(context.getString(R.string.widget_greet_someone), style = text(W.ink, 14f, bold = true)) }
         return
     }
     Column(GlanceModifier.fillMaxSize().cornerRadius(W.radius).background(W.primaryLight).padding(14.dp).clickable(openApp(context, p.conversationId))) {
@@ -228,9 +231,9 @@ private fun ConversationContent(context: Context, snapshot: WidgetSnapshot?) {
             Column {
                 Text(p.name, style = text(W.ink, 16f, bold = true))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (online(p)) "en ligne · " else "", style = text(W.mid, 12f))
+                    Text(if (online(p)) context.getString(R.string.widget_online) else "", style = text(W.mid, 12f))
                     Clock(context, p.timeZone)
-                    Text(" à ${cityOf(p.timeZone)}", style = text(W.mid, 12f))
+                    Text(context.getString(R.string.widget_in_city, cityOf(p.timeZone)), style = text(W.mid, 12f))
                 }
             }
         }
@@ -239,8 +242,8 @@ private fun ConversationContent(context: Context, snapshot: WidgetSnapshot?) {
             val last = p.lastMessage
             Text(
                 when {
-                    last == null -> "Dis bonjour à ${p.name} !"
-                    p.lastMessageMine -> "Toi : $last"
+                    last == null -> context.getString(R.string.widget_say_hello, p.name)
+                    p.lastMessageMine -> context.getString(R.string.widget_mine, last)
                     else -> last
                 },
                 style = text(W.ink, 14f),
@@ -252,7 +255,11 @@ private fun ConversationContent(context: Context, snapshot: WidgetSnapshot?) {
             GlanceModifier.fillMaxWidth().cornerRadius(22.dp).background(W.surface).padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Répondre…", style = text(W.mid, 14f), modifier = GlanceModifier.defaultWeight())
+            Text(
+                context.getString(R.string.widget_reply_hint),
+                style = text(W.mid, 14f),
+                modifier = GlanceModifier.defaultWeight(),
+            )
             Box(GlanceModifier.size(30.dp).cornerRadius(15.dp).background(W.primary), contentAlignment = Alignment.Center) {
                 Text("➤", style = text(Color.White, 13f, bold = true))
             }
@@ -282,7 +289,9 @@ private fun PartnersContent(context: Context, snapshot: WidgetSnapshot?) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (list.isEmpty()) {
-            Text("Tes partenaires apparaîtront ici.", style = text(W.mid, 13f), modifier = GlanceModifier.clickable(openApp(context)))
+            Text(
+                context.getString(R.string.widget_partners_empty),
+                style = text(W.mid, 13f), modifier = GlanceModifier.clickable(openApp(context)))
         }
         list.forEach { p ->
             Column(
@@ -320,20 +329,23 @@ private fun NextCallContent(context: Context, snapshot: WidgetSnapshot?) {
     ) {
         Column(GlanceModifier.defaultWeight()) {
             if (call == null) {
-                Text("Aucun appel prévu", style = text(W.okInk, 15f, bold = true))
-                Text("Propose un appel dans une discussion.", style = text(W.mid, 12f))
+                Text(context.getString(R.string.widget_no_call), style = text(W.okInk, 15f, bold = true))
+                Text(context.getString(R.string.widget_propose_call), style = text(W.mid, 12f))
             } else {
-                Text("Appel avec ${call.partnerName}", style = text(W.okInk, 15f, bold = true))
+                Text(context.getString(R.string.call_with, call.partnerName), style = text(W.okInk, 15f, bold = true))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (call.startsAt > System.currentTimeMillis()) {
-                        Text("dans ", style = text(W.mid, 12f))
+                        Text(context.getString(R.string.widget_in), style = text(W.mid, 12f))
                         Countdown(context, call.startsAt)
                     } else {
-                        Text("maintenant", style = text(W.mid, 12f, bold = true))
+                        Text(context.getString(R.string.widget_now), style = text(W.mid, 12f, bold = true))
                     }
                     Text(" · ", style = text(W.mid, 12f))
                     Clock(context, call.partnerTimeZone)
-                    Text(" à ${cityOf(call.partnerTimeZone)}", style = text(W.mid, 12f))
+                    Text(
+                        context.getString(R.string.widget_in_city, cityOf(call.partnerTimeZone)),
+                        style = text(W.mid, 12f),
+                    )
                 }
             }
         }
@@ -341,7 +353,7 @@ private fun NextCallContent(context: Context, snapshot: WidgetSnapshot?) {
             Box(
                 GlanceModifier.cornerRadius(16.dp).background(W.primary).padding(horizontal = 14.dp, vertical = 9.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text("REJOINDRE", style = text(Color.White, 12f, bold = true)) }
+            ) { Text(context.getString(R.string.widget_join_caps), style = text(Color.White, 12f, bold = true)) }
         }
     }
 }

@@ -2,7 +2,7 @@
 
 package app.kiko.notifications
 
-import app.kiko.chats.kindLabel
+import app.kiko.data.MessageKind
 import app.kiko.data.Conversation
 import app.kiko.data.ConversationStatus
 import kotlinx.serialization.Serializable
@@ -14,7 +14,7 @@ import kotlin.time.Instant
  * Ce que les widgets et les activités en direct affichent, écrit par l'app à chaque mise à jour
  * de la liste des discussions. Un seul petit JSON, lu par :
  *  - les widgets Glance d'Android (androidApp, préférences « kiko_widgets ») ;
- *  - les widgets SwiftUI de l'iPhone (UserDefaults du groupe d'apps « group.app.kiko »).
+ *  - les widgets SwiftUI de l'iPhone (UserDefaults du groupe d'apps « group.app.ziko »).
  * Les heures sont en millisecondes depuis 1970 ; les noms de champs sont repris tels quels en Swift.
  */
 @Serializable
@@ -62,7 +62,13 @@ data class WidgetCall(
 )
 
 /** Le JSON à partir des discussions acceptées et des appels à venir. */
-fun widgetSnapshot(conversations: List<Conversation>, calls: List<UpcomingCall>, now: Instant): WidgetSnapshot {
+/** [kindLabels] : « Photo », « Message vocal »… déjà traduits, pour les messages qui ne sont pas du texte. */
+fun widgetSnapshot(
+    conversations: List<Conversation>,
+    calls: List<UpcomingCall>,
+    now: Instant,
+    kindLabels: Map<MessageKind, String> = emptyMap(),
+): WidgetSnapshot {
     val accepted = conversations.filter { it.status == ConversationStatus.Accepted }
     val best = accepted.filter { it.streak > 0 }.maxByOrNull { it.streak }
     val next = calls.filter { it.startsAt.toEpochMilliseconds() + it.minutes * 60_000L > now.toEpochMilliseconds() }
@@ -77,7 +83,7 @@ fun widgetSnapshot(conversations: List<Conversation>, calls: List<UpcomingCall>,
                 timeZone = it.partnerTimeZone,
                 lastSeen = it.partnerLastSeen?.toEpochMilliseconds(),
                 unread = it.unread,
-                lastMessage = (kindLabel(it.lastMessageKind) ?: it.lastMessage)?.take(140),
+                lastMessage = (kindLabels[it.lastMessageKind] ?: it.lastMessage)?.take(140),
                 lastMessageMine = it.lastMessageMine,
                 streak = it.streak,
             )

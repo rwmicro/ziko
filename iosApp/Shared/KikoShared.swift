@@ -6,7 +6,7 @@ import ActivityKit
 
 /// Partagé entre l'app, les widgets et l'extension des notifications (groupe d'apps).
 enum KikoGroup {
-    static let id = "group.app.kiko"
+    static let id = "group.app.ziko"
     static let snapshotKey = "snapshot"
     static var defaults: UserDefaults? { UserDefaults(suiteName: id) }
 }
@@ -181,7 +181,7 @@ struct StreakAttributes: ActivityAttributes {
 
 enum KikoLink {
     static func chat(_ conversationId: String?) -> URL {
-        URL(string: "kiko://chat/\(conversationId ?? "home")")!
+        URL(string: "ziko://chat/\(conversationId ?? "home")")!
     }
 }
 

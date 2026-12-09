@@ -5,28 +5,37 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.LaunchedEffect
 import app.kiko.chats.rememberChatCache
 import app.kiko.data.AccountException
 import app.kiko.data.AccountService
+import app.kiko.data.ChatService
+import app.kiko.data.DemoChatService
+import app.kiko.data.DemoPartnerService
+import app.kiko.data.PartnerService
 import app.kiko.data.SignedInUser
 import app.kiko.data.SupabaseAccountService
-import app.kiko.data.SupabaseProvider
-import app.kiko.main.MainScreen
-import app.kiko.data.PartnerService
-import app.kiko.data.DemoPartnerService
-import app.kiko.data.DemoChatService
-import app.kiko.data.ChatService
 import app.kiko.data.SupabaseChatService
 import app.kiko.data.SupabasePartnerService
+import app.kiko.data.SupabaseProvider
+import app.kiko.main.MainScreen
 import app.kiko.notifications.DemoNotificationService
+import app.kiko.notifications.NotificationService
+import app.kiko.notifications.SupabaseNotificationService
+import app.kiko.onboarding.OnboardingFlow
+import app.kiko.onboarding.OnboardingState
+import app.kiko.onboarding.OnboardingStep
+import app.kiko.onboarding.SignInScreen
+import app.kiko.onboarding.WelcomeScreen
+import app.kiko.onboarding.resumeFor
 import app.kiko.plus.DemoSubscriptionService
 import app.kiko.plus.PerksService
 import app.kiko.plus.Store
@@ -34,24 +43,17 @@ import app.kiko.plus.StoreNotConnectedSubscriptionService
 import app.kiko.plus.StoreSubscriptionService
 import app.kiko.plus.SubscriptionService
 import app.kiko.plus.SupabasePerksService
-import app.kiko.notifications.NotificationService
-import app.kiko.notifications.SupabaseNotificationService
-import app.kiko.onboarding.OnboardingStep
-import app.kiko.onboarding.SignInScreen
-import app.kiko.onboarding.WelcomeScreen
-import app.kiko.onboarding.resumeFor
-import app.kiko.ui.components.KikoMascot
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-import app.kiko.onboarding.OnboardingFlow
-import app.kiko.onboarding.OnboardingState
+import app.kiko.resources.Res
+import app.kiko.resources.err_server_unreachable
 import app.kiko.ui.catalog.DesignCatalog
+import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoTheme
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 
 /** Écran affiché par l'app. */
 private sealed interface Screen {
@@ -95,7 +97,7 @@ fun App() {
         screen = screenFor(user)
     }
 
-    // Connexion Apple ou Google terminée dans le navigateur (retour par kiko://login) :
+    // Connexion Apple ou Google terminée dans le navigateur (retour par ziko://login) :
     // on quitte l'accueil ou le formulaire, jamais un écran déjà connecté.
     LaunchedEffect(account) {
         account?.signedInFromBrowser()?.collect { user ->
@@ -162,7 +164,7 @@ fun App() {
                             account?.let { a -> scope.launch { runCatching { a.signOut() } } }
                         },
                         onDeleteAccount = { reason ->
-                            account?.deleteAccount(reason) ?: throw AccountException("Connexion au serveur impossible.")
+                            account?.deleteAccount(reason) ?: throw AccountException(Res.string.err_server_unreachable)
                         },
                         chatCache = rememberChatCache(),
                         subscriptions = subscriptions,

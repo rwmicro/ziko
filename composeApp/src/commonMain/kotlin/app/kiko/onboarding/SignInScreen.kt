@@ -24,6 +24,17 @@ import app.kiko.data.AccountException
 import app.kiko.data.AccountService
 import app.kiko.data.EmailNotConfirmedException
 import app.kiko.data.SignedInUser
+import app.kiko.data.describe
+import app.kiko.resources.Res
+import app.kiko.resources.common_one_moment
+import app.kiko.resources.onb_email
+import app.kiko.resources.onb_email_placeholder
+import app.kiko.resources.onb_password
+import app.kiko.resources.signin_button
+import app.kiko.resources.signin_create
+import app.kiko.resources.signin_header
+import app.kiko.resources.signin_subtitle
+import app.kiko.resources.signin_title
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoScreenTitle
@@ -31,6 +42,7 @@ import app.kiko.ui.components.KikoStepHeader
 import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.theme.Kiko
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Connexion « J'ai déjà un compte » : Apple, Google, ou e-mail et mot de passe. */
 @Composable
@@ -49,14 +61,14 @@ fun SignInScreen(
     val ready = email.contains('@') && password.isNotEmpty() && !busy
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
-        KikoStepHeader(current = null, total = 0, onBack = onBack, label = "Connexion")
+        KikoStepHeader(current = null, total = 0, onBack = onBack, label = stringResource(Res.string.signin_header))
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 20.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             KikoScreenTitle(
-                "Content de te revoir",
-                subtitle = "Connecte-toi comme à ta première visite : Apple, Google ou e-mail.",
+                stringResource(Res.string.signin_title),
+                subtitle = stringResource(Res.string.signin_subtitle),
             )
             SocialButtons(
                 account = account,
@@ -68,25 +80,30 @@ fun SignInScreen(
             KikoTextField(
                 value = email,
                 onValueChange = { email = it.trim() },
-                label = "E-mail",
-                placeholder = "toi@exemple.com",
+                label = stringResource(Res.string.onb_email),
+                placeholder = stringResource(Res.string.onb_email_placeholder),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 modifier = Modifier.fillMaxWidth(),
             )
             KikoTextField(
                 value = password,
                 onValueChange = { password = it.take(72) },
-                label = "Mot de passe",
+                label = stringResource(Res.string.onb_password),
                 password = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
         error?.let {
-            Text(it, style = Kiko.type.captionStrong, color = Kiko.colors.error, modifier = Modifier.padding(bottom = 10.dp))
+            Text(
+                it,
+                style = Kiko.type.captionStrong,
+                color = Kiko.colors.error,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
         }
         KikoButton(
-            if (busy) "Un instant…" else "Se connecter",
+            stringResource(if (busy) Res.string.common_one_moment else Res.string.signin_button),
             onClick = {
                 busy = true
                 error = null
@@ -97,7 +114,7 @@ fun SignInScreen(
                         runCatching { account.resendCode(email) }
                         onNeedsCode(email)
                     } catch (e: AccountException) {
-                        error = e.message
+                        error = e.describe()
                     } finally {
                         busy = false
                     }
@@ -106,6 +123,10 @@ fun SignInScreen(
             enabled = ready,
             modifier = Modifier.fillMaxWidth(),
         )
-        KikoLinkButton("Créer un compte", { if (!busy) onCreateAccount() }, Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp))
+        KikoLinkButton(
+            stringResource(Res.string.signin_create),
+            { if (!busy) onCreateAccount() },
+            Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
+        )
     }
 }

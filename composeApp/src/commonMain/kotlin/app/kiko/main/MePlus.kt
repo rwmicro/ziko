@@ -1,5 +1,6 @@
 package app.kiko.main
 
+import app.kiko.data.describe
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -36,12 +37,25 @@ import app.kiko.plus.TravelWhen
 import app.kiko.plus.goldRing
 import app.kiko.plus.memberCard
 import app.kiko.plus.untilHour
+import app.kiko.resources.Res
+import app.kiko.resources.plus_free_days
+import app.kiko.resources.plus_gift_to
+import app.kiko.resources.plus_my_card
+import app.kiko.resources.plus_my_subscription
+import app.kiko.resources.plus_plan_value
+import app.kiko.resources.plus_profile_visits
+import app.kiko.resources.plus_travel_mode
+import app.kiko.resources.plus_try
+import app.kiko.resources.plus_visits_week
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoMenuRow
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.theme.Kiko
+import kotlin.math.abs
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -51,9 +65,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
-import kotlin.math.abs
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Plus dans l'onglet Moi (maquette 10). Membre : l'anneau doré, le badge et la carte rangée
@@ -72,7 +84,7 @@ internal fun PlusSection(
     // Un partenaire à qui offrir Plus (maquette 6), s'il y en a un.
     val giftTo = profile.partnerId?.let { id -> profile.partnerName?.let { PlusRoute.Gift(id, it) } }
     val visits = plus.visits.size
-    val visitsLabel = if (visits == 0) null else "$visits cette semaine"
+    val visitsLabel = if (visits == 0) null else stringResource(Res.string.plus_visits_week, visits)
     if (plus.isMember) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -80,26 +92,29 @@ internal fun PlusSection(
                 Text(card.firstName, style = Kiko.type.name, color = Kiko.colors.ink)
                 PlusBadge()
             }
-            KikoSectionLabel("Ma carte Plus")
+            KikoSectionLabel(stringResource(Res.string.plus_my_card))
             PlusCardBand(card, onClick = { onPlus(PlusRoute.Card) })
             KikoCard(contentPadding = PaddingValues(horizontal = 16.dp)) {
                 KikoMenuRow(
-                    "Visites du profil",
+                    stringResource(Res.string.plus_profile_visits),
                     icon = KikoIcons.Partners,
                     value = visitsLabel,
                     onClick = { onPlus(PlusRoute.Visits) },
                 )
-                val plan = plus.status.plan?.let { "Plus · ${it.title}" } ?: "Plus"
+                val plan = plus.status.plan?.let { stringResource(
+                    Res.string.plus_plan_value,
+                    stringResource(it.title),
+                ) } ?: "Plus"
                 KikoMenuRow(
-                    "Mon abonnement",
+                    stringResource(Res.string.plus_my_subscription),
                     icon = KikoIcons.Settings,
                     value = plan,
                     onClick = { onPlus(PlusRoute.Manage) },
                 )
-                KikoMenuRow("Mode voyage", icon = KikoIcons.Flag, onClick = onTravel)
+                KikoMenuRow(stringResource(Res.string.plus_travel_mode), icon = KikoIcons.Flag, onClick = onTravel)
                 giftTo?.let {
                     KikoMenuRow(
-                        "Offrir Plus à ${it.partnerName}",
+                        stringResource(Res.string.plus_gift_to, it.partnerName),
                         icon = KikoIcons.Plus,
                         onClick = { onPlus(it) },
                     )
@@ -117,21 +132,21 @@ internal fun PlusSection(
                 PlusBadge()
             }
             KikoMenuRow(
-                "Essayer Plus",
+                stringResource(Res.string.plus_try),
                 icon = KikoIcons.Trophy,
-                value = "${plus.offers.trialDays} jours gratuits",
+                value = stringResource(Res.string.plus_free_days, plus.offers.trialDays),
                 onClick = { onPlus(PlusRoute.Paywall) },
             )
             KikoMenuRow(
-                "Visites du profil",
+                stringResource(Res.string.plus_profile_visits),
                 icon = KikoIcons.Partners,
                 value = visitsLabel,
                 onClick = { onPlus(PlusRoute.Visits) },
             )
-            KikoMenuRow("Mode voyage", icon = KikoIcons.Flag, onClick = onTravel)
+            KikoMenuRow(stringResource(Res.string.plus_travel_mode), icon = KikoIcons.Flag, onClick = onTravel)
             giftTo?.let {
                 KikoMenuRow(
-                    "Offrir Plus à ${it.partnerName}",
+                    stringResource(Res.string.plus_gift_to, it.partnerName),
                     icon = KikoIcons.Plus,
                     onClick = { onPlus(it) },
                 )
@@ -273,7 +288,7 @@ private fun BoxScope.StreakDangerLayer(
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
-                        error = e.message
+                        error = e.describe()
                     } finally {
                         busy = false
                     }
@@ -324,7 +339,7 @@ private fun BoxScope.TravelLayer(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = e.message
+                error = e.describe()
             } finally {
                 busy = false
             }

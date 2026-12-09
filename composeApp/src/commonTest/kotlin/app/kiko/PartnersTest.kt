@@ -4,6 +4,7 @@ package app.kiko
 
 import app.kiko.data.Partner
 import app.kiko.data.partnerMessage
+import app.kiko.i18n.ui
 import app.kiko.partners.PartnerFilter
 import app.kiko.partners.clockAt
 import app.kiko.partners.filtered
@@ -12,6 +13,9 @@ import app.kiko.partners.isOnline
 import app.kiko.partners.localClock
 import app.kiko.partners.metaLine
 import app.kiko.partners.textIn
+import app.kiko.resources.Res
+import app.kiko.resources.err_already_greeted
+import app.kiko.resources.err_partner_migration
 import app.kiko.ui.components.KikoTimeOfDay
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -88,11 +92,11 @@ class PartnersTest {
     @Test
     fun greetingErrorsBecomeReadableSentences() {
         assertEquals(
-            "Tu as déjà salué cette personne. Retrouve-la dans Discussions.",
+            Res.string.err_already_greeted.ui(),
             partnerMessage(Exception("P0001: already greeted")),
         )
         assertEquals(
-            "Le serveur n'est pas encore à jour : il manque la migration Partenaires.",
+            Res.string.err_partner_migration.ui(),
             partnerMessage(Exception("Could not find the function public.partner_suggestions")),
         )
     }

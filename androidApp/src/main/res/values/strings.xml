@@ -1,7 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textes Android natifs (notifications, widgets, achats). Français par défaut. -->
 <resources>
-    <string name="app_name">Kiko</string>
+    <string name="app_name" translatable="false">Ziko</string>
     <string name="widget_streak_description">La mascotte et ta plus longue série : son humeur suit l\'heure</string>
     <string name="widget_conversation_description">Ta dernière discussion, avec l\'heure chez l\'autre</string>
     <string name="widget_partners_description">Tes partenaires en un toucher</string>
     <string name="widget_next_call_description">Le prochain appel prévu, avec les deux fuseaux</string>
+    <string name="widget_streak_label">Série à deux</string>
+    <string name="widget_conversation_label">Discussion</string>
+    <string name="widget_partners_label">Partenaires</string>
+    <string name="widget_next_call_label">Prochain appel</string>
+    <string name="widget_signed_out">Ouvre Ziko pour voir tes partenaires ici.</string>
+    <string name="widget_greet_someone">Salue quelqu\'un pour commencer une discussion.</string>
+    <string name="widget_online">en ligne · </string>
+    <string name="widget_in_city"> à %1$s</string>
+    <string name="widget_say_hello">Dis bonjour à %1$s !</string>
+    <string name="widget_mine">Toi : %1$s</string>
+    <string name="widget_reply_hint">Répondre…</string>
+    <string name="widget_partners_empty">Tes partenaires apparaîtront ici.</string>
+    <string name="widget_no_call">Aucun appel prévu</string>
+    <string name="widget_propose_call">Propose un appel dans une discussion.</string>
+    <string name="call_with">Appel avec %1$s</string>
+    <string name="widget_in">dans </string>
+    <string name="widget_now">maintenant</string>
+    <string name="widget_join_caps">REJOINDRE</string>
+    <string name="channel_incoming_calls">Appels entrants</string>
+    <string name="channel_incoming_calls_desc">Quand un partenaire t\'appelle sur Ziko.</string>
+    <string name="channel_ongoing_call">Appel en cours</string>
+    <string name="channel_ongoing_call_desc">Reste affichée pendant un appel, pour revenir à l\'appel ou raccrocher.</string>
+    <string name="call_is_calling_you">t\'appelle sur Ziko</string>
+    <string name="call_ziko">Appel Ziko</string>
+    <string name="call_ongoing">Appel en cours</string>
+    <string name="call_ringing">Ça sonne…</string>
+    <string name="call_missed">Appel manqué</string>
+    <string name="call_missed_body">%1$s a essayé de t\'appeler.</string>
+    <string name="someone">Quelqu\'un</string>
+    <string name="bravo_reply">🎉 Bravo pour nos %1$s jours !</string>
+    <string name="store_not_for_sale">Cette formule n\'est pas encore en vente.</string>
+    <string name="store_open_app">Ouvre l\'app pour acheter.</string>
+    <string name="store_pending">Achat en attente de paiement. Plus s\'ouvrira dès qu\'il sera validé.</string>
+    <string name="store_unavailable">Google Play n\'est pas disponible sur ce téléphone pour l\'instant.</string>
+    <string name="store_already_owned">Tu as déjà cet abonnement. Touche « Restaurer ».</string>
+    <string name="store_no_answer">Le magasin n\'a pas répondu. Réessaie.</string>
+    <string name="channel_messages">Messages</string>
+    <string name="channel_messages_desc">Quand un partenaire t\'écrit.</string>
+    <string name="channel_corrections">Corrections</string>
+    <string name="channel_corrections_desc">Quand un partenaire corrige ton message.</string>
+    <string name="channel_calls">Appels</string>
+    <string name="channel_calls_desc">Propositions d\'appel et appels acceptés.</string>
+    <string name="channel_live">En direct</string>
+    <string name="channel_live_desc">Appel qui approche, série qui va se perdre.</string>
+    <string name="channel_reminders">Rappels</string>
+    <string name="channel_reminders_desc">Séries, anniversaires d\'amitié. Un par jour au plus, jamais la nuit.</string>
+    <string name="notif_mark_read">Marquer comme lu</string>
+    <string name="notif_reply_failed">La réponse n\'est pas partie</string>
+    <string name="notif_reply_failed_body">Ouvre la discussion pour réessayer.</string>
+    <string name="notif_thanks">Merci 🙏</string>
+    <string name="notif_send_bravo">Envoyer un bravo</string>
+    <string name="your_partner">ton partenaire</string>
+    <string name="notif_call_short">Appel</string>
+    <string name="notif_join">Rejoindre</string>
+    <string name="notif_save_streak">Sauve votre série</string>
+    <string name="notif_days_short">%1$s j</string>
+    <string name="notif_reply_to">Répondre à %1$s</string>
+    <string name="notif_reply_to_hint">Répondre à %1$s…</string>
+    <string name="notif_reply">Répondre</string>
+    <string name="me">Moi</string>
+    <plurals name="widget_days">
+        <item quantity="one">jour</item>
+        <item quantity="other">jours</item>
+    </plurals>
 </resources>

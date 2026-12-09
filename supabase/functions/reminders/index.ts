@@ -1,6 +1,6 @@
 // Relances et appels qui approchent, toutes les 5 minutes (tâche pg_cron « kiko-reminders »).
 // La base dit qui relancer et pourquoi (reminder_candidates) ; ici on choisit le texte.
-import { adminClient, authorized, json } from "../_shared/db.ts";
+import { adminClient, authorized, json, uiLanguages } from "../_shared/db.ts";
 import { plan, type Planned } from "../_shared/plan.ts";
 import type { Candidate } from "../_shared/copy.ts";
 
@@ -15,6 +15,8 @@ Deno.serve(async (req) => {
   const candidates = await db.rpc("reminder_candidates", { p_now: now.toISOString() });
   if (candidates.error) return json({ error: candidates.error.message }, 500);
   const people = (candidates.data ?? []) as Candidate[];
+  const languages = await uiLanguages(db, people.map((p) => p.user_id));
+  for (const p of people) p.ui_language = languages.get(p.user_id);
 
   const history = new Map<string, Map<string, Date>>();
   if (people.length > 0) {

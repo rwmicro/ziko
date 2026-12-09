@@ -25,9 +25,15 @@ import app.kiko.data.correction
 import app.kiko.data.encode
 import app.kiko.data.mediaPath
 import app.kiko.data.parseTimestamp
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
+import app.kiko.i18n.UiText
+import app.kiko.i18n.ui
+import app.kiko.resources.Res
+import app.kiko.resources.common_photo
+import app.kiko.resources.common_voice_message
+import app.kiko.resources.err_request_already_answered
+import app.kiko.resources.preview_mine
+import app.kiko.resources.preview_request_sent
+import app.kiko.resources.preview_wants_to_talk
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -36,6 +42,9 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 class ChatsTest {
     private val now = Instant.parse("2026-11-18T15:00:00Z") // un mercredi
@@ -74,10 +83,16 @@ class ChatsTest {
 
     @Test
     fun previewsDependOnWhoWroteAndTheRequest() {
-        assertEquals("Veut discuter avec toi", conv("Sari", ConversationStatus.Requested, byMe = false).preview())
-        assertEquals("Demande envoyée · Halo", conv("Budi", ConversationStatus.Requested, byMe = true, mine = true).preview())
-        assertEquals("Toi : Halo", conv("Ayu", mine = true).preview())
-        assertEquals("Halo", conv("Ayu").preview())
+        assertEquals(
+            Res.string.preview_wants_to_talk.ui(),
+            conv("Sari", ConversationStatus.Requested, byMe = false).preview(),
+        )
+        assertEquals(
+            Res.string.preview_request_sent.ui("Halo"),
+            conv("Budi", ConversationStatus.Requested, byMe = true, mine = true).preview(),
+        )
+        assertEquals(Res.string.preview_mine.ui("Halo"), conv("Ayu", mine = true).preview())
+        assertEquals(UiText.Plain("Halo"), conv("Ayu").preview())
     }
 
     @Test
@@ -104,13 +119,16 @@ class ChatsTest {
 
     @Test
     fun chatErrorsBecomeReadableSentences() {
-        assertEquals("Cette demande a déjà reçu une réponse.", chatMessage(Exception("P0001: no pending request")))
+        assertEquals(Res.string.err_request_already_answered.ui(), chatMessage(Exception("P0001: no pending request")))
     }
 
     @Test
     fun mediaAndCorrectionsHaveAReadablePreview() {
-        assertEquals("Toi : Photo", conv("Ayu", last = null, mine = true, kind = MessageKind.Photo).preview())
-        assertEquals("Message vocal", conv("Ayu", last = null, kind = MessageKind.Voice).preview())
+        assertEquals(
+            Res.string.preview_mine.ui(Res.string.common_photo.ui()),
+            conv("Ayu", last = null, mine = true, kind = MessageKind.Photo).preview(),
+        )
+        assertEquals(Res.string.common_voice_message.ui(), conv("Ayu", last = null, kind = MessageKind.Voice).preview())
         assertEquals("0:07", voiceDuration(7_400))
         assertEquals("2:00", voiceDuration(120_000))
     }
@@ -132,7 +150,12 @@ class ChatsTest {
 
     @Test
     fun payloadsRoundTripAndBadOnesFallBackToText() {
-        val fix = CorrectionPayload("soy cansado", "estoy cansado", "État passager", listOf(CorrectionPayload.TagGrammar))
+        val fix = CorrectionPayload(
+            "soy cansado",
+            "estoy cansado",
+            "État passager",
+            listOf(CorrectionPayload.TagGrammar),
+        )
         val m = ChatMessage("1", "c", "a", fix.encode(), now, MessageKind.Correction, replyToId = "0")
         assertEquals(fix, m.correction())
         assertTrue(fix.important)

@@ -14,11 +14,16 @@ import app.kiko.calls.CallSystem
 import app.kiko.calls.StartedCall
 import app.kiko.calls.elapsed
 import app.kiko.calls.explain
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
+import app.kiko.i18n.ui
+import app.kiko.resources.Res
+import app.kiko.resources.call_declined
+import app.kiko.resources.call_ended_duration
+import app.kiko.resources.call_failed_check
+import app.kiko.resources.call_missed_from
+import app.kiko.resources.call_no_answer
+import app.kiko.resources.call_partner_asleep
+import app.kiko.resources.call_too_many
+import app.kiko.resources.call_your_partner
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -27,6 +32,11 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 
 private class FakeService : CallService {
     var startStatus = CallStatus.Ringing
@@ -118,7 +128,7 @@ class CallsTest {
         calls.hangUp()
         runCurrent()
         assertEquals(CallPhase.Ended, calls.state.value.phase)
-        assertEquals("Appel terminé · 1:05", calls.state.value.message)
+        assertEquals(Res.string.call_ended_duration.ui("1:05"), calls.state.value.message)
         assertEquals(listOf("call-1"), service.ended)
         assertEquals(1, media.disconnected)
         assertEquals(listOf("outgoing:call-1", "connected:call-1", "muted:true", "ended:call-1:Local"), system.events)
@@ -138,7 +148,7 @@ class CallsTest {
         service.polled = CallStatus.Declined
         advanceTimeBy(CallController.PollEvery + 1.seconds)
         assertEquals(CallPhase.Ended, calls.state.value.phase)
-        assertEquals("Ayu ne peut pas répondre pour l'instant.", calls.state.value.message)
+        assertEquals(Res.string.call_declined.ui("Ayu"), calls.state.value.message)
         assertEquals("ended:call-1:Declined", system.events.last())
         assertEquals(1, media.disconnected)
     }
@@ -151,7 +161,7 @@ class CallsTest {
         runCurrent()
         advanceTimeBy(CallController.RingTimeout + 1.seconds)
         assertEquals(CallPhase.Ended, calls.state.value.phase)
-        assertEquals("Ayu n'a pas répondu.", calls.state.value.message)
+        assertEquals(Res.string.call_no_answer.ui("Ayu"), calls.state.value.message)
         assertEquals(listOf("call-1"), service.ended)
     }
 
@@ -188,7 +198,7 @@ class CallsTest {
 
         calls.onIncoming("call-9", "conv-ayu", "Ayu")
         calls.onCancelled("call-9")
-        assertEquals("Appel manqué de Ayu", calls.state.value.message)
+        assertEquals(Res.string.call_missed_from.ui("Ayu"), calls.state.value.message)
         assertEquals("ended:call-9:Missed", system.events.last())
 
         advanceTimeBy(4.seconds)
@@ -240,9 +250,13 @@ class CallsTest {
 
     @Test
     fun messagesEtDurees() {
-        assertTrue(explain("P0001: partner_asleep", "Ayu").startsWith("Il fait nuit chez Ayu"))
-        assertTrue(explain("too_many_calls", "Ayu").contains("souvent"))
-        assertEquals("L'appel n'a pas pu se faire. Vérifie ta connexion.", explain("timeout", "Ayu"))
+        assertEquals(Res.string.call_partner_asleep.ui("Ayu"), explain("P0001: partner_asleep", "Ayu"))
+        assertEquals(
+            Res.string.call_partner_asleep.ui(Res.string.call_your_partner.ui()),
+            explain("partner_asleep", ""),
+        )
+        assertEquals(Res.string.call_too_many.ui(), explain("too_many_calls", "Ayu"))
+        assertEquals(Res.string.call_failed_check.ui(), explain("timeout", "Ayu"))
         assertEquals("0:07", elapsed(7))
         assertEquals("12:00", elapsed(720))
         assertEquals("1:02:03", elapsed(3723))

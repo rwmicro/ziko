@@ -1,31 +1,46 @@
 package app.kiko.plus
 
+import app.kiko.data.AccountException
+import app.kiko.i18n.DateWords
+import app.kiko.i18n.UiText
+import app.kiko.i18n.ui
+import app.kiko.resources.Res
+import app.kiko.resources.err_store_closed_version
+import app.kiko.resources.gift_one_month
+import app.kiko.resources.gift_three_months
+import app.kiko.resources.offer_no_commitment
+import app.kiko.resources.offer_per_year
+import app.kiko.resources.offer_per_year_both
+import app.kiko.resources.plan_duo
+import app.kiko.resources.plan_monthly
+import app.kiko.resources.plan_yearly
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
+import org.jetbrains.compose.resources.StringResource
 
 /** Les formules de Ziko Plus (maquettes Ziko Plus, écrans 1, 5 et 8). */
 enum class PlusPlan(
-    val title: String,
+    val title: StringResource,
 ) {
-    Yearly("12 mois"),
-    Monthly("1 mois"),
+    Yearly(Res.string.plan_yearly),
+    Monthly(Res.string.plan_monthly),
 
     /** Deux comptes, un paiement : « Apprenez à deux, payez moitié ». */
-    Duo("Duo"),
+    Duo(Res.string.plan_duo),
 }
 
 /** Les cartes cadeau (écran 6) : un paiement unique, sans abonnement. */
 enum class GiftLength(
-    val title: String,
+    val title: StringResource,
     val months: Int,
 ) {
-    OneMonth("1 mois", 1),
-    ThreeMonths("3 mois", 3),
+    OneMonth(Res.string.gift_one_month, 1),
+    ThreeMonths(Res.string.gift_three_months, 3),
 }
 
 /**
@@ -40,7 +55,7 @@ data class PlusOffer(
     /** Le même prix ramené au mois : « 2,99 € ». Pour Duo, par personne. */
     val perMonth: String,
     /** Le détail sous le nom : « 35,88 € par an », « sans engagement ». */
-    val detail: String,
+    val detail: UiText,
     /** Pastille de remise : « −50 % ». */
     val badge: String? = null,
 )
@@ -164,8 +179,10 @@ interface SubscriptionService {
 }
 
 class PlusException(
-    message: String,
-) : Exception(message)
+    text: UiText,
+) : AccountException(text) {
+    constructor(message: String) : this(UiText.Plain(message))
+}
 
 /** Les prix proposés dans les maquettes, en euros. Le magasin les remplace par les siens. */
 val ProposedOffers =
@@ -176,15 +193,20 @@ val ProposedOffers =
                     PlusPlan.Yearly,
                     price = "35,88 €",
                     perMonth = "2,99 €",
-                    detail = "35,88 € par an",
+                    detail = Res.string.offer_per_year.ui("35,88 €"),
                     badge = "−50 %",
                 ),
-                PlusOffer(PlusPlan.Monthly, price = "5,99 €", perMonth = "5,99 €", detail = "sans engagement"),
+                PlusOffer(
+                    PlusPlan.Monthly,
+                    price = "5,99 €",
+                    perMonth = "5,99 €",
+                    detail = Res.string.offer_no_commitment.ui(),
+                ),
                 PlusOffer(
                     PlusPlan.Duo,
                     price = "53,88 €",
                     perMonth = "2,25 €",
-                    detail = "53,88 € par an pour vous deux",
+                    detail = Res.string.offer_per_year_both.ui("53,88 €"),
                 ),
             ),
         gifts = listOf(GiftOffer(GiftLength.OneMonth, "4,99 €"), GiftOffer(GiftLength.ThreeMonths, "12,99 €")),
@@ -196,7 +218,7 @@ val ProposedOffers =
  * répond clairement qu'il n'est pas encore possible.
  */
 private fun closed(): Nothing =
-    throw PlusException("Les achats ne sont pas encore ouverts dans cette version de l'app.")
+    throw PlusException(Res.string.err_store_closed_version.ui())
 
 class StoreNotConnectedSubscriptionService : SubscriptionService {
     override suspend fun offers() = ProposedOffers
@@ -284,35 +306,17 @@ class DemoSubscriptionService(
         )
 }
 
-private val ShortMonths =
-    listOf("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc.")
-private val LongMonths =
-    listOf(
-        "janvier",
-        "février",
-        "mars",
-        "avril",
-        "mai",
-        "juin",
-        "juillet",
-        "août",
-        "septembre",
-        "octobre",
-        "novembre",
-        "décembre",
-    )
-
-/** « 28 nov. » */
-fun LocalDate.shortFr(): String = "$day ${ShortMonths[month.ordinal]}"
+/** « 28 nov. » (« 28 Nov » en indonésien) */
+fun LocalDate.shortFr(): String = "$day ${DateWords.current().shortMonth(month)}"
 
 /** « 28 nov. 2027 » */
 fun LocalDate.shortFrWithYear(): String = "${shortFr()} $year"
 
 /** « 28 novembre » */
-fun LocalDate.longFr(): String = "$day ${LongMonths[month.ordinal]}"
+fun LocalDate.longFr(): String = "$day ${DateWords.current().month(month)}"
 
 /** « nov. 2026 » */
-fun LocalDate.monthYearFr(): String = "${ShortMonths[month.ordinal]} $year"
+fun LocalDate.monthYearFr(): String = "${DateWords.current().shortMonth(month)} $year"
 
 /** « N° 004 812 » */
 fun memberNumberLabel(n: Int): String {

@@ -7,7 +7,7 @@
 // ou un push d'activité en direct (appel qui approche, série en danger) quand iOS 17.2+ a donné
 // un jeton « push-to-start ».
 
-import { cityOf, render } from "./copy.ts";
+import { cityOf, langOf, render } from "./copy.ts";
 
 export interface Device {
   token: string;
@@ -26,6 +26,8 @@ export interface OutboxRow {
   payload: Record<string, any>;
   quiet: boolean;
   time_zone: string | null;
+  /** profiles.ui_language, ajouté par la fonction push (absent : français). */
+  ui_language?: string | null;
   devices: Device[];
 }
 
@@ -89,7 +91,7 @@ export function deliveries(row: OutboxRow, now: Date, bundleId: string): Deliver
     return out;
   }
 
-  const text = render(row.kind, row.payload, tz, now);
+  const text = render(row.kind, row.payload, tz, now, langOf(row.ui_language));
   if (!text) return out;
 
   // Android

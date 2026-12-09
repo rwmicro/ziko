@@ -12,7 +12,7 @@ export function apnsConfigured(): boolean {
 }
 
 export function bundleId(): string {
-  return Deno.env.get("APNS_BUNDLE_ID") ?? "app.kiko";
+  return Deno.env.get("APNS_BUNDLE_ID") ?? "app.ziko";
 }
 
 async function providerToken(): Promise<string> {

@@ -33,8 +33,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.kiko.resources.Res
+import app.kiko.resources.chat_add_to_notebook
+import app.kiko.resources.chat_corrected_you
+import app.kiko.resources.chat_important
+import app.kiko.resources.chat_input_placeholder
+import app.kiko.resources.chat_propose_call
+import app.kiko.resources.chat_read
+import app.kiko.resources.chat_send_photo
+import app.kiko.resources.chat_thanks
+import app.kiko.resources.chat_typing
+import app.kiko.resources.chat_wants_to_talk
+import app.kiko.resources.common_accept
+import app.kiko.resources.common_back
+import app.kiko.resources.common_more
+import app.kiko.resources.common_refuse
+import app.kiko.resources.common_send
+import app.kiko.resources.common_voice_message
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoDepth
+import org.jetbrains.compose.resources.stringResource
 
 /** En-tête de discussion (`.chead`) : retour, avatar, prénom, statut, bouton d'appel. */
 @Composable
@@ -60,13 +78,24 @@ fun KikoChatHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(Modifier.size(32.dp).clickable(role = Role.Button, onClick = onBack), contentAlignment = Alignment.Center) {
-                Icon(KikoIcons.Back, contentDescription = "Retour", tint = ink, modifier = Modifier.size(22.dp))
+            Box(
+                Modifier.size(32.dp).clickable(role = Role.Button, onClick = onBack),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    KikoIcons.Back,
+                    contentDescription = stringResource(Res.string.common_back),
+                    tint = ink,
+                    modifier = Modifier.size(22.dp),
+                )
             }
             KikoAvatar(name, size = 40.dp)
             Column(Modifier.weight(1f)) {
                 NameLine(name, verified, color = ink)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
                     if (online) KikoOnlineDot()
                     Text(status, style = Kiko.type.micro, color = mid, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -76,12 +105,25 @@ fun KikoChatHeader(
                     Modifier.size(36.dp).clickable(role = Role.Button, onClick = onCall),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(KikoIcons.Phone, contentDescription = "Proposer un appel", tint = ink, modifier = Modifier.size(22.dp))
+                    Icon(
+                        KikoIcons.Phone,
+                        contentDescription = stringResource(Res.string.chat_propose_call),
+                        tint = ink,
+                        modifier = Modifier.size(22.dp),
+                    )
                 }
             }
             if (onMore != null) {
-                Box(Modifier.size(36.dp).clickable(role = Role.Button, onClick = onMore), contentAlignment = Alignment.Center) {
-                    Icon(KikoIcons.More, contentDescription = "Plus", tint = mid, modifier = Modifier.size(22.dp))
+                Box(
+                    Modifier.size(36.dp).clickable(role = Role.Button, onClick = onMore),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        KikoIcons.More,
+                        contentDescription = stringResource(Res.string.common_more),
+                        tint = mid,
+                        modifier = Modifier.size(22.dp),
+                    )
                 }
             }
         }
@@ -123,8 +165,15 @@ fun KikoMessageBubble(
                 color = if (outgoing) c.onPrimary else c.ink,
             )
             if (time != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(time, style = Kiko.type.micro, color = if (outgoing) c.onPrimary.copy(alpha = 0.78f) else c.soft)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        time,
+                        style = Kiko.type.micro,
+                        color = if (outgoing) c.onPrimary.copy(alpha = 0.78f) else c.soft,
+                    )
                     if (outgoing && read) DoubleCheck(c.onPrimary.copy(alpha = 0.9f))
                 }
             }
@@ -136,7 +185,12 @@ fun KikoMessageBubble(
 internal fun DoubleCheck(color: Color) {
     Box(Modifier.size(width = 19.dp, height = 14.dp)) {
         Icon(KikoIcons.Check, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
-        Icon(KikoIcons.Check, contentDescription = "Lu", tint = color, modifier = Modifier.size(14.dp).offset(x = 5.dp))
+        Icon(
+            KikoIcons.Check,
+            contentDescription = stringResource(Res.string.chat_read),
+            tint = color,
+            modifier = Modifier.size(14.dp).offset(x = 5.dp),
+        )
     }
 }
 
@@ -148,7 +202,10 @@ fun KikoDayLabel(text: String, modifier: Modifier = Modifier) {
             text,
             style = Kiko.type.micro,
             color = Kiko.colors.mid,
-            modifier = Modifier.background(Kiko.colors.surface.copy(alpha = 0.92f), RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 3.dp),
+            modifier = Modifier.background(
+                Kiko.colors.surface.copy(alpha = 0.92f),
+                RoundedCornerShape(10.dp),
+            ).padding(horizontal = 10.dp, vertical = 3.dp),
         )
     }
 }
@@ -158,12 +215,15 @@ fun KikoDayLabel(text: String, modifier: Modifier = Modifier) {
 fun KikoTypingIndicator(name: String, modifier: Modifier = Modifier) {
     val c = Kiko.colors
     Row(
-        modifier.background(c.surface.copy(alpha = 0.92f), RoundedCornerShape(14.dp)).padding(start = 4.dp, end = 11.dp, top = 3.dp, bottom = 3.dp),
+        modifier.background(
+            c.surface.copy(alpha = 0.92f),
+            RoundedCornerShape(14.dp),
+        ).padding(start = 4.dp, end = 11.dp, top = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         KikoAvatar(name, size = 21.dp)
-        Text("$name écrit", style = Kiko.type.micro, color = c.mid)
+        Text(stringResource(Res.string.chat_typing, name), style = Kiko.type.micro, color = c.mid)
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             repeat(3) { Box(Modifier.size(5.dp).background(c.soft, CircleShape)) }
         }
@@ -186,7 +246,7 @@ fun KikoCorrectionCard(
     changes: List<IntRange> = emptyList(),
     explanation: String? = null,
     important: Boolean = false,
-    title: String = "$author t'a corrigé",
+    title: String = stringResource(Res.string.chat_corrected_you, author),
     alignEnd: Boolean = true,
     footer: String? = null,
     onThanks: (() -> Unit)? = null,
@@ -212,10 +272,13 @@ fun KikoCorrectionCard(
             }
             if (important) {
                 Text(
-                    "Important",
+                    stringResource(Res.string.chat_important),
                     style = Kiko.type.micro.copy(fontWeight = FontWeight.ExtraBold),
                     color = Color.White,
-                    modifier = Modifier.background(c.error, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 1.dp),
+                    modifier = Modifier.background(
+                        c.error,
+                        RoundedCornerShape(6.dp),
+                    ).padding(horizontal = 7.dp, vertical = 1.dp),
                 )
             }
             Text(
@@ -229,7 +292,9 @@ fun KikoCorrectionCard(
                     ranges.sortedBy { it.first }.forEach { r ->
                         if (r.first < at || r.last >= corrected.length) return@forEach
                         append(corrected.substring(at, r.first))
-                        withStyle(SpanStyle(background = c.okLight, color = c.ok)) { append(corrected.substring(r.first, r.last + 1)) }
+                        withStyle(
+                            SpanStyle(background = c.okLight, color = c.ok),
+                        ) { append(corrected.substring(r.first, r.last + 1)) }
                         at = r.last + 1
                     }
                     append(corrected.substring(at))
@@ -237,12 +302,25 @@ fun KikoCorrectionCard(
                 style = Kiko.type.captionStrong.copy(fontSize = 15.sp),
                 color = c.ink,
             )
-            if (explanation != null) Text(explanation, style = Kiko.type.micro.copy(fontWeight = FontWeight.Medium), color = c.mid)
+            if (explanation != null) Text(
+                explanation,
+                style = Kiko.type.micro.copy(fontWeight = FontWeight.Medium),
+                color = c.mid,
+            )
             if (onThanks != null || onSave != null || footer != null) {
-                Row(Modifier.padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (onThanks != null) ActionText("Merci", onThanks)
-                    if (onSave != null) ActionText("Ajouter au carnet", onSave)
-                    if (footer != null) Text(footer, style = Kiko.type.micro, color = c.soft, modifier = Modifier.padding(vertical = 4.dp))
+                Row(
+                    Modifier.padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (onThanks != null) ActionText(stringResource(Res.string.chat_thanks), onThanks)
+                    if (onSave != null) ActionText(stringResource(Res.string.chat_add_to_notebook), onSave)
+                    if (footer != null) Text(
+                        footer,
+                        style = Kiko.type.micro,
+                        color = c.soft,
+                        modifier = Modifier.padding(vertical = 4.dp),
+                    )
                 }
             }
         }
@@ -277,13 +355,24 @@ fun KikoChatRequestCard(
             KikoAvatar(name, size = 40.dp)
             Column(Modifier.weight(1f)) {
                 NameLine(name, verified)
-                Text("veut discuter avec toi", style = Kiko.type.micro, color = Kiko.colors.mid)
+                Text(stringResource(Res.string.chat_wants_to_talk), style = Kiko.type.micro, color = Kiko.colors.mid)
             }
         }
         Text(message, style = Kiko.type.caption, color = Kiko.colors.ink)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            KikoButton("Refuser", onDecline, Modifier.weight(1f), style = KikoButtonStyle.White, size = KikoButtonSize.Small)
-            KikoButton("Accepter", onAccept, Modifier.weight(1f), size = KikoButtonSize.Small)
+            KikoButton(
+                stringResource(Res.string.common_refuse),
+                onDecline,
+                Modifier.weight(1f),
+                style = KikoButtonStyle.White,
+                size = KikoButtonSize.Small,
+            )
+            KikoButton(
+                stringResource(Res.string.common_accept),
+                onAccept,
+                Modifier.weight(1f),
+                size = KikoButtonSize.Small,
+            )
         }
     }
 }
@@ -295,7 +384,7 @@ fun KikoChatInput(
     onValueChange: (String) -> Unit,
     onSend: () -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Écris un message…",
+    placeholder: String = stringResource(Res.string.chat_input_placeholder),
     onVoice: (() -> Unit)? = null,
     onAttach: (() -> Unit)? = null,
 ) {
@@ -307,13 +396,29 @@ fun KikoChatInput(
     ) {
         // Comme la maquette 16 : le micro à gauche, l'envoi toujours à droite.
         if (onVoice != null) {
-            Box(Modifier.size(36.dp).clickable(role = Role.Button, onClick = onVoice), contentAlignment = Alignment.Center) {
-                Icon(KikoIcons.Mic, contentDescription = "Message vocal", tint = c.mid, modifier = Modifier.size(24.dp))
+            Box(
+                Modifier.size(36.dp).clickable(role = Role.Button, onClick = onVoice),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    KikoIcons.Mic,
+                    contentDescription = stringResource(Res.string.common_voice_message),
+                    tint = c.mid,
+                    modifier = Modifier.size(24.dp),
+                )
             }
         }
         if (onAttach != null) {
-            Box(Modifier.size(36.dp).clickable(role = Role.Button, onClick = onAttach), contentAlignment = Alignment.Center) {
-                Icon(KikoIcons.Photo, contentDescription = "Envoyer une photo", tint = c.mid, modifier = Modifier.size(24.dp))
+            Box(
+                Modifier.size(36.dp).clickable(role = Role.Button, onClick = onAttach),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    KikoIcons.Photo,
+                    contentDescription = stringResource(Res.string.chat_send_photo),
+                    tint = c.mid,
+                    modifier = Modifier.size(24.dp),
+                )
             }
         }
         BasicTextField(
@@ -345,7 +450,12 @@ fun KikoChatInput(
                 .clickable(enabled = canSend, role = Role.Button, onClick = onSend),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(KikoIcons.Send, contentDescription = "Envoyer", tint = c.onPrimary, modifier = Modifier.size(20.dp))
+            Icon(
+                KikoIcons.Send,
+                contentDescription = stringResource(Res.string.common_send),
+                tint = c.onPrimary,
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }
