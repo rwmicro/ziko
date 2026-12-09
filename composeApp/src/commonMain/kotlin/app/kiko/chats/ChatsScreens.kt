@@ -51,6 +51,7 @@ import app.kiko.data.MessageKind
 import app.kiko.data.call
 import app.kiko.data.correction
 import app.kiko.data.voice
+import app.kiko.i18n.text
 import app.kiko.media.audioType
 import app.kiko.media.prepareImage
 import app.kiko.media.rememberVoicePlayer
