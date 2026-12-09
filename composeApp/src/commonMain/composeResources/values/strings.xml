@@ -346,9 +346,33 @@
     <string name="manage_paused">En pause. Plus revient le %1$s.</string>
     <string name="manage_plan_line">%1$s · %2$s par mois</string>
     <string name="manage_trial">Essai gratuit jusqu'au %1$s, puis %2$s.</string>
+    <string name="me_city_time">%1$s · il est %2$s</string>
     <string name="me_delete_account">Supprimer mon compte</string>
+    <plurals name="me_notebook_due">
+        <item quantity="one">Révisions espacées · %1$d mot aujourd'hui</item>
+        <item quantity="other">Révisions espacées · %1$d mots aujourd'hui</item>
+    </plurals>
+    <string name="me_notebook_empty">Garde les corrections de tes partenaires, tu les réviseras ici.</string>
+    <string name="me_notebook_review">Réviser</string>
+    <string name="me_notebook_title">Mon carnet</string>
+    <string name="me_notebook_up_to_date">Révisions espacées · rien à revoir aujourd'hui</string>
+    <string name="me_notebook_write">Discuter</string>
+    <string name="me_settings">Réglages</string>
     <string name="me_sign_out">Me déconnecter</string>
-    <string name="me_subtitle">Ton niveau et ton carnet arriveront ici.</string>
+    <plurals name="me_stat_corrections">
+        <item quantity="one">correction</item>
+        <item quantity="other">corrections</item>
+    </plurals>
+    <plurals name="me_stat_streaks">
+        <item quantity="one">série</item>
+        <item quantity="other">séries</item>
+    </plurals>
+    <plurals name="me_stat_words">
+        <item quantity="one">mot</item>
+        <item quantity="other">mots</item>
+    </plurals>
+    <string name="me_time_now">Il est %1$s</string>
+    <string name="me_title">Moi</string>
     <string name="media_discard_voice">Jeter le vocal</string>
     <string name="media_pause">Pause</string>
     <string name="media_recording">Enregistrement · %1$s</string>

@@ -1,13 +1,7 @@
 package app.kiko.main
 
 import app.kiko.data.describe
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -15,16 +9,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.kiko.chats.SheetOverlay
 import app.kiko.notifications.LocalStore
 import app.kiko.notifications.WidgetStreak
 import app.kiko.plus.GreetingLimitSheet
 import app.kiko.plus.PerksService
-import app.kiko.plus.PlusBadge
-import app.kiko.plus.PlusCardBand
 import app.kiko.plus.PlusController
 import app.kiko.plus.PlusFlow
 import app.kiko.plus.PlusLimits
@@ -34,25 +23,7 @@ import app.kiko.plus.StreakDangerSheet
 import app.kiko.plus.TravelModeSheet
 import app.kiko.plus.TravelPlan
 import app.kiko.plus.TravelWhen
-import app.kiko.plus.goldRing
-import app.kiko.plus.memberCard
 import app.kiko.plus.untilHour
-import app.kiko.resources.Res
-import app.kiko.resources.plus_free_days
-import app.kiko.resources.plus_gift_to
-import app.kiko.resources.plus_my_card
-import app.kiko.resources.plus_my_subscription
-import app.kiko.resources.plus_plan_value
-import app.kiko.resources.plus_profile_visits
-import app.kiko.resources.plus_travel_mode
-import app.kiko.resources.plus_try
-import app.kiko.resources.plus_visits_week
-import app.kiko.ui.components.KikoAvatar
-import app.kiko.ui.components.KikoCard
-import app.kiko.ui.components.KikoIcons
-import app.kiko.ui.components.KikoMenuRow
-import app.kiko.ui.components.KikoSectionLabel
-import app.kiko.ui.theme.Kiko
 import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -65,95 +36,6 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
-import org.jetbrains.compose.resources.stringResource
-
-/**
- * Plus dans l'onglet Moi (maquette 10). Membre : l'anneau doré, le badge et la carte rangée
- * en bandeau, sans bloc publicitaire. Sinon : trois lignes sobres qui mènent aux écrans Plus.
- */
-@OptIn(ExperimentalTime::class)
-@Composable
-internal fun PlusSection(
-    plus: PlusController,
-    profile: PlusProfile,
-    onPlus: (PlusRoute) -> Unit,
-    onTravel: () -> Unit,
-) {
-    val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
-    val card = memberCard(profile, plus.status, today)
-    // Un partenaire à qui offrir Plus (maquette 6), s'il y en a un.
-    val giftTo = profile.partnerId?.let { id -> profile.partnerName?.let { PlusRoute.Gift(id, it) } }
-    val visits = plus.visits.size
-    val visitsLabel = if (visits == 0) null else stringResource(Res.string.plus_visits_week, visits)
-    if (plus.isMember) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                KikoAvatar(card.firstName, Modifier.goldRing(3.dp), size = 56.dp)
-                Text(card.firstName, style = Kiko.type.name, color = Kiko.colors.ink)
-                PlusBadge()
-            }
-            KikoSectionLabel(stringResource(Res.string.plus_my_card))
-            PlusCardBand(card, onClick = { onPlus(PlusRoute.Card) })
-            KikoCard(contentPadding = PaddingValues(horizontal = 16.dp)) {
-                KikoMenuRow(
-                    stringResource(Res.string.plus_profile_visits),
-                    icon = KikoIcons.Partners,
-                    value = visitsLabel,
-                    onClick = { onPlus(PlusRoute.Visits) },
-                )
-                val plan = plus.status.plan?.let { stringResource(
-                    Res.string.plus_plan_value,
-                    stringResource(it.title),
-                ) } ?: "Plus"
-                KikoMenuRow(
-                    stringResource(Res.string.plus_my_subscription),
-                    icon = KikoIcons.Settings,
-                    value = plan,
-                    onClick = { onPlus(PlusRoute.Manage) },
-                )
-                KikoMenuRow(stringResource(Res.string.plus_travel_mode), icon = KikoIcons.Flag, onClick = onTravel)
-                giftTo?.let {
-                    KikoMenuRow(
-                        stringResource(Res.string.plus_gift_to, it.partnerName),
-                        icon = KikoIcons.Plus,
-                        onClick = { onPlus(it) },
-                    )
-                }
-            }
-        }
-    } else {
-        KikoCard(contentPadding = PaddingValues(horizontal = 16.dp)) {
-            Row(
-                Modifier.padding(top = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text("Ziko", style = Kiko.type.name, color = Kiko.colors.ink)
-                PlusBadge()
-            }
-            KikoMenuRow(
-                stringResource(Res.string.plus_try),
-                icon = KikoIcons.Trophy,
-                value = stringResource(Res.string.plus_free_days, plus.offers.trialDays),
-                onClick = { onPlus(PlusRoute.Paywall) },
-            )
-            KikoMenuRow(
-                stringResource(Res.string.plus_profile_visits),
-                icon = KikoIcons.Partners,
-                value = visitsLabel,
-                onClick = { onPlus(PlusRoute.Visits) },
-            )
-            KikoMenuRow(stringResource(Res.string.plus_travel_mode), icon = KikoIcons.Flag, onClick = onTravel)
-            giftTo?.let {
-                KikoMenuRow(
-                    stringResource(Res.string.plus_gift_to, it.partnerName),
-                    icon = KikoIcons.Plus,
-                    onClick = { onPlus(it) },
-                )
-            }
-        }
-    }
-}
 
 /** Ce qui s'ouvre par-dessus l'app connectée pour Plus. */
 internal class PlusUiState {
