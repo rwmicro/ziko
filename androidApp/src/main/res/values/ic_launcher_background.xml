@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fond de l'icône : la couleur principale de Ziko (KikoColors.primary). -->
+    <color name="ic_launcher_background">#C8381A</color>
+</resources>
