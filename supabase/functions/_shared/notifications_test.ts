@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { choose } from "./variants.ts";
 import { mediaPaths } from "./forget.ts";
 import { CONTACT, inactivityWarning } from "./mail.ts";
-import { type Candidate, cityOf, eligible, formatDay, formatTime, render, templates } from "./copy.ts";
+import { type Candidate, cityOf, eligible, formatDay, formatTime, indonesian, render, templates, textOf } from "./copy.ts";
 import { deliveries, type OutboxRow } from "./payloads.ts";
 import { plan } from "./plan.ts";
 import { claims, isUuid, livekitToken } from "./livekit.ts";
@@ -32,6 +32,26 @@ Deno.test("chaque variante a un identifiant unique et un texte non vide", () => 
     assert.ok(t.title(c).length > 0 && t.body(c).length > 0, t.id);
     assert.ok(!t.body(c).includes("undefined") && !t.title(c).includes("null"), t.id);
   }
+});
+
+Deno.test("chaque variante existe aussi en indonésien, et la langue de l'app choisit le texte", () => {
+  for (const t of templates) {
+    const c = { ...base, kind: t.kind, days_inactive: t.day ?? 1, minutes_left: 47, months: 1, partner_waiting: true, ui_language: "id" };
+    assert.ok(indonesian[t.id], t.id);
+    const text = textOf(t, c);
+    assert.ok(text.title.length > 0 && text.body.length > 0, t.id);
+    assert.ok(!text.body.includes("undefined") && !text.title.includes("null"), t.id);
+    assert.notEqual(text.title + text.body, t.title(c) + t.body(c), t.id);
+  }
+  const d2 = templates.find((t) => t.id === "d2_waiting")!;
+  assert.equal(textOf(d2, { ...base, ui_language: null }).title, "Ayu attend ta réponse");
+  assert.equal(textOf(d2, { ...base, ui_language: "id" }).title, "Ayu menunggu balasanmu");
+});
+
+Deno.test("plan : la relance part dans la langue de l'app", () => {
+  const now = new Date("2026-11-21T19:30:00Z");
+  const rows = plan([{ ...base, kind: "reengage", days_inactive: 14, dedupe_key: "r", ui_language: "id" }], new Map(), now);
+  assert.equal(rows[0].payload.title, "Kami berhenti mengirim pengingat");
 });
 
 Deno.test("chaque jour de relance a au moins une variante, même sans partenaire ou de nuit chez lui", () => {
@@ -101,6 +121,16 @@ Deno.test("textes des messages, corrections et appels", () => {
   const soon = render("call_soon", { partner_name: "Ayu", at: "2026-11-21T10:09:00Z", partner_time_zone: "Asia/Jakarta" }, "Europe/Paris", now);
   assert.deepEqual(soon, { title: "Appel avec Ayu dans 9 min", body: "11:09 chez toi · 17:09 à Jakarta" });
   assert.equal(render("milestone", { partner_name: "Ayu", streak: 30 }, "UTC", now)?.title, "30 jours avec Ayu !");
+});
+
+Deno.test("textes des messages, corrections et appels en indonésien", () => {
+  const now = new Date("2026-11-21T10:00:00Z");
+  assert.equal(render("request", { sender_name: "Martin", preview: "Salut" }, "Asia/Jakarta", now, "id")?.title, "Martin ingin mengobrol denganmu");
+  assert.equal(render("call", { sender_name: "Martin", at: "2026-11-22T11:00:00Z" }, "Asia/Jakarta", now, "id")?.body, "Besok pukul 18:00");
+  const soon = render("call_soon", { partner_name: "Martin", at: "2026-11-21T10:09:00Z", partner_time_zone: "Europe/Paris" }, "Asia/Jakarta", now, "id");
+  assert.deepEqual(soon, { title: "Telepon dengan Martin dalam 9 menit", body: "17:09 di tempatmu · 11:09 di Paris" });
+  assert.equal(render("milestone", { partner_name: "Martin", streak: 7 }, "UTC", now, "id")?.title, "7 hari dengan Martin!");
+  assert.equal(formatDay("2026-11-24T19:00:00Z", "UTC", now, "id"), "Selasa, 24 November");
 });
 
 const devices = [

@@ -55,21 +55,41 @@ object KikoNotifier {
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         listOf(
-            NotificationChannel(ChannelMessages, "Messages", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Quand un partenaire t'écrit."
+            NotificationChannel(
+                ChannelMessages,
+                context.getString(R.string.channel_messages),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = context.getString(R.string.channel_messages_desc)
             },
-            NotificationChannel(ChannelCorrections, "Corrections", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Quand un partenaire corrige ton message."
+            NotificationChannel(
+                ChannelCorrections,
+                context.getString(R.string.channel_corrections),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.channel_corrections_desc)
             },
-            NotificationChannel(ChannelCalls, "Appels", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Propositions d'appel et appels acceptés."
+            NotificationChannel(
+                ChannelCalls,
+                context.getString(R.string.channel_calls),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = context.getString(R.string.channel_calls_desc)
             },
-            NotificationChannel(ChannelLive, "En direct", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Appel qui approche, série qui va se perdre."
+            NotificationChannel(
+                ChannelLive,
+                context.getString(R.string.channel_live),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.channel_live_desc)
                 setSound(null, null)
             },
-            NotificationChannel(ChannelReminders, "Rappels", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Séries, anniversaires d'amitié. Un par jour au plus, jamais la nuit."
+            NotificationChannel(
+                ChannelReminders,
+                context.getString(R.string.channel_reminders),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.channel_reminders_desc)
             },
         ).forEach(manager::createNotificationChannel)
     }
@@ -95,7 +115,7 @@ object KikoNotifier {
         val name = data["sender_name"] ?: "Ziko"
         val id = chatId(data)
         val sender = person(name, data["sender_id"] ?: name)
-        val style = activeStyle(context, id) ?: NotificationCompat.MessagingStyle(me())
+        val style = activeStyle(context, id) ?: NotificationCompat.MessagingStyle(me(context))
         style.addMessage(NotificationCompat.MessagingStyle.Message(data["preview"] ?: data["body"].orEmpty(), System.currentTimeMillis(), sender))
         pushShortcut(context, conv, name, sender)
         val builder = base(context, ChannelMessages, data)
@@ -104,7 +124,7 @@ object KikoNotifier {
             .setShortcutId(conv)
             .setGroup(Group)
             .addAction(replyAction(context, conv, name, id))
-            .addAction(action(context, ActionReceiver.MarkRead, "Marquer comme lu", conv, id))
+            .addAction(action(context, ActionReceiver.MarkRead, context.getString(R.string.notif_mark_read), conv, id))
         post(context, id, builder.build())
         summary(context)
     }
@@ -127,8 +147,8 @@ object KikoNotifier {
     fun replyFailed(context: Context, conversationId: String, notificationId: Int) {
         val builder = NotificationCompat.Builder(context, ChannelMessages)
             .setSmallIcon(R.drawable.ic_stat_kiko)
-            .setContentTitle("La réponse n'est pas partie")
-            .setContentText("Ouvre la discussion pour réessayer.")
+            .setContentTitle(context.getString(R.string.notif_reply_failed))
+            .setContentText(context.getString(R.string.notif_reply_failed_body))
             .setAutoCancel(true)
             .setContentIntent(openChat(context, conversationId, null, "message", notificationId))
         post(context, notificationId, builder.build())
@@ -155,7 +175,7 @@ object KikoNotifier {
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setLargeIcon(initials(name))
             .setGroup(Group)
-            .addAction(action(context, ActionReceiver.Thank, "Merci 🙏", conv, id))
+            .addAction(action(context, ActionReceiver.Thank, context.getString(R.string.notif_thanks), conv, id))
             .addAction(replyAction(context, conv, name, id))
         post(context, id, builder.build())
         summary(context)
@@ -185,7 +205,7 @@ object KikoNotifier {
             .addAction(
                 NotificationCompat.Action.Builder(
                     0,
-                    "Envoyer un bravo",
+                    context.getString(R.string.notif_send_bravo),
                     ActionReceiver.pending(context, ActionReceiver.Bravo, conv, id, extra = days),
                 ).build(),
             )
@@ -200,7 +220,10 @@ object KikoNotifier {
         val end = at + (data["minutes"]?.toIntOrNull() ?: 15) * 60_000L
         val id = (data["call_id"] ?: conv).hashCode()
         val open = openChat(context, conv, data["outbox_id"], "call_soon", id)
-        val title = "Appel avec ${data["partner_name"] ?: "ton partenaire"}"
+        val title = context.getString(
+            R.string.call_with,
+            data["partner_name"] ?: context.getString(R.string.your_partner),
+        )
         val text = data["body"].orEmpty()
         val timeout = (end - System.currentTimeMillis()).coerceAtLeast(60_000L)
         val notification = if (Build.VERSION.SDK_INT >= 36) {
@@ -214,11 +237,11 @@ object KikoNotifier {
                 .setShowWhen(true)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
-                .setShortCriticalText("Appel")
+                .setShortCriticalText(context.getString(R.string.notif_call_short))
                 .setRequestPromotedOngoing(true)
                 .setCategory(Notification.CATEGORY_EVENT)
                 .setTimeoutAfter(timeout)
-                .addAction(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_stat_kiko), "Rejoindre", open).build())
+                .addAction(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_stat_kiko), context.getString(R.string.notif_join), open).build())
                 .build()
         } else {
             NotificationCompat.Builder(context, ChannelLive)
@@ -233,7 +256,7 @@ object KikoNotifier {
                 .setChronometerCountDown(true)
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
                 .setTimeoutAfter(timeout)
-                .addAction(0, "Rejoindre", open)
+                .addAction(0, context.getString(R.string.notif_join), open)
                 .build()
         }
         post(context, id, notification)
@@ -247,14 +270,14 @@ object KikoNotifier {
             return
         }
         val id = chatId(data) + 3
-        val partner = data["partner_name"] ?: "ton partenaire"
+        val partner = data["partner_name"] ?: context.getString(R.string.your_partner)
         val open = openChat(context, conv, data["outbox_id"], "streak_risk", id)
         val timeout = deadline - System.currentTimeMillis()
         val elapsed = (100 - timeout * 100 / (24 * 3600 * 1000L)).toInt().coerceIn(0, 100)
         val notification = if (Build.VERSION.SDK_INT >= 36) {
             Notification.Builder(context, ChannelLive)
                 .setSmallIcon(Icon.createWithResource(context, R.drawable.ic_stat_kiko))
-                .setContentTitle(data["title"] ?: "Sauve votre série")
+                .setContentTitle(data["title"] ?: context.getString(R.string.notif_save_streak))
                 .setContentText(data["body"])
                 .setLargeIcon(Icon.createWithBitmap(MascotBitmaps.of(KikoMascotMood.Panic)))
                 .setContentIntent(open)
@@ -263,7 +286,7 @@ object KikoNotifier {
                 .setShowWhen(true)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
-                .setShortCriticalText("${data["streak"] ?: ""} j")
+                .setShortCriticalText(context.getString(R.string.notif_days_short, data["streak"].orEmpty()))
                 .setRequestPromotedOngoing(true)
                 .setStyle(
                     Notification.ProgressStyle()
@@ -272,16 +295,12 @@ object KikoNotifier {
                         .setProgressTrackerIcon(Icon.createWithResource(context, R.drawable.ic_stat_flame)),
                 )
                 .setTimeoutAfter(timeout)
-                .addAction(
-                    Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_stat_kiko), "Répondre à $partner", ActionReceiver.pending(context, ActionReceiver.Reply, conv, id, mutable = true))
-                        .addRemoteInput(android.app.RemoteInput.Builder(ActionReceiver.KeyReply).setLabel("Répondre à $partner…").build())
-                        .build(),
-                )
+                .addAction(platformReplyAction(context, conv, partner, id))
                 .build()
         } else {
             NotificationCompat.Builder(context, ChannelLive)
                 .setSmallIcon(R.drawable.ic_stat_kiko)
-                .setContentTitle(data["title"] ?: "Sauve votre série")
+                .setContentTitle(data["title"] ?: context.getString(R.string.notif_save_streak))
                 .setContentText(data["body"])
                 .setLargeIcon(MascotBitmaps.of(KikoMascotMood.Panic))
                 .setContentIntent(open)
@@ -296,6 +315,18 @@ object KikoNotifier {
                 .build()
         }
         post(context, id, notification)
+    }
+
+    /** Bouton « Répondre » des notifications natives (Android 16), qui ne prennent pas NotificationCompat. */
+    private fun platformReplyAction(context: Context, conv: String, partner: String, id: Int): Notification.Action {
+        val input = android.app.RemoteInput.Builder(ActionReceiver.KeyReply)
+            .setLabel(context.getString(R.string.notif_reply_to_hint, partner))
+            .build()
+        return Notification.Action.Builder(
+            Icon.createWithResource(context, R.drawable.ic_stat_kiko),
+            context.getString(R.string.notif_reply_to, partner),
+            ActionReceiver.pending(context, ActionReceiver.Reply, conv, id, mutable = true),
+        ).addRemoteInput(input).build()
     }
 
     // ------------------------------------------------------------------ outils
@@ -347,8 +378,12 @@ object KikoNotifier {
         )
 
     private fun replyAction(context: Context, conv: String, name: String, id: Int): NotificationCompat.Action =
-        NotificationCompat.Action.Builder(0, "Répondre", ActionReceiver.pending(context, ActionReceiver.Reply, conv, id, mutable = true))
-            .addRemoteInput(RemoteInput.Builder(ActionReceiver.KeyReply).setLabel("Répondre à $name…").build())
+        NotificationCompat.Action.Builder(
+            0,
+            context.getString(R.string.notif_reply),
+            ActionReceiver.pending(context, ActionReceiver.Reply, conv, id, mutable = true),
+        )
+            .addRemoteInput(RemoteInput.Builder(ActionReceiver.KeyReply).setLabel(context.getString(R.string.notif_reply_to_hint, name)).build())
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
             .setShowsUserInterface(false)
             .setAllowGeneratedReplies(true)
@@ -366,7 +401,9 @@ object KikoNotifier {
         return NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(current)
     }
 
-    private fun me(): Person = Person.Builder().setName("Moi").setKey("me").build()
+    private fun me(
+        context: Context,
+    ): Person = Person.Builder().setName(context.getString(R.string.me)).setKey("me").build()
 
     private fun person(name: String, key: String): Person =
         Person.Builder().setName(name).setKey(key).setIcon(IconCompat.createWithBitmap(initials(name))).build()

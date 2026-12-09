@@ -21,9 +21,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.kiko.resources.Res
+import app.kiko.resources.badge_verified
 import app.kiko.ui.theme.AvatarTints
 import app.kiko.ui.theme.Kiko
 import kotlin.math.abs
+import org.jetbrains.compose.resources.stringResource
 
 enum class KikoAvatarShape { Circle, Rounded }
 
@@ -94,7 +97,12 @@ fun KikoAvatarPair(first: String, second: String, modifier: Modifier = Modifier,
 fun KikoVerifiedBadge(modifier: Modifier = Modifier, size: Dp = 19.5.dp) {
     val c = Kiko.colors
     Box(modifier.size(size).background(c.primaryFill, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(KikoIcons.Check, contentDescription = "Vérifié", tint = Color.White, modifier = Modifier.size(size * 0.62f))
+        Icon(
+            KikoIcons.Check,
+            contentDescription = stringResource(Res.string.badge_verified),
+            tint = Color.White,
+            modifier = Modifier.size(size * 0.62f),
+        )
     }
 }
 

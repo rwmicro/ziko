@@ -2,10 +2,30 @@
 
 package app.kiko.plus
 
+import app.kiko.i18n.UiText
+import app.kiko.i18n.ui
+import app.kiko.resources.Res
+import app.kiko.resources.common_session_expired
+import app.kiko.resources.err_duo_required
+import app.kiko.resources.err_gift_partner_only
+import app.kiko.resources.err_plus_already
+import app.kiko.resources.err_plus_invalid_partner
+import app.kiko.resources.err_plus_migration
+import app.kiko.resources.err_plus_other_account
+import app.kiko.resources.err_store_closed
+import app.kiko.resources.err_store_no_answer
+import app.kiko.resources.err_store_no_plans
+import app.kiko.resources.err_store_nothing_to_restore
+import app.kiko.resources.offer_no_commitment
+import app.kiko.resources.offer_per_year
+import app.kiko.resources.offer_per_year_both
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.postgrest
+import kotlin.math.roundToInt
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -17,9 +37,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlin.math.roundToInt
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
 
 /**
  * Ziko Plus branché sur le vrai magasin : le magasin encaisse, la fonction serveur « plus »
@@ -57,7 +74,7 @@ class StoreSubscriptionService(
     override suspend fun offers(): PlusOffers =
         guard {
             offersFrom(store.products(PlusProducts.all), store::formatPrice)
-                ?: throw PlusException("Les formules ne sont pas encore en vente dans le magasin.")
+                ?: throw PlusException(Res.string.err_store_no_plans.ui())
         }
 
     override suspend fun status(): PlusStatus =
@@ -71,7 +88,7 @@ class StoreSubscriptionService(
     override suspend fun restore(): PlusStatus =
         guard {
             val found = store.restored().filterNot { PlusProducts.isGift(it.productId) }
-            if (found.isEmpty()) throw PlusException("Aucun abonnement Plus trouvé sur ce compte du magasin.")
+            if (found.isEmpty()) throw PlusException(Res.string.err_store_nothing_to_restore.ui())
             found.forEach { verify(it) }
             status()
         }
@@ -89,7 +106,7 @@ class StoreSubscriptionService(
         guard {
             val answer = client.postgrest.rpc("can_gift_plus", buildJsonObject { put("partner", partnerId) })
             val allowed = answer.data.trim() == "true"
-            if (!allowed) throw PlusException("Tu peux offrir Plus à un partenaire avec qui tu discutes déjà.")
+            if (!allowed) throw PlusException(Res.string.err_gift_partner_only.ui())
             store.buy(PlusProducts.of(length), accountId()).forEach { verify(it, partnerId) }
         }
 
@@ -112,7 +129,7 @@ class StoreSubscriptionService(
     }
 
     private fun accountId(): String =
-        client.auth.currentUserOrNull()?.id ?: throw PlusException("Ta session a expiré. Reconnecte-toi.")
+        client.auth.currentUserOrNull()?.id ?: throw PlusException(Res.string.common_session_expired.ui())
 
     /** Le serveur relit l'achat chez le magasin, l'enregistre, puis le magasin le clôt. */
     private suspend fun verify(
@@ -151,18 +168,16 @@ class StoreSubscriptionService(
 private val plusJson = Json { ignoreUnknownKeys = true }
 
 /** Les erreurs du serveur et du magasin, en phrases claires. */
-internal fun plusMessage(e: Throwable): String {
+internal fun plusMessage(e: Throwable): UiText {
     val raw = (e.message ?: "").lowercase()
     return when {
-        "another account" in raw ->
-            "Cet achat appartient à un autre compte Ziko. Connecte-toi avec ce compte pour le retrouver."
-        "store not configured" in raw -> "Les achats ne sont pas encore ouverts. Réessaie bientôt."
-        "invalid partner" in raw -> "Ce partenaire ne peut pas recevoir Plus pour l'instant."
-        "already plus" in raw -> "Ce partenaire a déjà Plus."
-        "duo required" in raw -> "Passe à la formule Duo pour inviter un partenaire."
-        "could not find the function" in raw || "pgrst202" in raw ->
-            "Le serveur n'est pas encore à jour : il manque la migration Ziko Plus."
-        else -> "Le magasin n'a pas répondu. Réessaie."
+        "another account" in raw -> Res.string.err_plus_other_account.ui()
+        "store not configured" in raw -> Res.string.err_store_closed.ui()
+        "invalid partner" in raw -> Res.string.err_plus_invalid_partner.ui()
+        "already plus" in raw -> Res.string.err_plus_already.ui()
+        "duo required" in raw -> Res.string.err_duo_required.ui()
+        "could not find the function" in raw || "pgrst202" in raw -> Res.string.err_plus_migration.ui()
+        else -> Res.string.err_store_no_answer.ui()
     }
 }
 
@@ -234,12 +249,18 @@ internal fun offersFrom(
                         val pct = (PERCENT - y.priceMicros / 12.0 * PERCENT / m.priceMicros).roundToInt()
                         if (pct >= MIN_BADGE_PERCENT) "−$pct %" else null
                     }
-                PlusOffer(PlusPlan.Yearly, y.price, format(y.priceMicros / 12, y.currency), "${y.price} par an", badge)
+                PlusOffer(
+                    PlusPlan.Yearly,
+                    y.price,
+                    format(y.priceMicros / 12, y.currency),
+                    Res.string.offer_per_year.ui(y.price),
+                    badge,
+                )
             },
-            monthly?.let { PlusOffer(PlusPlan.Monthly, it.price, it.price, "sans engagement") },
+            monthly?.let { PlusOffer(PlusPlan.Monthly, it.price, it.price, Res.string.offer_no_commitment.ui()) },
             duo?.let {
                 val perPerson = format(it.priceMicros / 24, it.currency)
-                PlusOffer(PlusPlan.Duo, it.price, perPerson, "${it.price} par an pour vous deux")
+                PlusOffer(PlusPlan.Duo, it.price, perPerson, Res.string.offer_per_year_both.ui(it.price))
             },
         )
     if (plans.isEmpty()) return null

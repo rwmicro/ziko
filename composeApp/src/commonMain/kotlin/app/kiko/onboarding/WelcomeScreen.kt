@@ -50,12 +50,23 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.kiko.Language
 import app.kiko.Languages
+import app.kiko.i18n.uiLanguage
+import app.kiko.resources.Res
+import app.kiko.resources.onb_have_account
+import app.kiko.resources.welcome_demo
+import app.kiko.resources.welcome_free
+import app.kiko.resources.welcome_headline_end
+import app.kiko.resources.welcome_headline_start
+import app.kiko.resources.welcome_lead
+import app.kiko.resources.welcome_start
+import app.kiko.resources.welcome_swap
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoFlag
 import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.relief
 import app.kiko.ui.theme.Kiko
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Premier lancement : l'accueil choisi sur le Canvas Ziko (« Accueil classique »).
@@ -76,7 +87,8 @@ fun WelcomeScreen(
     footnote: String,
 ) {
     val c = Kiko.colors
-    var swapped by remember { mutableStateOf(false) }
+    // Sur un téléphone en indonésien, la paire commence par l'indonésien (la langue natale proposée).
+    var swapped by remember { mutableStateOf(uiLanguage() == "id") }
     var devTools by remember { mutableStateOf(false) }
     val pair = Languages.beta.take(2).let { if (swapped) it.reversed() else it }
     val greeting = if (swapped) "Halo ! Salut !" else "Salut ! Halo !"
@@ -101,15 +113,15 @@ fun WelcomeScreen(
             WelcomeHero(greeting, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp, bottom = 6.dp))
             Text(
                 buildAnnotatedString {
-                    append("Parle avec de vraies personnes, ")
-                    withStyle(SpanStyle(color = c.primary)) { append("dans leur langue.") }
+                    append(stringResource(Res.string.welcome_headline_start))
+                    withStyle(SpanStyle(color = c.primary)) { append(stringResource(Res.string.welcome_headline_end)) }
                 },
                 style = Kiko.type.display.copy(fontSize = 31.sp),
                 color = c.ink,
                 modifier = Modifier.padding(top = 8.dp),
             )
             Text(
-                "Tu apprends sa langue, elle apprend la tienne. Et c'est toi qui choisis qui peut t'écrire.",
+                stringResource(Res.string.welcome_lead),
                 style = Kiko.type.body,
                 color = c.mid,
                 modifier = Modifier.padding(top = 10.dp),
@@ -128,17 +140,26 @@ fun WelcomeScreen(
             Modifier.fillMaxWidth().widthIn(max = 440.dp).padding(top = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            KikoButton("Commencer", { onStart(pair[0].code) }, Modifier.fillMaxWidth(), enabled = supabaseReady)
-            KikoLinkButton("J'ai déjà un compte", onSignIn, Modifier.fillMaxWidth().padding(vertical = 4.dp))
+            KikoButton(
+                stringResource(Res.string.welcome_start),
+                { onStart(pair[0].code) },
+                Modifier.fillMaxWidth(),
+                enabled = supabaseReady,
+            )
+            KikoLinkButton(
+                stringResource(Res.string.onb_have_account),
+                onSignIn,
+                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            )
             Text(
-                if (supabaseReady) "Parler et se corriger restent gratuits" else footnote,
+                if (supabaseReady) stringResource(Res.string.welcome_free) else footnote,
                 style = Kiko.type.micro,
                 color = c.soft,
                 textAlign = TextAlign.Center,
             )
             if (devTools || !supabaseReady) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 6.dp)) {
-                    KikoLinkButton("Démo sans compte", onDemo, color = c.mid)
+                    KikoLinkButton(stringResource(Res.string.welcome_demo), onDemo, color = c.mid)
                     KikoLinkButton("Design system", onCatalog, color = c.mid)
                 }
                 if (supabaseReady) Text(footnote, style = Kiko.type.micro, color = c.soft)
@@ -242,7 +263,7 @@ private fun SwapButton(
             .clip(CircleShape)
             .background(c.tint, CircleShape)
             .border(2.dp, c.hair, CircleShape)
-            .clickable(role = Role.Button, onClickLabel = "Inverser les langues", onClick = onClick),
+            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.welcome_swap), onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(

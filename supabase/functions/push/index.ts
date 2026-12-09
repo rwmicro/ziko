@@ -1,6 +1,6 @@
 // Vide la file d'envoi (push_outbox) : FCM pour Android, APNs pour iPhone.
 // Réveillée par la base à chaque nouvelle ligne, et chaque minute s'il reste des envois en retard.
-import { adminClient, authorized, json } from "../_shared/db.ts";
+import { adminClient, authorized, json, uiLanguages } from "../_shared/db.ts";
 import { deliveries, type Delivery, type OutboxRow } from "../_shared/payloads.ts";
 import { sendFcm, type SendResult } from "../_shared/fcm.ts";
 import { bundleId, sendApns } from "../_shared/apns.ts";
@@ -20,6 +20,8 @@ Deno.serve(async (req) => {
     if (error) return json({ error: error.message }, 500);
     const rows = (data ?? []) as OutboxRow[];
     if (rows.length === 0) break;
+    const languages = await uiLanguages(db, rows.map((r) => r.user_id));
+    for (const row of rows) row.ui_language = languages.get(row.user_id);
 
     const now = new Date();
     const jobs: { row: OutboxRow; delivery: Delivery }[] = rows.flatMap((row) =>

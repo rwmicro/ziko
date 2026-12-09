@@ -31,7 +31,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import app.kiko.resources.Res
+import app.kiko.resources.common_search
 import app.kiko.ui.theme.Kiko
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Champ de formulaire (`.fld`) : étiquette au-dessus, boîte blanche bordée,
@@ -96,7 +99,7 @@ fun KikoSearchField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Rechercher",
+    placeholder: String = stringResource(Res.string.common_search),
 ) {
     val c = Kiko.colors
     val interaction = remember { MutableInteractionSource() }

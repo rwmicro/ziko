@@ -2,6 +2,15 @@
 // Une personne d'abord : « Ayu t'a écrit » passe avant « Kiko te rappelle ».
 // On ne connaît pas le genre des partenaires : les phrases restent neutres.
 // On n'invente jamais ce que l'autre a dit ou fait.
+// Chaque texte existe en français et en indonésien, choisi par profiles.ui_language (la langue de l'app).
+// L'indonésien est un premier jet : à faire relire par une personne dont c'est la langue maternelle.
+
+/** Langue des textes : celle de l'app de la personne qui reçoit la notification. */
+export type Lang = "fr" | "id";
+
+export function langOf(value: unknown): Lang {
+  return value === "id" ? "id" : "fr";
+}
 
 /** Une ligne de reminder_candidates (voir la migration des notifications). */
 export interface Candidate {
@@ -18,6 +27,8 @@ export interface Candidate {
   days_inactive: number | null;
   months: number | null;
   online_partners: number;
+  /** profiles.ui_language, ajouté par la fonction reminders (absent : français). */
+  ui_language?: string | null;
 }
 
 export interface Template {
@@ -36,9 +47,10 @@ const p = (c: Candidate) => c.partner_name ?? "ton partenaire";
 const hasPartner = (c: Candidate) => c.partner_name != null;
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
-export function duration(months: number): string {
-  if (months < 12) return months === 1 ? "1 mois" : `${months} mois`;
+export function duration(months: number, lang: Lang = "fr"): string {
   const years = Math.floor(months / 12);
+  if (lang === "id") return months < 12 ? `${months} bulan` : `${years} tahun`;
+  if (months < 12) return months === 1 ? "1 mois" : `${months} mois`;
   return years === 1 ? "1 an" : `${years} ans`;
 }
 
@@ -186,6 +198,83 @@ export const templates: Template[] = [
   },
 ];
 
+// La même variante en indonésien, par identifiant (le choix et les conditions restent ceux du tableau).
+const pId = (c: Candidate) => c.partner_name ?? "partnermu";
+type Text = Pick<Template, "title" | "body">;
+export const indonesian: Record<string, Text> = {
+  streak_countdown: {
+    title: (c) => `${c.minutes_left} menit lagi untuk menyelamatkan streak`,
+    body: (c) => `${pId(c)} sudah menulis hari ini. Tinggal kamu.`,
+  },
+  streak_flame: {
+    title: (c) => `🔥 ${c.streak ?? 0} hari dengan ${pId(c)}`,
+    body: (c) => `${pId(c)} sudah melakukan bagiannya hari ini. Satu pesan kecil dan apinya tetap menyala.`,
+  },
+  streak_watching: {
+    title: () => "Kiko diam saja…",
+    body: (c) => `Kiko cuma memperhatikan streak ${c.streak ?? 0} hari kalian dengan ${pId(c)}. 👀`,
+  },
+  anniversary_cake: {
+    title: (c) => `${pId(c)}, ${duration(c.months ?? 1, "id")} berteman`,
+    body: (c) => `${duration(c.months ?? 1, "id")} yang lalu, kalian saling mengirim “halo” pertama. 🎂`,
+  },
+  anniversary_progress: {
+    title: (c) => `Sudah ${duration(c.months ?? 1, "id")} dengan ${pId(c)}!`,
+    body: () => "Bagaimana kalau kalian saling bercerita apa yang sudah dipelajari sejak awal?",
+  },
+  d1_warm_seat: {
+    title: () => "Kiko menyimpan tempat hangat untukmu",
+    body: (c) =>
+      c.online_partners > 0 && hasPartner(c)
+        ? `${pId(c)} sedang online. Kirim “halo”?`
+        : hasPartner(c)
+        ? `Kirim pesan singkat ke ${pId(c)}?`
+        : "Calon partnermu sudah menunggu.",
+  },
+  d1_waiting: {
+    title: (c) => `${pId(c)} mengirimimu pesan`,
+    body: () => "Pesannya menunggu balasanmu. Dua menit sudah cukup.",
+  },
+  d1_question: {
+    title: () => "Pertanyaan hari ini",
+    body: (c) => `Makanan apa yang mengingatkanmu pada masa kecil? Tanyakan ke ${pId(c)}, lalu jawab dalam bahasanya.`,
+  },
+  d2_waiting: {
+    title: (c) => `${pId(c)} menunggu balasanmu`,
+    body: () => "Pesan terakhirnya masih di sana. Satu kalimat cukup untuk memulai lagi.",
+  },
+  d2_no_pressure: {
+    title: () => "Sudah dua hari",
+    body: (c) => (hasPartner(c) ? `Santai saja. ${pId(c)} dan Kiko ada di sini kapan pun kamu mau.` : "Santai saja. Kiko ada di sini kapan pun kamu mau."),
+  },
+  d3_melted: {
+    title: () => "Streak kalian meleleh 🫠",
+    body: () => "Tidak apa-apa. Satu obrolan dan semuanya mulai lagi, Kiko menyimpan hitungannya.",
+  },
+  d3_sulking: {
+    title: () => "Kiko sedikit cemberut 💧",
+    body: (c) => (hasPartner(c) ? `Tiga hari tanpa kabar. Satu pesan ke ${pId(c)} dan semuanya terlupakan.` : "Tiga hari tanpa kabar. Tidak apa-apa, kembalilah kapan pun kamu mau."),
+  },
+  d7_week: {
+    title: () => "Sudah seminggu",
+    body: () => "Partner-partnermu masih mengobrol. Dua menit cukup untuk melanjutkan.",
+  },
+  d7_voice: {
+    title: () => "Kiko punya ide",
+    body: (c) => `Kirim pesan suara 10 detik ke ${pId(c)}. Itu cara paling mudah untuk mulai lagi.`,
+  },
+  d14_goodbye: {
+    title: () => "Kami berhenti mengirim pengingat",
+    body: () => "Sepertinya pengingat tidak membantu. Kiko tidak akan menulis lagi, tapi Kiko tetap ada saat kamu kembali. 💛",
+  },
+};
+
+/** Le titre et le texte d'une variante dans la langue de la personne (français si la traduction manque). */
+export function textOf(t: Template, c: Candidate): Rendered {
+  const text: Text = langOf(c.ui_language) === "id" ? indonesian[t.id] ?? t : t;
+  return { title: text.title(c), body: text.body(c) };
+}
+
 /** Les variantes possibles pour une personne, dans l'ordre du tableau. */
 export function eligible(c: Candidate): Template[] {
   return templates.filter((t) =>
@@ -206,17 +295,20 @@ export function cityOf(tz: string | null | undefined): string {
   return tz.split("/").pop()!.replaceAll("_", " ");
 }
 
+const locale = (lang: Lang) => (lang === "id" ? "id-ID" : "fr-FR");
+
 export function formatTime(iso: string, tz: string): string {
+  // Même format 24 h dans les deux langues (l'indonésien écrirait « 20.00 », moins lisible à côté de l'heure chez l'autre).
   return new Intl.DateTimeFormat("fr-FR", { timeZone: safeTz(tz), hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }
 
 /** « aujourd'hui », « demain » ou « samedi », à l'heure de la personne. */
-export function formatDay(iso: string, tz: string, now: Date): string {
+export function formatDay(iso: string, tz: string, now: Date, lang: Lang = "fr"): string {
   const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: safeTz(tz) }).format(d);
   const target = day(new Date(iso));
-  if (target === day(now)) return "aujourd'hui";
-  if (target === day(new Date(now.getTime() + 86_400_000))) return "demain";
-  return new Intl.DateTimeFormat("fr-FR", { timeZone: safeTz(tz), weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
+  if (target === day(now)) return lang === "id" ? "hari ini" : "aujourd'hui";
+  if (target === day(new Date(now.getTime() + 86_400_000))) return lang === "id" ? "besok" : "demain";
+  return new Intl.DateTimeFormat(locale(lang), { timeZone: safeTz(tz), weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
 }
 
 function safeTz(tz: string): string {
@@ -228,7 +320,15 @@ function safeTz(tz: string): string {
   }
 }
 
-export function milestoneBody(n: number, partner: string): string {
+export function milestoneBody(n: number, partner: string, lang: Lang = "fr"): string {
+  if (lang === "id") {
+    switch (n) {
+      case 7: return `Seminggu berdua, streak terbaik kalian. Kirim ucapan selamat ke ${partner}.`;
+      case 30: return `Sebulan tanpa pernah berhenti. Kirim ucapan selamat ke ${partner}, keberhasilan ini juga miliknya.`;
+      case 100: return "Seratus hari! Sedikit sekali duo yang bertahan selama ini. Selamat untuk kalian berdua.";
+      default: return `Setahun mengobrol dengan ${partner}. Selamat untuk kalian berdua.`;
+    }
+  }
   switch (n) {
     case 7: return `Une semaine à deux, votre meilleure série. Envoie un bravo à ${partner}.`;
     case 30: return `Un mois sans jamais vous lâcher. Envoie un bravo à ${partner}, ce succès est aussi le sien.`;
@@ -246,10 +346,11 @@ export interface Rendered {
 type Payload = Record<string, any>;
 
 /** Le titre et le texte d'une notification de la file, à l'heure du destinataire. */
-export function render(kind: string, payload: Payload, tz: string, now: Date): Rendered | null {
+export function render(kind: string, payload: Payload, tz: string, now: Date, lang: Lang = "fr"): Rendered | null {
   if (typeof payload.title === "string" && typeof payload.body === "string") {
     return { title: payload.title, body: payload.body };
   }
+  if (lang === "id") return renderId(kind, payload, tz, now);
   const who = payload.sender_name ?? payload.partner_name ?? "Quelqu'un";
   const when = (iso: string | undefined) =>
     iso ? `${capitalize(formatDay(iso, tz, now))} à ${formatTime(iso, tz)}` : "Ouvre la discussion pour voir l'heure.";
@@ -276,6 +377,38 @@ export function render(kind: string, payload: Payload, tz: string, now: Date): R
     }
     case "milestone":
       return { title: `${payload.streak} jours avec ${who} !`, body: milestoneBody(Number(payload.streak), who) };
+    default:
+      return null;
+  }
+}
+
+function renderId(kind: string, payload: Payload, tz: string, now: Date): Rendered | null {
+  const who = payload.sender_name ?? payload.partner_name ?? "Seseorang";
+  const when = (iso: string | undefined) =>
+    iso ? `${capitalize(formatDay(iso, tz, now, "id"))} pukul ${formatTime(iso, tz)}` : "Buka obrolan untuk melihat jamnya.";
+  switch (kind) {
+    case "message":
+      return { title: who, body: payload.preview ?? "" };
+    case "request":
+      return { title: `${who} ingin mengobrol denganmu`, body: payload.preview ?? "" };
+    case "correction":
+      return {
+        title: `${who} mengoreksi pesanmu`,
+        body: [payload.corrected, payload.note].filter((s) => s).join("\n"),
+      };
+    case "call":
+      return { title: `${who} mengajakmu telepon`, body: when(payload.at) };
+    case "call_accepted":
+      return { title: `${who} menerima ajakan teleponmu`, body: when(payload.at) };
+    case "call_soon": {
+      const minutes = Math.max(1, Math.round((Date.parse(payload.at) - now.getTime()) / 60_000));
+      return {
+        title: `Telepon dengan ${who} dalam ${minutes} menit`,
+        body: `${formatTime(payload.at, tz)} di tempatmu · ${formatTime(payload.at, payload.partner_time_zone ?? "UTC")} di ${cityOf(payload.partner_time_zone)}`,
+      };
+    }
+    case "milestone":
+      return { title: `${payload.streak} hari dengan ${who}!`, body: milestoneBody(Number(payload.streak), who, "id") };
     default:
       return null;
   }

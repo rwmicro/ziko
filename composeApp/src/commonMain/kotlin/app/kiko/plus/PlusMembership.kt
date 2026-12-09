@@ -24,6 +24,57 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import app.kiko.i18n.text
+import app.kiko.resources.Res
+import app.kiko.resources.cancel_anyway
+import app.kiko.resources.cancel_headline
+import app.kiko.resources.cancel_lead
+import app.kiko.resources.cancel_monthly_detail
+import app.kiko.resources.cancel_nothing_billed
+import app.kiko.resources.cancel_nothing_billed_until
+import app.kiko.resources.cancel_pause_month
+import app.kiko.resources.cancel_switch_monthly
+import app.kiko.resources.common_later
+import app.kiko.resources.duo_choose_other
+import app.kiko.resources.duo_choose_partner
+import app.kiko.resources.duo_each_per_month
+import app.kiko.resources.duo_headline
+import app.kiko.resources.duo_invite
+import app.kiko.resources.duo_kicker
+import app.kiko.resources.duo_own_account
+import app.kiko.resources.duo_partner_gets
+import app.kiko.resources.duo_share_payment
+import app.kiko.resources.duo_your_partner
+import app.kiko.resources.gift_corrected_times
+import app.kiko.resources.gift_from
+import app.kiko.resources.gift_give_to
+import app.kiko.resources.gift_headline
+import app.kiko.resources.gift_offered
+import app.kiko.resources.gift_once
+import app.kiko.resources.gift_thanks
+import app.kiko.resources.gift_title
+import app.kiko.resources.impact_greetings
+import app.kiko.resources.impact_streaks
+import app.kiko.resources.impact_travel
+import app.kiko.resources.manage_active
+import app.kiko.resources.manage_cancel
+import app.kiko.resources.manage_cancelled
+import app.kiko.resources.manage_duo_line
+import app.kiko.resources.manage_each
+import app.kiko.resources.manage_go_duo
+import app.kiko.resources.manage_impact
+import app.kiko.resources.manage_next_payment
+import app.kiko.resources.manage_pause
+import app.kiko.resources.manage_pause_up_to
+import app.kiko.resources.manage_paused
+import app.kiko.resources.manage_plan_line
+import app.kiko.resources.manage_trial
+import app.kiko.resources.plus_change_plan
+import app.kiko.resources.plus_my_subscription
+import app.kiko.resources.welcome_plus_card
+import app.kiko.resources.welcome_plus_card_trial
+import app.kiko.resources.welcome_plus_profile
+import app.kiko.resources.welcome_plus_title
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoIcons
@@ -34,6 +85,7 @@ import app.kiko.ui.theme.Kiko
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import org.jetbrains.compose.resources.stringResource
 
 /** Écran 5 · Plus Duo : on apprend en binôme, on paie en binôme. */
 @Composable
@@ -47,18 +99,15 @@ internal fun PlusDuoScreen(
     onOtherPartner: () -> Unit,
     onClose: () -> Unit,
 ) {
-    val who = partner ?: "un partenaire"
-    PlusScaffold(
+        PlusScaffold(
         onClose = onClose,
         trailing = { PlusTag("Duo") },
         foot = {
             KikoButton(
-                if (partner !=
-                    null
-                ) {
-                    "Inviter $partner"
+                if (partner != null) {
+                    stringResource(Res.string.duo_invite, partner)
                 } else {
-                    "Choisir un partenaire"
+                    stringResource(Res.string.duo_choose_partner)
                 },
                 if (partner !=
                     null
@@ -70,7 +119,7 @@ internal fun PlusDuoScreen(
                 Modifier.fillMaxWidth(),
                 enabled = !busy,
             )
-            if (partner != null) KikoLinkButton("Choisir un autre partenaire", onOtherPartner)
+            if (partner != null) KikoLinkButton(stringResource(Res.string.duo_choose_other), onOtherPartner)
             PlusError(error)
         },
     ) {
@@ -97,12 +146,12 @@ internal fun PlusDuoScreen(
             }
         }
         Text(
-            "PLUS DUO",
+            stringResource(Res.string.duo_kicker),
             style = Kiko.type.label.copy(fontSize = 16.sp, letterSpacing = 0.14.em),
             color = PlusColors.gold,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
-        PlusHeadline("Apprenez à deux, payez moitié")
+        PlusHeadline(stringResource(Res.string.duo_headline))
         PlusPanel(gold = true) {
             Row(
                 Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
@@ -115,18 +164,16 @@ internal fun PlusDuoScreen(
                     color = PlusColors.gold,
                 )
                 Column {
-                    Text("chacun, par mois", style = Kiko.type.body, color = PlusColors.text)
-                    Text(offer.detail, style = Kiko.type.body, color = PlusColors.text)
+                    Text(stringResource(Res.string.duo_each_per_month), style = Kiko.type.body, color = PlusColors.text)
+                    Text(offer.detail.text(), style = Kiko.type.body, color = PlusColors.text)
                 }
             }
         }
-        PlusCheckLine("Chacun garde son compte et ses conversations.")
+        PlusCheckLine(stringResource(Res.string.duo_own_account))
         PlusCheckLine(
-            "${who.replaceFirstChar {
-                it.uppercase()
-            }} a Plus dès qu'${if (partner != null) "elle" else "il"} accepte ton invitation.",
+            stringResource(Res.string.duo_partner_gets, partner ?: stringResource(Res.string.duo_your_partner)),
         )
-        PlusCheckLine("Vous pouvez partager le paiement, ou tu offres sa part.")
+        PlusCheckLine(stringResource(Res.string.duo_share_payment))
     }
 }
 
@@ -147,9 +194,14 @@ internal fun PlusGiftScreen(
     PlusScaffold(
         onClose = onBack,
         back = true,
-        title = "Offrir",
+        title = stringResource(Res.string.gift_title),
         foot = {
-            KikoButton("Offrir à $partner", onGive, Modifier.fillMaxWidth(), enabled = !busy)
+            KikoButton(
+                stringResource(Res.string.gift_give_to, partner),
+                onGive,
+                Modifier.fillMaxWidth(),
+                enabled = !busy,
+            )
             PlusError(error)
         },
     ) {
@@ -170,15 +222,19 @@ internal fun PlusGiftScreen(
         ) {
             PlusWordmark(big = 26.sp, small = 14.sp)
             Text(
-                "${selected.title} offert${if (selected.months > 1) "s" else ""}",
+                stringResource(Res.string.gift_offered, stringResource(selected.title)),
                 style = Kiko.type.titleSmall,
                 color = PlusColors.text,
             )
-            Text("de la part de $me", style = Kiko.type.caption, color = PlusColors.textMuted)
+            Text(stringResource(Res.string.gift_from, me), style = Kiko.type.caption, color = PlusColors.textMuted)
         }
-        PlusHeadline("Offre Plus à $partner", center = false)
-        val thanks = if (corrections != null && corrections > 0) "Elle t'a corrigé $corrections fois. " else ""
-        PlusLead("${thanks}Un mois de Plus, c'est une belle façon de dire merci.", center = false)
+        PlusHeadline(stringResource(Res.string.gift_headline, partner), center = false)
+        val lead = if (corrections != null && corrections > 0) {
+            stringResource(Res.string.gift_corrected_times, partner, corrections)
+        } else {
+            stringResource(Res.string.gift_thanks)
+        }
+        PlusLead(lead, center = false)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             gifts.forEach { g ->
                 GiftOption(
@@ -219,10 +275,14 @@ private fun GiftOption(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(gift.length.title, style = Kiko.type.name, color = if (selected) PlusColors.ink else PlusColors.text)
+        Text(
+            stringResource(gift.length.title),
+            style = Kiko.type.name,
+            color = if (selected) PlusColors.ink else PlusColors.text,
+        )
         Text(gift.price, style = Kiko.type.titleSmall, color = if (selected) PlusColors.primary else PlusColors.text)
         Text(
-            "une seule fois",
+            stringResource(Res.string.gift_once),
             style = Kiko.type.caption,
             color = if (selected) Color(0xFF6E6259) else PlusColors.textMuted,
         )
@@ -240,15 +300,17 @@ internal fun PlusWelcomeScreen(
     PlusScaffold(
         onClose = onLater,
         foot = {
-            KikoButton("Voir mon profil", onProfile, Modifier.fillMaxWidth())
-            KikoLinkButton("Plus tard", onLater)
+            KikoButton(stringResource(Res.string.welcome_plus_profile), onProfile, Modifier.fillMaxWidth())
+            KikoLinkButton(stringResource(Res.string.common_later), onLater)
         },
     ) {
         PlusSpacer(30.dp)
         PlusMembershipCard(card, Modifier.padding(horizontal = 4.dp), tilted = true)
-        PlusHeadline("Bienvenue dans Plus !")
-        val trial = trialEndsAt?.let { " Ton essai court jusqu'au ${it.longFr()}." } ?: ""
-        PlusLead("Ta carte est rangée dans ton profil.$trial")
+        PlusHeadline(stringResource(Res.string.welcome_plus_title))
+        PlusLead(
+            trialEndsAt?.let { stringResource(Res.string.welcome_plus_card_trial, it.longFr()) }
+                ?: stringResource(Res.string.welcome_plus_card),
+        )
     }
 }
 
@@ -265,7 +327,7 @@ internal fun PlusManageScreen(
     onBack: () -> Unit,
 ) {
     val offer = status.plan?.let(offers::offer)
-    PlusScaffold(onClose = onBack, back = true, title = "Mon abonnement") {
+    PlusScaffold(onClose = onBack, back = true, title = stringResource(Res.string.plus_my_subscription)) {
         Column(
             Modifier
                 .fillMaxWidth()
@@ -282,51 +344,49 @@ internal fun PlusManageScreen(
             PlusWordmark(big = 26.sp, small = 15.sp, plusColor = PlusColors.text)
             if (offer != null) {
                 val line =
-                    if (offer.plan ==
-                        PlusPlan.Duo
-                    ) {
-                        "Duo · ${offer.perMonth} chacun par mois"
+                    if (offer.plan == PlusPlan.Duo) {
+                        stringResource(Res.string.manage_duo_line, offer.perMonth)
                     } else {
-                        "${offer.plan.title} · ${offer.perMonth} par mois"
+                        stringResource(Res.string.manage_plan_line, stringResource(offer.plan.title), offer.perMonth)
                     }
                 Text(line, style = Kiko.type.titleSmall, color = PlusColors.text)
             }
             Text(manageSubtitle(status), style = Kiko.type.body, color = PlusColors.textMuted)
         }
         Text(
-            "CE QUE PLUS T'A APPORTÉ",
+            stringResource(Res.string.manage_impact),
             style = Kiko.type.label.copy(fontSize = 15.sp, letterSpacing = 0.12.em),
             color = PlusColors.gold,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ImpactTile(impact.partnersFromTravel, "partenaires grâce au voyage", Modifier.weight(1f))
-            ImpactTile(impact.streaksSaved, "séries sauvées", Modifier.weight(1f))
-            ImpactTile(impact.greetingsSent, "saluts envoyés", Modifier.weight(1f))
+            ImpactTile(impact.partnersFromTravel, stringResource(Res.string.impact_travel), Modifier.weight(1f))
+            ImpactTile(impact.streaksSaved, stringResource(Res.string.impact_streaks), Modifier.weight(1f))
+            ImpactTile(impact.greetingsSent, stringResource(Res.string.impact_greetings), Modifier.weight(1f))
         }
         PlusPanel {
             if (status.plan != PlusPlan.Duo) {
                 ManageRow(
                     KikoIcons.Partners,
-                    "Passer en Duo",
+                    stringResource(Res.string.manage_go_duo),
                     offers.offer(PlusPlan.Duo)?.let {
-                        "${it.perMonth} chacun"
+                        stringResource(Res.string.manage_each, it.perMonth)
                     },
                     onClick = onDuo,
                 )
             }
-            ManageRow(KikoIcons.Settings, "Changer de formule", null, onClick = onChangePlan)
+            ManageRow(KikoIcons.Settings, stringResource(Res.string.plus_change_plan), null, onClick = onChangePlan)
             if (status.pausedUntil == null && !status.cancelled) {
                 ManageRow(
                     KikoIcons.Pause,
-                    "Mettre en pause",
-                    "jusqu'à ${PlusLimits.MaxPauseMonths} mois",
+                    stringResource(Res.string.manage_pause),
+                    stringResource(Res.string.manage_pause_up_to, PlusLimits.MaxPauseMonths),
                     onClick = onPause,
                 )
             }
             if (!status.cancelled) {
                 ManageRow(
                     KikoIcons.Close,
-                    "Résilier",
+                    stringResource(Res.string.manage_cancel),
                     null,
                     destructive = true,
                     last = true,
@@ -337,16 +397,17 @@ internal fun PlusManageScreen(
     }
 }
 
+@Composable
 private fun manageSubtitle(status: PlusStatus): String =
     when {
-        status.pausedUntil != null -> "En pause. Plus revient le ${status.pausedUntil.longFr()}."
+        status.pausedUntil != null -> stringResource(Res.string.manage_paused, status.pausedUntil.longFr())
         status.cancelled && status.renewsAt != null ->
-            "Résilié. Plus reste actif jusqu'au ${status.renewsAt.shortFrWithYear()}."
+            stringResource(Res.string.manage_cancelled, status.renewsAt.shortFrWithYear())
         status.trialEndsAt != null && status.renewalPrice != null ->
-            "Essai gratuit jusqu'au ${status.trialEndsAt.shortFr()}, puis ${status.renewalPrice}."
+            stringResource(Res.string.manage_trial, status.trialEndsAt.shortFr(), status.renewalPrice)
         status.renewsAt != null && status.renewalPrice != null ->
-            "Prochain paiement : ${status.renewalPrice} le ${status.renewsAt.shortFrWithYear()}"
-        else -> "Abonnement actif"
+            stringResource(Res.string.manage_next_payment, status.renewalPrice, status.renewsAt.shortFrWithYear())
+        else -> stringResource(Res.string.manage_active)
     }
 
 @Composable
@@ -427,19 +488,17 @@ internal fun PlusBeforeCancelScreen(
         back = true,
         foot = {
             KikoButton(
-                if (choice ==
-                    CancelAlternative.Pause
-                ) {
-                    "Mettre en pause"
+                if (choice == CancelAlternative.Pause) {
+                    stringResource(Res.string.manage_pause)
                 } else {
-                    "Passer au mois"
+                    stringResource(Res.string.cancel_switch_monthly)
                 },
                 onConfirmAlternative,
                 Modifier.fillMaxWidth(),
                 enabled = !busy,
             )
             KikoButton(
-                "Résilier quand même",
+                stringResource(Res.string.cancel_anyway),
                 onCancelAnyway,
                 Modifier.fillMaxWidth(),
                 style = app.kiko.ui.components.KikoButtonStyle.White,
@@ -449,18 +508,19 @@ internal fun PlusBeforeCancelScreen(
         },
     ) {
         KikoMascot(size = 150.dp, modifier = Modifier.align(Alignment.CenterHorizontally))
-        PlusHeadline("Une pause plutôt qu'un au revoir ?")
-        PlusLead("Tes séries, ton carnet et ta carte de membre restent là, quoi que tu choisisses.")
+        PlusHeadline(stringResource(Res.string.cancel_headline))
+        PlusLead(stringResource(Res.string.cancel_lead))
         AlternativeOption(
-            "Pause d'un mois",
-            "Rien n'est facturé." + (resumeOn?.let { " Plus revient le ${it.longFr()}." } ?: ""),
+            stringResource(Res.string.cancel_pause_month),
+            resumeOn?.let { stringResource(Res.string.cancel_nothing_billed_until, it.longFr()) }
+                ?: stringResource(Res.string.cancel_nothing_billed),
             selected = choice == CancelAlternative.Pause,
             onClick = { onChoice(CancelAlternative.Pause) },
         )
         if (monthly != null) {
             AlternativeOption(
-                "Passer au mois",
-                "${monthly.price} sans engagement, arrêt quand tu veux.",
+                stringResource(Res.string.cancel_switch_monthly),
+                stringResource(Res.string.cancel_monthly_detail, monthly.price),
                 selected = choice == CancelAlternative.Monthly,
                 onClick = { onChoice(CancelAlternative.Monthly) },
             )

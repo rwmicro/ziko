@@ -1,5 +1,6 @@
 package app.kiko.android.push
 
+import app.kiko.android.R
 import app.kiko.calls.Calls
 import app.kiko.notifications.AppVisibility
 import app.kiko.notifications.PushRegistry
@@ -18,7 +19,11 @@ class KikoMessagingService : FirebaseMessagingService() {
         when (data["type"]) {
             "call_ring" -> {
                 val call = data["call_id"] ?: return
-                Calls.onIncoming(call, data["conversation_id"].orEmpty(), data["caller_name"] ?: "Quelqu'un")
+                Calls.onIncoming(
+                    call,
+                    data["conversation_id"].orEmpty(),
+                    data["caller_name"] ?: getString(R.string.someone),
+                )
                 return
             }
             "call_cancel" -> {

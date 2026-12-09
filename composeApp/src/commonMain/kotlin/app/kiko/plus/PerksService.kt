@@ -1,7 +1,19 @@
 package app.kiko.plus
 
+import app.kiko.i18n.UiText
+import app.kiko.i18n.ui
+import app.kiko.resources.Res
+import app.kiko.resources.err_invalid_date
+import app.kiko.resources.err_no_freezes
+import app.kiko.resources.err_no_streak
+import app.kiko.resources.err_plus_migration
+import app.kiko.resources.err_server_no_answer
+import app.kiko.resources.err_streak_safe
+import app.kiko.resources.err_travel_plus
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -10,8 +22,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 /** Le voyage prévu : la ville et le jour d'arrivée. */
 data class TravelPlan(
@@ -127,17 +137,16 @@ private data class TravelRow(
 )
 
 /** Les refus du serveur, en phrases claires. */
-internal fun perksMessage(e: Throwable): String {
+internal fun perksMessage(e: Throwable): UiText {
     val raw = (e.message ?: "").lowercase()
     return when {
-        "no freezes left" in raw -> "Tu as utilisé tous tes gels ce mois-ci."
-        "streak safe" in raw -> "Vous avez écrit tous les deux aujourd'hui : ta série ne risque rien."
-        "no streak" in raw -> "Il n'y a pas de série à protéger dans cette discussion."
-        "plus required" in raw -> "Le mode voyage fait partie de Ziko Plus."
-        "invalid date" in raw -> "Choisis une date d'arrivée dans l'année qui vient."
-        "could not find the function" in raw || "pgrst202" in raw ->
-            "Le serveur n'est pas encore à jour : il manque la migration Ziko Plus."
-        else -> "Le serveur n'a pas répondu. Réessaie."
+        "no freezes left" in raw -> Res.string.err_no_freezes.ui()
+        "streak safe" in raw -> Res.string.err_streak_safe.ui()
+        "no streak" in raw -> Res.string.err_no_streak.ui()
+        "plus required" in raw -> Res.string.err_travel_plus.ui()
+        "invalid date" in raw -> Res.string.err_invalid_date.ui()
+        "could not find the function" in raw || "pgrst202" in raw -> Res.string.err_plus_migration.ui()
+        else -> Res.string.err_server_no_answer.ui()
     }
 }
 
@@ -152,7 +161,7 @@ class DemoPerksService(
         (if (plus()) PlusLimits.PlusStreakFreezesPerMonth else PlusLimits.FreeStreakFreezesPerMonth) - used
 
     override suspend fun useFreeze(conversationId: String): Int {
-        if (freezesLeft() <= 0) throw PlusException("Tu as utilisé tous tes gels ce mois-ci.")
+        if (freezesLeft() <= 0) throw PlusException(Res.string.err_no_freezes.ui())
         used++
         return freezesLeft()
     }

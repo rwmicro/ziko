@@ -4,22 +4,35 @@ package app.kiko.partners
 
 import app.kiko.Languages
 import app.kiko.data.Partner
+import app.kiko.resources.Res
+import app.kiko.resources.common_online
+import app.kiko.resources.correction_pref_all_line
+import app.kiko.resources.correction_pref_major_line
+import app.kiko.resources.correction_pref_none_line
+import app.kiko.resources.filter_all_people
+import app.kiko.resources.filter_common
+import app.kiko.resources.filter_verified
+import app.kiko.resources.moment_dawn
+import app.kiko.resources.moment_day
+import app.kiko.resources.moment_dusk
+import app.kiko.resources.moment_night
 import app.kiko.ui.components.KikoTimeOfDay
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.StringResource
 
 /** L'heure qu'il est chez quelqu'un, et le moment de la journée qui colore sa pastille. */
 data class LocalClock(val time: String, val moment: KikoTimeOfDay) {
     /** « c'est le soir », pour la fiche du partenaire. */
-    val momentLabel: String
+    val momentLabel: StringResource
         get() = when (moment) {
-            KikoTimeOfDay.Dawn -> "c'est le matin"
-            KikoTimeOfDay.Day -> "c'est la journée"
-            KikoTimeOfDay.Dusk -> "c'est le soir"
-            KikoTimeOfDay.Night -> "c'est la nuit"
+            KikoTimeOfDay.Dawn -> Res.string.moment_dawn
+            KikoTimeOfDay.Day -> Res.string.moment_day
+            KikoTimeOfDay.Dusk -> Res.string.moment_dusk
+            KikoTimeOfDay.Night -> Res.string.moment_night
         }
 }
 
@@ -45,24 +58,24 @@ fun Partner.isOnline(now: Instant): Boolean = lastSeen?.let { now - it < 5.minut
 
 /** « Bandung · français B1 » sous le prénom. */
 fun Partner.metaLine(): String {
-    val learning = Languages.byCode(learningLanguage)?.nameFr?.lowercase() ?: learningLanguage
+    val learning = Languages.byCode(learningLanguage)?.inSentence() ?: learningLanguage
     return listOfNotNull(city, listOfNotNull(learning, learningLevel).joinToString(" ")).joinToString(" · ")
 }
 
 /** « Préfère qu'on corrige toutes ses erreurs », sur la fiche. */
-fun Partner.correctionLine(): String? = when (correction) {
-    "all" -> "Préfère qu'on corrige toutes ses erreurs"
-    "major_only" -> "Préfère qu'on corrige seulement les grosses erreurs"
-    "none" -> "Préfère ne pas recevoir de corrections pour l'instant"
+fun Partner.correctionLine(): StringResource? = when (correction) {
+    "all" -> Res.string.correction_pref_all_line
+    "major_only" -> Res.string.correction_pref_major_line
+    "none" -> Res.string.correction_pref_none_line
     else -> null
 }
 
 /** Filtres en haut de la liste. Le premier montre tout le monde : il porte le nom de la langue. */
-enum class PartnerFilter(val label: String) {
-    All("Tous"),
-    Common("Intérêts communs"),
-    Online("En ligne"),
-    Verified("Vérifiés"),
+enum class PartnerFilter(val label: StringResource) {
+    All(Res.string.filter_all_people),
+    Common(Res.string.filter_common),
+    Online(Res.string.common_online),
+    Verified(Res.string.filter_verified),
 }
 
 fun List<Partner>.filtered(filter: PartnerFilter, query: String, now: Instant): List<Partner> {

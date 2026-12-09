@@ -35,8 +35,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.kiko.resources.Res
+import app.kiko.resources.common_back
+import app.kiko.resources.common_close
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.theme.Kiko
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * La nuit brune et l'or de Ziko Plus. Ces couleurs ne servent qu'aux écrans Plus ;
@@ -137,14 +141,18 @@ internal fun PlusScaffold(
                             CircleShape,
                         ).clickable(
                             role = Role.Button,
-                            onClickLabel = if (back) "Retour" else "Fermer",
+                            onClickLabel = stringResource(
+                                if (back) Res.string.common_back else Res.string.common_close,
+                            ),
                             onClick = onClose,
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         if (back) KikoIcons.Back else KikoIcons.Close,
-                        contentDescription = if (back) "Retour" else "Fermer",
+                        contentDescription = stringResource(
+                            if (back) Res.string.common_back else Res.string.common_close,
+                        ),
                         tint = PlusColors.text,
                         modifier = Modifier.size(24.dp),
                     )

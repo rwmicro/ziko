@@ -11,38 +11,34 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import app.kiko.data.Partner
-import app.kiko.data.PartnerService
-import app.kiko.data.ChatService
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import app.kiko.calls.CallOverlay
 import app.kiko.chats.ChatCache
 import app.kiko.chats.ChatStore
-import app.kiko.chats.MemoryChatCache
 import app.kiko.chats.ChatsTab
-import app.kiko.ui.components.KikoTab
-import androidx.compose.runtime.rememberCoroutineScope
-import app.kiko.onboarding.HomeScreen
-import app.kiko.partners.PartnersTab
-import app.kiko.ui.components.KikoBottomBar
-import app.kiko.ui.components.KikoButton
-import app.kiko.ui.components.KikoButtonStyle
-import app.kiko.ui.components.KikoEmptyState
-import app.kiko.ui.components.KikoMainTabs
-import app.kiko.ui.components.KikoScreenTitle
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.snapshotFlow
+import app.kiko.chats.MemoryChatCache
+import app.kiko.chats.SheetOverlay
+import app.kiko.chats.kindLabel
+import app.kiko.data.ChatService
+import app.kiko.data.MessageKind
+import app.kiko.data.Partner
+import app.kiko.data.PartnerService
+import app.kiko.i18n.load
 import app.kiko.notifications.AppVisibility
 import app.kiko.notifications.DeepLinks
 import app.kiko.notifications.NotificationController
@@ -51,21 +47,37 @@ import app.kiko.notifications.NotificationService
 import app.kiko.notifications.NotificationSettings
 import app.kiko.notifications.PushRegistry
 import app.kiko.notifications.UpcomingCall
-import app.kiko.calls.CallOverlay
 import app.kiko.notifications.WidgetBridge
 import app.kiko.notifications.rememberPushPermissionRequest
 import app.kiko.notifications.widgetSnapshot
-import app.kiko.chats.SheetOverlay
+import app.kiko.onboarding.HomeScreen
+import app.kiko.partners.PartnersTab
 import app.kiko.plus.DemoPerksService
 import app.kiko.plus.PerksService
 import app.kiko.plus.PlusController
 import app.kiko.plus.PlusProfile
 import app.kiko.plus.StoreNotConnectedSubscriptionService
 import app.kiko.plus.SubscriptionService
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
+import app.kiko.resources.Res
+import app.kiko.resources.challenges_soon_message
+import app.kiko.resources.challenges_soon_title
+import app.kiko.resources.delete_failed
+import app.kiko.resources.me_delete_account
+import app.kiko.resources.me_sign_out
+import app.kiko.resources.me_subtitle
+import app.kiko.ui.components.KikoBottomBar
+import app.kiko.ui.components.KikoButton
+import app.kiko.ui.components.KikoButtonStyle
+import app.kiko.ui.components.KikoEmptyState
+import app.kiko.ui.components.KikoMainTabs
+import app.kiko.ui.components.KikoScreenTitle
+import app.kiko.ui.components.KikoTab
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 
 /** Index des onglets, dans l'ordre de [KikoMainTabs]. */
 private const val TabPartners = 0
@@ -135,7 +147,8 @@ fun MainScreen(
         snapshotFlow { chatStore.conversations }.collect { list ->
             if (chatStore.loading) return@collect
             calls = runCatching { notifications.upcomingCalls() }.getOrDefault(calls)
-            WidgetBridge.publish(widgetSnapshot(list, calls, Clock.System.now()))
+            val kinds = MessageKind.entries.mapNotNull { k -> kindLabel(k)?.let { k to getString(it) } }.toMap()
+            WidgetBridge.publish(widgetSnapshot(list, calls, Clock.System.now(), kinds))
         }
     }
 
@@ -179,8 +192,8 @@ fun MainScreen(
             )
             TabFeed -> HomeScreen(firstName = firstName, onGreet = { tab = TabPartners }, bottomPadding = BarSpace)
             TabChallenges -> Placeholder(
-                title = "Les défis arrivent bientôt",
-                message = "La série à deux et les quêtes se débloqueront avec tes premiers partenaires.",
+                title = stringResource(Res.string.challenges_soon_title),
+                message = stringResource(Res.string.challenges_soon_message),
             )
             TabMe -> MeTab(
                 firstName,
@@ -221,7 +234,7 @@ fun MainScreen(
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                deleteError = e.message ?: "La suppression n'a pas abouti. Réessaie."
+                                deleteError = e.message ?: getString(Res.string.delete_failed)
                             } finally {
                                 deleteBusy = false
                             }
@@ -265,7 +278,11 @@ fun MainScreen(
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.Bar(tabs: List<KikoTab>, selected: Int, onSelect: (Int) -> Unit) {
+private fun androidx.compose.foundation.layout.BoxScope.Bar(
+    tabs: List<KikoTab>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
     KikoBottomBar(
         tabs = tabs,
         selected = selected,
@@ -314,10 +331,20 @@ private fun MeTab(
             .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = BarSpace),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        KikoScreenTitle(firstName.trim(), subtitle = "Ton niveau et ton carnet arriveront ici.")
+        KikoScreenTitle(firstName.trim(), subtitle = stringResource(Res.string.me_subtitle))
         plusSection()
         NotificationSettings(alerts, onEnable = onEnableAlerts)
-        KikoButton("Me déconnecter", onSignOut, Modifier.fillMaxWidth(), style = KikoButtonStyle.White)
-        KikoButton("Supprimer mon compte", onDeleteAccount, Modifier.fillMaxWidth(), style = KikoButtonStyle.Soft)
+        KikoButton(
+            stringResource(Res.string.me_sign_out),
+            onSignOut,
+            Modifier.fillMaxWidth(),
+            style = KikoButtonStyle.White,
+        )
+        KikoButton(
+            stringResource(Res.string.me_delete_account),
+            onDeleteAccount,
+            Modifier.fillMaxWidth(),
+            style = KikoButtonStyle.Soft,
+        )
     }
 }

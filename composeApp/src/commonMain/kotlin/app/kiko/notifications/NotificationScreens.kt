@@ -24,6 +24,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.kiko.data.describe
+import app.kiko.resources.Res
+import app.kiko.resources.common_enable
+import app.kiko.resources.common_later
+import app.kiko.resources.notif_denied
+import app.kiko.resources.notif_messages
+import app.kiko.resources.notif_messages_detail
+import app.kiko.resources.notif_off
+import app.kiko.resources.notif_reminders
+import app.kiko.resources.notif_reminders_detail
+import app.kiko.resources.notif_title
+import app.kiko.resources.notif_web
+import app.kiko.resources.open_settings
+import app.kiko.resources.primer_body
+import app.kiko.resources.primer_enable
+import app.kiko.resources.primer_now
+import app.kiko.resources.primer_sample_corrected
+import app.kiko.resources.primer_sample_correction
+import app.kiko.resources.primer_sample_message
+import app.kiko.resources.primer_title
+import app.kiko.resources.primer_two_min
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
@@ -34,10 +55,11 @@ import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.KikoToggleRow
 import app.kiko.ui.theme.Kiko
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * L'état des notifications pour l'écran principal : l'autorisation du système, les préférences
@@ -86,7 +108,7 @@ class NotificationController(private val service: NotificationService, private v
         scope.launch {
             runCatching { service.setPrefs(next) }.onFailure {
                 prefs = before
-                error = it.message
+                error = it.describe()
             }
             saving = false
         }
@@ -115,26 +137,36 @@ fun NotificationPrimer(partnerName: String, onEnable: () -> Unit, onLater: () ->
             KikoMascot(size = 132.dp)
             Spacer(Modifier.height(14.dp))
             Text(
-                "Ne rate pas la réponse de $partnerName",
+                stringResource(Res.string.primer_title, partnerName),
                 style = Kiko.type.title,
                 color = c.ink,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                "Ziko te prévient quand quelqu'un te répond ou te corrige. Jamais la nuit chez toi, jamais plus d'un rappel par jour.",
+                stringResource(Res.string.primer_body),
                 style = Kiko.type.body,
                 color = c.mid,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(20.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PreviewNotification(partnerName, partnerName, "Halo Martin! Besok kita telepon?", "maintenant")
-                PreviewNotification(partnerName, "$partnerName a corrigé ton message", "« Saya sangat suka film itu » est plus naturel.", "2 min")
+                PreviewNotification(
+                    partnerName,
+                    partnerName,
+                    stringResource(Res.string.primer_sample_message),
+                    stringResource(Res.string.primer_now),
+                )
+                PreviewNotification(
+                    partnerName,
+                    stringResource(Res.string.primer_sample_corrected, partnerName),
+                    stringResource(Res.string.primer_sample_correction),
+                    stringResource(Res.string.primer_two_min),
+                )
             }
             Spacer(Modifier.weight(1f))
-            KikoButton("Activer les notifications", onEnable, Modifier.fillMaxWidth())
-            KikoLinkButton("Plus tard", onLater)
+            KikoButton(stringResource(Res.string.primer_enable), onEnable, Modifier.fillMaxWidth())
+            KikoLinkButton(stringResource(Res.string.common_later), onLater)
         }
     }
 }
@@ -151,7 +183,9 @@ private fun PreviewNotification(name: String, title: String, text: String, time:
         Box {
             KikoAvatar(name, size = 40.dp)
             Box(
-                Modifier.align(Alignment.BottomEnd).size(16.dp).background(c.surface, RoundedCornerShape(5.dp)).padding(2.dp)
+                Modifier.align(
+                    Alignment.BottomEnd,
+                ).size(16.dp).background(c.surface, RoundedCornerShape(5.dp)).padding(2.dp)
                     .background(c.primary, RoundedCornerShape(4.dp)),
             )
         }
@@ -170,18 +204,23 @@ private fun PreviewNotification(name: String, title: String, text: String, time:
 fun NotificationSettings(controller: NotificationController, onEnable: () -> Unit, modifier: Modifier = Modifier) {
     val c = Kiko.colors
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        KikoSectionLabel("Notifications")
+        KikoSectionLabel(stringResource(Res.string.notif_title))
         KikoCard(Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 when (controller.permission) {
                     PushPermission.NotAsked -> {
-                        Text("Les notifications sont éteintes sur ce téléphone.", style = Kiko.type.caption, color = c.mid)
-                        KikoButton("Activer", onEnable, Modifier.padding(vertical = 6.dp).fillMaxWidth(), size = KikoButtonSize.Small)
+                        Text(stringResource(Res.string.notif_off), style = Kiko.type.caption, color = c.mid)
+                        KikoButton(
+                            stringResource(Res.string.common_enable),
+                            onEnable,
+                            Modifier.padding(vertical = 6.dp).fillMaxWidth(),
+                            size = KikoButtonSize.Small,
+                        )
                     }
                     PushPermission.Denied -> {
-                        Text("Tu as refusé les notifications. Tu peux les rallumer dans les réglages du téléphone.", style = Kiko.type.caption, color = c.mid)
+                        Text(stringResource(Res.string.notif_denied), style = Kiko.type.caption, color = c.mid)
                         KikoButton(
-                            "Ouvrir les réglages",
+                            stringResource(Res.string.open_settings),
                             PushPlatform::openSystemSettings,
                             Modifier.padding(vertical = 6.dp).fillMaxWidth(),
                             size = KikoButtonSize.Small,
@@ -189,21 +228,21 @@ fun NotificationSettings(controller: NotificationController, onEnable: () -> Uni
                         )
                     }
                     PushPermission.Unsupported ->
-                        Text("Cet aperçu web ne reçoit pas de notifications. Elles arrivent sur Android et iPhone.", style = Kiko.type.caption, color = c.mid)
+                        Text(stringResource(Res.string.notif_web), style = Kiko.type.caption, color = c.mid)
                     PushPermission.Granted -> Unit
                 }
                 val prefs = controller.prefs
                 KikoToggleRow(
-                    "Messages et corrections",
+                    stringResource(Res.string.notif_messages),
                     prefs.messages,
                     { controller.update(prefs.copy(messages = it)) },
-                    detail = "Quand quelqu'un t'écrit, te corrige ou te propose un appel. Sans son entre 22 h et 8 h.",
+                    detail = stringResource(Res.string.notif_messages_detail),
                 )
                 KikoToggleRow(
-                    "Rappels et séries",
+                    stringResource(Res.string.notif_reminders),
                     prefs.reminders,
                     { controller.update(prefs.copy(reminders = it)) },
-                    detail = "Une série en danger, un anniversaire d'amitié. Un par jour au plus, jamais la nuit.",
+                    detail = stringResource(Res.string.notif_reminders_detail),
                 )
                 controller.error?.let { Text(it, style = Kiko.type.micro, color = c.error) }
             }

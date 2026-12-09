@@ -37,6 +37,12 @@ targets:
       path: iosApp/Info.plist
       properties:
         CFBundleDisplayName: Ziko
+        # Langues de l'app : iOS choisit selon les réglages du téléphone (français par défaut).
+        # Les textes des permissions traduits sont dans iosApp/fr.lproj et iosApp/id.lproj (InfoPlist.strings).
+        CFBundleDevelopmentRegion: fr
+        CFBundleLocalizations:
+          - fr
+          - id
         # Activités en direct (appel prévu, série en danger) et notifications de communication.
         NSSupportsLiveActivities: true
         NSUserActivityTypes:
@@ -59,6 +65,7 @@ targets:
         UILaunchScreen: {}
         NSMicrophoneUsageDescription: "Ziko utilise le micro pour les appels avec tes partenaires et pour enregistrer les messages vocaux que tu leur envoies."
         NSPhotoLibraryUsageDescription: "Ziko ouvre tes photos pour que tu choisisses celle à envoyer dans une discussion."
+        NSCameraUsageDescription: "Ziko ouvre la caméra pour le selfie de vérification. Il sert seulement à vérifier ton profil et n'est jamais affiché."
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

@@ -2,16 +2,26 @@
 
 package app.kiko.data
 
+import app.kiko.i18n.UiText
+import app.kiko.i18n.ui
+import app.kiko.resources.Res
+import app.kiko.resources.err_already_greeted
+import app.kiko.resources.err_blocked
+import app.kiko.resources.err_empty_greeting
+import app.kiko.resources.err_greeting_limit
+import app.kiko.resources.err_greeting_spam
+import app.kiko.resources.err_invalid_partner
+import app.kiko.resources.err_partner_migration
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
 
 /** Une personne proposée sur l'écran Partenaires. */
 data class Partner(
@@ -105,23 +115,23 @@ class SupabasePartnerService(private val client: SupabaseClient) : PartnerServic
  * Les saluts gratuits du jour sont épuisés (« free greeting limit », levée par Plus) :
  * l'onglet Partenaires ouvre la feuille Plus (maquette 11).
  */
-internal const val GREETING_LIMIT_MESSAGE = "Tu as utilisé tes saluts gratuits du jour."
+internal val GREETING_LIMIT_MESSAGE: UiText = Res.string.err_greeting_limit.ui()
 
 /** Le garde-fou anti-spam, pour tout le monde, membres Plus compris : pas de feuille Plus. */
-internal const val GREETING_SPAM_MESSAGE = "Tu as envoyé beaucoup de saluts aujourd'hui. Réessaie demain."
+internal val GREETING_SPAM_MESSAGE: UiText = Res.string.err_greeting_spam.ui()
 
 /** Erreurs des fonctions Partenaires, en phrases claires. */
-internal fun partnerMessage(e: Throwable): String {
+internal fun partnerMessage(e: Throwable): UiText {
     val raw = (e.message ?: "").lowercase()
     return when {
-        "already greeted" in raw -> "Tu as déjà salué cette personne. Retrouve-la dans Discussions."
-        "blocked" in raw -> "Tu ne peux pas écrire à cette personne."
+        "already greeted" in raw -> Res.string.err_already_greeted.ui()
+        "blocked" in raw -> Res.string.err_blocked.ui()
         "free greeting limit" in raw -> GREETING_LIMIT_MESSAGE
         "too many greetings" in raw -> GREETING_SPAM_MESSAGE
-        "empty greeting" in raw -> "Écris un petit message avant d'envoyer."
-        "invalid partner" in raw -> "Ce profil n'est plus disponible."
+        "empty greeting" in raw -> Res.string.err_empty_greeting.ui()
+        "invalid partner" in raw -> Res.string.err_invalid_partner.ui()
         "could not find the function" in raw || "pgrst202" in raw ->
-            "Le serveur n'est pas encore à jour : il manque la migration Partenaires."
+            Res.string.err_partner_migration.ui()
         else -> friendlyMessage(e)
     }
 }

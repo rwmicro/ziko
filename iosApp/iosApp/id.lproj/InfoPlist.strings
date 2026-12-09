@@ -1,0 +1,5 @@
+/* Nama aplikasi dan teks permintaan izin, dalam bahasa Indonesia (brouillon à faire relire). */
+"CFBundleDisplayName" = "Ziko";
+"NSMicrophoneUsageDescription" = "Ziko menggunakan mikrofon untuk telepon dengan partnermu dan untuk merekam pesan suara yang kamu kirim.";
+"NSPhotoLibraryUsageDescription" = "Ziko membuka fotomu agar kamu bisa memilih foto yang akan dikirim di obrolan.";
+"NSCameraUsageDescription" = "Ziko membuka kamera untuk swafoto verifikasi. Swafoto ini hanya dipakai untuk memverifikasi profilmu dan tidak pernah ditampilkan.";

@@ -19,10 +19,22 @@ import app.kiko.data.MessageKind
 import app.kiko.data.ReportReason
 import app.kiko.data.VoicePayload
 import app.kiko.data.call
+import app.kiko.data.describe
 import app.kiko.data.encode
 import app.kiko.data.isTemporaryFailure
 import app.kiko.data.mediaPath
 import app.kiko.data.newMessageId
+import app.kiko.resources.Res
+import app.kiko.resources.err_not_saved_on_device
+import app.kiko.resources.report_thanks
+import app.kiko.resources.report_thanks_blocked
+import app.kiko.resources.thanks_for_correction
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -30,12 +42,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.time.Clock
-import kotlin.time.Duration
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
+import org.jetbrains.compose.resources.getString
 
 /** Une photo ou un vocal choisi sur l'appareil, prêt à partir. */
 class MediaFile(val bytes: ByteArray, val contentType: String, val extension: String)
@@ -150,7 +157,7 @@ class ChatStore(
         } catch (e: AccountException) {
             if (e.isTemporaryFailure()) offline = true
             // Avec une liste gardée sur l'appareil, on la montre plutôt qu'une erreur.
-            if (conversations.isEmpty()) error = e.message
+            if (conversations.isEmpty()) error = e.describe()
         } finally {
             loading = false
         }
@@ -194,7 +201,7 @@ class ChatStore(
                 offline = false
             } catch (e: AccountException) {
                 if (e.isTemporaryFailure()) offline = true
-                if (openId == id && (saved.isEmpty() || !e.isTemporaryFailure())) chatError = e.message
+                if (openId == id && (saved.isEmpty() || !e.isTemporaryFailure())) chatError = e.describe()
             } finally {
                 if (openId == id) loadingMessages = false
             }
@@ -229,7 +236,7 @@ class ChatStore(
     fun thank(correction: ChatMessage) {
         if (correction.id in thanked) return
         thanked += correction.id
-        send("Merci pour la correction !")
+        scope.launch { send(getString(Res.string.thanks_for_correction)) }
     }
 
     /** Propose un appel à une heure donnée (maquette 19). */
@@ -281,7 +288,7 @@ class ChatStore(
             throw e
         } catch (_: Exception) {
             setState(message.id, pending = false, failed = true)
-            chatError = "Ce message n'a pas pu être gardé sur l'appareil. Touche-le pour réessayer."
+            chatError = getString(Res.string.err_not_saved_on_device)
         }
     }
 
@@ -388,7 +395,7 @@ class ChatStore(
                 if (e.isTemporaryFailure()) return false
                 local(Unit) { markFailed(m.id) }
                 setState(m.id, pending = false, failed = true)
-                if (m.conversationId == openId) chatError = e.message
+                if (m.conversationId == openId) chatError = e.describe()
             }
         }
         return true
@@ -459,9 +466,9 @@ class ChatStore(
             }
             showNotice(
                 if (alsoBlock) {
-                    "Merci, on regarde ça. ${conv.partnerName} ne peut plus t'écrire."
+                    getString(Res.string.report_thanks_blocked, conv.partnerName)
                 } else {
-                    "Merci, on regarde ça."
+                    getString(Res.string.report_thanks)
                 },
             )
         }
@@ -491,7 +498,7 @@ class ChatStore(
             try {
                 block()
             } catch (e: AccountException) {
-                chatError = e.message
+                chatError = e.describe()
             } finally {
                 busy = false
             }
