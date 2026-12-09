@@ -19,6 +19,7 @@ import app.kiko.data.AccountException
 import app.kiko.data.AccountService
 import app.kiko.data.ChatService
 import app.kiko.data.DemoChatService
+import app.kiko.data.DemoMeService
 import app.kiko.data.DemoPartnerService
 import app.kiko.data.MeService
 import app.kiko.data.PartnerService
@@ -77,7 +78,8 @@ fun App() {
     val account: AccountService? = remember(client) { client?.let(::SupabaseAccountService) }
     val partners: PartnerService? = remember(client) { client?.let(::SupabasePartnerService) }
     val chats: ChatService? = remember(client) { client?.let(::SupabaseChatService) }
-    val me: MeService? = remember(client) { client?.let(::SupabaseMeService) }
+    // Sans serveur, l'écran Home n'est pas montré : la démo ne sert que de valeur par défaut.
+    val me: MeService = remember(client) { client?.let(::SupabaseMeService) ?: DemoMeService() }
     val notifications: NotificationService? = remember(client) { client?.let(::SupabaseNotificationService) }
     var screen by remember { mutableStateOf<Screen>(if (account == null) Screen.Welcome else Screen.Loading) }
     val scope = rememberCoroutineScope()
@@ -156,7 +158,7 @@ fun App() {
                     startOnPartners = true,
                     subscriptions = remember { DemoSubscriptionService() },
                 )
-                is Screen.Home -> if (partners != null && chats != null && notifications != null && me != null) {
+                is Screen.Home -> if (partners != null && chats != null && notifications != null) {
                     MainScreen(
                         firstName = current.firstName,
                         partners = partners,

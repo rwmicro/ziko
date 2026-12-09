@@ -76,14 +76,14 @@ import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.relief
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoDepth
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 /** Largeur de lecture de l'onglet Moi : sur tablette, la page reste une colonne centrée. */
 private val MeMaxWidth = 640.dp
@@ -166,13 +166,18 @@ internal fun MeSettingsScreen(
 
 /** Colonne qui défile, centrée et bornée en largeur sur tablette. */
 @Composable
-private fun MeColumn(bottomPadding: Dp, content: @Composable () -> Unit) {
+private fun MeColumn(
+    bottomPadding: Dp,
+    content: @Composable () -> Unit,
+) {
     Box(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            Modifier.widthIn(max = MeMaxWidth).fillMaxWidth()
+            Modifier
+                .widthIn(max = MeMaxWidth)
+                .fillMaxWidth()
                 .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) { content() }
@@ -180,7 +185,10 @@ private fun MeColumn(bottomPadding: Dp, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun MeHeader(title: String, action: @Composable () -> Unit) {
+private fun MeHeader(
+    title: String,
+    action: @Composable () -> Unit,
+) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             title,
@@ -195,11 +203,17 @@ private fun MeHeader(title: String, action: @Composable () -> Unit) {
 /** Photo (anneau doré pour les membres Plus), prénom, ville et heure, puis les trois compteurs. */
 @OptIn(ExperimentalTime::class)
 @Composable
-private fun MeIdentity(firstName: String, summary: MeSummary, streaks: Int, member: Boolean) {
+private fun MeIdentity(
+    firstName: String,
+    summary: MeSummary,
+    streaks: Int,
+    member: Boolean,
+) {
     val c = Kiko.colors
-    val zone = remember(summary.timeZone) {
-        summary.timeZone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
-    }
+    val zone =
+        remember(summary.timeZone) {
+            summary.timeZone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: TimeZone.currentSystemDefault()
+        }
     var clock by remember(zone) { mutableStateOf(clockLabel(zone)) }
     LaunchedEffect(zone) {
         while (true) {
@@ -241,7 +255,10 @@ private fun MeIdentity(firstName: String, summary: MeSummary, streaks: Int, memb
 }
 
 @Composable
-private fun MeStat(value: Int, label: String) {
+private fun MeStat(
+    value: Int,
+    label: String,
+) {
     Column {
         Text(value.toString(), style = Kiko.type.name.copy(fontSize = 20.sp), color = Kiko.colors.ink)
         Text(label, style = Kiko.type.body, color = Kiko.colors.mid)
@@ -253,17 +270,21 @@ private fun MeStat(value: Int, label: String) {
  * Tant que le carnet est vide, la carte explique d'où viendront les mots et mène aux discussions.
  */
 @Composable
-private fun NotebookCard(summary: MeSummary, onOpen: () -> Unit) {
+private fun NotebookCard(
+    summary: MeSummary,
+    onOpen: () -> Unit,
+) {
     val c = Kiko.colors
     val shape = RoundedCornerShape(24.dp)
     val edge = c.sunEdge.copy(alpha = 0.45f)
     val empty = summary.words == 0
-    val detail = when {
-        empty -> stringResource(Res.string.me_notebook_empty)
-        summary.wordsDueToday > 0 ->
-            pluralStringResource(Res.plurals.me_notebook_due, summary.wordsDueToday, summary.wordsDueToday)
-        else -> stringResource(Res.string.me_notebook_up_to_date)
-    }
+    val detail =
+        when {
+            empty -> stringResource(Res.string.me_notebook_empty)
+            summary.wordsDueToday > 0 ->
+                pluralStringResource(Res.plurals.me_notebook_due, summary.wordsDueToday, summary.wordsDueToday)
+            else -> stringResource(Res.string.me_notebook_up_to_date)
+        }
     Row(
         Modifier
             .fillMaxWidth()
@@ -320,9 +341,10 @@ private fun MeLinks(
             onClick = { onPlus(PlusRoute.Visits) },
         )
         if (plus.isMember) {
-            val plan = plus.status.plan?.let {
-                stringResource(Res.string.plus_plan_value, stringResource(it.title))
-            } ?: "Plus"
+            val plan =
+                plus.status.plan?.let {
+                    stringResource(Res.string.plus_plan_value, stringResource(it.title))
+                } ?: "Plus"
             KikoMenuRow(
                 stringResource(Res.string.plus_my_subscription),
                 icon = KikoIcons.Me,

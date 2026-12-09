@@ -33,45 +33,54 @@ fun interface MeService {
 
 /** La démo : les chiffres de la maquette. */
 class DemoMeService : MeService {
-    override suspend fun summary() = MeSummary(
-        city = "Lyon",
-        nativeLanguage = "fr",
-        learningLanguage = "id",
-        level = "A2",
-        corrections = 58,
-    )
+    override suspend fun summary() =
+        MeSummary(
+            city = "Lyon",
+            nativeLanguage = "fr",
+            learningLanguage = "id",
+            level = "A2",
+            corrections = 58,
+        )
 }
 
 /**
  * Lit le profil (ville, fuseau), les langues et compte les corrections reçues.
  * Chaque morceau qui échoue retombe sur sa valeur par défaut : l'onglet Moi s'affiche toujours.
  */
-class SupabaseMeService(private val client: SupabaseClient) : MeService {
-
+class SupabaseMeService(
+    private val client: SupabaseClient,
+) : MeService {
     override suspend fun summary(): MeSummary {
         val me = client.auth.currentUserOrNull()?.id ?: return MeSummary()
-        val profile = quietly {
-            client.from("profiles")
-                .select(Columns.list("city", "show_city", "time_zone")) { filter { eq("id", me) } }
-                .decodeSingleOrNull<MyProfileRow>()
-        }
-        val languages = quietly {
-            client.from("user_languages")
-                .select(Columns.list("language_code", "is_native", "level")) { filter { eq("user_id", me) } }
-                .decodeList<MyLanguageRow>()
-        }.orEmpty()
+        val profile =
+            quietly {
+                client
+                    .from("profiles")
+                    .select(Columns.list("city", "show_city", "time_zone")) { filter { eq("id", me) } }
+                    .decodeSingleOrNull<MyProfileRow>()
+            }
+        val languages =
+            quietly {
+                client
+                    .from("user_languages")
+                    .select(Columns.list("language_code", "is_native", "level")) { filter { eq("user_id", me) } }
+                    .decodeList<MyLanguageRow>()
+            }.orEmpty()
         // Les règles d'accès ne laissent lire que les messages de ses propres discussions.
-        val corrections = quietly {
-            client.from("messages")
-                .select(Columns.list("id")) {
-                    head = true
-                    count(Count.EXACT)
-                    filter {
-                        eq("kind", "correction")
-                        neq("sender_id", me)
-                    }
-                }.countOrNull()?.toInt()
-        } ?: 0
+        val corrections =
+            quietly {
+                client
+                    .from("messages")
+                    .select(Columns.list("id")) {
+                        head = true
+                        count(Count.EXACT)
+                        filter {
+                            eq("kind", "correction")
+                            neq("sender_id", me)
+                        }
+                    }.countOrNull()
+                    ?.toInt()
+            } ?: 0
         val learning = languages.firstOrNull { !it.isNative }
         return MeSummary(
             city = profile?.city?.takeIf { it.isNotBlank() },
@@ -83,13 +92,14 @@ class SupabaseMeService(private val client: SupabaseClient) : MeService {
         )
     }
 
-    private inline fun <T> quietly(block: () -> T?): T? = try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        null
-    }
+    private inline fun <T> quietly(block: () -> T?): T? =
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
 }
 
 @Serializable
