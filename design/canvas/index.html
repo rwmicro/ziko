@@ -70,6 +70,11 @@ function md(s){
   return frag;
 }
 
+// Les adresses viennent du JSON : on n'accepte que les images locales ou data:image,
+// et les liens https.
+function safeSrc(u){ u=String(u||''); return /^images\/[\w.-]+$/.test(u)||/^data:image\//.test(u) ? u : ''; }
+function safeHref(u){ try{ const x=new URL(String(u)); return x.protocol==='https:' ? x.href : '#'; }catch{ return '#'; } }
+
 const world = document.getElementById('world'), vp = document.getElementById('vp');
 let view = {x:0,y:0,k:.4}, page = D.pages[0].id;
 function apply(){ world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`; }
@@ -95,8 +100,8 @@ function render(){
     else if(e.type==='text'){ n=document.createElement('div'); n.className='el text s-'+(e.size||'body');
       if(e.color) n.style.color=col(e.color); if(e.wrap) n.style.width=e.wrap+'px'; else n.style.whiteSpace='nowrap';
       n.append(md(e.text)); }
-    else if(e.type==='image'){ n=document.createElement('img'); n.className='el img'; n.src=e.src; n.loading='lazy'; n.alt=''; }
-    else if(e.type==='link'){ n=document.createElement('a'); n.className='el link'; n.href=e.href; n.target='_blank'; n.rel='noopener';
+    else if(e.type==='image'){ n=document.createElement('img'); n.className='el img'; n.src=safeSrc(e.src); n.loading='lazy'; n.alt=''; }
+    else if(e.type==='link'){ n=document.createElement('a'); n.className='el link'; n.href=safeHref(e.href); n.target='_blank'; n.rel='noopener';
       n.textContent='↗ '+(e.title||e.href); }
     else if(e.type==='html'){ n=document.createElement('iframe'); n.className='el html'; n.setAttribute('sandbox','allow-scripts'); n.srcdoc=e.html; }
     else if(e.type==='stroke'){
