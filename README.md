@@ -16,6 +16,7 @@ LiveKit pour les appels, API Claude côté serveur pour la traduction et l'aide 
 | `supabase/migrations/` | Schéma SQL de la base, avec les politiques Row Level Security |
 | `supabase/tests/` | Test des politiques de sécurité sur un Postgres local |
 | `.github/workflows/` | CI : build Android + tests, build iOS sur simulateur |
+| `design/` | Canvas du projet, design system, maquettes, explorations, logos et captures (voir [design/README.md](design/README.md)) |
 
 ## Lancer le projet
 

@@ -1,0 +1,239 @@
+<title>Trouver un partenaire</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout : intro + 4 particularités en grille, puis le parcours de recherche en 4 téléphones côte à côte */
+:root{
+  --bg:#F3F4F7; --fg:#15171D; --muted:#5D6270; --line:#DDE0E7; --card:#FFFFFF; --accent:#2C4BFF;
+  --f-disp:"Schibsted Grotesk",system-ui,sans-serif; --f-body:"Inter",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#111318;--fg:#ECEDF2;--muted:#A0A5B3;--line:#2A2D36;--card:#191B22;--accent:#8C9DFF;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111318;--fg:#ECEDF2;--muted:#A0A5B3;--line:#2A2D36;--card:#191B22;--accent:#8C9DFF;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 64px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+.intro{display:flex;flex-direction:column;gap:10px;max-width:66ch}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h1{font-family:var(--f-disp);font-size:clamp(28px,4vw,40px);line-height:1.08;margin:0;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+.intro p{margin:0;color:var(--muted)}
+.feats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:980px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.feats{grid-template-columns:minmax(0,1fr)}}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.feat .num{font-family:var(--f-mono);font-size:11px;color:var(--accent)}
+.feat h3{margin:0;font-family:var(--f-disp);font-size:17px;font-weight:700}
+.feat p{margin:0;font-size:13.5px;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;gap:22px;justify-content:center}
+figure{margin:0;display:flex;flex-direction:column;gap:10px;align-items:center}
+figcaption{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);text-align:center;max-width:250px}
+footer{border-top:1px solid var(--line);padding-top:24px;color:var(--muted);font-size:14px;max-width:70ch}
+
+/* ===== Téléphone : univers de l'app, volontairement sobre ===== */
+.phone{width:262px;height:556px;border-radius:40px;padding:8px;background:#0C0D11;box-shadow:0 18px 40px -20px rgba(10,14,40,.5);flex:none}
+.app{--paper:#FFFFFF;--soft:#F2F3F6;--ink:#15171D;--mid:#6A6F7C;--hair:#E6E8EE;--blue:#2C4BFF;--blue-soft:#E8ECFF;--day:#FFC53D;--night:#3B3F8F;--ok:#18A26B;
+  position:relative;width:100%;height:100%;border-radius:32px;overflow:hidden;background:var(--paper);color:var(--ink);font-family:"Inter",sans-serif;font-size:12px;display:flex;flex-direction:column}
+.app .sb{display:flex;justify-content:space-between;padding:12px 22px 6px;font-size:11px;font-weight:600}
+.app .body{flex:1;min-height:0;padding:4px 16px 0;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+.app h4{margin:0;font-family:"Schibsted Grotesk";font-weight:800;font-size:22px;letter-spacing:-.02em;line-height:1.05}
+.app .lbl{font-size:10px;font-weight:600;color:var(--mid);text-transform:uppercase;letter-spacing:.06em}
+.tabbar{display:flex;justify-content:space-around;border-top:1px solid var(--hair);padding:10px 0 16px;font-size:9.5px;color:var(--mid)}
+.tabbar span{display:flex;flex-direction:column;align-items:center;gap:3px}
+.tabbar i{width:18px;height:18px;border-radius:6px;background:var(--hair);display:block}
+.tabbar .on{color:var(--blue);font-weight:600}.tabbar .on i{background:var(--blue)}
+
+/* Particularité 1 : la phrase-filtre */
+.sentence{font-family:"Schibsted Grotesk";font-size:16px;font-weight:600;line-height:1.5;letter-spacing:-.01em}
+.slot{display:inline-block;background:var(--blue-soft);color:var(--blue);border-radius:8px;padding:0 7px;line-height:1.35;font-weight:700;border-bottom:2px solid var(--blue)}
+.toggles{display:flex;flex-wrap:wrap;gap:6px}
+.tg{border:1px solid var(--hair);border-radius:999px;padding:5px 10px;font-size:11px;font-weight:500;display:flex;gap:5px;align-items:center}
+.tg.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ok);display:inline-block}
+
+/* Particularité 2 : l'anneau d'heure locale */
+.ring{--t:0.6;--size:44px;width:var(--size);height:var(--size);border-radius:50%;flex:none;position:relative;display:grid;place-items:center;
+  background:conic-gradient(var(--rc,var(--day)) calc(var(--t)*360deg),var(--hair) 0)}
+.ring.night{--rc:var(--night)}
+.ring .face{width:calc(100% - 6px);height:calc(100% - 6px);border-radius:50%;border:2px solid #fff;display:grid;place-items:center;font-family:"Schibsted Grotesk";font-weight:700;color:#fff;font-size:calc(var(--size)*.36)}
+.awake{display:flex;gap:12px}
+.awake .p{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px}
+.awake .p small{color:var(--mid);font-family:"JetBrains Mono";font-size:9px}
+
+/* Particularité 3 : le pont de langues */
+.bridge{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:600}
+.bridge .l{display:flex;align-items:center;gap:4px;border-radius:6px;padding:2px 6px;background:var(--soft)}
+.bridge .l.hit{background:var(--blue-soft);color:var(--blue)}
+.bridge .sw{color:var(--blue);font-weight:800}
+.lvl{display:inline-flex;gap:1.5px}.lvl i{width:3px;height:9px;border-radius:1px;background:currentColor;opacity:.25}.lvl i.f{opacity:1}
+
+/* Liste de résultats */
+.list{display:flex;flex-direction:column}
+.row{display:flex;gap:11px;padding:11px 0;border-bottom:1px solid var(--hair)}
+.row .info{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.row .top{display:flex;align-items:baseline;gap:6px}
+.row .n{font-family:"Schibsted Grotesk";font-weight:700;font-size:14px}
+.row .c{color:var(--mid);font-size:10.5px}
+.row .t{margin-left:auto;font-family:"JetBrains Mono";font-size:9.5px;color:var(--mid)}
+.row .hook{font-size:11px;color:#3A3E48;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--soft);border-radius:12px;padding:9px 12px;font-size:11px;color:var(--mid)}
+.search b{color:var(--blue);font-weight:600}
+.sort{display:flex;gap:14px;font-size:11px;color:var(--mid);font-weight:500}
+.sort .on{color:var(--ink);font-weight:700;border-bottom:2px solid var(--ink);padding-bottom:3px}
+
+/* Profil */
+.hero{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;padding-top:2px}
+.hero .n{font-family:"Schibsted Grotesk";font-weight:800;font-size:18px;letter-spacing:-.02em}
+.hero .c{color:var(--mid);font-size:11px}
+.clockline{font-family:"JetBrains Mono";font-size:9px;white-space:nowrap;background:var(--soft);border-radius:999px;padding:4px 10px}
+.clockline b{color:var(--night)}
+.block{display:flex;flex-direction:column;gap:7px}
+.langrow{display:flex;align-items:center;gap:8px;font-size:12px}
+.langrow .bar{flex:1;height:6px;border-radius:3px;background:var(--hair);overflow:hidden}
+.langrow .bar i{display:block;height:100%;background:var(--ink);border-radius:3px}
+.langrow .bar.b i{background:var(--blue)}
+.langrow .tag{font-family:"JetBrains Mono";font-size:9.5px;color:var(--mid);width:38px;text-align:right}
+.voice{display:flex;align-items:center;gap:9px;border:1px solid var(--hair);border-radius:14px;padding:5px 10px}
+.voice .play{width:26px;height:26px;border-radius:50%;background:var(--ink);flex:none;position:relative}
+.voice .play::after{content:"";position:absolute;left:10px;top:8px;border-left:8px solid #fff;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.voice .w{display:flex;gap:2px;align-items:center;height:18px;flex:1}.voice .w i{flex:1;background:var(--ink);border-radius:1px;opacity:.75}
+.voice .tr{font-size:10px;color:var(--mid)}
+.style3{display:flex;border:1px solid var(--hair);border-radius:10px;overflow:hidden;font-size:10px;text-align:center}
+.style3 span{flex:1;padding:6px 2px;color:var(--mid)}
+.style3 .on{background:var(--ink);color:#fff;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:5px}.chips span{background:var(--soft);border-radius:999px;padding:4px 9px;font-size:10.5px}
+.chips span.same{background:var(--blue-soft);color:var(--blue);font-weight:600}
+.cta{margin:0 16px 14px;display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px solid var(--hair)}
+.cta .opener{font-size:10.5px;color:var(--mid)}.cta .opener b{color:var(--ink);font-weight:600}
+.btn{background:var(--blue);color:#fff;border-radius:14px;text-align:center;padding:11px;font-family:"Schibsted Grotesk";font-weight:700;font-size:13px}
+.back{display:flex;justify-content:space-between;font-size:16px;font-weight:700;padding:0 2px}
+
+/* Feuille de filtres */
+.dim{position:absolute;inset:0;background:rgba(14,16,24,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;padding:10px 16px 18px;display:flex;flex-direction:column;gap:13px}
+.grab{width:38px;height:4px;border-radius:2px;background:var(--hair);align-self:center}
+.seg{display:flex;background:var(--soft);border-radius:10px;padding:3px;font-size:10.5px}
+.seg span{flex:1;text-align:center;padding:5px 0;border-radius:8px;color:var(--mid)}
+.seg .on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.hours{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}
+.hours i{height:18px;border-radius:3px;background:var(--soft)}
+.hours i.f{background:var(--night)}
+.hours i.d{background:var(--day)}
+.hlab{display:flex;justify-content:space-between;font-family:"JetBrains Mono";font-size:8.5px;color:var(--mid)}
+.range{position:relative;height:18px}
+.range .tr{position:absolute;left:0;right:0;top:8px;height:3px;background:var(--hair);border-radius:2px}
+.range .fl{position:absolute;left:18%;right:40%;top:8px;height:3px;background:var(--ink)}
+.range .k{position:absolute;top:2px;width:15px;height:15px;border-radius:50%;background:#fff;border:2px solid var(--ink)}
+.blurb{font-size:10.5px;color:var(--mid)}
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <span class="eyebrow">Version 2 · plus simple</span>
+    <h1>Chercher quelqu'un avec qui parler</h1>
+    <p>Une interface sobre (fond blanc, une seule couleur d'accent, une typo nette), qui se distingue par quatre détails pensés pour l'échange de langues. Les maquettes suivent le parcours de recherche, de la page d'accueil jusqu'au profil d'une personne.</p>
+  </header>
+
+  <div class="feats">
+    <div class="feat"><span class="num">Particularité 1</span><h3>La recherche est une phrase</h3><p>Pas de formulaire. On complète « Je cherche quelqu'un qui parle… et qui apprend… ». Chaque mot bleu se touche pour le changer.</p></div>
+    <div class="feat"><span class="num">Particularité 2</span><h3>L'anneau d'heure locale</h3><p>Autour de chaque photo, un anneau montre l'heure qu'il est chez la personne : jaune le jour, bleu nuit le soir. On voit tout de suite qui est réveillé.</p></div>
+    <div class="feat"><span class="num">Particularité 3</span><h3>Le pont de langues</h3><p>Sur chaque profil, « ES ⇄ FR » montre l'échange. La langue qui vous relie est surlignée en bleu, avec le niveau en petites barres.</p></div>
+    <div class="feat"><span class="num">Particularité 4</span><h3>Le style de correction</h3><p>Chacun indique comment il aime être corrigé (tout, l'essentiel, ou seulement si on demande). On filtre là-dessus, et on le voit sur le profil.</p></div>
+  </div>
+
+  <div class="flow">
+    <!-- 1. Accueil recherche -->
+    <figure><div class="phone"><div class="app">
+      <div class="sb"><span>9:41</span><span>●●●</span></div>
+      <div class="body">
+        <span class="lbl">Trouver un partenaire</span>
+        <div class="sentence">Je cherche quelqu'un qui parle <span class="slot">espagnol</span> et qui apprend le <span class="slot">français</span>, plutôt <span class="slot">le soir</span>.</div>
+        <div class="toggles"><span class="tg on"><span class="dot"></span>Réveillé</span><span class="tg">Vocal</span><span class="tg">Corrige tout</span><span class="tg">+ Filtres</span></div>
+        <span class="lbl">Réveillés en ce moment · 38</span>
+        <div class="awake">
+          <div class="p"><div class="ring" style="--t:.92"><div class="face" style="background:#E98B6F">L</div></div>Lucía<small>22:41</small></div>
+          <div class="p"><div class="ring" style="--t:.55"><div class="face" style="background:#6F8FE9">M</div></div>Mateo<small>15:41</small></div>
+          <div class="p"><div class="ring night" style="--t:.97"><div class="face" style="background:#8E6FE9">C</div></div>Carla<small>23:41</small></div>
+          <div class="p"><div class="ring" style="--t:.4"><div class="face" style="background:#4FAF8E">D</div></div>Diego<small>14:41</small></div>
+        </div>
+        <div class="btn" style="margin-top:auto;margin-bottom:12px">Voir 214 personnes</div>
+      </div>
+      <div class="tabbar"><span class="on"><i></i>Chercher</span><span><i></i>Discussions</span><span><i></i>Profil</span></div>
+    </div></div><figcaption>1 · Accueil : la phrase-filtre et les gens réveillés</figcaption></figure>
+
+    <!-- 2. Résultats -->
+    <figure><div class="phone"><div class="app">
+      <div class="sb"><span>9:41</span><span>●●●</span></div>
+      <div class="body" style="gap:10px">
+        <div class="search">Parle <b>espagnol</b> · apprend <b>français</b> · <b>le soir</b></div>
+        <div class="sort"><span class="on">Pour toi</span><span>Réveillés</span><span>Nouveaux</span><span>Près</span></div>
+        <div class="list">
+          <div class="row"><div class="ring night" style="--t:.92"><div class="face" style="background:#E98B6F">L</div></div>
+            <div class="info"><div class="top"><span class="n">Lucía</span><span class="c">Valence</span><span class="t">22:41</span></div>
+              <div class="bridge"><span class="l">ES natif</span><span class="sw">⇄</span><span class="l hit">FR <span class="lvl"><i class="f"></i><i class="f"></i><i></i><i></i></span></span></div>
+              <div class="hook">« Je veux enfin comprendre les films sans sous-titres »</div></div></div>
+          <div class="row"><div class="ring" style="--t:.55"><div class="face" style="background:#6F8FE9">M</div></div>
+            <div class="info"><div class="top"><span class="n">Mateo</span><span class="c">Bogotá</span><span class="t">15:41</span></div>
+              <div class="bridge"><span class="l">ES natif</span><span class="sw">⇄</span><span class="l hit">FR <span class="lvl"><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></span></div>
+              <div class="hook">« Je pars à Lyon en mars pour mon master »</div></div></div>
+          <div class="row"><div class="ring night" style="--t:.97"><div class="face" style="background:#8E6FE9">C</div></div>
+            <div class="info"><div class="top"><span class="n">Carla</span><span class="c">Séville</span><span class="t">23:41</span></div>
+              <div class="bridge"><span class="l">ES natif</span><span class="sw">⇄</span><span class="l hit">FR <span class="lvl"><i class="f"></i><i></i><i></i><i></i></span></span></div>
+              <div class="hook">« Débutante, patiente, j'adore la cuisine »</div></div></div>
+          <div class="row" style="border-bottom:none"><div class="ring" style="--t:.4"><div class="face" style="background:#4FAF8E">D</div></div>
+            <div class="info"><div class="top"><span class="n">Diego</span><span class="c">Mexico</span><span class="t">14:41</span></div>
+              <div class="bridge"><span class="l">ES natif</span><span class="sw">⇄</span><span class="l hit">FR <span class="lvl"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i></span></span></div>
+              <div class="hook">« Je cherche des appels vocaux de 20 min »</div></div></div>
+        </div>
+      </div>
+      <div class="tabbar"><span class="on"><i></i>Chercher</span><span><i></i>Discussions</span><span><i></i>Profil</span></div>
+    </div></div><figcaption>2 · Résultats : anneau d'heure, pont de langues, phrase d'accroche</figcaption></figure>
+
+    <!-- 3. Filtres -->
+    <figure><div class="phone"><div class="app">
+      <div class="sb"><span>9:41</span><span>●●●</span></div>
+      <div class="body" style="filter:blur(1px)">
+        <div class="search">Parle <b>espagnol</b> · apprend <b>français</b></div>
+        <div class="list"><div class="row"><div class="ring" style="--t:.9"><div class="face" style="background:#E98B6F">L</div></div><div class="info"><span class="n">Lucía</span></div></div></div>
+      </div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <h4 style="font-size:18px">Affiner</h4>
+        <div class="block"><span class="lbl">Disponible quand ? (ton heure)</span>
+          <div class="hours"><i></i><i></i><i></i><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i><i class="f"></i><i class="f"></i><i class="f"></i></div>
+          <div class="hlab"><span>0h</span><span>6h</span><span>12h</span><span>18h</span><span>24h</span></div></div>
+        <div class="block"><span class="lbl">Son niveau de français</span>
+          <div class="range"><div class="tr"></div><div class="fl"></div><span class="k" style="left:calc(18% - 7px)"></span><span class="k" style="left:calc(60% - 7px)"></span></div>
+          <div class="hlab"><span>A1</span><span>A2</span><span>B1</span><span>B2</span><span>C1</span></div></div>
+        <div class="block"><span class="lbl">Comment veux-tu être corrigé ?</span>
+          <div class="seg"><span class="on">Tout</span><span>L'essentiel</span><span>Si je demande</span></div></div>
+        <div class="block"><span class="lbl">Format</span>
+          <div class="toggles"><span class="tg on">Écrit</span><span class="tg on">Vocal</span><span class="tg">Appel vidéo</span></div></div>
+        <div class="btn">Afficher 61 personnes</div>
+      </div>
+    </div></div><figcaption>3 · Filtres : créneaux horaires, niveau, style de correction</figcaption></figure>
+
+    <!-- 4. Profil -->
+    <figure><div class="phone"><div class="app">
+      <div class="sb"><span>9:41</span><span>●●●</span></div>
+      <div class="body" style="gap:8px">
+        <div class="back"><span>‹</span><span>···</span></div>
+        <div class="hero">
+          <div class="ring night" style="--t:.92;--size:58px"><div class="face" style="background:#E98B6F">L</div></div>
+          <span class="n">Lucía, 26</span><span class="c">Valence · infirmière</span>
+          <span class="clockline"><b>22:41</b> chez elle · répond en ~10 min</span>
+        </div>
+        <div class="block">
+          <div class="langrow"><span style="width:62px">Espagnol</span><span class="bar"><i style="width:100%"></i></span><span class="tag">natif</span></div>
+          <div class="langrow"><span style="width:62px">Français</span><span class="bar b"><i style="width:38%"></i></span><span class="tag">A2</span></div></div>
+        <div class="voice"><span class="play"></span><span class="w"><i style="height:40%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:100%"></i><i style="height:30%"></i><i style="height:70%"></i><i style="height:50%"></i><i style="height:90%"></i><i style="height:35%"></i><i style="height:65%"></i><i style="height:45%"></i><i style="height:75%"></i></span><span class="tr">0:14</span></div>
+        <div class="block"><span class="lbl">Elle aime être corrigée</span>
+          <div class="style3"><span class="on">Tout</span><span>L'essentiel</span><span>Si je demande</span></div></div>
+        <div class="block"><span class="lbl">En commun avec toi</span>
+          <div class="chips"><span class="same">Cinéma</span><span class="same">Randonnée</span><span>Cuisine</span><span>Podcasts</span></div></div>
+      </div>
+      <div class="cta"><span class="opener">Pour briser la glace : <b>« ¿Qué película me recomiendas? »</b></span><div class="btn">Dire bonjour</div></div>
+    </div></div><figcaption>4 · Profil : heure locale, niveaux, voix, style de correction</figcaption></figure>
+  </div>
+
+  <footer>Noms, chiffres et textes sont des exemples. Prochaine étape possible : le chat avec correction dans ce même style, puis l'inscription.</footer>
+</div>

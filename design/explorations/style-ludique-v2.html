@@ -1,0 +1,333 @@
+<title>Blabla, palette framboise</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+/* Layout : en-tête avec mascotte, bande identité (palette, typo, échelle), puis les cinq écrans sur une rangée qui défile si l'écran est étroit.
+   Écrans dessinés à l'échelle 0,72 d'un iPhone (390 × 844) : toutes les tailles suivent la même grille. */
+:root{
+  --bg:#F6F4FB; --fg:#1F1D3D; --muted:#66637F; --line:#E3E0EE; --card:#FFFFFF; --accent:#E5305F;
+  --f-disp:"Fredoka","Nunito",system-ui,sans-serif; --f-body:"Nunito",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15142A;--fg:#F0EEFA;--muted:#A9A6C2;--line:#2C2A47;--card:#1E1C36;--accent:#FF6189;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15142A;--fg:#F0EEFA;--muted:#A9A6C2;--line:#2C2A47;--card:#1E1C36;--accent:#FF6189;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:36px 64px}
+.wrap{max-width:1600px;margin:0 auto;display:flex;flex-direction:column;gap:36px}
+.intro{display:flex;gap:24px;align-items:center;flex-wrap:wrap;max-width:900px}
+.intro svg{width:112px;height:112px;flex:none}
+.intro .txt{flex:1;min-width:260px;display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-weight:900;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--f-disp);font-size:clamp(28px,4vw,42px);line-height:1.06;margin:0;font-weight:700;text-wrap:balance}
+.intro p{margin:0;color:var(--muted);max-width:62ch}
+.ident{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:960px){.ident{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--card);border:2px solid var(--line);border-bottom-width:5px;border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.box h2{margin:0;font-family:var(--f-disp);font-size:18px;font-weight:600}
+.box p{margin:0;font-size:14px;color:var(--muted)}
+.sws{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media (max-width:480px){.sws{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sw{display:flex;flex-direction:column;gap:4px;font-size:11.5px;font-weight:800;color:var(--muted);min-width:0}
+.sw i{aspect-ratio:1;width:100%;max-width:60px;border-radius:14px;display:block;box-shadow:inset 0 -5px 0 rgba(0,0,0,.2)}
+.sw small{font-weight:700;font-size:10.5px;opacity:.8}
+.scale{display:flex;flex-direction:column;gap:6px}
+.scale div{display:flex;align-items:baseline;gap:10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.scale div:last-child{border-bottom:none}
+.scale span{font-size:11px;color:var(--muted);font-weight:800;width:74px;flex:none}
+.flow{display:flex;gap:18px;overflow-x:auto;padding:4px 2px 12px}
+.flow > figure:first-child{margin-left:auto}.flow > figure:last-child{margin-right:auto}
+figure{margin:0;display:flex;flex-direction:column;gap:12px;align-items:center;flex:none}
+figcaption{font-weight:800;font-size:13px;color:var(--muted);text-align:center;width:280px;line-height:1.4}
+figcaption b{color:var(--fg)}
+footer{border-top:2px solid var(--line);padding-top:22px;color:var(--muted);font-size:14px;max-width:72ch}
+
+/* ===== Univers de l'app (échelle 0,72) ===== */
+.phone{width:296px;height:622px;border-radius:44px;padding:8px;background:#121126;box-shadow:0 20px 44px -22px rgba(30,20,80,.55);flex:none}
+.app{--paper:#FFFFFF;--tint:#F5F3FB;--hair:#E6E3F0;--ink:#1F1D3D;--mid:#6E6B87;
+  --ras:#F0386B;--ras-dk:#C21F50;--ras-lt:#FFE3EB;
+  --ind:#3B34B5;--ind-dk:#28228A;--ind-lt:#E7E5FF;
+  --mint:#1FC38F;--mint-dk:#129A6F;--mint-lt:#D9F7EC;
+  --sun:#FFC23D;--sun-dk:#E09A00;--err:#FF6B2C;
+  position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:var(--paper);color:var(--ink);font-family:"Nunito",sans-serif;font-size:11.5px;line-height:1.4;display:flex;flex-direction:column}
+.app .sb{height:34px;flex:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 24px 4px;font-size:11px;font-weight:800}
+.app .body{flex:1;min-height:0;padding:9px 17px 0;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.app h4{margin:0;font-family:"Fredoka";font-weight:600;font-size:20px;line-height:1.1}
+.app .lbl{font-size:10px;font-weight:900;color:var(--mid);text-transform:uppercase;letter-spacing:.06em}
+.btn3{display:flex;align-items:center;justify-content:center;gap:6px;height:37px;font-weight:900;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:#fff;background:var(--ras);border-radius:12px;box-shadow:0 3px 0 var(--ras-dk);flex:none}
+.btn3.i{background:var(--ind);box-shadow:0 3px 0 var(--ind-dk)}
+.btn3.m{background:var(--mint);box-shadow:0 3px 0 var(--mint-dk)}
+.btn3.w{background:#fff;color:var(--ink);border:2px solid var(--hair);box-shadow:0 3px 0 var(--hair)}
+.btn3.sm{height:29px;font-size:10px;border-radius:10px}
+.top{display:flex;align-items:center;gap:12px}
+.top .sp{flex:1}
+.stat{display:flex;align-items:center;gap:3px;font-weight:900;font-size:12px}
+.stat svg{width:17px;height:17px}
+.chips{display:flex;gap:6px;overflow:hidden;margin-right:-17px}
+.chip{flex:none;height:29px;display:flex;align-items:center;border:2px solid var(--hair);border-bottom-width:4px;border-radius:10px;padding:0 10px;font-weight:800;font-size:10.5px}
+.chip.on{background:var(--ras-lt);border-color:var(--ras);color:var(--ras-dk)}
+.pcard{border:2px solid var(--hair);border-bottom-width:4px;border-radius:17px;padding:12px;display:flex;gap:12px;align-items:center}
+.av{width:40px;height:40px;border-radius:13px;flex:none;position:relative;display:grid;place-items:center;font-family:"Fredoka";font-weight:600;font-size:17px;color:#fff}
+.av .fl{position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:10px}
+.av .on{position:absolute;left:-3px;top:-3px;width:11px;height:11px;border-radius:50%;background:var(--mint);border:2px solid #fff}
+.pi{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.pi .n{font-family:"Fredoka";font-weight:600;font-size:13px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pi .n small{font-family:"Nunito";font-weight:700;font-size:10px;color:var(--mid)}
+.langs{display:flex;gap:10px;font-size:10px;font-weight:900;align-items:center}
+.lv{display:inline-flex;gap:2px;margin-left:4px;vertical-align:1px}.lv i{width:6px;height:6px;border-radius:50%;background:var(--hair)}.lv i.f{background:var(--ind)}
+.lv.nat i{background:var(--ras)}
+.pi .bio{font-size:10.5px;color:var(--mid);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hi{flex:none;width:34px;height:34px;border-radius:11px;background:var(--sun);box-shadow:0 3px 0 var(--sun-dk);display:grid;place-items:center;font-size:15px}
+.tabbar{height:60px;flex:none;display:flex;justify-content:space-around;align-items:flex-start;border-top:2px solid var(--hair);padding:7px 4px 0;font-size:9px;font-weight:800;color:var(--mid)}
+.tabbar span{display:flex;flex-direction:column;align-items:center;gap:3px;width:52px}
+.tabbar i{width:23px;height:23px;border-radius:8px;display:block;background:var(--tint);border:2px solid var(--hair)}
+.tabbar .on{color:var(--ras)}.tabbar .on i{background:var(--ras-lt);border-color:var(--ras)}
+/* filtres */
+.dim{position:absolute;inset:0;background:rgba(31,29,61,.5)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;padding:9px 17px 23px;display:flex;flex-direction:column;gap:14px}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--hair);align-self:center}
+.fgroup{display:flex;flex-direction:column;gap:8px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg span{height:31px;display:grid;place-items:center;border:2px solid var(--hair);border-bottom-width:4px;border-radius:10px;font-weight:800;font-size:10.5px}
+.seg span.on{background:var(--ind-lt);border-color:var(--ind);color:var(--ind-dk)}
+.rng{position:relative;height:20px}
+.rng .tr{position:absolute;left:0;right:0;top:7px;height:6px;border-radius:3px;background:var(--hair)}
+.rng .fl2{position:absolute;left:12%;right:45%;top:7px;height:6px;border-radius:3px;background:var(--ind)}
+.rng .k{position:absolute;top:0;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--ind);box-shadow:0 2px 0 var(--ind-dk)}
+.rl{display:flex;justify-content:space-between;font-size:10px;font-weight:800;color:var(--mid)}
+.rl b{color:var(--ind)}
+.toggles{display:flex;flex-direction:column}
+.sw2{height:34px;display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:11.5px;border-bottom:1px solid var(--hair)}
+.sw2:last-child{border-bottom:none}
+.tog{width:38px;height:23px;border-radius:12px;background:var(--mint);position:relative;box-shadow:inset 0 -3px 0 var(--mint-dk);flex:none}
+.tog::after{content:"";position:absolute;right:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#fff}
+.tog.off{background:var(--hair);box-shadow:inset 0 -3px 0 #D3CFE3}.tog.off::after{right:auto;left:3px}
+.pro{font-size:8.5px;font-weight:900;background:var(--sun);border-radius:5px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+/* profil */
+.cover{height:96px;background:var(--ind);position:relative;flex:none;overflow:hidden}
+.cover svg{position:absolute;inset:0;width:100%;height:100%}
+.ph{margin:-32px auto 0;width:64px;height:64px;border-radius:21px;border:4px solid #fff;background:#FF8A6B;display:grid;place-items:center;font-family:"Fredoka";font-weight:600;font-size:26px;color:#fff;position:relative;z-index:1;flex:none}
+.pname{text-align:center;font-family:"Fredoka";font-weight:600;font-size:18px;line-height:1.15}
+.pname small{display:block;font-family:"Nunito";font-weight:700;font-size:10.5px;color:var(--mid);margin-top:2px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tile{border:2px solid var(--hair);border-bottom-width:4px;border-radius:12px;padding:6px 4px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tile b{font-family:"Fredoka";font-size:14px;font-weight:600;display:flex;align-items:center;gap:3px;line-height:1.1}
+.tile b svg{width:14px;height:14px}
+.tile span{font-size:9px;font-weight:800;color:var(--mid);line-height:1.15}
+.lbars{display:flex;flex-direction:column;gap:8px}
+.lbar{display:grid;grid-template-columns:62px 1fr 30px;align-items:center;gap:9px;font-weight:800;font-size:11px}
+.lbar .b{height:9px;border-radius:5px;background:var(--hair);overflow:hidden}
+.lbar .b i{display:block;height:100%;border-radius:5px;background:var(--ras)}
+.lbar .b.v i{background:var(--ind)}
+.lbar em{font-style:normal;font-size:10px;color:var(--mid);text-align:right}
+.quote{background:var(--tint);border-radius:12px;padding:9px 12px;font-size:11px;line-height:1.4}
+.ints{display:flex;flex-wrap:wrap;gap:6px}.ints span{height:24px;display:flex;align-items:center;border:2px solid var(--hair);border-radius:8px;padding:0 8px;font-weight:800;font-size:10px}
+.ints span.c{border-color:var(--mint);background:var(--mint-lt);color:var(--mint-dk)}
+.duo{display:grid;grid-template-columns:1fr 1.4fr;gap:9px;padding:12px 17px 23px;flex:none}
+/* chat */
+.chead{display:flex;align-items:center;gap:9px;padding:6px 17px 9px;border-bottom:2px solid var(--hair);flex:none}
+.chead .av{width:32px;height:32px;font-size:13px;border-radius:10px}
+.chead .t{font-family:"Fredoka";font-weight:600;font-size:13px;line-height:1.1}
+.chead .s{font-size:9.5px;font-weight:800;color:var(--mint-dk)}
+.msgs{flex:1;min-height:0;padding:12px 12px;display:flex;flex-direction:column;gap:9px;background:var(--tint)}
+.mi{align-self:flex-start;max-width:78%;background:#fff;border:2px solid var(--hair);border-radius:14px 14px 14px 5px;padding:7px 10px}
+.mi small{display:block;color:var(--ind);font-weight:900;font-size:9.5px;margin-top:2px}
+.mo{align-self:flex-end;max-width:80%;background:var(--ras);color:#fff;border-radius:14px 14px 5px 14px;padding:7px 10px;font-weight:700}
+.fix{background:#fff;border:2px solid var(--hair);border-bottom-width:4px;border-radius:16px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
+.fix .h{display:flex;align-items:center;gap:6px;font-weight:900;font-size:9.5px;color:var(--mid);text-transform:uppercase;letter-spacing:.05em}
+.fix .h svg{width:20px;height:20px}
+.fix .bad{color:var(--err);font-weight:700}
+.fix .bad s{text-decoration-thickness:2px}
+.fix .good{font-weight:800}
+.fix .good mark{background:var(--mint-lt);color:var(--mint-dk);border-radius:5px;padding:0 3px}
+.fix .why{font-size:10px;color:var(--mid);background:var(--tint);border-radius:8px;padding:5px 8px}
+.fix .acts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px}
+.comp{display:flex;align-items:center;gap:8px;padding:9px 12px 23px;background:#fff;border-top:2px solid var(--hair);flex:none}
+.comp .in{flex:1;height:34px;display:flex;align-items:center;border:2px solid var(--hair);border-radius:11px;padding:0 10px;font-size:10.5px;color:var(--mid)}
+.comp .ic{width:34px;height:34px;border-radius:11px;background:var(--ind);box-shadow:0 3px 0 var(--ind-dk);flex:none}
+/* récompense */
+.rew{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:0 23px;text-align:center;background:radial-gradient(circle at 50% 32%,#FFF1CC 0,#fff 62%)}
+.rew svg.big{width:132px;height:132px}
+.rew h4{font-size:24px;color:var(--ras)}
+.rew p{margin:0;font-size:11.5px;color:var(--mid);font-weight:700}
+.rtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin-top:4px}
+.rt{border:2px solid;border-bottom-width:4px;border-radius:12px;overflow:hidden;font-weight:900}
+.rt .h{color:#fff;font-size:8.5px;padding:4px 0;text-transform:uppercase;letter-spacing:.05em}
+.rt .v{font-family:"Fredoka";font-weight:600;font-size:17px;padding:5px 0;background:#fff}
+.rt.a{border-color:var(--sun-dk)}.rt.a .h{background:var(--sun-dk)}
+.rt.b{border-color:var(--mint)}.rt.b .h{background:var(--mint)}
+.rt.c{border-color:var(--ras)}.rt.c .h{background:var(--ras)}
+.week{display:flex;gap:6px;justify-content:center}
+.week span{width:25px;height:25px;border-radius:50%;display:grid;place-items:center;font-size:9.5px;font-weight:900;background:var(--hair);color:var(--mid)}
+.week span.d{background:var(--sun);color:var(--ink)}
+.week span.t{background:var(--ras);color:#fff;box-shadow:0 0 0 3px var(--ras-lt)}
+.foot{padding:12px 17px 23px;flex:none}
+@media (prefers-reduced-motion:no-preference){.bob{animation:bob 2.6s ease-in-out infinite;transform-origin:50% 90%}@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-4px) rotate(-3deg)}}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="blabla" viewBox="0 0 120 120">
+      <path d="M60 10c29 0 50 18 50 42s-21 42-50 42c-6 0-12-1-17-2L22 108c-3 2-6-1-5-4l6-17C14 79 10 66 10 52 10 28 31 10 60 10z" fill="#F0386B"/>
+      <path d="M60 18c25 0 43 15 43 34 0 5-1 9-3 13-6-15-22-26-40-26S26 50 20 65c-2-4-3-8-3-13 0-19 18-34 43-34z" fill="#FF5C86"/>
+      <ellipse cx="44" cy="50" rx="12" ry="14" fill="#fff"/><ellipse cx="76" cy="50" rx="12" ry="14" fill="#fff"/>
+      <circle cx="47" cy="53" r="6.5" fill="#1F1D3D"/><circle cx="79" cy="53" r="6.5" fill="#1F1D3D"/>
+      <circle cx="49" cy="50" r="2.2" fill="#fff"/><circle cx="81" cy="50" r="2.2" fill="#fff"/>
+      <path d="M50 72q10 9 20 0" stroke="#1F1D3D" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="31" cy="68" rx="6" ry="3.5" fill="#FFC23D" opacity=".55"/><ellipse cx="89" cy="68" rx="6" ry="3.5" fill="#FFC23D" opacity=".55"/>
+      <path d="M52 12c2-8 10-10 14-6" stroke="#3B34B5" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="67" cy="5" r="4.5" fill="#FFC23D"/>
+    </symbol>
+    <symbol id="blabla-yay" viewBox="0 0 140 140">
+      <path d="M16 70 4 48" stroke="#F0386B" stroke-width="9" stroke-linecap="round"/><path d="M124 70 136 48" stroke="#F0386B" stroke-width="9" stroke-linecap="round"/>
+      <g transform="translate(10 14)"><use href="#blabla" width="120" height="120"/></g>
+      <g fill="#FFC23D"><path d="M20 18l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M120 12l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>
+      <circle cx="128" cy="98" r="4" fill="#1FC38F"/><circle cx="9" cy="102" r="3.5" fill="#3B34B5"/>
+    </symbol>
+    <symbol id="serie" viewBox="0 0 20 20"><path d="M10 1c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3 0-6 1-8z" fill="#FFC23D"/><path d="M10 10c1 2 3 3 3 5a3 3 0 0 1-6 0c0-1 1-2 1-3 1 1 1 1 2 1z" fill="#F0386B"/></symbol>
+    <symbol id="gem" viewBox="0 0 20 20"><path d="M5 3h10l4 5-9 10L1 8z" fill="#3B34B5"/><path d="M5 3h10l-2 5H7z" fill="#6E68E0"/></symbol>
+    <symbol id="pen" viewBox="0 0 20 20"><path d="M3 15 13 5l2 2L5 17H3z" fill="#1FC38F"/><path d="m13 5 2-2 2 2-2 2z" fill="#F0386B"/></symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <header class="intro">
+    <svg viewBox="0 0 140 140" class="bob" role="img" aria-label="Blabla, la mascotte"><use href="#blabla-yay"/></svg>
+    <div class="txt">
+      <span class="eyebrow">Version 4 · nouvelle palette</span>
+      <h1>Framboise, indigo et menthe</h1>
+      <p>Mêmes parcours, nouvelle palette, et des écrans redessinés à l'échelle d'un vrai téléphone : les textes, boutons et espacements suivent une seule grille, pour que chaque élément ait la taille qu'il aurait dans l'app.</p>
+    </div>
+  </header>
+
+  <div class="ident">
+    <div class="box"><h2>Palette</h2>
+      <div class="sws">
+        <span class="sw"><i style="background:#F0386B"></i>Framboise<small>actions</small></span>
+        <span class="sw"><i style="background:#3B34B5"></i>Indigo<small>niveaux</small></span>
+        <span class="sw"><i style="background:#1FC38F"></i>Menthe<small>juste</small></span>
+        <span class="sw"><i style="background:#FFC23D"></i>Soleil<small>séries</small></span>
+        <span class="sw"><i style="background:#FF6B2C"></i>Brique<small>erreurs</small></span>
+        <span class="sw"><i style="background:#1F1D3D"></i>Nuit<small>texte</small></span>
+      </div>
+      <p>Chaque couleur a un seul rôle. La framboise est réservée aux actions principales, pour qu'on sache toujours où appuyer.</p></div>
+    <div class="box"><h2>Échelle</h2>
+      <div class="scale">
+        <div><span>Titre</span><b style="font-family:'Fredoka';font-weight:600;font-size:28px;line-height:1">Partenaires</b></div>
+        <div><span>Nom</span><b style="font-family:'Fredoka';font-weight:600;font-size:18px">Lucía, 26</b></div>
+        <div><span>Texte</span><span style="width:auto;font-size:16px;color:var(--fg);font-weight:700">Fan de cinéma</span></div>
+        <div><span>Bouton</span><span style="width:auto;font-size:13px;color:var(--fg);font-weight:900;letter-spacing:.05em">ÉCRIRE · 52 PX</span></div>
+      </div></div>
+    <div class="box"><h2>Typographie et formes</h2>
+      <p><b style="font-family:'Fredoka';font-size:18px;color:var(--fg)">Fredoka</b> pour les titres et les noms, <b style="color:var(--fg)">Nunito</b> pour le reste.</p>
+      <p>Espacements sur une grille de 8 (8, 12, 16, 24). Coins arrondis de 16 px, bord épais de 4 px en bas des cartes et des boutons. Zone de toucher de 44 px minimum.</p></div>
+  </div>
+
+  <div class="flow">
+    <!-- 1 Partenaires -->
+    <figure><div class="phone"><div class="app">
+      <div class="sb"><span>9:41</span><span>●●●</span></div>
+      <div class="body">
+        <div class="top"><h4>Partenaires</h4><span class="sp"></span><span class="stat"><svg><use href="#serie"/></svg>12</span><span class="stat" style="color:#3B34B5"><svg><use href="#gem"/></svg>340</span></div>
+        <div class="chips"><span class="chip on">Meilleur match</span><span class="chip">Près de toi</span><span class="chip">Sérieux</span><span class="chip">Nouveaux</span></div>
+        <div class="pcard"><div class="av" style="background:#FF8A6B">L<span class="on"></span><span class="fl">🇪🇸</span></div>
+          <div class="pi"><span class="n">Lucía <small>· 26 · Valence</small></span>
+            <div class="langs"><span>ES<span class="lv nat"><i></i><i></i><i></i><i></i><i></i></span></span><span>FR<span class="lv"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></span></div>
+            <span class="bio">Fan de cinéma, je corrige tout !</span></div><span class="hi">👋</span></div>
+        <div class="pcard"><div class="av" style="background:#5B8CFF">M<span class="fl">🇨🇴</span></div>
+          <div class="pi"><span class="n">Mateo <small>· 24 · Bogotá</small></span>
+            <div class="langs"><span>ES<span class="lv nat"><i></i><i></i><i></i><i></i><i></i></span></span><span>FR<span class="lv"><i class="f"></i><i class="f"></i><i class="f"></i><i></i><i></i></span></span></div>
+            <span class="bio">Master à Lyon en mars</span></div><span class="hi">👋</span></div>
+        <div class="pcard"><div class="av" style="background:#A57BFF">C<span class="on"></span><span class="fl">🇪🇸</span></div>
+          <div class="pi"><span class="n">Carla <small>· 31 · Séville</small></span>
+            <div class="langs"><span>ES<span class="lv nat"><i></i><i></i><i></i><i></i><i></i></span></span><span>FR<span class="lv"><i class="f"></i><i></i><i></i><i></i><i></i></span></span></div>
+            <span class="bio">Débutante, j'adore la cuisine</span></div><span class="hi">👋</span></div>
+        <div class="pcard"><div class="av" style="background:#22B5A0">D<span class="fl">🇲🇽</span></div>
+          <div class="pi"><span class="n">Diego <small>· 28 · Mexico</small></span>
+            <div class="langs"><span>ES<span class="lv nat"><i></i><i></i><i></i><i></i><i></i></span></span><span>FR<span class="lv"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i></i></span></span></div>
+            <span class="bio">Appels vocaux de 20 min</span></div><span class="hi">👋</span></div>
+      </div>
+      <div class="tabbar"><span class="on"><i></i>Partenaires</span><span><i></i>Discussions</span><span><i></i>Fil</span><span><i></i>Défis</span><span><i></i>Moi</span></div>
+    </div></div><figcaption><b>1 · Partenaires</b><br>Cartes, niveaux en pastilles, 👋 pour saluer</figcaption></figure>
+
+    <!-- 2 Filtres -->
+    <figure><div class="phone"><div class="app">
+      <div class="sb"><span>9:41</span><span>●●●</span></div>
+      <div class="body"><div class="top"><h4>Partenaires</h4></div><div class="pcard"><div class="av" style="background:#FF8A6B">L</div><div class="pi"><span class="n">Lucía</span></div></div></div>
+      <div class="dim"></div>
+      <div class="sheet">
+        <div class="grab"></div>
+        <h4>Filtres</h4>
+        <div class="fgroup"><span class="lbl">Son niveau de français</span>
+          <div class="seg"><span>Débutant</span><span class="on">Moyen</span><span class="on">Avancé</span></div></div>
+        <div class="fgroup"><span class="lbl">Âge</span>
+          <div class="rng"><div class="tr"></div><div class="fl2"></div><span class="k" style="left:calc(12% - 10px)"></span><span class="k" style="left:calc(55% - 10px)"></span></div>
+          <div class="rl"><span>18</span><b>22 – 35 ans</b><span>60+</span></div></div>
+        <div class="toggles">
+          <div class="sw2">Avec une présentation <span class="tog"></span></div>
+          <div class="sw2">Apprenants sérieux <span class="tog"></span></div>
+          <div class="sw2">En ligne maintenant <span class="tog off"></span></div>
+          <div class="sw2"><span>Genre<span class="pro">PLUS</span></span><span class="tog off"></span></div>
+        </div>
+        <span class="btn3">Voir 61 partenaires</span>
+      </div>
+    </div></div><figcaption><b>2 · Filtres</b><br>Segments en relief, interrupteurs, un filtre payant</figcaption></figure>
+
+    <!-- 3 Profil -->
+    <figure><div class="phone"><div class="app">
+      <div class="cover"><svg viewBox="0 0 280 96" preserveAspectRatio="none" aria-hidden="true"><circle cx="34" cy="24" r="30" fill="#4C45C9"/><circle cx="240" cy="84" r="46" fill="#2E2898"/><circle cx="172" cy="22" r="8" fill="#FFC23D"/><path d="M0 70q70-34 140 0t140 0v26H0z" fill="#4740C2"/></svg>
+        <div class="sb" style="position:relative;color:#fff"><span>9:41</span><span>●●●</span></div></div>
+      <div class="ph">L</div>
+      <div class="body" style="gap:12px;padding-top:6px">
+        <div class="pname">Lucía, 26 🇪🇸<small>Valence · en ligne il y a 2 min</small></div>
+        <div class="tiles">
+          <div class="tile"><b><svg><use href="#serie"/></svg>48</b><span>jours de série</span></div>
+          <div class="tile"><b><svg><use href="#pen"/></svg>142</b><span>corrections</span></div>
+          <div class="tile"><b><svg><use href="#gem"/></svg>Or</b><span>ligue</span></div>
+        </div>
+        <div class="lbars">
+          <div class="lbar">Espagnol<span class="b"><i style="width:100%"></i></span><em>natif</em></div>
+          <div class="lbar">Français<span class="b v"><i style="width:40%"></i></span><em>A2</em></div>
+        </div>
+        <div class="quote">« Infirmière, fan de cinéma français. Corrige-moi sans pitié ! »</div>
+        <div class="ints"><span class="c">Cinéma</span><span class="c">Randonnée</span><span>Cuisine</span><span>Podcasts</span></div>
+      </div>
+      <div class="duo"><span class="btn3 w">👋 Saluer</span><span class="btn3">Écrire</span></div>
+    </div></div><figcaption><b>3 · Profil</b><br>Stats ludiques, niveaux, intérêts communs en menthe</figcaption></figure>
+
+    <!-- 4 Chat -->
+    <figure><div class="phone"><div class="app">
+      <div class="sb"><span>9:41</span><span>●●●</span></div>
+      <div class="chead"><div class="av" style="background:#FF8A6B">L</div><div><div class="t">Lucía</div><div class="s">● en ligne</div></div><span style="flex:1"></span><span class="stat"><svg><use href="#serie"/></svg>12</span></div>
+      <div class="msgs">
+        <div class="mi">¿Qué tal tu día, Martin?<small>Traduire</small></div>
+        <div class="mo">Muy bien, pero soy cansado hoy.</div>
+        <div class="fix">
+          <div class="h"><svg><use href="#blabla"/></svg>Lucía t'a corrigé</div>
+          <div class="bad"><s>Pero soy cansado hoy.</s></div>
+          <div class="good">Pero <mark>estoy</mark> cansado hoy.</div>
+          <div class="why">Pour un état passager, on utilise <b>estar</b>.</div>
+          <div class="acts"><span class="btn3 sm m">Merci !</span><span class="btn3 sm i">Sauver</span></div>
+        </div>
+        <div class="mi">Jaja, ¿dormiste poco?</div>
+      </div>
+      <div class="comp"><span class="in">Écris en espagnol…</span><span class="ic"></span></div>
+    </div></div><figcaption><b>4 · Chat</b><br>La correction en carte, avec l'explication</figcaption></figure>
+
+    <!-- 5 Récompense -->
+    <figure><div class="phone"><div class="app">
+      <div class="sb"><span>9:41</span><span>●●●</span></div>
+      <div class="rew">
+        <svg viewBox="0 0 140 140" class="big bob" aria-hidden="true"><use href="#blabla-yay"/></svg>
+        <h4>Belle conversation&nbsp;!</h4>
+        <p>12 messages en espagnol avec Lucía</p>
+        <div class="rtiles">
+          <div class="rt a"><div class="h">Points</div><div class="v">+25</div></div>
+          <div class="rt b"><div class="h">Mots</div><div class="v">3</div></div>
+          <div class="rt c"><div class="h">Série</div><div class="v">13</div></div>
+        </div>
+        <div class="week"><span class="d">L</span><span class="d">M</span><span class="d">M</span><span class="d">J</span><span class="d">V</span><span class="d">S</span><span class="t">D</span></div>
+      </div>
+      <div class="foot"><span class="btn3">Continuer</span></div>
+    </div></div><figcaption><b>5 · Récompense</b><br>Blabla fête la fin d'une conversation</figcaption></figure>
+  </div>
+
+  <footer>Mascotte, nom et couleurs sont originaux et provisoires. Les profils et chiffres sont des exemples.</footer>
+</div>
