@@ -1774,9 +1774,10 @@ $$('.cl div',F).forEach(d=>d.addEventListener('click',()=>{d.classList.toggle('o
 on('filt','.fh span',()=>{$$('.cl div',F).forEach(d=>d.classList.remove('on'));$$('.lch span',F).forEach((x,i)=>x.classList.toggle('on',i===0));count()});
 on('filt','.ff .btn',()=>{const sel=$$('.cl div.on',F);const cs=sel.map(d=>d.dataset.c);
   $$('.wr',PA).forEach(w=>{w.style.display=(!cs.length||cs.includes(w.dataset.c))?'':'none'});
-  lab.innerHTML=(cs.length?sel.map(d=>$('em',d).textContent).slice(0,3).join(' ')+' '+(cs.length>1?cs.length+' pays':$('em',sel[0]).nextSibling.textContent):'Tous les pays')+'<i>▾</i>';
+  const caret=()=>{const i=document.createElement('i');i.textContent='▾';return i};
+  lab.textContent=cs.length?sel.map(d=>$('em',d).textContent).slice(0,3).join(' ')+' '+(cs.length>1?cs.length+' pays':$('em',sel[0]).nextSibling.textContent):'Tous les pays';lab.append(caret());
   lab.classList.toggle('on',cs.length>0);
-  const L=$('.lch span.on',F);llab.innerHTML=L.textContent+'<i>▾</i>';
+  const L=$('.lch span.on',F);llab.textContent=L.textContent;llab.append(caret());
   go('part');
   const vis=$$('.wr',PA).filter(w=>w.style.display!=='none').length;
   if(!L.textContent.includes('Espagnol'))toast('Démo : la liste ne contient que des hispanophones');
