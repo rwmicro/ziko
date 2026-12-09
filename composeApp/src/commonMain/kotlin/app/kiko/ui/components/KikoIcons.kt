@@ -54,6 +54,13 @@ object KikoIcons {
             .build()
     }
 
+    val Eye: ImageVector by lazy {
+        ImageVector.Builder("i-eye", 24.dp, 24.dp, 24f, 24f)
+            .addPath(addPathNodes("M 2.5 12 C 4.5 7.5 8 5.5 12 5.5 S 19.5 7.5 21.5 12 C 19.5 16.5 16 18.5 12 18.5 S 4.5 16.5 2.5 12 Z"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+            .addPath(addPathNodes("M 9 12 A 3 3 0 1 0 15 12 A 3 3 0 1 0 9 12 Z"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+            .build()
+    }
+
     val Search: ImageVector by lazy {
         ImageVector.Builder("i-search", 24.dp, 24.dp, 24f, 24f)
             .addPath(addPathNodes("M 4.5 11 A 6.5 6.5 0 1 0 17.5 11 A 6.5 6.5 0 1 0 4.5 11 Z"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)

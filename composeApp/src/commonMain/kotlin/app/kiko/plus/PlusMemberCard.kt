@@ -3,7 +3,6 @@ package app.kiko.plus
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,9 +26,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.kiko.Languages
 import app.kiko.resources.Res
@@ -38,7 +37,9 @@ import app.kiko.resources.plus_open_card
 import app.kiko.ui.components.KikoFlag
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoMascot
+import app.kiko.ui.components.pressableRelief
 import app.kiko.ui.theme.Kiko
+import app.kiko.ui.theme.KikoDepth
 import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
@@ -158,7 +159,8 @@ private fun PixelCity(modifier: Modifier) {
 }
 
 /**
- * La carte rangée en bandeau dans l'onglet Moi (maquette 10) : un toucher l'ouvre en grand.
+ * La carte rangée en bandeau dans l'onglet Moi (maquette 10) : « ZIKO PLUS » à gauche,
+ * l'ancienneté, le numéro et les deux langues, la mascotte, et un toucher l'ouvre en grand.
  */
 @Composable
 internal fun PlusCardBand(
@@ -166,32 +168,58 @@ internal fun PlusCardBand(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(22.dp)
     Row(
         modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(PlusColors.night, shape)
-            .border(2.dp, PlusColors.gold, shape)
-            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.plus_open_card), onClick = onClick)
-            .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            .pressableRelief(
+                shape,
+                PlusColors.night,
+                Color(0xFF120D0A),
+                KikoDepth.large,
+                enabled = true,
+                onClick = onClick,
+                borderColor = PlusColors.goldEdge,
+            ).padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        KikoMascot(size = 44.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            PlusWordmark(big = 17.sp, small = 10.sp)
+        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             Text(
-                stringResource(Res.string.plus_member_since, card.memberSince.monthYearFr()),
-                style = Kiko.type.caption,
+                "ZIKO",
+                style = Kiko.type.label.copy(fontSize = 11.sp, letterSpacing = 0.22.em),
                 color = PlusColors.textMuted,
             )
             Text(
-                "${memberNumberLabel(card.number)} · ${card.nativeCode} → ${card.targetCode}",
-                style = Kiko.type.micro,
-                color = PlusColors.textSoft,
+                "PLUS",
+                style = Kiko.type.title.copy(fontSize = 19.sp, lineHeight = 21.sp, letterSpacing = 0.06.em),
+                color = PlusColors.gold,
             )
         }
-        Icon(KikoIcons.Chevron, contentDescription = null, tint = PlusColors.gold, modifier = Modifier.size(20.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(
+                stringResource(Res.string.plus_member_since, card.memberSince.monthYearFr()),
+                style = Kiko.type.name,
+                color = PlusColors.text,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(
+                    "${memberNumberLabel(card.number)} ·",
+                    style = Kiko.type.micro,
+                    color = PlusColors.textMuted,
+                    maxLines = 1,
+                )
+                KikoFlag(card.nativeCode, width = 17.dp)
+                Text("→", style = Kiko.type.micro, color = PlusColors.textMuted)
+                KikoFlag(card.targetCode, width = 17.dp)
+            }
+        }
+        KikoMascot(size = 64.dp)
+        Icon(
+            KikoIcons.Chevron,
+            contentDescription = stringResource(Res.string.plus_open_card),
+            tint = PlusColors.gold,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }

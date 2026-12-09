@@ -342,9 +342,29 @@
     <string name="manage_paused">Dijeda. Plus aktif lagi pada %1$s.</string>
     <string name="manage_plan_line">%1$s · %2$s per bulan</string>
     <string name="manage_trial">Gratis sampai %1$s, lalu %2$s.</string>
+    <string name="me_city_time">%1$s · pukul %2$s</string>
     <string name="me_delete_account">Hapus akunku</string>
+    <plurals name="me_notebook_due">
+        <item quantity="other">Pengulangan berjarak · %1$d kata hari ini</item>
+    </plurals>
+    <string name="me_notebook_empty">Simpan koreksi dari partnermu, kamu bisa mengulanginya di sini.</string>
+    <string name="me_notebook_review">Ulangi</string>
+    <string name="me_notebook_title">Catatanku</string>
+    <string name="me_notebook_up_to_date">Pengulangan berjarak · tidak ada yang perlu diulang hari ini</string>
+    <string name="me_notebook_write">Mengobrol</string>
+    <string name="me_settings">Pengaturan</string>
     <string name="me_sign_out">Keluar</string>
-    <string name="me_subtitle">Level dan catatanmu akan muncul di sini.</string>
+    <plurals name="me_stat_corrections">
+        <item quantity="other">koreksi</item>
+    </plurals>
+    <plurals name="me_stat_streaks">
+        <item quantity="other">runtunan</item>
+    </plurals>
+    <plurals name="me_stat_words">
+        <item quantity="other">kata</item>
+    </plurals>
+    <string name="me_time_now">Pukul %1$s</string>
+    <string name="me_title">Saya</string>
     <string name="media_discard_voice">Buang pesan suara</string>
     <string name="media_pause">Jeda</string>
     <string name="media_recording">Merekam · %1$s</string>
