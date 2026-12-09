@@ -1,0 +1,432 @@
+<title>Trois directions visuelles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Caveat:wght@500;700&family=Figtree:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Unbounded:wght@400;600;800&display=swap">
+<style>
+/* Layout : une planche par direction, texte de concept à gauche, trois téléphones à droite qui passent en colonne sur mobile */
+:root{
+  --bg:#F5F5F8; --fg:#17161D; --muted:#5E5C6B; --line:#DCDBE4; --card:#FFFFFF; --accent:#3A35C8;
+  --f-body:"Figtree",system-ui,sans-serif; --f-mono:"Space Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121118;--fg:#ECEBF3;--muted:#A3A1B3;--line:#2C2A38;--card:#1B1A23;--accent:#9C98FF;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121118;--fg:#ECEBF3;--muted:#A3A1B3;--line:#2C2A38;--card:#1B1A23;--accent:#9C98FF;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 64px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+header.intro{display:flex;flex-direction:column;gap:10px;max-width:68ch}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0;font-weight:700;text-wrap:balance}
+.intro p{margin:0;color:var(--muted)}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.jump a{font-weight:600;color:var(--fg);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px;background:var(--card)}
+.jump a:hover,.jump a:focus-visible{border-color:var(--accent);outline:none}
+section.dir{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:36px;border-top:1px solid var(--line);padding-top:36px;scroll-margin-top:16px}
+@media (max-width:980px){section.dir{grid-template-columns:minmax(0,1fr)}}
+.about{display:flex;flex-direction:column;gap:18px;min-width:0}
+.about h2{margin:0;font-size:30px;line-height:1.1;text-wrap:balance}
+.about .tag{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.about p{margin:0}
+.about h3{margin:0 0 6px;font-size:12px;font-family:var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:400}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{display:flex;flex-direction:column;gap:4px;font-family:var(--f-mono);font-size:10.5px;color:var(--muted);width:62px}
+.sw i{display:block;height:40px;border-radius:8px;border:1px solid var(--line)}
+.about ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.typo{display:flex;flex-direction:column;gap:2px}
+.typo .big{font-size:26px;line-height:1.15}
+.typo .small{color:var(--muted);font-size:13px}
+.verdict{font-size:13.5px;color:var(--muted);border-left:2px solid var(--line);padding-left:12px}
+.screens{display:flex;flex-wrap:wrap;gap:22px;justify-content:flex-start;align-items:flex-start;min-width:0}
+figure{margin:0;display:flex;flex-direction:column;gap:10px;align-items:center}
+figcaption{font-family:var(--f-mono);font-size:11.5px;color:var(--muted);letter-spacing:.04em}
+.phone{width:252px;height:530px;border-radius:38px;padding:8px;background:#0B0B10;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 18px 40px -18px rgba(10,10,30,.45);flex:none}
+.screen{position:relative;width:100%;height:100%;border-radius:31px;overflow:hidden;display:flex;flex-direction:column}
+.sb{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 4px;font-size:11px;font-weight:600;font-family:var(--f-body)}
+.sb .dots{display:flex;gap:3px}.sb .dots b{width:4px;height:4px;border-radius:50%;background:currentColor;display:block}
+footer.end{border-top:1px solid var(--line);padding-top:28px;color:var(--muted);max-width:70ch;font-size:14px}
+
+/* ============ DIRECTION 1 : FRÉQUENCE ============ */
+.fq{--c:#2B34E8;--c2:#1A1FA8;--paper:#F2F0FF;--sig:#FFD23F;--rose:#FF8FB1;background:var(--c);color:var(--paper);font-family:"Space Mono",monospace}
+.fq .disp{font-family:"Unbounded",sans-serif}
+.fq .pad{padding:8px 18px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.fq .k{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
+.fq h4{font-family:"Unbounded";font-weight:800;font-size:25px;line-height:1.02;margin:0;letter-spacing:-.01em}
+.fq h4 em{font-style:normal;color:var(--sig)}
+.fq .dial{position:relative;height:150px;margin:2px -18px 0;overflow:hidden}
+.fq .dial svg{display:block;width:100%;height:100%}
+.fq .freqs{display:flex;flex-direction:column;gap:6px}
+.fq .row{display:flex;align-items:center;justify-content:space-between;border:1.5px solid rgba(242,240,255,.35);border-radius:14px;padding:9px 12px;font-size:11px}
+.fq .row.on{background:var(--paper);color:var(--c);border-color:var(--paper)}
+.fq .row b{font-family:"Unbounded";font-weight:600;font-size:13px}
+.fq .btn{margin-top:auto;background:var(--sig);color:#14147A;border-radius:999px;text-align:center;padding:12px;font-family:"Unbounded";font-weight:600;font-size:12px}
+.fq .tuner{position:relative;height:46px;border-radius:12px;background:var(--c2);overflow:hidden}
+.fq .tuner .ticks{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(242,240,255,.45) 0 1px,transparent 1px 8px);mask:linear-gradient(90deg,transparent,#000 20%,#000 80%,transparent)}
+.fq .tuner .needle{position:absolute;left:50%;top:4px;bottom:4px;width:3px;background:var(--sig);border-radius:2px;box-shadow:0 0 10px var(--sig)}
+.fq .tuner .lab{position:absolute;bottom:4px;font-size:8.5px;opacity:.8}
+.fq .station{background:var(--paper);color:#14147A;border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.fq .station .top{display:flex;gap:10px;align-items:center}
+.fq .av{width:44px;height:44px;border-radius:50%;background:conic-gradient(var(--rose) 0 50%,var(--sig) 0);display:grid;place-items:center;font-family:"Unbounded";font-weight:800;font-size:15px;color:#14147A;flex:none}
+.fq .station .n{font-family:"Unbounded";font-weight:600;font-size:15px}
+.fq .station .m{font-size:9.5px;opacity:.7}
+.fq .wave{display:flex;align-items:center;gap:2px;height:28px}
+.fq .wave i{flex:1;background:currentColor;border-radius:2px}
+.fq .pills{display:flex;flex-wrap:wrap;gap:5px}
+.fq .pills span{font-size:9px;border:1px solid currentColor;border-radius:999px;padding:2px 7px}
+.fq .mini{display:flex;gap:8px}
+.fq .mini div{flex:1;border:1.5px solid rgba(242,240,255,.35);border-radius:14px;padding:8px;font-size:9.5px;display:flex;flex-direction:column;gap:2px}
+.fq .mini b{font-family:"Unbounded";font-size:11px;font-weight:600}
+.fq .chathead{display:flex;align-items:center;gap:8px;padding:6px 16px 10px;border-bottom:1px solid rgba(242,240,255,.2)}
+.fq .chathead .av{width:32px;height:32px;font-size:11px}
+.fq .chathead .t{font-family:"Unbounded";font-weight:600;font-size:12px}
+.fq .chathead .s{font-size:8.5px;color:var(--sig)}
+.fq .msgs{flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:9px;font-size:11.5px;min-height:0}
+.fq .m-in{align-self:flex-start;max-width:82%;background:var(--c2);border-radius:4px 16px 16px 16px;padding:8px 10px}
+.fq .m-out{align-self:flex-end;max-width:86%;background:var(--paper);color:#14147A;border-radius:16px 4px 16px 16px;padding:8px 10px}
+.fq .m-in small,.fq .m-out small{display:block;font-size:8.5px;opacity:.65;margin-top:2px}
+.fq .fix{align-self:flex-end;max-width:92%;border:1.5px dashed var(--sig);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:5px}
+.fq .fix .k{color:var(--sig);opacity:1}
+.fq .fix s{text-decoration-color:var(--rose);text-decoration-thickness:2px;opacity:.75}
+.fq .fix mark{background:var(--sig);color:#14147A;border-radius:3px;padding:0 2px}
+.fq .voice{align-self:flex-start;display:flex;align-items:center;gap:8px;background:var(--c2);border-radius:16px;padding:8px 10px;width:76%}
+.fq .voice .play{width:22px;height:22px;border-radius:50%;background:var(--sig);flex:none}
+.fq .compose{margin:0 12px 14px;display:flex;align-items:center;gap:8px;background:var(--c2);border-radius:999px;padding:8px 8px 8px 14px;font-size:10.5px;opacity:.95}
+.fq .compose .mic{margin-left:auto;width:28px;height:28px;border-radius:50%;background:var(--sig)}
+
+/* ============ DIRECTION 2 : MARGE ============ */
+.mg{--paper:#FBFDFE;--ink:#1B3C9E;--red:#E2424A;--hl:#FFF15A;--lineb:#BFD3EE;--txt:#1A2033;background-color:var(--paper);color:var(--txt);font-family:"Instrument Sans",sans-serif;
+  background-image:linear-gradient(90deg,transparent 30px,var(--red) 30px,var(--red) 31.5px,transparent 31.5px),repeating-linear-gradient(0deg,var(--lineb) 0 1px,transparent 1px 24px),repeating-linear-gradient(0deg,rgba(191,211,238,.38) 0 1px,transparent 1px 6px);}
+.mg .hand{font-family:"Caveat",cursive}
+.mg .pad{padding:10px 16px 14px 44px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.mg h4{margin:0;font-size:22px;line-height:1.1;font-weight:700;letter-spacing:-.01em}
+.mg h4 .hl{background:linear-gradient(transparent 55%,var(--hl) 55% 92%,transparent 92%)}
+.mg .k{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);font-weight:600}
+.mg .fill{font-size:13px;line-height:24px}
+.mg .fill .blank{font-family:"Caveat";font-size:21px;color:var(--ink);border-bottom:1.5px solid var(--ink);padding:0 4px;line-height:1}
+.mg .langs{display:flex;flex-direction:column;gap:7px}
+.mg .lang{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--txt);border-radius:6px;padding:8px 10px;font-size:12px;box-shadow:3px 3px 0 var(--txt)}
+.mg .lang .lvl{margin-left:auto;display:flex;gap:2px}
+.mg .lang .lvl i{width:6px;height:12px;border:1px solid var(--txt);border-radius:1px}
+.mg .lang .lvl i.f{background:var(--ink);border-color:var(--ink)}
+.mg .doodle{font-family:"Caveat";color:var(--red);font-size:18px;transform:rotate(-4deg);align-self:flex-end;line-height:1}
+.mg .btn{margin-top:auto;background:var(--ink);color:#fff;border-radius:6px;text-align:center;padding:12px;font-weight:600;font-size:13px}
+.mg .tabs{display:flex;gap:4px;margin-left:-28px}
+.mg .tabs span{font-size:10px;font-weight:600;padding:5px 9px;border-radius:6px 6px 0 0;background:#E8EEF8;color:var(--ink)}
+.mg .tabs span.on{background:var(--hl);color:var(--txt)}
+.mg .card{background:#fff;border:1.5px solid var(--txt);border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:8px;position:relative;box-shadow:4px 4px 0 var(--txt);margin-left:-28px}
+.mg .card .tape{position:absolute;top:-9px;left:50%;width:58px;height:16px;margin-left:-29px;background:rgba(255,241,90,.85);transform:rotate(-3deg)}
+.mg .card .top{display:flex;gap:10px;align-items:center}
+.mg .ph{width:46px;height:46px;border-radius:4px;background:linear-gradient(135deg,#F7B3A8,#F4D58D);border:1.5px solid var(--txt);flex:none;display:grid;place-items:center;font-weight:700}
+.mg .card .n{font-weight:700;font-size:15px}
+.mg .card .m{font-size:10.5px;color:#5A6178}
+.mg .quote{font-family:"Caveat";font-size:18px;line-height:1.1;color:var(--ink)}
+.mg .meta{display:flex;flex-wrap:wrap;gap:5px}
+.mg .meta span{font-size:9.5px;border:1px solid #9AA6C4;border-radius:999px;padding:2px 7px;color:#3A4466}
+.mg .card.ghost{transform:rotate(2.2deg);opacity:.9}
+.mg .chathead{display:flex;align-items:center;gap:8px;padding:6px 14px 8px 44px;border-bottom:1.5px solid var(--txt);background:var(--paper)}
+.mg .chathead .ph{width:30px;height:30px;font-size:11px}
+.mg .chathead .t{font-weight:700;font-size:13px}
+.mg .chathead .s{font-size:9.5px;color:#5A6178}
+.mg .msgs{flex:1;padding:10px 12px 10px 40px;display:flex;flex-direction:column;gap:10px;font-size:12px;line-height:1.4;min-height:0;position:relative}
+.mg .m-in{align-self:flex-start;max-width:84%;background:#fff;border:1.5px solid var(--txt);border-radius:4px 12px 12px 12px;padding:7px 9px}
+.mg .m-out{align-self:flex-end;max-width:88%;background:var(--ink);color:#fff;border-radius:12px 4px 12px 12px;padding:7px 9px}
+.mg .corr{align-self:flex-end;max-width:94%;position:relative;padding:4px 2px 2px;font-size:12.5px}
+.mg .corr .orig{position:relative}
+.mg .corr s{text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:2px}
+.mg .corr .over{position:absolute;left:-2px;top:-17px;font-family:"Caveat";font-weight:700;color:var(--red);font-size:18px;white-space:nowrap}
+.mg .corr .hlw{background:linear-gradient(transparent 50%,var(--hl) 50% 95%,transparent 95%)}
+.mg .note{position:absolute;left:-36px;width:34px;font-family:"Caveat";color:var(--red);font-size:13px;line-height:1;transform:rotate(-8deg);text-align:center}
+.mg .explain{align-self:flex-end;max-width:94%;font-family:"Caveat";font-size:16px;line-height:1.05;color:var(--red);border:1.5px solid var(--red);border-radius:10px 10px 10px 2px;padding:5px 8px;transform:rotate(-1deg)}
+.mg .sticker{align-self:flex-start;font-size:10px;font-weight:600;background:var(--hl);padding:3px 8px;border-radius:3px;transform:rotate(-2deg)}
+.mg .compose{margin:0 12px 14px 40px;display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--txt);border-radius:6px;padding:7px 7px 7px 10px;font-size:11px;color:#7A819A}
+.mg .compose .pen{margin-left:auto;width:26px;height:26px;border-radius:4px;background:var(--red)}
+
+/* ============ DIRECTION 3 : EMBOÎTE ============ */
+.eb{--bg:#E9E7F7;--ink:#1C1633;--tom:#FF5B37;--pine:#0F6E52;--sky:#7CC8FF;--but:#FFD65A;--lil:#B9A7FF;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",sans-serif}
+.eb .pad{padding:8px 16px 14px;display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.eb h4{margin:0;font-weight:800;font-size:27px;line-height:.98;letter-spacing:-.02em}
+.eb .k{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.65}
+.eb .stage{height:150px;border-radius:26px;background:var(--ink);position:relative;overflow:hidden}
+.eb .stage svg{width:100%;height:100%;display:block}
+.eb .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.eb .chip{border-radius:16px;padding:9px 6px 7px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;font-weight:600;background:#fff;border:2px solid var(--ink)}
+.eb .chip.sel{box-shadow:0 4px 0 var(--ink);transform:translateY(-2px)}
+.eb .chip svg{width:26px;height:26px}
+.eb .btn{margin-top:auto;background:var(--tom);color:#fff;border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);border-radius:18px;text-align:center;padding:11px;font-weight:800;font-size:14px}
+.eb .match{background:#fff;border:2px solid var(--ink);border-radius:28px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 6px 0 var(--ink)}
+.eb .lock{height:118px;border-radius:20px;background:var(--but);position:relative;overflow:hidden}
+.eb .lock svg{width:100%;height:100%;display:block}
+.eb .score{position:absolute;top:8px;right:10px;background:var(--ink);color:#fff;font-size:10px;font-weight:600;border-radius:999px;padding:3px 8px}
+.eb .match .n{font-weight:800;font-size:19px;line-height:1}
+.eb .match .m{font-size:11px;opacity:.7}
+.eb .tags{display:flex;flex-wrap:wrap;gap:5px}
+.eb .tags span{font-size:10px;font-weight:600;border-radius:999px;padding:3px 8px;background:var(--bg)}
+.eb .acts{display:flex;gap:8px;justify-content:center}
+.eb .acts span{width:44px;height:44px;border-radius:16px;border:2px solid var(--ink);display:grid;place-items:center;font-weight:800;font-size:18px;background:#fff;box-shadow:0 3px 0 var(--ink)}
+.eb .acts span.go{background:var(--pine);color:#fff;width:96px}
+.eb .chathead{display:flex;align-items:center;gap:8px;padding:6px 14px 10px}
+.eb .duo{display:flex;flex:none}
+.eb .duo svg{width:34px;height:34px}
+.eb .chathead .t{font-weight:800;font-size:15px;line-height:1}
+.eb .chathead .s{font-size:9.5px;opacity:.7}
+.eb .msgs{flex:1;padding:4px 12px 10px;display:flex;flex-direction:column;gap:9px;font-size:12px;line-height:1.35;min-height:0}
+.eb .m-in{align-self:flex-start;max-width:82%;background:#fff;border:2px solid var(--ink);border-radius:18px 18px 18px 6px;padding:7px 10px}
+.eb .m-out{align-self:flex-end;max-width:86%;background:var(--sky);border:2px solid var(--ink);border-radius:18px 18px 6px 18px;padding:7px 10px}
+.eb .flip{align-self:flex-end;max-width:92%;display:flex;flex-direction:column}
+.eb .flip .a{background:var(--sky);border:2px solid var(--ink);border-radius:18px 18px 0 0;padding:7px 10px;border-bottom:none}
+.eb .flip .a s{text-decoration-color:var(--tom);text-decoration-thickness:2.5px}
+.eb .flip .b{background:var(--pine);color:#fff;border:2px solid var(--ink);border-radius:0 0 6px 18px;padding:7px 10px;box-shadow:0 4px 0 var(--ink)}
+.eb .flip .b .k{opacity:.8;color:var(--but)}
+.eb .flip .b b{background:var(--but);color:var(--ink);border-radius:5px;padding:0 3px}
+.eb .xp{align-self:center;font-size:10px;font-weight:600;background:var(--ink);color:var(--but);border-radius:999px;padding:4px 10px}
+.eb .compose{margin:0 12px 14px;display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--ink);border-radius:18px;padding:6px 6px 6px 12px;font-size:11px;opacity:.95}
+.eb .compose .go{margin-left:auto;width:30px;height:30px;border-radius:12px;background:var(--tom);border:2px solid var(--ink)}
+@media (prefers-reduced-motion:no-preference){
+  .fq .needle{animation:jit 2.4s ease-in-out infinite}
+  @keyframes jit{0%,100%{transform:translateX(0)}50%{transform:translateX(5px)}}
+}
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <span class="eyebrow">App d'échange linguistique · pistes d'identité</span>
+    <h1>Trois directions pour une app qu'on reconnaît au premier coup d'œil</h1>
+    <p>Chaque piste part d'une idée différente de ce qu'est une conversation entre deux langues. Pour chacune : le concept, la palette, la typographie, l'élément signature et trois écrans clés (accueil, choix d'un partenaire, chat avec correction). Les noms sont provisoires.</p>
+    <nav class="jump" aria-label="Aller à une direction">
+      <a href="#frequence">A · Fréquence</a><a href="#marge">B · Marge</a><a href="#emboite">C · Emboîte</a>
+    </nav>
+  </header>
+
+  <!-- ===================== A ===================== -->
+  <section class="dir" id="frequence">
+    <div class="about">
+      <span class="tag">Direction A</span>
+      <h2 style="font-family:'Unbounded',sans-serif;font-weight:800">Fréquence</h2>
+      <p>Parler une langue, c'est se caler sur la même longueur d'onde. L'app emprunte le vocabulaire de la radio : chaque langue est une fréquence, chaque partenaire une station qu'on capte en tournant un cadran. La voix est au centre, les messages vocaux sont rendus en formes d'onde.</p>
+      <div><h3>Palette</h3>
+        <div class="swatches">
+          <span class="sw"><i style="background:#2B34E8"></i>Cobalt</span>
+          <span class="sw"><i style="background:#1A1FA8"></i>Nuit</span>
+          <span class="sw"><i style="background:#F2F0FF"></i>Papier</span>
+          <span class="sw"><i style="background:#FFD23F"></i>Signal</span>
+          <span class="sw"><i style="background:#FF8FB1"></i>Rose</span>
+        </div></div>
+      <div class="typo"><h3>Typographie</h3>
+        <span class="big" style="font-family:'Unbounded';font-weight:800">Unbounded</span>
+        <span class="small" style="font-family:'Space Mono'">Space Mono pour le texte et les fréquences</span></div>
+      <div><h3>Éléments signature</h3>
+        <ul><li>Le cadran de réglage pour choisir ses langues et chercher des partenaires</li><li>Une « fréquence » par langue (FR 98.4, JA 81.2) qui sert d'identifiant</li><li>Avatar en disque bicolore : langue maternelle et langue apprise</li><li>Correction en pointillés jaunes, comme un signal capté</li></ul></div>
+      <p class="verdict">Le plus audacieux. Un fond cobalt plein écran est très mémorisable, mais demande de la rigueur sur la lisibilité des longues conversations.</p>
+    </div>
+    <div class="screens">
+      <figure><div class="phone"><div class="screen fq">
+        <div class="sb"><span>9:41</span><span class="dots"><b></b><b></b><b></b></span></div>
+        <div class="pad">
+          <span class="k">Étape 2 sur 3</span>
+          <h4>Règle ta <em>fréquence</em></h4>
+          <div class="dial"><svg viewBox="0 0 236 150" aria-hidden="true">
+            <defs><linearGradient id="fqg" x1="0" x2="1"><stop offset="0" stop-color="#F2F0FF" stop-opacity="0"/><stop offset=".5" stop-color="#F2F0FF"/><stop offset="1" stop-color="#F2F0FF" stop-opacity="0"/></linearGradient></defs>
+            <circle cx="118" cy="190" r="150" fill="none" stroke="#1A1FA8" stroke-width="34"/>
+            <circle cx="118" cy="190" r="150" fill="none" stroke="url(#fqg)" stroke-width="1.5" stroke-dasharray="2 7"/>
+            <g fill="#F2F0FF" font-family="Space Mono" font-size="9" text-anchor="middle">
+              <text x="34" y="70" opacity=".55">ES</text><text x="72" y="52" opacity=".75">EN</text><text x="118" y="45" font-size="11" fill="#FFD23F" font-weight="700">JA</text><text x="164" y="52" opacity=".75">KO</text><text x="202" y="70" opacity=".55">PT</text></g>
+            <line x1="118" y1="58" x2="118" y2="150" stroke="#FFD23F" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="118" cy="58" r="5" fill="#FFD23F"/>
+            <text x="118" y="122" text-anchor="middle" font-family="Unbounded" font-weight="800" font-size="30" fill="#F2F0FF">81.2</text>
+            <text x="118" y="138" text-anchor="middle" font-family="Space Mono" font-size="8.5" fill="#F2F0FF" opacity=".7">JAPONAIS · TU APPRENDS</text>
+          </svg></div>
+          <div class="freqs">
+            <div class="row"><span>Je parle</span><b>FR 98.4</b></div>
+            <div class="row on"><span>J'apprends</span><b>JA 81.2</b></div>
+          </div>
+          <div class="btn">Capter des partenaires</div>
+        </div>
+      </div></div><figcaption>Accueil · choix des langues</figcaption></figure>
+
+      <figure><div class="phone"><div class="screen fq">
+        <div class="sb"><span>9:41</span><span class="dots"><b></b><b></b><b></b></span></div>
+        <div class="pad">
+          <span class="k">Recherche · 14 stations en ligne</span>
+          <div class="tuner"><div class="ticks"></div><div class="needle"></div><span class="lab" style="left:10px">80.0</span><span class="lab" style="right:10px">83.0</span></div>
+          <div class="station">
+            <div class="top"><div class="av">Y</div><div><div class="n">Yuki</div><div class="m">Osaka · 22 h 41 chez elle</div></div></div>
+            <div class="wave" aria-hidden="true">
+              <i style="height:30%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:45%"></i><i style="height:95%"></i><i style="height:60%"></i><i style="height:35%"></i><i style="height:70%"></i><i style="height:100%"></i><i style="height:50%"></i><i style="height:25%"></i><i style="height:65%"></i><i style="height:85%"></i><i style="height:40%"></i><i style="height:20%"></i><i style="height:55%"></i><i style="height:75%"></i><i style="height:35%"></i>
+            </div>
+            <div class="m">« Je cherche quelqu'un pour parler cuisine et cinéma. »</div>
+            <div class="pills"><span>JA natif</span><span>FR B1</span><span>Vocal ok</span></div>
+          </div>
+          <div class="mini">
+            <div><b>Ren · 81.6</b>Kyoto · vocal</div>
+            <div><b>Aoi · 80.9</b>Tokyo · écrit</div>
+          </div>
+          <div class="btn">Se caler sur Yuki</div>
+        </div>
+      </div></div><figcaption>Matching · le tuner</figcaption></figure>
+
+      <figure><div class="phone"><div class="screen fq">
+        <div class="sb"><span>9:41</span><span class="dots"><b></b><b></b><b></b></span></div>
+        <div class="chathead"><div class="av">Y</div><div><div class="t">Yuki</div><div class="s">● sur ta fréquence</div></div></div>
+        <div class="msgs">
+          <div class="m-in">どこに住んでいますか？<small>Où habites-tu ?</small></div>
+          <div class="m-out">リヨンで住んでいます。</div>
+          <div class="fix"><span class="k">Yuki a corrigé</span><span><s>リヨンで</s> → <mark>リヨンに</mark>住んでいます。</span><span style="font-size:9.5px;opacity:.8">住む prend に : c'est un lieu où l'on est, pas où l'on agit.</span></div>
+          <div class="voice"><span class="play"></span><span class="wave" style="height:16px;flex:1" aria-hidden="true"><i style="height:40%"></i><i style="height:80%"></i><i style="height:55%"></i><i style="height:100%"></i><i style="height:35%"></i><i style="height:70%"></i><i style="height:45%"></i><i style="height:90%"></i><i style="height:30%"></i><i style="height:60%"></i></span><span style="font-size:9px">0:12</span></div>
+        </div>
+        <div class="compose"><span>Écris ou maintiens pour parler…</span><span class="mic"></span></div>
+      </div></div><figcaption>Chat · correction captée</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ===================== B ===================== -->
+  <section class="dir" id="marge">
+    <div class="about">
+      <span class="tag">Direction B</span>
+      <h2 style="font-family:'Instrument Sans',sans-serif;font-weight:700">Marge <span style="font-family:'Caveat';color:#E2424A;font-weight:700">✓</span></h2>
+      <p>On apprend en se trompant, et la correction est un geste bienveillant. Tout se passe sur une page de cahier à grands carreaux, avec sa marge rouge. Les partenaires corrigent à la main, au-dessus des mots, et laissent des notes dans la marge. L'erreur devient le moment fort de l'app, pas un échec.</p>
+      <div><h3>Palette</h3>
+        <div class="swatches">
+          <span class="sw"><i style="background:#FBFDFE"></i>Page</span>
+          <span class="sw"><i style="background:#BFD3EE"></i>Carreaux</span>
+          <span class="sw"><i style="background:#1B3C9E"></i>Encre</span>
+          <span class="sw"><i style="background:#E2424A"></i>Marge</span>
+          <span class="sw"><i style="background:#FFF15A"></i>Surligneur</span>
+        </div></div>
+      <div class="typo"><h3>Typographie</h3>
+        <span class="big" style="font-family:'Instrument Sans';font-weight:700">Instrument Sans</span>
+        <span class="big" style="font-family:'Caveat';font-weight:700;color:#E2424A;font-size:30px">Caveat pour les corrections</span></div>
+      <div><h3>Éléments signature</h3>
+        <ul><li>Le quadrillage Seyès et la marge rouge en fond de toute l'app</li><li>Corrections manuscrites au-dessus du mot barré</li><li>Notes de grammaire griffonnées dans la marge</li><li>Profils en fiches bristol scotchées, ombres pleines façon papier découpé</li></ul></div>
+      <p class="verdict">La plus lisible et la plus chaleureuse. Le cahier Seyès est un repère fort et très peu exploité par les apps, avec un récit clair autour de la correction.</p>
+    </div>
+    <div class="screens">
+      <figure><div class="phone"><div class="screen mg">
+        <div class="sb"><span>9:41</span><span class="dots"><b></b><b></b><b></b></span></div>
+        <div class="pad">
+          <span class="k">Ta première page</span>
+          <h4>Présente-toi, <span class="hl">fautes comprises.</span></h4>
+          <div class="fill">Je m'appelle <span class="blank">Martin</span>, je parle <span class="blank">français</span> et j'apprends</div>
+          <div class="langs">
+            <div class="lang">🇪🇸 Espagnol <span class="lvl"><i class="f"></i><i class="f"></i><i></i><i></i><i></i></span></div>
+            <div class="lang">🇮🇹 Italien <span class="lvl"><i class="f"></i><i></i><i></i><i></i><i></i></span></div>
+          </div>
+          <span class="doodle">tu corrigeras les autres aussi ↗</span>
+          <div class="btn">Tourner la page</div>
+        </div>
+      </div></div><figcaption>Accueil · la fiche à compléter</figcaption></figure>
+
+      <figure><div class="phone"><div class="screen mg">
+        <div class="sb"><span>9:41</span><span class="dots"><b></b><b></b><b></b></span></div>
+        <div class="pad" style="gap:16px">
+          <div class="tabs"><span class="on">Espagnol</span><span>Italien</span><span>Près de toi</span></div>
+          <div class="card">
+            <span class="tape"></span>
+            <div class="top"><div class="ph">L</div><div><div class="n">Lucía</div><div class="m">Valence · apprend le français depuis 1 an</div></div></div>
+            <div class="quote">« Corrige-moi sans pitié, je ferai pareil ! »</div>
+            <div class="meta"><span>ES natif</span><span>FR A2</span><span>142 corrections données</span></div>
+          </div>
+          <div class="card ghost">
+            <div class="top"><div class="ph" style="background:linear-gradient(135deg,#A8D5F7,#C9B8F4)">D</div><div><div class="n">Diego</div><div class="m">Mexico · FR B1</div></div></div>
+          </div>
+          <div class="btn">Écrire à Lucía</div>
+        </div>
+      </div></div><figcaption>Matching · fiches bristol</figcaption></figure>
+
+      <figure><div class="phone"><div class="screen mg">
+        <div class="sb"><span>9:41</span><span class="dots"><b></b><b></b><b></b></span></div>
+        <div class="chathead"><div class="ph">L</div><div><div class="t">Lucía</div><div class="s">écrit en espagnol avec toi</div></div></div>
+        <div class="msgs">
+          <div class="m-in">¿Qué tal tu día, Martin?</div>
+          <div class="m-out">Muy bien, pero soy cansado hoy.</div>
+          <div class="corr"><span class="note" style="top:6px">ser ≠ estar</span>
+            <span class="orig">Pero <span style="position:relative"><span class="over">estoy</span><s>soy</s></span> <span class="hlw">cansado</span> hoy.</span></div>
+          <div class="explain">État passager = estar. « Soy cansado » voudrait dire que tu es fatigant !</div>
+          <span class="sticker">+1 page de progrès</span>
+          <div class="m-in">Jaja, ¿dormiste poco?</div>
+        </div>
+        <div class="compose"><span>Écris… Lucía corrigera</span><span class="pen"></span></div>
+      </div></div><figcaption>Chat · correction dans la marge</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ===================== C ===================== -->
+  <section class="dir" id="emboite">
+    <div class="about">
+      <span class="tag">Direction C</span>
+      <h2 style="font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-.02em">Emboîte</h2>
+      <p>Chaque langue a sa forme, et deux personnes compatibles s'emboîtent comme deux pièces. Un système graphique simple et ludique : ton identité, c'est la paire de formes de ce que tu parles et de ce que tu apprends. Quand un partenaire te complète, les pièces s'assemblent à l'écran.</p>
+      <div><h3>Palette</h3>
+        <div class="swatches">
+          <span class="sw"><i style="background:#E9E7F7"></i>Lavande</span>
+          <span class="sw"><i style="background:#1C1633"></i>Encre</span>
+          <span class="sw"><i style="background:#FF5B37"></i>Tomate</span>
+          <span class="sw"><i style="background:#0F6E52"></i>Pin</span>
+          <span class="sw"><i style="background:#7CC8FF"></i>Ciel</span>
+          <span class="sw"><i style="background:#FFD65A"></i>Beurre</span>
+        </div></div>
+      <div class="typo"><h3>Typographie</h3>
+        <span class="big" style="font-family:'Bricolage Grotesque';font-weight:800;letter-spacing:-.02em">Bricolage Grotesque</span>
+        <span class="small">Une seule famille, du regular au extra-gras</span></div>
+      <div><h3>Éléments signature</h3>
+        <ul><li>Un glyphe par langue : demi-cercle, triangle, arche, carré cranté…</li><li>L'animation d'emboîtement au moment du match</li><li>Bulles épaisses avec ombre pleine, presque tactiles</li><li>La correction se « retourne » sous la bulle, comme le dos d'une carte</li></ul></div>
+      <p class="verdict">La plus ludique et la plus extensible. Le système de formes se décline facilement en icône d'app, stickers, badges et marketing.</p>
+    </div>
+    <div class="screens">
+      <figure><div class="phone"><div class="screen eb">
+        <div class="sb"><span>9:41</span><span class="dots"><b></b><b></b><b></b></span></div>
+        <div class="pad">
+          <span class="k">Construis ta pièce</span>
+          <h4>Ce que tu parles, ce que tu cherches.</h4>
+          <div class="stage"><svg viewBox="0 0 220 150" aria-hidden="true">
+            <path d="M60 110 A40 40 0 0 1 140 110 Z" fill="#7CC8FF"/>
+            <path d="M100 110 L140 40 L180 110 Z" fill="#FF5B37" opacity=".95"/>
+            <circle cx="40" cy="36" r="5" fill="#FFD65A"/><circle cx="190" cy="28" r="3" fill="#B9A7FF"/>
+            <text x="100" y="134" font-family="Bricolage Grotesque" font-size="11" font-weight="600" fill="#E9E7F7" text-anchor="middle">FR + PT</text>
+          </svg></div>
+          <div class="grid">
+            <div class="chip sel"><svg viewBox="0 0 26 26"><path d="M3 20 A10 10 0 0 1 23 20Z" fill="#7CC8FF" stroke="#1C1633" stroke-width="2"/></svg>Français</div>
+            <div class="chip sel"><svg viewBox="0 0 26 26"><path d="M13 4 L23 21 L3 21Z" fill="#FF5B37" stroke="#1C1633" stroke-width="2"/></svg>Portugais</div>
+            <div class="chip"><svg viewBox="0 0 26 26"><path d="M4 22 V12 A9 9 0 0 1 22 12 V22 H16 V14 A3 3 0 0 0 10 14 V22Z" fill="#FFD65A" stroke="#1C1633" stroke-width="2"/></svg>Anglais</div>
+          </div>
+          <div class="btn">Trouver ma pièce</div>
+        </div>
+      </div></div><figcaption>Accueil · ta paire de formes</figcaption></figure>
+
+      <figure><div class="phone"><div class="screen eb">
+        <div class="sb"><span>9:41</span><span class="dots"><b></b><b></b><b></b></span></div>
+        <div class="pad">
+          <span class="k">3 pièces pour toi aujourd'hui</span>
+          <div class="match">
+            <div class="lock"><svg viewBox="0 0 220 118" aria-hidden="true">
+              <path d="M28 96 A34 34 0 0 1 96 96 Z" fill="#7CC8FF" stroke="#1C1633" stroke-width="2.5"/>
+              <path d="M96 96 L128 40 L160 96 Z" fill="#FF5B37" stroke="#1C1633" stroke-width="2.5"/>
+              <path d="M128 40 L160 96 L192 40" fill="none" stroke="#1C1633" stroke-width="2" stroke-dasharray="4 4" opacity=".45"/>
+              <text x="62" y="110" font-family="Bricolage Grotesque" font-size="9" font-weight="600" fill="#1C1633" text-anchor="middle">toi · FR</text>
+              <text x="128" y="110" font-family="Bricolage Grotesque" font-size="9" font-weight="600" fill="#1C1633" text-anchor="middle">Bruno · PT</text>
+            </svg><span class="score">s'emboîte à 94 %</span></div>
+            <div><div class="n">Bruno</div><div class="m">Recife · parle portugais, apprend le français</div></div>
+            <div class="tags"><span>Foot</span><span>Musique</span><span>Le soir</span><span>Vocal</span></div>
+          </div>
+          <div class="acts"><span>×</span><span class="go">Emboîter</span></div>
+        </div>
+      </div></div><figcaption>Matching · les pièces s'assemblent</figcaption></figure>
+
+      <figure><div class="phone"><div class="screen eb">
+        <div class="sb"><span>9:41</span><span class="dots"><b></b><b></b><b></b></span></div>
+        <div class="chathead"><span class="duo"><svg viewBox="0 0 34 34"><path d="M3 26 A12 12 0 0 1 27 26Z" fill="#7CC8FF" stroke="#1C1633" stroke-width="2"/><path d="M15 26 L23 10 L31 26Z" fill="#FF5B37" stroke="#1C1633" stroke-width="2"/></svg></span><div><div class="t">Bruno</div><div class="s">Recife · 18:41</div></div></div>
+        <div class="msgs">
+          <div class="m-in">Há quanto tempo você mora na França?</div>
+          <div class="flip">
+            <div class="a">Eu <s>estou morando</s> em Lyon <s>por</s> três anos.</div>
+            <div class="b"><span class="k">Version de Bruno</span><br>Eu <b>moro</b> em Lyon <b>há</b> três anos.</div>
+          </div>
+          <span class="xp">+2 pièces apprises : morar, há</span>
+          <div class="m-in">Que legal! Lyon é bonita?</div>
+        </div>
+        <div class="compose"><span>Écris en portugais…</span><span class="go"></span></div>
+      </div></div><figcaption>Chat · la correction retournée</figcaption></figure>
+    </div>
+  </section>
+
+  <footer class="end">
+    Toutes les maquettes sont des premières intentions : couleurs, noms et textes sont provisoires. Une fois une direction choisie, l'étape suivante est un mini design system (couleurs, typo, composants) et les écrans complets.
+  </footer>
+</div>

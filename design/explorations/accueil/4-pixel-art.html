@@ -1,0 +1,73 @@
+<title>Ziko · Bienvenue pixel</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#FFF9EC;color:#2A1F1A;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden;user-select:none}
+canvas{position:absolute;left:0;top:0;width:390px;height:591px;image-rendering:pixelated}
+.sb{position:absolute;top:14px;left:22px;right:22px;display:flex;justify-content:space-between;font-weight:800;font-size:13px;color:#fff}
+.sh{position:absolute;left:0;right:0;bottom:0;top:566px;background:#FFF9EC;border-radius:28px 28px 0 0;padding:24px 22px 24px;display:flex;flex-direction:column}
+h1{font-weight:900;font-size:29px;line-height:32px;letter-spacing:-.02em}
+h1 em{font-style:normal;color:#DD3F1A}
+p{color:#6E6259;font-size:15.5px;line-height:21px;margin-top:6px;font-weight:500}
+.g{flex:1}
+.btn{width:100%;height:58px;border-radius:20px;border:none;font:inherit;font-weight:900;font-size:16.5px;letter-spacing:.06em;cursor:pointer;background:#DD3F1A;color:#fff;box-shadow:0 5px 0 #A82C0E;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(5px);box-shadow:none}
+.lnk{background:none;border:none;font:inherit;font-weight:900;font-size:14px;letter-spacing:.06em;color:#DD3F1A;padding-top:14px;cursor:pointer;width:100%}
+.toast{position:absolute;left:22px;right:22px;bottom:150px;background:#2A1F1A;color:#fff;border-radius:16px;padding:14px;font-weight:700;font-size:14px;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<canvas id="c" width="130" height="197"></canvas>
+<div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+<div class="sh">
+ <h1>Deux langues, <em>une conversation.</em></h1>
+ <p>Rencontre des natifs qui apprennent la tienne pendant que tu apprends la leur.</p>
+ <div class="g"></div>
+ <button class="btn" id="go" type="button">COMMENCER</button>
+ <button class="lnk" id="in" type="button">J'AI DÉJÀ UN COMPTE</button>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+var c=document.getElementById("c"),x=c.getContext("2d"),W=130,H=197;
+function px(a,b,w,h,col){x.fillStyle=col;x.fillRect(a,b,w,h);}
+var s=11;function rnd(){s=(s*9301+49297)%233280;return s/233280;}
+var BANDS=["#5E3460","#7A3F66","#97506D","#B26172","#C97474","#DD8A70","#EBA26C","#F4BC70"];
+var F={A:"010101111101101",B:"110101110101110",C:"011100100100011",E:"111100110100111",H:"101101111101101",I:"111010010010111",K:"101101110101101",L:"100100100100111",M:"101111111101101",O:"010101101101010",P:"110101110100100",R:"110101110101101",S:"011100010001110",T:"111010010010010",U:"101101101101111",V:"101101101101010","!":"010010010000010","?":"110001010000010"," ":"000000000000000"};
+var BIG={Z:"11111000010001000100010001111 1",I:"11111001000010000100001000111 11",K:"10001100101010011000101001001010001",O:"01110100011000110001100011000101110"};
+BIG.Z="11111000010001000100010001000011111";BIG.I="11111001000010000100001000010011111";
+function txt(t,a,b,col){for(var i=0;i<t.length;i++){var g=F[t[i]]||F[" "];for(var k=0;k<15;k++)if(g[k]==="1")px(a+i*4+k%3,b+(k/3|0),1,1,col);}}
+var stars=[];for(var i=0;i<26;i++)stars.push([rnd()*W|0,rnd()*60|0,rnd()]);
+var wins=[];
+function city(x0,x1,col,skip){var a=x0;while(a<x1){var w=5+(rnd()*7|0),h=12+(rnd()*24|0);if(!(a+w>skip[0]&&a<skip[1]))wins.push([a,w,h,col]);a+=w+1;}}
+city(0,48,"#3F1F3B",[19,35]);city(84,130,"#18383F",[99,113]);
+wins.forEach(function(b){b.l=[];for(var yy=160-b[2]+3;yy<157;yy+=4)for(var xx=b[0]+1;xx<b[0]+b[1]-1;xx+=2)if(rnd()>.5)b.l.push([xx,yy,rnd()>.75?"#9BD3F0":"#FFD98A",rnd()]);});
+var LZ=["....GGGGG...","..GGGGGGGGG.",".GWWGGGGWWG.",".GWKGGGGWKG.",".GGGGGGGGGG.",".GGDGGGGDGG.","..GGDDDDGG..","...GGGGGG...","Y.GGBBBBGG.Y",".GGGBBBBGGG.","...GGGGGG..."];
+var LC={G:"#9EB84A",W:"#fff",K:"#2A1F1A",D:"#4E6620",B:"#F4EFCB",Y:"#9EB84A"};
+var LINES=[["SALUT!",0],["HALO!",1],["CA VA?",0],["APA KABAR?",1],["MERCI!",0],["TERIMA KASIH!",1]];
+var t0=performance.now();
+function bubble(t,cx,by,dir){var w=t.length*4+3,a=Math.max(1,Math.min(W-w-1,cx-(w>>1)));px(a-1,by,w+2,9,"#2A1F1A");px(a,by-1,w,11,"#2A1F1A");px(a,by,w,9,"#fff");
+ txt(t,a+2,by+2,"#2A1F1A");px(cx,by+10,2,2,"#fff");px(cx+(dir?2:-1),by+10,1,3,"#2A1F1A");px(cx,by+12,2,1,"#2A1F1A");}
+function draw(){var t=(performance.now()-t0)/1000,f=t*8|0;
+ for(var i=0;i<BANDS.length;i++){var y0=i*20;px(0,y0,W,22,BANDS[i]);if(i>0)for(var a=0;a<W;a+=2)if((a*7+i*3)%5<2)px(a,y0-1,2,1,BANDS[i]);}
+ stars.forEach(function(st){if(st[1]<60&&Math.sin(t*2+st[2]*9)>-.3)px(st[0],st[1],1,1,st[2]>.8?"#fff":"#FFD98A");});
+ [[t*2%170-30,38],[(t*1.3+90)%170-30,62]].forEach(function(cl){var a=cl[0]|0,b=cl[1];px(a+3,b,10,1,"#F7C9B0");px(a+1,b+1,16,2,"#F7C9B0");px(a,b+3,20,1,"#E9A994");});
+ var sy=126+Math.sin(t/3)*1|0;for(var yy=-14;yy<=14;yy++){var hw=Math.round(Math.sqrt(196-yy*yy));px(65-hw,sy+yy,hw*2,1,yy<0?"#FFE3A0":"#FFD98A");}
+ px(0,150,W,47,"#4B2D5C");for(var r=0;r<12;r++){var ry=152+r*3,rw=18-r*1.2+((f+r)%3)*2;px(65-rw/2|0,ry,rw|0,1,r%2?"#F4BC70":"#FFD98A");}
+ for(var k=0;k<10;k++){var wx=(k*17+f)%140-5;px(wx,158+(k*7)%36,4,1,"#6A4278");}
+ px(0,160,48,37,"#2E1730");px(84,160,46,37,"#102A30");px(46,158,4,39,"#2E1730");px(82,158,4,39,"#102A30");
+ wins.forEach(function(b){px(b[0],160-b[2],b[1],b[2],b[3]);b.l.forEach(function(l){if(Math.sin(t*.7+l[3]*20)>-.6)px(l[0],l[1],1,2,l[2]);});});
+ for(var i=0;i<56;i++){var w=Math.floor(.4+Math.pow(i/56,2.4)*9)+(i===22||i===40?1:0);for(var a=-w;a<=w;a++){if(i>46&&Math.abs(a)<w-2)continue;px(27+a,104+i,1,1,"#2A1F1A");}}px(27,99,1,5,"#2A1F1A");
+ px(97,150,20,10,"#2A1F1A");px(101,145,12,5,"#2A1F1A");px(106,108,3,37,"#2A1F1A");px(105,104,5,4,"#2A1F1A");px(106,100,3,4,(f%4<2)?"#F6B93B":"#FFD98A");px(107,98,1,2,"#F6B93B");
+ var bob=Math.round(Math.sin(t*2.2)*1.5),bx=59;
+ px(bx-3,177+bob,24,2,"#A82C0E");px(bx-1,179+bob,20,2,"#7A2010");px(bx+1,181+bob,16,1,"#5A1708");px(bx+15,163+bob,1,14,"#2A1F1A");px(bx+16,163+bob,6,4,"#DD3F1A");
+ for(var r=0;r<LZ.length;r++)for(var q=0;q<12;q++){var ch=LZ[r][q];if(ch!==".")px(bx+q,166+r+bob+(ch==="Y"&&f%8<4?-1:0),1,1,LC[ch]);}
+ var L=LINES[(t/1.8|0)%LINES.length];bubble(L[0],L[1]?107:27,L[1]?84:85,L[1]);
+ if((t/1.8|0)%2===0&&f%6<4){px(bx+5,158+bob,1,1,"#DD3F1A");px(bx+7,158+bob,1,1,"#DD3F1A");px(bx+4,159+bob,5,1,"#DD3F1A");px(bx+5,160+bob,3,1,"#DD3F1A");px(bx+6,161+bob,1,1,"#DD3F1A");}
+ var word="ZIKO";for(var i=0;i<4;i++){var g=BIG[word[i]],d=Math.min(1,Math.max(0,(t-.15*i)*2.5)),oy=Math.round((1-d)*(1-d)*-40),lx=26+i*21,ly=16+oy+(i%2?2:0);
+  for(var k=0;k<35;k++)if(g[k]==="1"){px(lx+(k%5)*3,ly+(k/5|0)*3+3,3,3,i===3?"#2A1F1A":"#A82C0E");}
+  for(var k=0;k<35;k++)if(g[k]==="1")px(lx+(k%5)*3,ly+(k/5|0)*3,3,3,i===3?"#FFD98A":"#fff");}
+ setTimeout(function(){requestAnimationFrame(draw)},110);}
+draw();
+var tt;function toast(m){var e=document.getElementById("toast");e.textContent=m;e.className="toast on";clearTimeout(tt);tt=setTimeout(function(){e.className="toast"},1600);}
+document.getElementById("go").addEventListener("click",function(){toast("Étape suivante : créer ton compte");});
+document.getElementById("in").addEventListener("click",function(){toast("Écran de connexion (maquette)");});
+</script>

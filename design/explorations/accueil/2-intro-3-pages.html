@@ -1,0 +1,118 @@
+<title>Ziko · Première visite</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#FFF9EC;color:#2A1F1A;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden;user-select:none}
+.sb{display:flex;justify-content:space-between;font-weight:800;font-size:13px;padding:14px 22px 0}
+.hd{display:flex;justify-content:space-between;align-items:center;padding:12px 22px 0}
+.word{font-weight:900;font-size:18px;letter-spacing:.14em;color:#DD3F1A}
+.skip{background:none;border:none;font:inherit;font-weight:800;font-size:14px;color:#A59A8F;cursor:pointer;padding:6px}
+.vp{overflow:hidden;position:absolute;top:84px;left:0;right:0;bottom:150px}
+.tr{display:flex;height:100%;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.pg{flex:0 0 100%;padding:8px 22px 0;display:flex;flex-direction:column}
+.art{height:360px;border-radius:28px;position:relative;overflow:hidden;padding:20px 16px}
+.a1{background:#FFEFC2}.a2{background:#D9F1EF}.a3{background:#FFE4D6}
+h1{font-weight:900;font-size:28px;line-height:31px;letter-spacing:-.02em;margin-top:22px;text-wrap:balance}
+h1 em{font-style:normal;color:#DD3F1A}
+p.s{color:#6E6259;font-size:16px;line-height:22px;margin-top:8px;font-weight:500}
+.row{display:flex;gap:8px;align-items:flex-end;margin-bottom:12px;opacity:0;transform:translateY(10px);transition:all .4s}
+.row.on{opacity:1;transform:none}
+.row.me{flex-direction:row-reverse}
+.av{flex:0 0 36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff;font-size:15px;position:relative;border:2.5px solid #fff}
+.av i{position:absolute;right:-4px;bottom:-3px;width:15px;height:15px;border-radius:50%;border:2px solid #fff;overflow:hidden;display:flex;flex-direction:column}
+.av i b{flex:1}
+.bu{background:#fff;border-radius:18px 18px 18px 6px;padding:10px 13px;font-weight:700;font-size:15px;line-height:20px;max-width:230px;box-shadow:0 3px 0 rgba(42,31,26,.08)}
+.me .bu{background:#DD3F1A;color:#fff;border-radius:18px 18px 6px 18px;box-shadow:0 3px 0 #A82C0E}
+.tl{display:block;font-weight:600;font-size:12.5px;color:#A59A8F;margin-top:5px;border-top:1.5px dashed #E9DFCB;padding-top:5px}
+.me .tl{color:#FFE4D6;border-color:rgba(255,255,255,.35)}
+.typ{display:inline-flex;gap:4px;padding:4px 2px}
+.typ b{width:7px;height:7px;border-radius:50%;background:#A59A8F;animation:t 1s infinite}
+.typ b:nth-child(2){animation-delay:.15s}.typ b:nth-child(3){animation-delay:.3s}
+@keyframes t{50%{transform:translateY(-4px);opacity:.4}}
+.cor{background:#fff;border-radius:20px;padding:14px;box-shadow:0 4px 0 #A8DCD7;margin-top:6px;opacity:0;transform:scale(.94);transition:all .4s}
+.cor.on{opacity:1;transform:none}
+.lab{font-weight:900;font-size:12px;letter-spacing:.08em;color:#0E9594}
+.old{font-weight:700;font-size:16px;color:#A59A8F;text-decoration:line-through;margin-top:8px}
+.new{font-weight:800;font-size:17px;margin-top:4px}
+.new u{text-decoration:none;background:#D9F1EF;color:#0A5E5D;border-radius:6px;padding:0 4px}
+.why{font-size:13.5px;color:#6E6259;font-weight:600;margin-top:8px}
+.mascot{position:absolute;right:6px;bottom:-6px;width:118px;height:118px}
+.cards{display:flex;flex-direction:column;gap:10px}
+.cd{display:flex;gap:12px;align-items:center;background:#fff;border-radius:18px;padding:12px 14px;font-weight:800;font-size:15px;box-shadow:0 3px 0 #FFCDB8;opacity:0;transform:translateX(-14px);transition:all .4s}
+.cd.on{opacity:1;transform:none}
+.ic{flex:0 0 34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:17px;font-weight:900}
+.cd small{display:block;font-weight:600;font-size:12.5px;color:#6E6259}
+.ft{position:absolute;left:22px;right:22px;bottom:24px}
+.dots{display:flex;justify-content:center;gap:7px;margin-bottom:16px}
+.dots b{width:9px;height:9px;border-radius:5px;background:#E9DFCB;transition:all .3s;cursor:pointer}
+.dots b.on{width:26px;background:#DD3F1A}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:58px;border-radius:20px;border:none;font:inherit;font-weight:900;font-size:16.5px;letter-spacing:.06em;cursor:pointer;background:#DD3F1A;color:#fff;box-shadow:0 5px 0 #A82C0E;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(5px);box-shadow:none}
+.lnk{background:none;border:none;font:inherit;font-weight:900;font-size:14px;letter-spacing:.06em;color:#DD3F1A;padding:12px 0 0;cursor:pointer;width:100%;height:30px;transition:opacity .3s}
+.toast{position:absolute;left:22px;right:22px;bottom:170px;background:#2A1F1A;color:#fff;border-radius:16px;padding:14px;font-weight:700;font-size:14px;text-align:center;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+</style>
+<div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+<div class="hd"><span class="word">ZIKO</span><button class="skip" id="skip" type="button">Passer</button></div>
+<div class="vp" id="vp"><div class="tr" id="tr">
+ <div class="pg">
+  <div class="art a1" id="chat">
+   <div class="row" data-d="300"><div class="av" style="background:#0E9594">P<i><b style="background:#D8322E"></b><b style="background:#fff"></b></i></div><div class="bu">Halo! Aku lagi belajar bahasa Prancis 😊<span class="tl">Salut ! J'apprends le français</span></div></div>
+   <div class="row me" data-d="1700"><div class="av" style="background:#F59B4B">T<i style="flex-direction:row"><b style="background:#2B4BA0"></b><b style="background:#fff"></b><b style="background:#D8322E"></b></i></div><div class="bu">Salut Putri ! Moi, j'apprends l'indonésien.</div></div>
+   <div class="row" data-d="3000"><div class="av" style="background:#0E9594">P<i><b style="background:#D8322E"></b><b style="background:#fff"></b></i></div><div class="bu" id="ty"><span class="typ"><b></b><b></b><b></b></span></div></div>
+  </div>
+  <h1>Parle avec de vraies personnes, <em>dans leur langue.</em></h1>
+  <p class="s">Des natifs qui apprennent ta langue pendant que tu apprends la leur.</p>
+ </div>
+ <div class="pg">
+  <div class="art a2">
+   <div class="row on me"><div class="av" style="background:#F59B4B">T</div><div class="bu">Saya pergi pasar kemarin</div></div>
+   <div class="cor" id="cor"><div class="lab">✓ PUTRI T'A CORRIGÉ</div><div class="old">Saya pergi pasar kemarin</div><div class="new">Saya pergi <u>ke</u> pasar kemarin</div><div class="why">Il manquait juste « ke » : aller <b>à</b> quelque part.</div></div>
+  </div>
+  <h1>Chacun corrige l'autre, <em>gentiment.</em></h1>
+  <p class="s">Tu choisis si tu veux être corrigé tout le temps, de temps en temps ou jamais.</p>
+ </div>
+ <div class="pg">
+  <div class="art a3">
+   <div class="cards">
+    <div class="cd"><span class="ic" style="background:#D9F1EF;color:#0A5E5D">✓</span><span>Profils vérifiés<small>Un selfie confirme chaque personne</small></span></div>
+    <div class="cd"><span class="ic" style="background:#FFEFC2;color:#7A5A00">✉</span><span>Tu acceptes qui t'écrit<small>Chaque discussion commence par une demande</small></span></div>
+    <div class="cd"><span class="ic" style="background:#FBE1EA;color:#C81E5A">⊘</span><span>Bloquer en un geste<small>Et signaler si besoin</small></span></div>
+   </div>
+   <svg viewBox="0 0 120 120" class="mascot"><g><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M70 106q26 6 36-8q8-14-4-22q-10-5-15 3q-3 6 3 9" stroke="#9EB84A" stroke-width="10"/><path d="M98 76q-10-5-15 3q-3 6 3 9" stroke="#9EB84A" stroke-width="5"/><path d="M46 80 30 74 24 84" stroke="#9EB84A" stroke-width="8"/><path d="M74 80 90 74 96 84" stroke="#9EB84A" stroke-width="8"/><path d="M50 102 34 106 30 114" stroke="#9EB84A" stroke-width="8"/><path d="M70 102 84 108 86 115" stroke="#9EB84A" stroke-width="8"/></g><g fill="#9EB84A"><circle cx="27.4" cy="90.9" r="3.2"/><circle cx="24.0" cy="92.0" r="3.2"/><circle cx="20.6" cy="90.9" r="3.2"/><circle cx="99.4" cy="90.9" r="3.2"/><circle cx="96.0" cy="92.0" r="3.2"/><circle cx="92.6" cy="90.9" r="3.2"/><circle cx="32.5" cy="121.4" r="3.2"/><circle cx="29.0" cy="121.9" r="3.2"/><circle cx="25.8" cy="120.2" r="3.2"/><circle cx="90.2" cy="121.2" r="3.2"/><circle cx="87.0" cy="122.9" r="3.2"/><circle cx="83.5" cy="122.4" r="3.2"/><ellipse cx="60" cy="90" rx="17" ry="20"/><path d="M18 48q2-26 42-28q40 2 42 28q-2 24-42 26q-40-2-42-26z"/><circle cx="27" cy="44" r="13"/><circle cx="93" cy="44" r="13"/></g><ellipse cx="60" cy="94" rx="9" ry="12" fill="#F4EFCB"/><g fill="#6F8A2C"><circle cx="60" cy="30" r="3"/><circle cx="50" cy="34" r="2"/><circle cx="70" cy="34" r="2"/><circle cx="60" cy="76" r="2.4"/><circle cx="54" cy="84" r="1.8"/><circle cx="66" cy="84" r="1.8"/><circle cx="103" cy="92" r="2"/><circle cx="92" cy="104" r="2"/></g><ellipse cx="34" cy="62" rx="6" ry="3.6" fill="#FF8F7A" opacity=".35"/><ellipse cx="86" cy="62" rx="6" ry="3.6" fill="#FF8F7A" opacity=".35"/><ellipse cx="44" cy="27" rx="7" ry="2.6" fill="#fff" opacity=".45" transform="rotate(-14 44 27)"/></g><circle cx="27" cy="44" r="9.5" fill="#fff"/><circle cx="93" cy="44" r="9.5" fill="#fff"/><circle cx="29" cy="45" r="6.5" fill="#2A1F1A"/><circle cx="91" cy="45" r="6.5" fill="#2A1F1A"/><circle cx="31" cy="42.5" r="2.2" fill="#fff"/><circle cx="93" cy="42.5" r="2.2" fill="#fff"/><path d="M44 58q16 10 32 0" stroke="#2A1F1A" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="55" cy="49" r="1.3" fill="#6F8A2C"/><circle cx="65" cy="49" r="1.3" fill="#6F8A2C"/></svg> 
+  </div>
+  <h1>C'est toi qui <em>choisis.</em></h1>
+  <p class="s">Gratuit pour parler et se corriger. Pour toujours.</p>
+ </div>
+</div></div>
+<div class="toast" id="toast"></div>
+<div class="ft">
+ <div class="dots" id="dots"><b class="on"></b><b></b><b></b></div>
+ <button class="btn" id="next" type="button">SUIVANT</button>
+ <button class="lnk" id="login" type="button">J'AI DÉJÀ UN COMPTE</button>
+</div>
+<script>
+var p=0,tr=document.getElementById("tr"),dots=document.getElementById("dots").children,nx=document.getElementById("next"),tm=[];
+function clear(){tm.forEach(clearTimeout);tm=[];}
+function later(f,d){tm.push(setTimeout(f,d));}
+function play(){clear();
+ if(p===0){var r=document.querySelectorAll("#chat .row");for(var i=0;i<r.length;i++){r[i].classList.remove("on");(function(el){later(function(){el.classList.add("on")},+el.dataset.d)})(r[i]);}
+  var ty=document.getElementById("ty");ty.innerHTML='<span class="typ"><b></b><b></b><b></b></span>';
+  later(function(){ty.innerHTML="Asyik! Nanti aku bantu ya 🙌<span class=\"tl\">Super ! Je t'aiderai</span>"},4600);
+  later(play,9000);}
+ if(p===1){var c=document.getElementById("cor");c.classList.remove("on");later(function(){c.classList.add("on")},500);}
+ if(p===2){var k=document.querySelectorAll(".cd");for(var j=0;j<k.length;j++){k[j].classList.remove("on");(function(el,d){later(function(){el.classList.add("on")},d)})(k[j],250+j*250);}}
+}
+function go(n){p=Math.max(0,Math.min(2,n));tr.style.transform="translateX("+(-100*p)+"%)";
+ for(var i=0;i<3;i++)dots[i].className=i===p?"on":"";
+ nx.textContent=p===2?"COMMENCER":"SUIVANT";document.getElementById("skip").style.visibility=p===2?"hidden":"visible";play();}
+var tt;function toast(m){var t=document.getElementById("toast");t.textContent=m;t.className="toast on";clearTimeout(tt);tt=setTimeout(function(){t.className="toast"},1600);}
+nx.addEventListener("click",function(){if(p<2)go(p+1);else toast("Étape suivante : créer ton compte");});
+document.getElementById("skip").addEventListener("click",function(){go(2);});
+document.getElementById("login").addEventListener("click",function(){toast("Écran de connexion (maquette)");});
+for(var i=0;i<3;i++)(function(n){dots[n].addEventListener("click",function(){go(n)})})(i);
+var sx=null,vp=document.getElementById("vp");
+vp.addEventListener("pointerdown",function(e){sx=e.clientX;});
+vp.addEventListener("pointerup",function(e){if(sx===null)return;var dx=e.clientX-sx;sx=null;if(dx<-40)go(p+1);else if(dx>40)go(p-1);});
+go(0);
+</script>

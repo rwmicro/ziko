@@ -1,0 +1,128 @@
+/* Kiko — jetons du design system (générés depuis tokens.json). Clair par défaut, sombre via prefers-color-scheme ou [data-theme="dark"]. */
+@font-face{font-family:'Allo Text';src:url(polices/allo_text_medium.ttf);font-weight:500}
+@font-face{font-family:'Allo Text';src:url(polices/allo_text_semibold.ttf);font-weight:600}
+@font-face{font-family:'Allo Text';src:url(polices/allo_text_bold.ttf);font-weight:700}
+@font-face{font-family:'Allo Text';src:url(polices/allo_text_extrabold.ttf);font-weight:800}
+@font-face{font-family:'Allo Round';src:url(polices/allo_round_extrabold.ttf);font-weight:800}
+@font-face{font-family:'Allo Round';src:url(polices/allo_round_black.ttf);font-weight:900}
+:root{
+  --kiko-paper:#FFF9EC;
+  --kiko-tint:#F6EEDD;
+  --kiko-hair:#E9DFCB;
+  --kiko-surface:#FFFFFF;
+  --kiko-ink:#2A1F1A;
+  --kiko-mid:#6E6259;
+  --kiko-soft:#7D7166;
+  --kiko-primary:#C8381A;
+  --kiko-on-primary:#FFFFFF;
+  --kiko-primary-edge:#A82C0E;
+  --kiko-primary-dark:#A82C0E;
+  --kiko-primary-light:#FFE4D6;
+  --kiko-primary-light-edge:#FFCDB8;
+  --kiko-apricot:#F59B4B;
+  --kiko-apricot-dark:#B9661A;
+  --kiko-apricot-light:#FFF0DF;
+  --kiko-sun:#F6B93B;
+  --kiko-sun-edge:#C98A12;
+  --kiko-sun-light:#FFEFC2;
+  --kiko-sun-ink:#7A5A00;
+  --kiko-ok:#0E9594;
+  --kiko-ok-light:#D9F1EF;
+  --kiko-ok-ink:#0A5E5D;
+  --kiko-error:#C81E5A;
+  --kiko-error-light:#FBE1EA;
+  --kiko-glass:#FFFAF0EB;
+  --kiko-space-xxs:4px;
+  --kiko-space-xs:6px;
+  --kiko-space-s:8px;
+  --kiko-space-m:12px;
+  --kiko-space-l:16px;
+  --kiko-space-xl:24px;
+  --kiko-space-xxl:32px;
+  --kiko-space-screen:20px;
+  --kiko-radius-xs:8px;
+  --kiko-radius-s:12px;
+  --kiko-radius-m:16px;
+  --kiko-radius-l:20px;
+  --kiko-radius-xl:28px;
+  --kiko-radius-pill:999px;
+  --kiko-depth-large:5.5px;
+  --kiko-depth-small:4px;
+  --kiko-depth-border:2.75px;
+  --kiko-depth-hairline:2px;
+  --kiko-font-text:'Allo Text','Inter',system-ui,sans-serif;
+  --kiko-font-round:'Allo Round','Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --kiko-paper:#17120F;
+  --kiko-tint:#221A15;
+  --kiko-hair:#3A2E26;
+  --kiko-surface:#221A15;
+  --kiko-ink:#F6EEE2;
+  --kiko-mid:#B8AA9B;
+  --kiko-soft:#9A8B7D;
+  --kiko-primary:#F2542D;
+  --kiko-on-primary:#FFFFFF;
+  --kiko-primary-edge:#8E2A12;
+  --kiko-primary-dark:#FFA98F;
+  --kiko-primary-light:#4A1F12;
+  --kiko-primary-light-edge:#6B2C18;
+  --kiko-apricot:#F59B4B;
+  --kiko-apricot-dark:#F7B679;
+  --kiko-apricot-light:#3A2614;
+  --kiko-sun:#F6B93B;
+  --kiko-sun-edge:#A87410;
+  --kiko-sun-light:#3A3015;
+  --kiko-sun-ink:#F6D27A;
+  --kiko-ok:#2BB8B5;
+  --kiko-ok-light:#0F3534;
+  --kiko-ok-ink:#8FE0DD;
+  --kiko-error:#F0628F;
+  --kiko-error-light:#3D1424;
+  --kiko-glass:#221A15EB;
+}}
+:root[data-theme="dark"]{
+  --kiko-paper:#17120F;
+  --kiko-tint:#221A15;
+  --kiko-hair:#3A2E26;
+  --kiko-surface:#221A15;
+  --kiko-ink:#F6EEE2;
+  --kiko-mid:#B8AA9B;
+  --kiko-soft:#9A8B7D;
+  --kiko-primary:#F2542D;
+  --kiko-on-primary:#FFFFFF;
+  --kiko-primary-edge:#8E2A12;
+  --kiko-primary-dark:#FFA98F;
+  --kiko-primary-light:#4A1F12;
+  --kiko-primary-light-edge:#6B2C18;
+  --kiko-apricot:#F59B4B;
+  --kiko-apricot-dark:#F7B679;
+  --kiko-apricot-light:#3A2614;
+  --kiko-sun:#F6B93B;
+  --kiko-sun-edge:#A87410;
+  --kiko-sun-light:#3A3015;
+  --kiko-sun-ink:#F6D27A;
+  --kiko-ok:#2BB8B5;
+  --kiko-ok-light:#0F3534;
+  --kiko-ok-ink:#8FE0DD;
+  --kiko-error:#F0628F;
+  --kiko-error-light:#3D1424;
+  --kiko-glass:#221A15EB;
+}
+.kiko-display{font-family:var(--kiko-font-round);font-weight:900;font-size:30.5px;line-height:34px;letter-spacing:-0.02em;}
+.kiko-title{font-family:var(--kiko-font-round);font-weight:900;font-size:28px;line-height:31px;letter-spacing:-0.02em;}
+.kiko-title-small{font-family:var(--kiko-font-round);font-weight:800;font-size:24px;line-height:28px;letter-spacing:-0.01em;}
+.kiko-name{font-family:var(--kiko-font-text);font-weight:700;font-size:18px;line-height:23px;letter-spacing:0em;}
+.kiko-body{font-family:var(--kiko-font-text);font-weight:500;font-size:16px;line-height:22px;letter-spacing:0em;}
+.kiko-body-strong{font-family:var(--kiko-font-text);font-weight:700;font-size:16px;line-height:22px;letter-spacing:0em;}
+.kiko-caption{font-family:var(--kiko-font-text);font-weight:500;font-size:14.5px;line-height:19px;letter-spacing:0em;}
+.kiko-caption-strong{font-family:var(--kiko-font-text);font-weight:700;font-size:14.5px;line-height:19px;letter-spacing:0em;}
+.kiko-micro{font-family:var(--kiko-font-text);font-weight:600;font-size:13px;line-height:17px;letter-spacing:0em;}
+.kiko-label{font-family:var(--kiko-font-text);font-weight:800;font-size:13px;line-height:17px;letter-spacing:0.06em;text-transform:uppercase;}
+.kiko-button{font-family:var(--kiko-font-text);font-weight:800;font-size:16.5px;line-height:20px;letter-spacing:0.06em;text-transform:uppercase;}
+.kiko-button-small{font-family:var(--kiko-font-text);font-weight:800;font-size:14px;line-height:17px;letter-spacing:0.06em;text-transform:uppercase;}
+.kiko-tab{font-family:var(--kiko-font-text);font-weight:800;font-size:14.5px;line-height:18px;letter-spacing:0.05em;text-transform:uppercase;}
+/* Relief des maquettes : tranche pleine sous l'élément */
+.kiko-relief-primary{background:var(--kiko-primary);color:var(--kiko-on-primary);border-radius:var(--kiko-radius-m);box-shadow:0 var(--kiko-depth-large) 0 var(--kiko-primary-edge)}
+.kiko-relief-white{background:var(--kiko-surface);border:var(--kiko-depth-border) solid var(--kiko-hair);border-radius:var(--kiko-radius-m);box-shadow:0 var(--kiko-depth-large) 0 var(--kiko-hair)}
+.kiko-relief-sun{background:var(--kiko-sun);color:var(--kiko-ink);border-radius:var(--kiko-radius-m);box-shadow:0 var(--kiko-depth-small) 0 var(--kiko-sun-edge)}
