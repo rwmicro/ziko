@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Terjemahan bahasa Indonesia. Brouillon : à faire relire par une personne de langue maternelle indonésienne. -->
+<!-- Terjemahan bahasa Indonesia. Brouillon : à faire relire par une personne de langue maternelle indonésienne. Copie identique dans values-in (Android annonce encore l'indonésien avec le vieux code « in »). -->
 <resources>
     <string name="badge_native">Penutur asli</string>
     <string name="badge_verified">Terverifikasi</string>
@@ -191,6 +191,7 @@
     <string name="err_bad_credentials">Email atau kata sandi salah.</string>
     <string name="err_birth_date">Isi tanggal lahir yang valid.</string>
     <string name="err_blocked">Kamu tidak bisa mengirim pesan ke orang ini.</string>
+    <string name="err_cannot_open_sign_in">Tidak bisa membuka halaman masuk %1$s.</string>
     <string name="err_chat_migration">Server belum diperbarui: migrasi Obrolan belum dijalankan.</string>
     <string name="err_duo_required">Pindah ke paket Duo untuk mengajak partner.</string>
     <string name="err_email">Isi alamat email yang valid.</string>
@@ -211,6 +212,8 @@
     <string name="err_missing_file">Berkasnya tidak ada.</string>
     <string name="err_no_connection">Tidak bisa terhubung ke server. Periksa koneksi internetmu.</string>
     <string name="err_no_freezes">Kamu sudah memakai semua pembeku bulan ini.</string>
+    <string name="err_no_google_account">Tidak ada akun Google di ponsel ini. Tambahkan di pengaturan, atau gunakan emailmu.</string>
+    <string name="err_no_id_token">%1$s tidak mengirim identitas yang valid. Coba lagi.</string>
     <string name="err_no_streak">Tidak ada runtunan yang perlu dilindungi di obrolan ini.</string>
     <string name="err_not_saved_on_device">Pesan ini tidak bisa disimpan di perangkat. Ketuk untuk mencoba lagi.</string>
     <string name="err_notif_settings">Notifikasi tidak bisa diatur. Periksa koneksimu.</string>
@@ -224,6 +227,7 @@
     <string name="err_plus_migration">Server belum diperbarui: migrasi Ziko Plus belum dijalankan.</string>
     <string name="err_plus_other_account">Pembelian ini milik akun Ziko lain. Masuk dengan akun tersebut untuk memulihkannya.</string>
     <string name="err_provider_disabled">Cara masuk ini belum aktif. Untuk sementara, gunakan emailmu.</string>
+    <string name="err_provider_refused">%1$s menolak proses masuk: %2$s</string>
     <string name="err_rate_limit">Terlalu banyak email terkirim. Coba lagi beberapa menit lagi.</string>
     <string name="err_request_already_answered">Permintaan ini sudah dijawab.</string>
     <string name="err_server_no_answer">Server tidak merespons. Coba lagi.</string>

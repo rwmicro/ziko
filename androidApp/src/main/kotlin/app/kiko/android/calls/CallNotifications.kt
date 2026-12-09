@@ -27,8 +27,11 @@ object CallNotifications {
         val ringtone = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(ChannelIncoming, "Appels entrants", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Quand un partenaire t'appelle sur Ziko."
+            NotificationChannel(
+                ChannelIncoming,
+                context.getString(R.string.channel_incoming_calls),
+                NotificationManager.IMPORTANCE_HIGH).apply {
+                description = context.getString(R.string.channel_incoming_calls_desc)
                 setSound(
                     ringtone,
                     AudioAttributes.Builder()
@@ -41,8 +44,11 @@ object CallNotifications {
             },
         )
         manager.createNotificationChannel(
-            NotificationChannel(ChannelOngoing, "Appel en cours", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Reste affichée pendant un appel, pour revenir à l'appel ou raccrocher."
+            NotificationChannel(
+                ChannelOngoing,
+                context.getString(R.string.channel_ongoing_call),
+                NotificationManager.IMPORTANCE_LOW).apply {
+                description = context.getString(R.string.channel_ongoing_call_desc)
                 setSound(null, null)
             },
         )
@@ -54,7 +60,7 @@ object CallNotifications {
         val notification = NotificationCompat.Builder(context, ChannelIncoming)
             .setSmallIcon(R.drawable.ic_stat_kiko)
             .setContentTitle(callerName)
-            .setContentText("t'appelle sur Ziko")
+            .setContentText(context.getString(R.string.call_is_calling_you))
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -80,8 +86,8 @@ object CallNotifications {
         val partner = Person.Builder().setName(partnerName.ifBlank { "Ziko" }).setImportant(true).build()
         return NotificationCompat.Builder(context, ChannelOngoing)
             .setSmallIcon(R.drawable.ic_stat_kiko)
-            .setContentTitle(partnerName.ifBlank { "Appel Ziko" })
-            .setContentText(if (connected) "Appel en cours" else "Ça sonne…")
+            .setContentTitle(partnerName.ifBlank { context.getString(R.string.call_ziko) })
+            .setContentText(context.getString(R.string.call_ongoing).takeIf { connected } ?: context.getString(R.string.call_ringing))
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setOngoing(true)
             .setUsesChronometer(connected)
@@ -98,8 +104,8 @@ object CallNotifications {
             .putExtra(MainActivity.ExtraType, "call_missed")
         val notification = NotificationCompat.Builder(context, KikoNotifier.ChannelCalls)
             .setSmallIcon(R.drawable.ic_stat_kiko)
-            .setContentTitle("Appel manqué")
-            .setContentText("$callerName a essayé de t'appeler.")
+            .setContentTitle(context.getString(R.string.call_missed))
+            .setContentText(context.getString(R.string.call_missed_body, callerName))
             .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
             .setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(context, 5, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))

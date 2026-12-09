@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import app.kiko.android.R
 import app.kiko.plus.PlusProducts
 import app.kiko.plus.StoreBridge
 import app.kiko.plus.StoreListener
@@ -154,8 +155,8 @@ class PlayStore(
         val product = synchronized(details) { details[productId] }
         val host = activity.get()
         when {
-            product == null -> listener.onError("Cette formule n'est pas encore en vente.")
-            host == null -> listener.onError("Ouvre l'app pour acheter.")
+            product == null -> listener.onError(app.getString(R.string.store_not_for_sale))
+            host == null -> listener.onError(app.getString(R.string.store_open_app))
             product.productType == ProductType.SUBS ->
                 activeSubscriptions(listener) { owned ->
                     launch(host, product, accountId, owned.firstOrNull()?.purchaseToken, listener)
@@ -240,7 +241,7 @@ class PlayStore(
             result.responseCode != BillingResponseCode.OK -> listener?.onError(message(result))
             done.isNotEmpty() && listener != null -> listener.onPurchases(done)
             done.isNotEmpty() -> observer?.onPurchases(done)
-            else -> listener?.onError("Achat en attente de paiement. Plus s'ouvrira dès qu'il sera validé.")
+            else -> listener?.onError(app.getString(R.string.store_pending))
         }
     }
 
@@ -274,10 +275,10 @@ class PlayStore(
     private fun message(result: BillingResult): String =
         when (result.responseCode) {
             BillingResponseCode.BILLING_UNAVAILABLE, BillingResponseCode.SERVICE_UNAVAILABLE ->
-                "Google Play n'est pas disponible sur ce téléphone pour l'instant."
-            BillingResponseCode.ITEM_ALREADY_OWNED -> "Tu as déjà cet abonnement. Touche « Restaurer »."
-            BillingResponseCode.ITEM_UNAVAILABLE -> "Cette formule n'est pas encore en vente."
-            else -> "Le magasin n'a pas répondu. Réessaie."
+                app.getString(R.string.store_unavailable)
+            BillingResponseCode.ITEM_ALREADY_OWNED -> app.getString(R.string.store_already_owned)
+            BillingResponseCode.ITEM_UNAVAILABLE -> app.getString(R.string.store_not_for_sale)
+            else -> app.getString(R.string.store_no_answer)
         }
 
     private companion object {

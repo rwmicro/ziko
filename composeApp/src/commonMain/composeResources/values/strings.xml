@@ -194,6 +194,7 @@
     <string name="err_bad_credentials">E-mail ou mot de passe incorrect.</string>
     <string name="err_birth_date">Indique une date de naissance valide.</string>
     <string name="err_blocked">Tu ne peux pas écrire à cette personne.</string>
+    <string name="err_cannot_open_sign_in">Impossible d'ouvrir la connexion avec %1$s.</string>
     <string name="err_chat_migration">Le serveur n'est pas encore à jour : il manque une migration des Discussions.</string>
     <string name="err_duo_required">Passe à la formule Duo pour inviter un partenaire.</string>
     <string name="err_email">Indique une adresse e-mail valide.</string>
@@ -214,6 +215,8 @@
     <string name="err_missing_file">Le fichier manque.</string>
     <string name="err_no_connection">Connexion au serveur impossible. Vérifie ta connexion internet.</string>
     <string name="err_no_freezes">Tu as utilisé tous tes gels ce mois-ci.</string>
+    <string name="err_no_google_account">Aucun compte Google sur ce téléphone. Ajoute-en un dans les réglages, ou utilise ton e-mail.</string>
+    <string name="err_no_id_token">%1$s n'a pas renvoyé d'identifiant valide. Réessaie.</string>
     <string name="err_no_streak">Il n'y a pas de série à protéger dans cette discussion.</string>
     <string name="err_not_saved_on_device">Ce message n'a pas pu être gardé sur l'appareil. Touche-le pour réessayer.</string>
     <string name="err_notif_settings">Les notifications n'ont pas pu être réglées. Vérifie ta connexion.</string>
@@ -227,6 +230,7 @@
     <string name="err_plus_migration">Le serveur n'est pas encore à jour : il manque la migration Ziko Plus.</string>
     <string name="err_plus_other_account">Cet achat appartient à un autre compte Ziko. Connecte-toi avec ce compte pour le retrouver.</string>
     <string name="err_provider_disabled">Cette méthode de connexion n'est pas encore activée. Utilise ton e-mail pour l'instant.</string>
+    <string name="err_provider_refused">%1$s a refusé la connexion : %2$s</string>
     <string name="err_rate_limit">Trop d'e-mails envoyés pour l'instant. Réessaie dans quelques minutes.</string>
     <string name="err_request_already_answered">Cette demande a déjà reçu une réponse.</string>
     <string name="err_server_no_answer">Le serveur n'a pas répondu. Réessaie.</string>

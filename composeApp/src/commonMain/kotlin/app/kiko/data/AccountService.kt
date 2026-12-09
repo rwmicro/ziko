@@ -4,6 +4,7 @@ import app.kiko.chats.MediaFile
 import app.kiko.i18n.UiText
 import app.kiko.i18n.load
 import app.kiko.i18n.ui
+import app.kiko.i18n.uiLanguage
 import app.kiko.resources.Res
 import app.kiko.resources.common_session_expired
 import app.kiko.resources.err_account_exists
@@ -206,6 +207,19 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
                 LanguageRow(id, profile.targetLanguage, isNative = false, level = profile.level),
             ),
         )
+        syncUiLanguage(id)
+    }
+
+    /**
+     * Range la langue de l'app (fr ou id) dans le profil, pour que les notifications arrivent
+     * dans la même langue. Sans gravité si ça échoue : le serveur garde la précédente (français par défaut).
+     */
+    private suspend fun syncUiLanguage(userId: String) {
+        runCatching {
+            client.from("profiles").update(buildJsonObject { put("ui_language", uiLanguage()) }) {
+                filter { eq("id", userId) }
+            }
+        }
     }
 
     override suspend fun signOut(): Unit = guard { client.auth.signOut() }
@@ -253,6 +267,7 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
         val profile = client.from("profiles")
             .select(Columns.list("first_name")) { filter { eq("id", user.id) } }
             .decodeSingleOrNull<ProfileName>()
+        if (profile != null) syncUiLanguage(user.id)
         val meta = user.userMetadata
         return SignedInUser(
             id = user.id,

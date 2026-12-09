@@ -19,3 +19,15 @@ export async function authorized(req: Request, db: SupabaseClient): Promise<bool
 export function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
+
+/** La langue de l'app de chaque personne (profiles.ui_language) ; absente si la lecture échoue : français. */
+export async function uiLanguages(db: SupabaseClient, users: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const ids = [...new Set(users)];
+  if (ids.length === 0) return out;
+  const { data } = await db.from("profiles").select("id, ui_language").in("id", ids);
+  for (const r of (data ?? []) as { id: string; ui_language: string | null }[]) {
+    if (r.ui_language) out.set(r.id, r.ui_language);
+  }
+  return out;
+}

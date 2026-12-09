@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.RemoteInput
+import app.kiko.android.R
 import app.kiko.notifications.NotificationActions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +41,7 @@ class ActionReceiver : BroadcastReceiver() {
                     }
                     Bravo -> {
                         val days = intent.getStringExtra(ExtraValue).orEmpty()
-                        NotificationActions.reply(conv, "🎉 Bravo pour nos $days jours !")
+                        NotificationActions.reply(conv, context.getString(R.string.bravo_reply, days))
                         KikoNotifier.cancel(context, id)
                     }
                 }

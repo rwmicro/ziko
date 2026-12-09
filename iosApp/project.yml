@@ -37,6 +37,12 @@ targets:
       path: iosApp/Info.plist
       properties:
         CFBundleDisplayName: Ziko
+        # Langues de l'app : iOS choisit selon les réglages du téléphone (français par défaut).
+        # Les textes des permissions traduits sont dans iosApp/fr.lproj et iosApp/id.lproj (InfoPlist.strings).
+        CFBundleDevelopmentRegion: fr
+        CFBundleLocalizations:
+          - fr
+          - id
         # Activités en direct (appel prévu, série en danger) et notifications de communication.
         NSSupportsLiveActivities: true
         NSUserActivityTypes:
