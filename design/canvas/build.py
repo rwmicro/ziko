@@ -83,7 +83,15 @@ function md(s){
 
 // Les adresses viennent du JSON : on n'accepte que les images locales ou data:image,
 // et les liens https.
-function safeSrc(u){ u=String(u||''); return /^images\/[\w.-]+$/.test(u)||/^data:image\//.test(u) ? u : ''; }
+function safeSrc(u){
+  u=String(u||'');
+  const m=u.match(/^images\/([\w.-]+)$/);
+  if(m) return 'images/'+encodeURIComponent(m[1]);
+  const d=u.match(/^data:(image\/[\w.+-]+)(;base64)?,(.*)$/s);
+  if(!d) return '';
+  const body=d[2]?Uint8Array.from(atob(d[3]),c=>c.charCodeAt(0)):decodeURIComponent(d[3]);
+  return URL.createObjectURL(new Blob([body],{type:d[1]}));
+}
 function safeHref(u){ try{ const x=new URL(String(u)); return x.protocol==='https:' ? x.href : '#'; }catch{ return '#'; } }
 
 const world = document.getElementById('world'), vp = document.getElementById('vp');
