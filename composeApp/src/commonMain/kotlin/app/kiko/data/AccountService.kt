@@ -263,7 +263,7 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
     }
 
     override suspend fun submitSelfie(photo: MediaFile, gesture: String): Unit = guard {
-        val id = client.auth.currentUserOrNull()?.id ?: throw AccountException("Ta session a expiré. Reconnecte-toi.")
+        val id = client.auth.currentUserOrNull()?.id ?: throw AccountException(Res.string.common_session_expired)
         val path = "$id/${newMessageId()}.${photo.extension}"
         client.storage.from(SELFIE_BUCKET).upload(path, photo.bytes) {
             contentType = ContentType.parse(photo.contentType)

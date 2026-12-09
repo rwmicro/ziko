@@ -16,7 +16,12 @@ data class Language(val code: String, val nameFr: String, val nameId: String, va
 
 object Languages {
     val French = Language(code = "fr", nameFr = "Français", nameId = "Bahasa Prancis", nativeName = "Français")
-    val Indonesian = Language(code = "id", nameFr = "Indonésien", nameId = "Bahasa Indonesia", nativeName = "Bahasa Indonesia")
+    val Indonesian = Language(
+        code = "id",
+        nameFr = "Indonésien",
+        nameId = "Bahasa Indonesia",
+        nativeName = "Bahasa Indonesia",
+    )
 
     /** Langues ouvertes pendant la bêta : français ↔ indonésien. */
     val beta: List<Language> = listOf(French, Indonesian)

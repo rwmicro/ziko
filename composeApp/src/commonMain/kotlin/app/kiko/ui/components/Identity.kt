@@ -97,7 +97,12 @@ fun KikoAvatarPair(first: String, second: String, modifier: Modifier = Modifier,
 fun KikoVerifiedBadge(modifier: Modifier = Modifier, size: Dp = 19.5.dp) {
     val c = Kiko.colors
     Box(modifier.size(size).background(c.primaryFill, CircleShape), contentAlignment = Alignment.Center) {
-        Icon(KikoIcons.Check, contentDescription = stringResource(Res.string.badge_verified), tint = Color.White, modifier = Modifier.size(size * 0.62f))
+        Icon(
+            KikoIcons.Check,
+            contentDescription = stringResource(Res.string.badge_verified),
+            tint = Color.White,
+            modifier = Modifier.size(size * 0.62f),
+        )
     }
 }
 

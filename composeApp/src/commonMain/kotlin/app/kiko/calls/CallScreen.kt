@@ -99,7 +99,9 @@ fun CallScreen(
         CallPhase.Calling -> stringResource(Res.string.call_ringing, state.partnerName)
         CallPhase.Incoming -> stringResource(Res.string.call_incoming)
         CallPhase.Connecting -> stringResource(Res.string.call_connecting)
-        CallPhase.Active -> state.startedAt?.let { elapsed((now - it).inWholeSeconds) } ?: stringResource(Res.string.common_online)
+        CallPhase.Active -> state.startedAt?.let { elapsed((now - it).inWholeSeconds) } ?: stringResource(
+            Res.string.common_online,
+        )
         CallPhase.Reconnecting -> stringResource(Res.string.call_reconnecting)
         CallPhase.Ended -> state.message?.text() ?: stringResource(Res.string.call_ended)
         CallPhase.Idle -> ""
@@ -135,8 +137,16 @@ fun CallScreen(
                     RoundButton(KikoIcons.Close, stringResource(Res.string.common_refuse), c.error, onHangUp)
                     RoundButton(KikoIcons.Phone, stringResource(Res.string.call_answer), c.ok, onAnswer)
                 }
-                CallPhase.Ended -> RoundButton(KikoIcons.Check, stringResource(Res.string.common_close), Color.White.copy(alpha = 0.22f), onHangUp)
-                else -> Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(28.dp)) {
+                CallPhase.Ended -> RoundButton(
+                    KikoIcons.Check,
+                    stringResource(Res.string.common_close),
+                    Color.White.copy(alpha = 0.22f),
+                    onHangUp,
+                )
+                else -> Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(28.dp),
+                ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         RoundButton(
                             KikoIcons.Mic,
@@ -153,7 +163,14 @@ fun CallScreen(
                             tint = if (state.speaker) c.primaryDark else Color.White,
                         )
                     }
-                    RoundButton(KikoIcons.Phone, stringResource(if (state.phase == CallPhase.Calling) Res.string.common_cancel else Res.string.call_hang_up), c.error, onHangUp)
+                    RoundButton(
+                        KikoIcons.Phone,
+                        stringResource(
+                            if (state.phase == CallPhase.Calling) Res.string.common_cancel else Res.string.call_hang_up,
+                        ),
+                        c.error,
+                        onHangUp,
+                    )
                 }
             }
         }

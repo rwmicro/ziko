@@ -20,6 +20,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.unit.dp
+import app.kiko.i18n.UiText
+import app.kiko.i18n.text
+import app.kiko.i18n.ui
+import app.kiko.resources.Res
+import app.kiko.resources.common_back
+import app.kiko.resources.common_greet
+import app.kiko.resources.plus_hidden_visitor
+import app.kiko.resources.plus_try_days
+import app.kiko.resources.visits_count
+import app.kiko.resources.visits_hidden_many
+import app.kiko.resources.visits_hidden_one
+import app.kiko.resources.visits_none
+import app.kiko.resources.visits_none_hint
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
@@ -28,6 +41,8 @@ import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoScreenTitle
 import app.kiko.ui.theme.Kiko
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Écran 14 · Qui a vu ton profil : le dernier visiteur en clair, les autres floutés sans Plus.
@@ -45,7 +60,7 @@ internal fun ProfileVisitsScreen(
     val c = Kiko.colors
     Column(Modifier.fillMaxSize().background(c.paper).safeDrawingPadding()) {
         Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            KikoLinkButton("Retour", onBack, color = c.mid)
+            KikoLinkButton(stringResource(Res.string.common_back), onBack, color = c.mid)
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
@@ -53,14 +68,10 @@ internal fun ProfileVisitsScreen(
         ) {
             val n = visits.size
             KikoScreenTitle(
-                if (n ==
-                    0
-                ) {
-                    "Personne n'a encore vu ton profil"
-                } else {
-                    "$n personne${if (n > 1) "s ont" else " a"} vu ton profil cette semaine"
-                },
-                subtitle = if (n == 0) "Salue quelqu'un : on regarde souvent le profil de qui nous a salué." else null,
+                if (n == 0) stringResource(
+                    Res.string.visits_none,
+                ) else pluralStringResource(Res.plurals.visits_count, n, n),
+                subtitle = if (n == 0) stringResource(Res.string.visits_none_hint) else null,
             )
             visits.forEachIndexed { i, v ->
                 VisitRow(v, hidden = v.hidden || (!plus && i > 0), onGreet = { onGreet(v) })
@@ -79,22 +90,27 @@ internal fun ProfileVisitsScreen(
                 ) {
                     PlusBadge()
                     Text(
-                        hiddenVisitsLabel(hiddenCount),
+                        hiddenVisitsLabel(hiddenCount).text(),
                         style = Kiko.type.bodyStrong,
                         color = PlusColors.text,
                     )
                 }
-                KikoButton("Essayer Plus $trialDays jours", onTry, Modifier.fillMaxWidth(), style = KikoButtonStyle.Sun)
+                KikoButton(
+                    stringResource(Res.string.plus_try_days, trialDays),
+                    onTry,
+                    Modifier.fillMaxWidth(),
+                    style = KikoButtonStyle.Sun,
+                )
             }
         }
     }
 }
 
 /** L'appel sous les visites floutées : « Vois les 3 autres et salue-les en premier ». */
-internal fun hiddenVisitsLabel(count: Int): String =
+internal fun hiddenVisitsLabel(count: Int): UiText =
     when (count) {
-        1 -> "Vois qui d'autre est passé et salue en premier"
-        else -> "Vois les $count autres et salue-les en premier"
+        1 -> Res.string.visits_hidden_one.ui()
+        else -> Res.string.visits_hidden_many.ui(count)
     }
 
 @Composable
@@ -119,7 +135,10 @@ private fun VisitRow(
         KikoAvatar(visit.name, blur, size = 48.dp)
         Column(Modifier.weight(1f).then(blur)) {
             val age = visit.age?.let { ", $it" } ?: ""
-            Text("${visit.name}$age", style = Kiko.type.name, color = c.ink)
+            val name = if (visit.name == HIDDEN_VISITOR_NAME) stringResource(
+                Res.string.plus_hidden_visitor,
+            ) else visit.name
+            Text("$name$age", style = Kiko.type.name, color = c.ink)
             Text(
                 listOfNotNull(visit.city, visit.whenLabel).joinToString(" · "),
                 style = Kiko.type.caption,
@@ -127,7 +146,12 @@ private fun VisitRow(
             )
         }
         if (!hidden) {
-            KikoButton("Saluer", onGreet, size = KikoButtonSize.Small, icon = KikoIcons.Wave)
+            KikoButton(
+                stringResource(Res.string.common_greet),
+                onGreet,
+                size = KikoButtonSize.Small,
+                icon = KikoIcons.Wave,
+            )
         } else {
             Box(Modifier.size(1.dp))
         }

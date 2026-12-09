@@ -278,7 +278,11 @@ fun MainScreen(
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.BoxScope.Bar(tabs: List<KikoTab>, selected: Int, onSelect: (Int) -> Unit) {
+private fun androidx.compose.foundation.layout.BoxScope.Bar(
+    tabs: List<KikoTab>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
     KikoBottomBar(
         tabs = tabs,
         selected = selected,
@@ -330,7 +334,17 @@ private fun MeTab(
         KikoScreenTitle(firstName.trim(), subtitle = stringResource(Res.string.me_subtitle))
         plusSection()
         NotificationSettings(alerts, onEnable = onEnableAlerts)
-        KikoButton(stringResource(Res.string.me_sign_out), onSignOut, Modifier.fillMaxWidth(), style = KikoButtonStyle.White)
-        KikoButton(stringResource(Res.string.me_delete_account), onDeleteAccount, Modifier.fillMaxWidth(), style = KikoButtonStyle.Soft)
+        KikoButton(
+            stringResource(Res.string.me_sign_out),
+            onSignOut,
+            Modifier.fillMaxWidth(),
+            style = KikoButtonStyle.White,
+        )
+        KikoButton(
+            stringResource(Res.string.me_delete_account),
+            onDeleteAccount,
+            Modifier.fillMaxWidth(),
+            style = KikoButtonStyle.Soft,
+        )
     }
 }

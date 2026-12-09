@@ -32,11 +32,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kiko.Languages
+import app.kiko.resources.Res
+import app.kiko.resources.plus_member_since
+import app.kiko.resources.plus_open_card
 import app.kiko.ui.components.KikoFlag
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.theme.Kiko
 import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.stringResource
 
 /** Ce qu'affiche la carte de membre (maquette 7). */
 data class PlusMemberCard(
@@ -78,7 +82,7 @@ internal fun PlusMembershipCard(
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(card.firstName, style = Kiko.type.title.copy(fontSize = 22.sp), color = PlusColors.text)
                     Text(
-                        "Membre depuis ${card.memberSince.monthYearFr()}",
+                        stringResource(Res.string.plus_member_since, card.memberSince.monthYearFr()),
                         style = Kiko.type.caption,
                         color = PlusColors.textMuted,
                     )
@@ -128,7 +132,7 @@ private fun LanguageTag(code: String) {
             contentAlignment = Alignment.Center,
         ) { KikoFlag(code, width = 27.dp) }
         Text(
-            Languages.byCode(code)?.nameFr ?: code.uppercase(),
+            Languages.byCode(code)?.displayName() ?: code.uppercase(),
             style = Kiko.type.captionStrong,
             color = PlusColors.text,
         )
@@ -169,7 +173,7 @@ internal fun PlusCardBand(
             .clip(shape)
             .background(PlusColors.night, shape)
             .border(2.dp, PlusColors.gold, shape)
-            .clickable(role = Role.Button, onClickLabel = "Ouvrir ma carte Plus", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.plus_open_card), onClick = onClick)
             .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -178,7 +182,7 @@ internal fun PlusCardBand(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             PlusWordmark(big = 17.sp, small = 10.sp)
             Text(
-                "Membre depuis ${card.memberSince.monthYearFr()}",
+                stringResource(Res.string.plus_member_since, card.memberSince.monthYearFr()),
                 style = Kiko.type.caption,
                 color = PlusColors.textMuted,
             )

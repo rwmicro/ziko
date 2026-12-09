@@ -1,25 +1,34 @@
 package app.kiko
 
+import app.kiko.data.SignedInUser
+import app.kiko.i18n.ui
 import app.kiko.onboarding.OnboardingState
 import app.kiko.onboarding.OnboardingStep
 import app.kiko.onboarding.accountProblem
+import app.kiko.onboarding.back
 import app.kiko.onboarding.birthDate
 import app.kiko.onboarding.canContinue
-import app.kiko.onboarding.next
-import app.kiko.onboarding.toggleInterest
-import app.kiko.onboarding.back
 import app.kiko.onboarding.codeIsComplete
-import app.kiko.onboarding.passwordProblem
-import app.kiko.onboarding.toNewProfile
-import app.kiko.onboarding.resumeFor
 import app.kiko.onboarding.identityProblem
-import app.kiko.data.SignedInUser
-import kotlinx.datetime.LocalDate
+import app.kiko.onboarding.next
+import app.kiko.onboarding.passwordProblem
+import app.kiko.onboarding.resumeFor
+import app.kiko.onboarding.toNewProfile
+import app.kiko.onboarding.toggleInterest
+import app.kiko.resources.Res
+import app.kiko.resources.err_accept_terms
+import app.kiko.resources.err_account_exists
+import app.kiko.resources.err_bad_code
+import app.kiko.resources.err_password_length
+import app.kiko.resources.err_provider_disabled
+import app.kiko.resources.err_token_unverified
+import app.kiko.resources.err_too_young
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.datetime.LocalDate
 
 class OnboardingStateTest {
     private val today = LocalDate(2026, 11, 17)
@@ -36,7 +45,7 @@ class OnboardingStateTest {
     @Test
     fun underEighteenIsRefused() {
         val minor = valid.copy(birthYear = "2009", birthMonth = "11", birthDay = "18")
-        assertEquals("L'app est réservée aux 18 ans et plus.", minor.accountProblem(today))
+        assertEquals(Res.string.err_too_young.ui(), minor.accountProblem(today))
         val justAdult = valid.copy(birthYear = "2008", birthMonth = "11", birthDay = "17")
         assertNull(justAdult.accountProblem(today))
     }
@@ -69,7 +78,7 @@ class OnboardingStateTest {
         assertTrue(passwordProblem("12345678") != null)
         assertNull(passwordProblem("kiko2026"))
         assertEquals(
-            "Choisis un mot de passe d'au moins 8 caractères.",
+            Res.string.err_password_length.ui(8),
             valid.copy(password = "abc1").accountProblem(today),
         )
     }
@@ -107,11 +116,11 @@ class OnboardingStateTest {
     @Test
     fun supabaseErrorsBecomeReadableSentences() {
         assertEquals(
-            "Un compte existe déjà avec cet e-mail. Connecte-toi plutôt.",
+            Res.string.err_account_exists.ui(),
             app.kiko.data.friendlyMessage(Exception("User already registered")),
         )
         assertEquals(
-            "Code incorrect ou expiré. Vérifie-le, ou demande un nouveau code.",
+            Res.string.err_bad_code.ui(),
             app.kiko.data.friendlyMessage(Exception("Token has expired or is invalid")),
         )
     }
@@ -141,9 +150,9 @@ class OnboardingStateTest {
         val minor = identity.copy(
             firstName = "Ayu", birthDay = "18", birthMonth = "11", birthYear = "2009", acceptedTerms = true,
         )
-        assertEquals("L'app est réservée aux 18 ans et plus.", minor.identityProblem(today))
+        assertEquals(Res.string.err_too_young.ui(), minor.identityProblem(today))
         val noTerms = minor.copy(birthYear = "2001", acceptedTerms = false)
-        assertEquals("Accepte les conditions pour continuer.", noTerms.identityProblem(today))
+        assertEquals(Res.string.err_accept_terms.ui(), noTerms.identityProblem(today))
 
         val filled = noTerms.copy(acceptedTerms = true)
         assertNull(filled.identityProblem(today))
@@ -163,11 +172,11 @@ class OnboardingStateTest {
     @Test
     fun socialSignInErrorsAreReadable() {
         assertEquals(
-            "Cette méthode de connexion n'est pas encore activée. Utilise ton e-mail pour l'instant.",
+            Res.string.err_provider_disabled.ui(),
             app.kiko.data.friendlyMessage(Exception("Unsupported provider: provider is not enabled")),
         )
         assertEquals(
-            "La connexion n'a pas pu être vérifiée. Réessaie, ou utilise ton e-mail.",
+            Res.string.err_token_unverified.ui(),
             app.kiko.data.friendlyMessage(
                 Exception("Passed nonce and nonce in id_token should either both exist or not."),
             ),

@@ -75,6 +75,7 @@ private fun asleep(hour: Int?): Boolean = hour != null && (hour >= 23 || hour < 
  * elles restent en Kotlin, en français et en indonésien, au lieu de strings.xml.
  * Les mêmes phrases existent côté iPhone dans iosApp/Shared/KikoShared.swift.
  */
+@Suppress("LongParameterList")
 private class MoodWords(
     val sulk: String,
     val sulkAsked: (String) -> String,

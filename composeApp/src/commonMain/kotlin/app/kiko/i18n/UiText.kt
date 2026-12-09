@@ -22,12 +22,14 @@ sealed interface UiText {
 
 fun StringResource.ui(vararg args: Any): UiText = UiText.Res(this, args.toList())
 
+@Suppress("SpreadOperator")
 @Composable
 fun UiText.text(): String = when (this) {
     is UiText.Res -> stringResource(id, *args.map { if (it is UiText) it.text() else it }.toTypedArray())
     is UiText.Plain -> text
 }
 
+@Suppress("SpreadOperator")
 suspend fun UiText.load(): String = when (this) {
     is UiText.Res -> getString(id, *args.map { if (it is UiText) it.load() else it }.toTypedArray())
     is UiText.Plain -> text

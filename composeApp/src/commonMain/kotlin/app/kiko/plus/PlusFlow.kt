@@ -9,14 +9,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.kiko.data.describe
+import app.kiko.i18n.load
+import app.kiko.resources.Res
+import app.kiko.resources.err_store_no_answer
+import app.kiko.resources.plus_change_plan
+import app.kiko.resources.plus_member_since_long
+import app.kiko.resources.plus_my_card
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.stringResource
 
 /** Les écrans de Ziko Plus, dans l'ordre des maquettes. */
 sealed interface PlusRoute {
@@ -122,7 +131,7 @@ class PlusController(
             // Fenêtre du magasin fermée sans acheter : on reste sur l'écran, sans message.
             if (failure is PurchaseCancelledException) return@launch
             if (failure != null) {
-                error = failure.message ?: "Le magasin n'a pas répondu. Réessaie."
+                error = failure.describe() ?: getString(Res.string.err_store_no_answer)
             } else {
                 result.getOrNull()?.let { status = it }
                 then()
@@ -240,10 +249,12 @@ private fun JoinRoute(
                 onLater = onClose,
             )
         else ->
-            PlusScaffold(onClose = nav::back, back = true, title = "Ma carte Plus") {
+            PlusScaffold(onClose = nav::back, back = true, title = stringResource(Res.string.plus_my_card)) {
                 PlusSpacer(24.dp)
                 PlusMembershipCard(memberCard(profile, c.status, today), Modifier.padding(horizontal = 4.dp))
-                c.status.memberSince?.let { PlusLead("Membre depuis le ${it.longFr()} ${it.year}.") }
+                c.status.memberSince?.let { PlusLead(
+                    stringResource(Res.string.plus_member_since_long, it.longFr(), it.year),
+                ) }
             }
     }
 }
@@ -325,7 +336,7 @@ private fun MemberRoute(
                 onRestore = { c.run({ restore() }) },
                 onCompare = { nav.push(PlusRoute.Compare) },
                 onClose = nav::back,
-                cta = "Changer de formule",
+                cta = stringResource(Res.string.plus_change_plan),
             )
         PlusRoute.BeforeCancel ->
             PlusBeforeCancelScreen(

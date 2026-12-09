@@ -53,10 +53,17 @@ fun KikoTopTabs(tabs: List<String>, selected: String, onSelect: (String) -> Unit
             tabs.forEach { tab ->
                 val on = tab == selected
                 Column(
-                    Modifier.width(IntrinsicSize.Max).selectable(selected = on, role = Role.Tab, onClick = { onSelect(tab) }),
+                    Modifier.width(
+                        IntrinsicSize.Max,
+                    ).selectable(selected = on, role = Role.Tab, onClick = { onSelect(tab) }),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(tab.uppercase(), style = Kiko.type.tab, color = if (on) c.primary else c.soft, modifier = Modifier.padding(vertical = 9.dp))
+                    Text(
+                        tab.uppercase(),
+                        style = Kiko.type.tab,
+                        color = if (on) c.primary else c.soft,
+                        modifier = Modifier.padding(vertical = 9.dp),
+                    )
                     Box(Modifier.matchTextWidthUnderline(on, c.primary))
                 }
             }
@@ -105,22 +112,40 @@ fun KikoBottomBar(tabs: List<KikoTab>, selected: Int, onSelect: (Int) -> Unit, m
                 Modifier
                     .weight(1f)
                     .height(54.dp)
-                    .background(if (on) c.primaryLight.copy(alpha = 0.85f) else Color.Transparent, RoundedCornerShape(28.dp))
+                    .background(
+                        if (on) c.primaryLight.copy(alpha = 0.85f) else Color.Transparent,
+                        RoundedCornerShape(28.dp),
+                    )
                     .selectable(selected = on, role = Role.Tab, onClick = { onSelect(index) }),
                 contentAlignment = Alignment.Center,
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Icon(tab.icon, contentDescription = null, tint = if (on) c.primary else c.soft, modifier = Modifier.size(25.dp))
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Icon(
+                        tab.icon,
+                        contentDescription = null,
+                        tint = if (on) c.primary else c.soft,
+                        modifier = Modifier.size(25.dp),
+                    )
                     Text(
                         stringResource(tab.label),
-                        style = Kiko.type.micro.copy(fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = (-0.01).em),
+                        style = Kiko.type.micro.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            letterSpacing = (-0.01).em,
+                        ),
                         color = if (on) c.primary else c.soft,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Clip,
                     )
                 }
-                if (tab.badge > 0) KikoCountBadge(tab.badge, Modifier.align(Alignment.TopCenter).offset(x = 13.dp, y = 2.dp))
+                if (tab.badge > 0) KikoCountBadge(
+                    tab.badge,
+                    Modifier.align(Alignment.TopCenter).offset(x = 13.dp, y = 2.dp),
+                )
             }
         }
     }
@@ -142,11 +167,29 @@ fun KikoStepProgress(current: Int, total: Int, modifier: Modifier = Modifier) {
  * Pour une étape hors compte (le selfie), [current] vaut null et [label] s'affiche à droite.
  */
 @Composable
-fun KikoStepHeader(current: Int?, total: Int, onBack: () -> Unit, modifier: Modifier = Modifier, label: String? = null) {
+fun KikoStepHeader(
+    current: Int?,
+    total: Int,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    label: String? = null,
+) {
     val c = Kiko.colors
-    Row(modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.size(36.dp).clickable(role = Role.Button, onClick = onBack), contentAlignment = Alignment.CenterStart) {
-            Icon(KikoIcons.Back, contentDescription = stringResource(Res.string.common_back), tint = c.ink, modifier = Modifier.size(24.dp))
+    Row(
+        modifier.fillMaxWidth().height(48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            Modifier.size(36.dp).clickable(role = Role.Button, onClick = onBack),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            Icon(
+                KikoIcons.Back,
+                contentDescription = stringResource(Res.string.common_back),
+                tint = c.ink,
+                modifier = Modifier.size(24.dp),
+            )
         }
         if (current != null) {
             KikoStepProgress(current, total, Modifier.weight(1f))
@@ -161,7 +204,11 @@ fun KikoStepHeader(current: Int?, total: Int, onBack: () -> Unit, modifier: Modi
 /** Barre de titre d'onglet : titre à gauche, actions à droite. */
 @Composable
 fun KikoTopBar(title: String, modifier: Modifier = Modifier, actions: @Composable () -> Unit = {}) {
-    Row(modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(
+        modifier.fillMaxWidth().height(56.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Text(title, style = Kiko.type.title, color = Kiko.colors.ink, modifier = Modifier.weight(1f))
         actions()
     }
@@ -185,7 +232,11 @@ fun KikoWeekStreak(
             }
             Box(
                 Modifier
-                    .then(if (i == today) Modifier.border(4.dp, c.primaryLight, CircleShape).padding(4.dp) else Modifier.padding(4.dp))
+                    .then(if (i == today) Modifier.border(
+                        4.dp,
+                        c.primaryLight,
+                        CircleShape,
+                    ).padding(4.dp) else Modifier.padding(4.dp))
                     .size(34.dp)
                     .background(bg, CircleShape),
                 contentAlignment = Alignment.Center,

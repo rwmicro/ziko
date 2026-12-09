@@ -196,7 +196,18 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
 
     override suspend fun messages(conversationId: String): List<ChatMessage> = guard {
         client.from("messages")
-            .select(Columns.list("id", "conversation_id", "sender_id", "kind", "body", "media_path", "reply_to_id", "created_at")) {
+            .select(
+                Columns.list(
+                    "id",
+                    "conversation_id",
+                    "sender_id",
+                    "kind",
+                    "body",
+                    "media_path",
+                    "reply_to_id",
+                    "created_at",
+                ),
+            ) {
                 filter { eq("conversation_id", conversationId) }
                 order("created_at", Order.DESCENDING)
                 limit(200)
@@ -257,7 +268,12 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
         client.from("blocks").upsert(BlockRow(me, partnerId)) { ignoreDuplicates = true }
     }
 
-    override suspend fun report(partnerId: String, conversationId: String?, reason: ReportReason, details: String?): Unit = guard {
+    override suspend fun report(
+        partnerId: String,
+        conversationId: String?,
+        reason: ReportReason,
+        details: String?,
+    ): Unit = guard {
         client.postgrest.rpc(
             "report_user",
             buildJsonObject {
@@ -373,7 +389,8 @@ internal fun chatMessage(e: Throwable): UiText {
         "too many reports" in raw -> Res.string.err_too_many_reports.ui()
         "invalid report" in raw -> Res.string.err_invalid_report.ui()
         "not allowed" in raw -> Res.string.err_background_not_allowed.ui()
-        "payload too large" in raw || "maximum allowed size" in raw || "413" in raw -> Res.string.err_file_too_large.ui()
+        "payload too large" in raw || "maximum allowed size" in raw || "413" in raw ->
+            Res.string.err_file_too_large.ui()
         "bucket not found" in raw -> Res.string.err_media_bucket.ui()
         else -> friendlyMessage(e)
     }

@@ -183,7 +183,9 @@ private fun PreviewNotification(name: String, title: String, text: String, time:
         Box {
             KikoAvatar(name, size = 40.dp)
             Box(
-                Modifier.align(Alignment.BottomEnd).size(16.dp).background(c.surface, RoundedCornerShape(5.dp)).padding(2.dp)
+                Modifier.align(
+                    Alignment.BottomEnd,
+                ).size(16.dp).background(c.surface, RoundedCornerShape(5.dp)).padding(2.dp)
                     .background(c.primary, RoundedCornerShape(4.dp)),
             )
         }
@@ -208,7 +210,12 @@ fun NotificationSettings(controller: NotificationController, onEnable: () -> Uni
                 when (controller.permission) {
                     PushPermission.NotAsked -> {
                         Text(stringResource(Res.string.notif_off), style = Kiko.type.caption, color = c.mid)
-                        KikoButton(stringResource(Res.string.common_enable), onEnable, Modifier.padding(vertical = 6.dp).fillMaxWidth(), size = KikoButtonSize.Small)
+                        KikoButton(
+                            stringResource(Res.string.common_enable),
+                            onEnable,
+                            Modifier.padding(vertical = 6.dp).fillMaxWidth(),
+                            size = KikoButtonSize.Small,
+                        )
                     }
                     PushPermission.Denied -> {
                         Text(stringResource(Res.string.notif_denied), style = Kiko.type.caption, color = c.mid)

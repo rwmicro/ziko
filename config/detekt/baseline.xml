@@ -4,13 +4,13 @@
   <CurrentIssues>
     <ID>ComplexCondition:ChatsScreens.kt$!mine &amp;&amp; acceptance == null &amp;&amp; at &gt;= now &amp;&amp; !m.pending</ID>
     <ID>ComplexCondition:KikoMessagingService.kt$KikoMessagingService$AppVisibility.foreground &amp;&amp; conv != null &amp;&amp; conv == AppVisibility.openConversation &amp;&amp; data["type"] in setOf("message", "correction", "call", "call_accepted")</ID>
-    <ID>CyclomaticComplexMethod:AccountService.kt$internal fun friendlyMessage(e: Throwable): String</ID>
+    <ID>CyclomaticComplexMethod:AccountService.kt$internal fun friendlyMessage(e: Throwable): UiText</ID>
     <ID>CyclomaticComplexMethod:App.kt$@OptIn(ExperimentalTime::class) @Composable fun App()</ID>
     <ID>CyclomaticComplexMethod:CallScreen.kt$@Composable fun CallScreen( state: CallState, onAnswer: () -&gt; Unit, onHangUp: () -&gt; Unit, onMute: () -&gt; Unit, onSpeaker: () -&gt; Unit, )</ID>
-    <ID>CyclomaticComplexMethod:Chat.kt$@Composable fun KikoCorrectionCard( author: String, original: String, corrected: String, modifier: Modifier = Modifier, highlight: String? = null, changes: List&lt;IntRange&gt; = emptyList(), explanation: String? = null, important: Boolean = false, title: String = "$author t'a corrigé", alignEnd: Boolean = true, footer: String? = null, onThanks: (() -&gt; Unit)? = null, onSave: (() -&gt; Unit)? = null, )</ID>
+    <ID>CyclomaticComplexMethod:Chat.kt$@Composable fun KikoCorrectionCard( author: String, original: String, corrected: String, modifier: Modifier = Modifier, highlight: String? = null, changes: List&lt;IntRange&gt; = emptyList(), explanation: String? = null, important: Boolean = false, title: String = stringResource(Res.string.chat_corrected_you, author), alignEnd: Boolean = true, footer: String? = null, onThanks: (() -&gt; Unit)? = null, onSave: (() -&gt; Unit)? = null, )</ID>
     <ID>CyclomaticComplexMethod:ChatFormat.kt$fun changedRanges(original: String, corrected: String): List&lt;IntRange&gt;</ID>
-    <ID>CyclomaticComplexMethod:ChatService.kt$internal fun chatMessage(e: Throwable): String</ID>
-    <ID>CyclomaticComplexMethod:ChatSheets.kt$@Composable internal fun CorrectSheet(message: ChatMessage, name: String, onSend: (String, String, List&lt;String&gt;) -&gt; Unit, onCancel: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:ChatService.kt$internal fun chatMessage(e: Throwable): UiText</ID>
+    <ID>CyclomaticComplexMethod:ChatSheets.kt$@Composable internal fun CorrectSheet( message: ChatMessage, name: String, onSend: (String, String, List&lt;String&gt;) -&gt; Unit, onCancel: () -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:ChatsScreens.kt$@Composable private fun ChatList(store: ChatStore, contentPadding: PaddingValues, onFindPartners: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:ChatsScreens.kt$@Composable private fun ChatScreen(store: ChatStore, conv: Conversation)</ID>
     <ID>CyclomaticComplexMethod:ChatsScreens.kt$@Composable private fun MessageItem( store: ChatStore, conv: Conversation, m: ChatMessage, zone: TimeZone, partnerZone: TimeZone, now: Instant, readUpTo: Instant?, playing: Boolean, onPlay: () -&gt; Unit, onCorrect: () -&gt; Unit, onCallNow: (() -&gt; Unit)? = null, )</ID>
@@ -308,7 +308,7 @@
     <ID>ReturnCount:Media.ios.kt$IosVoiceRecorder$override suspend fun stop(): MediaFile?</ID>
     <ID>ReturnCount:Media.wasmJs.kt$WebVoiceRecorder$override suspend fun stop(): MediaFile?</ID>
     <ID>ReturnCount:Media.wasmJs.kt$actual suspend fun prepareImage(file: PlatformFile): MediaFile?</ID>
-    <ID>ReturnCount:OnboardingState.kt$fun OnboardingState.accountProblem(today: LocalDate): String?</ID>
+    <ID>ReturnCount:OnboardingState.kt$fun OnboardingState.accountProblem(today: LocalDate): UiText?</ID>
     <ID>ReturnCount:OnboardingState.kt$fun OnboardingState.back(): OnboardingState</ID>
     <ID>ReturnCount:OnboardingState.kt$fun OnboardingState.birthDate(): LocalDate?</ID>
     <ID>ReturnCount:OnboardingState.kt$fun OnboardingState.toNewProfile(timeZone: String): app.kiko.data.NewProfile?</ID>

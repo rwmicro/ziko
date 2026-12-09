@@ -192,7 +192,9 @@ fun PartnersTab(
                     onOpen(null)
                     toast = getString(Res.string.greet_sent_toast, partner.firstName)
                     val current = load
-                    if (current is PartnersLoad.Ready) load = PartnersLoad.Ready(current.partners.filterNot { it.id == partner.id })
+                    if (current is PartnersLoad.Ready) load = PartnersLoad.Ready(
+                        current.partners.filterNot { it.id == partner.id },
+                    )
                 },
                 scopeLaunch = { block -> scope.launch { block() } },
             )
@@ -213,8 +215,18 @@ private fun PartnerList(
     val now = Clock.System.now()
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
-        Text(stringResource(Res.string.tab_partners), style = Kiko.type.title, color = Kiko.colors.ink, modifier = Modifier.padding(top = 28.dp, bottom = 12.dp))
-        KikoSearchField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = stringResource(Res.string.partners_search))
+        Text(
+            stringResource(Res.string.tab_partners),
+            style = Kiko.type.title,
+            color = Kiko.colors.ink,
+            modifier = Modifier.padding(top = 28.dp, bottom = 12.dp),
+        )
+        KikoSearchField(
+            query,
+            { query = it },
+            Modifier.fillMaxWidth(),
+            placeholder = stringResource(Res.string.partners_search),
+        )
         // Le premier filtre porte le nom de la langue des partenaires, comme la pastille « Espagnol » des maquettes.
         val languageLabel = (load as? PartnersLoad.Ready)?.partners?.firstOrNull()
             ?.let { Languages.byCode(it.nativeLanguage)?.displayName() } ?: stringResource(PartnerFilter.All.label)
@@ -227,7 +239,10 @@ private fun PartnerList(
             modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
         )
         when (load) {
-            PartnersLoad.Loading -> Box(Modifier.fillMaxWidth().padding(top = 48.dp), contentAlignment = Alignment.Center) {
+            PartnersLoad.Loading -> Box(
+                Modifier.fillMaxWidth().padding(top = 48.dp),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text(stringResource(Res.string.partners_loading), style = Kiko.type.body, color = Kiko.colors.mid)
             }
             is PartnersLoad.Failed -> KikoEmptyState(
@@ -297,45 +312,88 @@ private fun PartnerProfile(partner: Partner, onBack: () -> Unit, onGreet: () -> 
                 KikoIconButton(KikoIcons.Back, stringResource(Res.string.common_back), onBack)
             }
         }
-        Column(Modifier.padding(horizontal = 20.dp).offset(y = (-46).dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.padding(horizontal = 20.dp).offset(y = (-46).dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 KikoAvatar(partner.firstName, size = 92.dp, online = partner.isOnline(now), ring = true)
                 Spacer(Modifier.weight(1f))
-                KikoButton(stringResource(Res.string.common_greet), onGreet, style = KikoButtonStyle.Sun, size = KikoButtonSize.Small, icon = KikoIcons.Wave)
+                KikoButton(
+                    stringResource(Res.string.common_greet),
+                    onGreet,
+                    style = KikoButtonStyle.Sun,
+                    size = KikoButtonSize.Small,
+                    icon = KikoIcons.Wave,
+                )
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(Res.string.name_age, partner.firstName, partner.age), style = Kiko.type.titleSmall, color = c.ink)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        stringResource(Res.string.name_age, partner.firstName, partner.age),
+                        style = Kiko.type.titleSmall,
+                        color = c.ink,
+                    )
                     if (partner.verified) KikoVerifiedBadge()
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     KikoFlag(partner.nativeLanguage)
                     val place = listOfNotNull(
                         partner.city,
-                        clock?.let { stringResource(Res.string.time_at_with_moment, it.time, partner.firstName, stringResource(it.momentLabel)) },
+                        clock?.let { stringResource(
+                            Res.string.time_at_with_moment,
+                            it.time,
+                            partner.firstName,
+                            stringResource(it.momentLabel),
+                        ) },
                         if (partner.isOnline(now)) stringResource(Res.string.online_lower) else null,
                     ).joinToString(" · ")
                     Text(place, style = Kiko.type.caption, color = c.mid)
                 }
             }
 
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                LanguagePill(partner.nativeLanguage) { Text(stringResource(Res.string.native_lower), style = Kiko.type.captionStrong, color = c.ink) }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                LanguagePill(
+                    partner.nativeLanguage,
+                ) { Text(stringResource(Res.string.native_lower), style = Kiko.type.captionStrong, color = c.ink) }
                 LanguagePill(partner.learningLanguage) { partner.learningLevel?.let { KikoLevelBadge(it) } }
             }
             partner.correctionLine()?.let { line ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(KikoIcons.Notebook, contentDescription = null, tint = c.primary, modifier = Modifier.size(16.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        KikoIcons.Notebook,
+                        contentDescription = null,
+                        tint = c.primary,
+                        modifier = Modifier.size(16.dp),
+                    )
                     Text(stringResource(line), style = Kiko.type.captionStrong, color = c.ink)
                 }
             }
 
             if (partner.interests.isNotEmpty()) {
                 KikoSectionLabel(stringResource(Res.string.interests_title), Modifier.padding(top = 6.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     partner.interests.forEach { interest ->
                         KikoTag(
-                            if (interest in partner.commonInterests) stringResource(Res.string.interest_in_common, interestLabel(interest)) else interestLabel(interest),
+                            if (interest in partner.commonInterests) stringResource(
+                                Res.string.interest_in_common,
+                                interestLabel(interest),
+                            ) else interestLabel(interest),
                             style = if (interest in partner.commonInterests) KikoTagStyle.Ok else KikoTagStyle.Neutral,
                         )
                     }
@@ -403,12 +461,21 @@ private fun GreetSheet(
             Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.45f))
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (!busy) onDismiss() },
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                ) { if (!busy) onDismiss() },
         )
         KikoSheet(
             stringResource(Res.string.greet_title, partner.firstName),
-            counter = if (custom == null) stringResource(Res.string.counter, index % ideas.size + 1, ideas.size) else null,
-            modifier = Modifier.align(Alignment.BottomCenter).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+            counter = if (custom == null) stringResource(
+                Res.string.counter,
+                index % ideas.size + 1,
+                ideas.size,
+            ) else null,
+            modifier = Modifier.align(
+                Alignment.BottomCenter,
+            ).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         ) {
             if (custom == null) {
                 val topic = idea.topic
@@ -417,7 +484,10 @@ private fun GreetSheet(
                     else stringResource(Res.string.greet_tip),
                 )
                 KikoCard(Modifier.fillMaxWidth()) {
-                    if (topic != null) KikoTag(stringResource(Res.string.interest_in_common, interestLabel(topic)), style = KikoTagStyle.Ok)
+                    if (topic != null) KikoTag(
+                        stringResource(Res.string.interest_in_common, interestLabel(topic)),
+                        style = KikoTagStyle.Ok,
+                    )
                     Text(
                         idea.textIn(partner.nativeLanguage),
                         style = Kiko.type.name.copy(fontWeight = FontWeight.ExtraBold),
@@ -425,16 +495,38 @@ private fun GreetSheet(
                         modifier = Modifier.padding(top = 6.dp),
                     )
                     if (partner.learningLanguage != partner.nativeLanguage) {
-                        Text(idea.textIn(partner.learningLanguage), style = Kiko.type.caption, color = Kiko.colors.mid, modifier = Modifier.padding(top = 4.dp))
+                        Text(
+                            idea.textIn(partner.learningLanguage),
+                            style = Kiko.type.caption,
+                            color = Kiko.colors.mid,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    KikoButton(stringResource(Res.string.greet_other_idea), { index++ }, Modifier.weight(1f), style = KikoButtonStyle.White, enabled = !busy)
-                    KikoButton(stringResource(if (busy) Res.string.common_sending else Res.string.common_send), ::send, Modifier.weight(1f), enabled = !busy)
+                    KikoButton(
+                        stringResource(Res.string.greet_other_idea),
+                        { index++ },
+                        Modifier.weight(1f),
+                        style = KikoButtonStyle.White,
+                        enabled = !busy,
+                    )
+                    KikoButton(
+                        stringResource(if (busy) Res.string.common_sending else Res.string.common_send),
+                        ::send,
+                        Modifier.weight(1f),
+                        enabled = !busy,
+                    )
                 }
-                KikoLinkButton(stringResource(Res.string.greet_write_own), { custom = idea.textIn(partner.nativeLanguage) }, Modifier.align(Alignment.CenterHorizontally))
+                KikoLinkButton(
+                    stringResource(Res.string.greet_write_own),
+                    { custom = idea.textIn(partner.nativeLanguage) },
+                    Modifier.align(Alignment.CenterHorizontally),
+                )
             } else {
-                val language = Languages.byCode(partner.nativeLanguage)?.inSentence() ?: stringResource(Res.string.greet_their_language)
+                val language = Languages.byCode(
+                    partner.nativeLanguage,
+                )?.inSentence() ?: stringResource(Res.string.greet_their_language)
                 KikoTextField(
                     value = custom.orEmpty(),
                     onValueChange = { custom = it.take(500) },
@@ -442,8 +534,17 @@ private fun GreetSheet(
                     singleLine = false,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                KikoButton(stringResource(if (busy) Res.string.common_sending else Res.string.common_send), ::send, Modifier.fillMaxWidth(), enabled = !busy && message.isNotBlank())
-                KikoLinkButton(stringResource(Res.string.greet_back_to_ideas), { custom = null }, Modifier.align(Alignment.CenterHorizontally))
+                KikoButton(
+                    stringResource(if (busy) Res.string.common_sending else Res.string.common_send),
+                    ::send,
+                    Modifier.fillMaxWidth(),
+                    enabled = !busy && message.isNotBlank(),
+                )
+                KikoLinkButton(
+                    stringResource(Res.string.greet_back_to_ideas),
+                    { custom = null },
+                    Modifier.align(Alignment.CenterHorizontally),
+                )
             }
             error?.let { Text(it, style = Kiko.type.captionStrong, color = Kiko.colors.error) }
         }

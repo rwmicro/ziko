@@ -216,7 +216,12 @@ class CallController(
             now.startedAt != null -> Res.string.call_ended_duration.ui(duration(now.startedAt))
             else -> null
         }
-        finish(id, if (now.phase == CallPhase.Incoming) CallEndReason.Declined else CallEndReason.Local, message, tellSystem = true)
+        finish(
+            id,
+            if (now.phase == CallPhase.Incoming) CallEndReason.Declined else CallEndReason.Local,
+            message,
+            tellSystem = true,
+        )
     }
 
     /** Le système a raccroché (bouton de CallKit, écouteurs, voiture) : même chose, sans le lui redire. */
@@ -224,7 +229,12 @@ class CallController(
         val now = current.value
         if (now.callId != callId || !now.busy) return
         scope.launch { runCatching { service().end(callId) } }
-        finish(callId, CallEndReason.Local, now.startedAt?.let { Res.string.call_ended_duration.ui(duration(it)) }, tellSystem = false)
+        finish(
+            callId,
+            CallEndReason.Local,
+            now.startedAt?.let { Res.string.call_ended_duration.ui(duration(it)) },
+            tellSystem = false,
+        )
     }
 
     fun toggleMute() = setMuted(!current.value.muted)
@@ -268,8 +278,16 @@ class CallController(
                 val status = runCatching { service().status(callId) }.getOrNull() ?: continue
                 if (current.value.callId != callId || current.value.phase != CallPhase.Calling) break
                 when (status) {
-                    CallStatus.Declined -> finish(callId, CallEndReason.Declined, Res.string.call_declined.ui(current.value.partnerName))
-                    CallStatus.Missed -> finish(callId, CallEndReason.Missed, Res.string.call_no_answer.ui(current.value.partnerName))
+                    CallStatus.Declined -> finish(
+                        callId,
+                        CallEndReason.Declined,
+                        Res.string.call_declined.ui(current.value.partnerName),
+                    )
+                    CallStatus.Missed -> finish(
+                        callId,
+                        CallEndReason.Missed,
+                        Res.string.call_no_answer.ui(current.value.partnerName),
+                    )
                     CallStatus.Cancelled, CallStatus.Ended -> finish(callId, CallEndReason.Remote, null)
                     CallStatus.Active, CallStatus.Ringing -> Unit
                 }
@@ -298,11 +316,15 @@ class CallController(
         }
 
         override fun onReconnecting() {
-            if (mine() && current.value.phase == CallPhase.Active) current.update { it.copy(phase = CallPhase.Reconnecting) }
+            if (mine() && current.value.phase == CallPhase.Active) current.update { it.copy(
+                phase = CallPhase.Reconnecting,
+            ) }
         }
 
         override fun onReconnected() {
-            if (mine() && current.value.phase == CallPhase.Reconnecting) current.update { it.copy(phase = CallPhase.Active) }
+            if (mine() && current.value.phase == CallPhase.Reconnecting) current.update { it.copy(
+                phase = CallPhase.Active,
+            ) }
         }
 
         override fun onFailed(message: String) {
@@ -365,7 +387,11 @@ object Calls {
     }
 
     // Raccourcis pour Swift et pour les récepteurs Android.
-    fun onIncoming(callId: String, conversationId: String, callerName: String) = controller.onIncoming(callId, conversationId, callerName)
+    fun onIncoming(
+        callId: String,
+        conversationId: String,
+        callerName: String,
+    ) = controller.onIncoming(callId, conversationId, callerName)
     fun onCancelled(callId: String) = controller.onCancelled(callId)
     fun answer(callId: String) = controller.answer(callId)
     fun endFromSystem(callId: String) = controller.endFromSystem(callId)

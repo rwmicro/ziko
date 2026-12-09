@@ -2,16 +2,36 @@ package app.kiko.onboarding
 
 import app.kiko.CefrLevel
 import app.kiko.Languages
+import app.kiko.i18n.UiText
+import app.kiko.i18n.ui
+import app.kiko.resources.Res
+import app.kiko.resources.correction_all
+import app.kiko.resources.correction_all_detail
+import app.kiko.resources.correction_major
+import app.kiko.resources.correction_major_detail
+import app.kiko.resources.correction_none
+import app.kiko.resources.correction_none_detail
+import app.kiko.resources.err_accept_terms
+import app.kiko.resources.err_birth_date
+import app.kiko.resources.err_email
+import app.kiko.resources.err_first_name
+import app.kiko.resources.err_password_length
+import app.kiko.resources.err_password_mix
+import app.kiko.resources.err_too_young
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearsUntil
+import org.jetbrains.compose.resources.StringResource
 
-enum class CorrectionPreference(val label: String, val detail: String, val sqlValue: String) {
-    All("Corrige-moi tout", "Chaque erreur, même de style", "all"),
-    MajorOnly("Seulement les grosses erreurs", "Les détails de style sont repliés", "major_only"),
-    None("Ne me corrige pas", "Tu discutes, sans corrections", "none"),
+enum class CorrectionPreference(val label: StringResource, val detail: StringResource, val sqlValue: String) {
+    All(Res.string.correction_all, Res.string.correction_all_detail, "all"),
+    MajorOnly(Res.string.correction_major, Res.string.correction_major_detail, "major_only"),
+    None(Res.string.correction_none, Res.string.correction_none_detail, "none"),
 }
 
-/** Centres d'intérêt proposés à l'inscription (au moins 3 à choisir). */
+/**
+ * Centres d'intérêt proposés à l'inscription (au moins 3 à choisir),
+ * enregistrés en français (voir i18n/Interests.kt).
+ */
 val InterestChoices: List<String> = listOf(
     "Cinéma", "Cuisine", "Voyage", "Musique", "Foot", "Lecture",
     "Jeux vidéo", "Randonnée", "Photo", "Art", "Tech", "Yoga",
@@ -27,7 +47,11 @@ const val MinPasswordLength = 8
  * Identity ne sert qu'aux comptes Apple et Google : ils arrivent sans prénom ni date de naissance.
  */
 enum class OnboardingStep(val number: Int?) {
-    Account(1), EmailCode(null), Identity(1), Selfie(null), NativeLanguage(2), TargetLanguage(3), Level(4), City(5), Interests(6), Done(null);
+    Account(
+        1,
+    ), EmailCode(
+        null,
+    ), Identity(1), Selfie(null), NativeLanguage(2), TargetLanguage(3), Level(4), City(5), Interests(6), Done(null);
 
     companion object {
         const val COUNTED_STEPS = 6
@@ -75,32 +99,32 @@ fun ageOn(birth: LocalDate, today: LocalDate): Int = birth.yearsUntil(today)
 private val EmailPattern = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$")
 
 /** Message à afficher sous le formulaire de compte, ou null s'il est valide. */
-fun OnboardingState.accountProblem(today: LocalDate): String? {
-    if (firstName.isBlank()) return "Indique ton prénom."
-    val birth = birthDate() ?: return "Indique une date de naissance valide."
-    if (ageOn(birth, today) < MinimumAge) return "L'app est réservée aux 18 ans et plus."
-    if (!EmailPattern.matches(email.trim())) return "Indique une adresse e-mail valide."
+fun OnboardingState.accountProblem(today: LocalDate): UiText? {
+    if (firstName.isBlank()) return Res.string.err_first_name.ui()
+    val birth = birthDate() ?: return Res.string.err_birth_date.ui()
+    if (ageOn(birth, today) < MinimumAge) return Res.string.err_too_young.ui()
+    if (!EmailPattern.matches(email.trim())) return Res.string.err_email.ui()
     passwordProblem(password)?.let { return it }
-    if (!acceptedTerms) return "Accepte les conditions pour continuer."
+    if (!acceptedTerms) return Res.string.err_accept_terms.ui()
     return null
 }
 
 /** Étape Identity (comptes Apple et Google) : prénom, âge et conditions, sans e-mail ni mot de passe. */
-fun OnboardingState.identityProblem(today: LocalDate): String? {
+fun OnboardingState.identityProblem(today: LocalDate): UiText? {
     val birth = birthDate()
     return when {
-        firstName.isBlank() -> "Indique ton prénom."
-        birth == null -> "Indique une date de naissance valide."
-        ageOn(birth, today) < MinimumAge -> "L'app est réservée aux 18 ans et plus."
-        !acceptedTerms -> "Accepte les conditions pour continuer."
+        firstName.isBlank() -> Res.string.err_first_name.ui()
+        birth == null -> Res.string.err_birth_date.ui()
+        ageOn(birth, today) < MinimumAge -> Res.string.err_too_young.ui()
+        !acceptedTerms -> Res.string.err_accept_terms.ui()
         else -> null
     }
 }
 
 /** Message sur le mot de passe, ou null s'il convient : 8 caractères, des lettres et des chiffres. */
-fun passwordProblem(password: String): String? = when {
-    password.length < MinPasswordLength -> "Choisis un mot de passe d'au moins $MinPasswordLength caractères."
-    password.none { it.isLetter() } || password.none { it.isDigit() } -> "Mets au moins une lettre et un chiffre dans ton mot de passe."
+fun passwordProblem(password: String): UiText? = when {
+    password.length < MinPasswordLength -> Res.string.err_password_length.ui(MinPasswordLength)
+    password.none { it.isLetter() } || password.none { it.isDigit() } -> Res.string.err_password_mix.ui()
     else -> null
 }
 
@@ -169,7 +193,11 @@ fun OnboardingState.toggleInterest(interest: String): OnboardingState =
  */
 fun OnboardingState.resumeFor(user: app.kiko.data.SignedInUser): OnboardingState {
     val parts = user.pendingBirthDate?.split("-").orEmpty()
-    val (y, m, d) = if (parts.size == 3) Triple(parts[0], parts[1], parts[2]) else Triple(birthYear, birthMonth, birthDay)
+    val (
+        y,
+        m,
+        d,
+    ) = if (parts.size == 3) Triple(parts[0], parts[1], parts[2]) else Triple(birthYear, birthMonth, birthDay)
     val knowsName = firstName.isNotBlank() || user.pendingFirstName != null
     val knowsIdentity = knowsName && (parts.size == 3 || birthDate() != null)
     return copy(

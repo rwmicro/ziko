@@ -76,15 +76,24 @@ fun KikoPartnerRow(
                     Box(Modifier.weight(1f)) { NameLine(name + (age?.let { ", $it" } ?: ""), verified) }
                     if (localTime != null) {
                         Box(Modifier.size(8.dp).background(timeOfDay.color, CircleShape))
-                        Text(" $localTime", style = Kiko.type.micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), color = c.soft)
+                        Text(
+                            " $localTime",
+                            style = Kiko.type.micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+                            color = c.soft,
+                        )
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     if (flag != null) KikoFlag(flag)
                     Text(meta, style = Kiko.type.caption, color = c.mid, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (tags.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) { tags.take(3).forEach { KikoTag(it.text, style = it.style) } }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) { tags.take(3).forEach { KikoTag(it.text, style = it.style) } }
                 }
             }
             if (onWave != null) {
@@ -94,7 +103,12 @@ fun KikoPartnerRow(
                         .size(width = 50.dp, height = 45.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(KikoIcons.Wave, contentDescription = stringResource(Res.string.common_greet), tint = androidx.compose.ui.graphics.Color(0xFF2A1F1A), modifier = Modifier.size(20.dp))
+                    Icon(
+                        KikoIcons.Wave,
+                        contentDescription = stringResource(Res.string.common_greet),
+                        tint = androidx.compose.ui.graphics.Color(0xFF2A1F1A),
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
         }
@@ -127,12 +141,26 @@ fun KikoConversationRow(
         ) {
             KikoAvatar(name, size = 64.dp, online = online)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     NameLine(name, verified)
                     if (streak > 0) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(KikoIcons.Flame, contentDescription = null, tint = c.apricot, modifier = Modifier.size(15.dp))
-                            Text("$streak", style = Kiko.type.micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = c.apricotDark)
+                            Icon(
+                                KikoIcons.Flame,
+                                contentDescription = null,
+                                tint = c.apricot,
+                                modifier = Modifier.size(15.dp),
+                            )
+                            Text(
+                                "$streak",
+                                style = Kiko.type.micro.copy(
+                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                ),
+                                color = c.apricotDark,
+                            )
                         }
                     }
                 }
@@ -163,7 +191,11 @@ fun KikoCountBadge(count: Int, modifier: Modifier = Modifier, color: Color = Kik
         modifier.heightIn(min = 22.dp).widthIn(min = 22.dp).background(color, CircleShape).padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(if (count > 99) "99+" else count.toString(), style = Kiko.type.micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), color = androidx.compose.ui.graphics.Color.White)
+        Text(
+            if (count > 99) "99+" else count.toString(),
+            style = Kiko.type.micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
+            color = androidx.compose.ui.graphics.Color.White,
+        )
     }
 }
 
@@ -185,10 +217,20 @@ fun KikoMenuRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            if (icon != null) Icon(icon, contentDescription = null, tint = if (destructive) c.error else c.mid, modifier = Modifier.size(22.dp))
+            if (icon != null) Icon(
+                icon,
+                contentDescription = null,
+                tint = if (destructive) c.error else c.mid,
+                modifier = Modifier.size(22.dp),
+            )
             Text(label, style = Kiko.type.bodyStrong, color = tint, modifier = Modifier.weight(1f))
             if (value != null) Text(value, style = Kiko.type.caption, color = c.mid)
-            if (!destructive) Icon(KikoIcons.Chevron, contentDescription = null, tint = c.soft, modifier = Modifier.size(18.dp))
+            if (!destructive) Icon(
+                KikoIcons.Chevron,
+                contentDescription = null,
+                tint = c.soft,
+                modifier = Modifier.size(18.dp),
+            )
         }
         KikoDivider()
     }
@@ -265,7 +307,10 @@ fun KikoNotificationRow(
             .padding(12.dp),
         horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
-        Box(Modifier.size(38.dp).background(c.primaryLight, RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(38.dp).background(c.primaryLight, RoundedCornerShape(11.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
             Icon(icon, contentDescription = null, tint = c.primaryDark, modifier = Modifier.size(20.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -311,10 +356,23 @@ fun KikoPostCard(
             }
             Text(text, style = Kiko.type.body, color = c.ink)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                Text(stringResource(Res.string.row_translate), style = Kiko.type.captionStrong, color = c.primaryDark, modifier = Modifier.clickable(onClick = onTranslate))
-                Text(stringResource(Res.string.common_listen), style = Kiko.type.captionStrong, color = c.primaryDark, modifier = Modifier.clickable(onClick = onListen))
+                Text(
+                    stringResource(Res.string.row_translate),
+                    style = Kiko.type.captionStrong,
+                    color = c.primaryDark,
+                    modifier = Modifier.clickable(onClick = onTranslate),
+                )
+                Text(
+                    stringResource(Res.string.common_listen),
+                    style = Kiko.type.captionStrong,
+                    color = c.primaryDark,
+                    modifier = Modifier.clickable(onClick = onListen),
+                )
                 Box(Modifier.weight(1f))
-                if (corrections > 0) KikoTag(pluralStringResource(Res.plurals.corrections_count, corrections, corrections), style = KikoTagStyle.Ok)
+                if (corrections > 0) KikoTag(
+                    pluralStringResource(Res.plurals.corrections_count, corrections, corrections),
+                    style = KikoTagStyle.Ok,
+                )
             }
         }
         KikoDivider()

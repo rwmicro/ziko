@@ -20,6 +20,38 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.kiko.notifications.remainingLabel
+import app.kiko.resources.Res
+import app.kiko.resources.common_later
+import app.kiko.resources.common_one_moment
+import app.kiko.resources.limit_body
+import app.kiko.resources.limit_next_in
+import app.kiko.resources.limit_requests_free
+import app.kiko.resources.limit_title
+import app.kiko.resources.limit_wait
+import app.kiko.resources.plus_try_days
+import app.kiko.resources.streak_danger_body
+import app.kiko.resources.streak_danger_title
+import app.kiko.resources.streak_plus_freezes
+import app.kiko.resources.streak_use_freeze
+import app.kiko.resources.streak_with
+import app.kiko.resources.streak_write_to
+import app.kiko.resources.travel_already_there
+import app.kiko.resources.travel_arrival
+import app.kiko.resources.travel_destination
+import app.kiko.resources.travel_destination_lower
+import app.kiko.resources.travel_destination_placeholder
+import app.kiko.resources.travel_enable
+import app.kiko.resources.travel_in_1_month
+import app.kiko.resources.travel_in_1_week
+import app.kiko.resources.travel_in_2_weeks
+import app.kiko.resources.travel_in_3_weeks
+import app.kiko.resources.travel_note
+import app.kiko.resources.travel_partners_in
+import app.kiko.resources.travel_stop
+import app.kiko.resources.travel_title
+import app.kiko.resources.travel_unlock
+import app.kiko.resources.travel_update
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoChip
@@ -29,6 +61,9 @@ import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.theme.Kiko
 import kotlinx.datetime.LocalDateTime
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Les pop-ups crème des maquettes 11 à 13 : elles arrivent au moment où la limite se fait sentir,
@@ -96,9 +131,7 @@ fun untilHour(
     val minutesNow = now.hour * 60 + now.minute
     var left = hour * 60 - minutesNow
     if (left <= 0) left += 24 * 60
-    val h = left / 60
-    val m = left % 60
-    return if (h == 0) "$m min" else "$h h ${m.toString().padStart(2, '0')}"
+    return remainingLabel(left)
 }
 
 /** Maquette 11 · Limite de saluts : la mascotte dort, les saluts reviennent demain à 8:00. */
@@ -111,27 +144,27 @@ internal fun GreetingLimitSheet(
     onWait: () -> Unit,
 ) {
     PlusSheet(KikoMascotMood.Sleep) {
-        SheetTitle("${PlusLimits.FreeGreetingsPerDay} saluts aujourd'hui, bravo !")
-        SheetBody(
-            "Tes saluts reviennent demain à ${PlusLimits.GreetingsResetHour}:00. " +
-                "Avec Plus, salue autant de monde que tu veux.",
-        )
+        SheetTitle(stringResource(Res.string.limit_title, PlusLimits.FreeGreetingsPerDay))
+        SheetBody(stringResource(Res.string.limit_body, PlusLimits.GreetingsResetHour))
         Box(
             Modifier.background(Kiko.colors.tint, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 6.dp),
         ) {
-            Text("Prochain salut dans $nextIn", style = Kiko.type.captionStrong, color = Kiko.colors.mid)
+            Text(
+                stringResource(Res.string.limit_next_in, nextIn),
+                style = Kiko.type.captionStrong,
+                color = Kiko.colors.mid,
+            )
         }
         KikoButton(
-            "Essayer Plus $trialDays jours",
+            stringResource(Res.string.plus_try_days, trialDays),
             onTry,
             Modifier.fillMaxWidth().padding(top = 6.dp),
             style = KikoButtonStyle.Sun,
         )
-        KikoLinkButton("Attendre demain", onWait)
+        KikoLinkButton(stringResource(Res.string.limit_wait), onWait)
         if (pendingRequests > 0) {
-            val s = if (pendingRequests > 1) "tes $pendingRequests demandes" else "ta demande"
             Text(
-                "Répondre à $s ne compte pas dans la limite.",
+                pluralStringResource(Res.plurals.limit_requests_free, pendingRequests, pendingRequests),
                 style = Kiko.type.micro,
                 color = Kiko.colors.soft,
                 textAlign = TextAlign.Center,
@@ -154,11 +187,17 @@ internal fun StreakDangerSheet(
     error: String? = null,
 ) {
     PlusSheet(KikoMascotMood.Worried) {
-        SheetTitle("Ta série avec $partner est en danger")
-        SheetBody("Il est $clock. Écris-lui avant minuit pour garder vos $days jours.")
-        KikoButton("Écrire à $partner", onWrite, Modifier.fillMaxWidth().padding(top = 6.dp))
+        SheetTitle(stringResource(Res.string.streak_danger_title, partner))
+        SheetBody(stringResource(Res.string.streak_danger_body, clock, days))
         KikoButton(
-            if (busy) "Un instant…" else "❄️ Utiliser un gel · $freezesLeft restant${if (freezesLeft > 1) "s" else ""}",
+            stringResource(Res.string.streak_write_to, partner),
+            onWrite,
+            Modifier.fillMaxWidth().padding(top = 6.dp),
+        )
+        KikoButton(
+            if (busy) stringResource(
+                Res.string.common_one_moment,
+            ) else pluralStringResource(Res.plurals.streak_use_freeze, freezesLeft, freezesLeft),
             onFreeze,
             Modifier.fillMaxWidth(),
             style = KikoButtonStyle.White,
@@ -167,10 +206,10 @@ internal fun StreakDangerSheet(
         if (error != null) SheetError(error)
         if (!plus) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Avec", style = Kiko.type.micro, color = Kiko.colors.soft)
+                Text(stringResource(Res.string.streak_with), style = Kiko.type.micro, color = Kiko.colors.soft)
                 PlusBadge()
                 Text(
-                    ": ${PlusLimits.PlusStreakFreezesPerMonth} gels par mois",
+                    stringResource(Res.string.streak_plus_freezes, PlusLimits.PlusStreakFreezesPerMonth),
                     style = Kiko.type.micro,
                     color = Kiko.colors.soft,
                 )
@@ -186,14 +225,14 @@ private fun SheetError(text: String) {
 
 /** Quand on arrive : dans une, deux ou trois semaines, un mois, ou déjà sur place. */
 internal enum class TravelWhen(
-    val label: String,
+    val label: StringResource,
     val days: Int,
 ) {
-    OneWeek("dans 1 semaine", 7),
-    TwoWeeks("dans 2 semaines", 14),
-    ThreeWeeks("dans 3 semaines", 21),
-    OneMonth("dans 1 mois", 30),
-    Now("déjà sur place", 0),
+    OneWeek(Res.string.travel_in_1_week, 7),
+    TwoWeeks(Res.string.travel_in_2_weeks, 14),
+    ThreeWeeks(Res.string.travel_in_3_weeks, 21),
+    OneMonth(Res.string.travel_in_1_month, 30),
+    Now(Res.string.travel_already_there, 0),
 }
 
 /** Maquette 13 · Mode voyage : ton profil s'affiche dans la ville où tu pars. */
@@ -215,37 +254,40 @@ internal fun TravelModeSheet(
     val city = destination.trim()
     PlusSheet(KikoMascotMood.Hello) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Tu pars bientôt ?", style = Kiko.type.title, color = Kiko.colors.ink)
+            Text(stringResource(Res.string.travel_title), style = Kiko.type.title, color = Kiko.colors.ink)
             PlusBadge()
         }
         KikoTextField(
             destination,
             { onDestination(it.take(TRAVEL_CITY_MAX)) },
             Modifier.fillMaxWidth(),
-            label = "Destination",
-            placeholder = "Jakarta, Bali, Yogyakarta…",
+            label = stringResource(Res.string.travel_destination),
+            placeholder = stringResource(Res.string.travel_destination_placeholder),
         )
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Arrivée", style = Kiko.type.captionStrong, color = Kiko.colors.mid)
+            Text(stringResource(Res.string.travel_arrival), style = Kiko.type.captionStrong, color = Kiko.colors.mid)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TravelWhen.entries.forEach { w ->
-                    KikoChip(w.label, selected = w == arrival, onClick = { onArrival(w) })
+                    KikoChip(stringResource(w.label), selected = w == arrival, onClick = { onArrival(w) })
                 }
             }
         }
         if (city.isNotEmpty() && partners != null) {
-            val s = if (partners > 1) "s" else ""
-            Text("$partners partenaire$s à $city", style = Kiko.type.bodyStrong, color = Kiko.colors.ok)
+            Text(
+                pluralStringResource(Res.plurals.travel_partners_in, partners, partners, city),
+                style = Kiko.type.bodyStrong,
+                color = Kiko.colors.ok,
+            )
         }
         KikoButton(
             when {
-                busy -> "Un instant…"
-                !plus -> "Débloquer le mode voyage"
-                active -> "Mettre à jour"
-                else -> "Activer le mode voyage"
+                busy -> stringResource(Res.string.common_one_moment)
+                !plus -> stringResource(Res.string.travel_unlock)
+                active -> stringResource(Res.string.travel_update)
+                else -> stringResource(Res.string.travel_enable)
             },
             onUnlock,
             Modifier.fillMaxWidth().padding(top = 6.dp),
@@ -253,9 +295,16 @@ internal fun TravelModeSheet(
             enabled = city.isNotEmpty() && !busy,
         )
         if (error != null) SheetError(error)
-        if (active) KikoLinkButton("Couper le mode voyage", onStop) else KikoLinkButton("Plus tard", onLater)
+        if (active) {
+            KikoLinkButton(stringResource(Res.string.travel_stop), onStop)
+        } else {
+            KikoLinkButton(stringResource(Res.string.common_later), onLater)
+        }
         Text(
-            "Ton profil s'affiche à ${city.ifEmpty { "destination" }} 7 jours avant ton arrivée.",
+            stringResource(
+                Res.string.travel_note,
+                city.ifEmpty { stringResource(Res.string.travel_destination_lower) },
+            ),
             style = Kiko.type.micro,
             color = Kiko.colors.soft,
             textAlign = TextAlign.Center,

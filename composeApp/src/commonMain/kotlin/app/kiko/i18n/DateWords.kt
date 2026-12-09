@@ -7,6 +7,7 @@ import kotlinx.datetime.Month
  * Mots des dates et des aperçus, utilisés par des fonctions de format appelées hors Compose
  * (et testées sans appareil). Le reste des textes est dans composeResources/values*\/strings.xml.
  */
+@Suppress("LongParameterList")
 internal class DateWords(
     val shortDays: List<String>,
     val longDays: List<String>,
@@ -16,7 +17,12 @@ internal class DateWords(
     val yesterday: String,
     val tomorrow: String,
     val tonight: String,
+    /** Les jours en minuscules au milieu d'une phrase (« lundi ») ; l'indonésien garde la majuscule (« Senin »). */
+    val lowerInSentence: Boolean,
+    val daysAgo: (Int) -> String,
 ) {
+    fun inSentence(word: String) = if (lowerInSentence) word.lowercase() else word
+
     fun shortDay(d: DayOfWeek) = shortDays[d.ordinal]
 
     fun longDay(d: DayOfWeek) = longDays[d.ordinal]
@@ -33,11 +39,26 @@ internal class DateWords(
                 "janvier", "février", "mars", "avril", "mai", "juin",
                 "juillet", "août", "septembre", "octobre", "novembre", "décembre",
             ),
-            shortMonths = listOf("janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."),
+            shortMonths = listOf(
+                "janv.",
+                "févr.",
+                "mars",
+                "avr.",
+                "mai",
+                "juin",
+                "juil.",
+                "août",
+                "sept.",
+                "oct.",
+                "nov.",
+                "déc.",
+            ),
             today = "Aujourd'hui",
             yesterday = "Hier",
             tomorrow = "Demain",
             tonight = "Ce soir",
+            lowerInSentence = true,
+            daysAgo = { "il y a $it jours" },
         )
 
         val Indonesian = DateWords(
@@ -52,6 +73,8 @@ internal class DateWords(
             yesterday = "Kemarin",
             tomorrow = "Besok",
             tonight = "Malam ini",
+            lowerInSentence = false,
+            daysAgo = { "$it hari lalu" },
         )
 
         /** Les mots de la langue de l'appareil. */

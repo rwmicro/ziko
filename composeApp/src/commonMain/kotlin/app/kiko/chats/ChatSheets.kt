@@ -118,7 +118,11 @@ internal fun BoxScope.SheetOverlay(onDismiss: () -> Unit, content: @Composable (
         Modifier
             .matchParentSize()
             .background(Color.Black.copy(alpha = 0.38f))
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onDismiss,
+            ),
     )
     // La feuille garde ses touchers : un toucher dans un blanc ne doit pas fermer par le voile.
     Column(
@@ -147,11 +151,24 @@ internal fun MoreSheet(
     KikoSheet(name) {
         Column {
             if (background != null) {
-                KikoMenuRow(stringResource(Res.string.chat_background), icon = KikoIcons.Palette, value = stringResource(background.label), onClick = onBackground)
+                KikoMenuRow(
+                    stringResource(Res.string.chat_background),
+                    icon = KikoIcons.Palette,
+                    value = stringResource(background.label),
+                    onClick = onBackground,
+                )
             }
-            KikoMenuRow(stringResource(Res.string.chat_report_name, name), icon = KikoIcons.Flag, destructive = true, onClick = onReport)
             KikoMenuRow(
-                stringResource(if (confirmBlock) Res.string.chat_confirm_block_name else Res.string.chat_block_name, name),
+                stringResource(Res.string.chat_report_name, name),
+                icon = KikoIcons.Flag,
+                destructive = true,
+                onClick = onReport,
+            )
+            KikoMenuRow(
+                stringResource(
+                    if (confirmBlock) Res.string.chat_confirm_block_name else Res.string.chat_block_name,
+                    name,
+                ),
                 icon = KikoIcons.Block,
                 destructive = true,
                 onClick = { if (confirmBlock) onBlock() else confirmBlock = true },
@@ -195,7 +212,9 @@ internal fun BackgroundSheet(
                                 Image(
                                     imageResource(it),
                                     contentDescription = null,
-                                    modifier = Modifier.fillMaxSize().padding(if (selected) 3.dp else 2.dp).clip(RoundedCornerShape(11.dp)),
+                                    modifier = Modifier.fillMaxSize().padding(
+                                        if (selected) 3.dp else 2.dp,
+                                    ).clip(RoundedCornerShape(11.dp)),
                                     contentScale = ContentScale.Crop,
                                     alignment = Alignment.BottomCenter,
                                     filterQuality = FilterQuality.None,
@@ -206,26 +225,47 @@ internal fun BackgroundSheet(
                                     stringResource(Res.string.bg_auto),
                                     style = Kiko.type.micro,
                                     color = c.ink,
-                                    modifier = Modifier.padding(6.dp).background(c.surface, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp),
+                                    modifier = Modifier.padding(
+                                        6.dp,
+                                    ).background(c.surface, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp),
                                 )
                             }
                         }
-                        Text(stringResource(bg.label), style = Kiko.type.micro, color = if (selected) c.primaryDark else c.mid)
+                        Text(
+                            stringResource(bg.label),
+                            style = Kiko.type.micro,
+                            color = if (selected) c.primaryDark else c.mid,
+                        )
                     }
                 }
             }
         }
         KikoMascotNote(stringResource(Res.string.bg_same_for_both, name))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            KikoButton(stringResource(Res.string.common_cancel), onCancel, Modifier.weight(1f), style = KikoButtonStyle.White)
-            KikoButton(stringResource(Res.string.common_apply), { onApply(choice) }, Modifier.weight(1f), enabled = !busy)
+            KikoButton(
+                stringResource(Res.string.common_cancel),
+                onCancel,
+                Modifier.weight(1f),
+                style = KikoButtonStyle.White,
+            )
+            KikoButton(
+                stringResource(Res.string.common_apply),
+                { onApply(choice) },
+                Modifier.weight(1f),
+                enabled = !busy,
+            )
         }
     }
 }
 
 /** Signaler (maquette 15) : un motif, un mot facultatif, et bloquer dans la foulée. */
 @Composable
-internal fun ReportSheet(name: String, busy: Boolean, onSend: (ReportReason, String, Boolean) -> Unit, onCancel: () -> Unit) {
+internal fun ReportSheet(
+    name: String,
+    busy: Boolean,
+    onSend: (ReportReason, String, Boolean) -> Unit,
+    onCancel: () -> Unit,
+) {
     var reason by remember { mutableStateOf<ReportReason?>(null) }
     var details by remember { mutableStateOf("") }
     var alsoBlock by remember { mutableStateOf(true) }
@@ -248,7 +288,12 @@ internal fun ReportSheet(name: String, busy: Boolean, onSend: (ReportReason, Str
         )
         KikoCheckRow(alsoBlock, { alsoBlock = it }, stringResource(Res.string.report_also_block, name))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            KikoButton(stringResource(Res.string.common_cancel), onCancel, Modifier.weight(1f), style = KikoButtonStyle.White)
+            KikoButton(
+                stringResource(Res.string.common_cancel),
+                onCancel,
+                Modifier.weight(1f),
+                style = KikoButtonStyle.White,
+            )
             KikoButton(
                 stringResource(Res.string.common_report),
                 { reason?.let { onSend(it, details, alsoBlock) } },
@@ -280,7 +325,13 @@ internal fun CallSheet(
         counter = stringResource(Res.string.call_sheet_minutes),
     ) {
         if (onCallNow != null) {
-            KikoButton(stringResource(Res.string.call_now), onCallNow, Modifier.fillMaxWidth(), style = KikoButtonStyle.Sun, icon = KikoIcons.Phone)
+            KikoButton(
+                stringResource(Res.string.call_now),
+                onCallNow,
+                Modifier.fillMaxWidth(),
+                style = KikoButtonStyle.Sun,
+                icon = KikoIcons.Phone,
+            )
             Text(stringResource(Res.string.call_pick_later), style = Kiko.type.caption, color = Kiko.colors.mid)
         }
         KikoMascotNote(stringResource(Res.string.call_slots_note, name))
@@ -305,9 +356,19 @@ internal fun CallSheet(
                 style = KikoButtonStyle.White,
                 enabled = all.size > 3,
             )
-            KikoButton(stringResource(Res.string.common_send), { choice?.let(onSend) }, Modifier.weight(1f), enabled = choice != null)
+            KikoButton(
+                stringResource(Res.string.common_send),
+                { choice?.let(onSend) },
+                Modifier.weight(1f),
+                enabled = choice != null,
+            )
         }
-        KikoLinkButton(stringResource(Res.string.common_cancel), onCancel, Modifier.align(Alignment.CenterHorizontally), color = Kiko.colors.mid)
+        KikoLinkButton(
+            stringResource(Res.string.common_cancel),
+            onCancel,
+            Modifier.align(Alignment.CenterHorizontally),
+            color = Kiko.colors.mid,
+        )
     }
 }
 
@@ -322,7 +383,12 @@ private val CorrectionTags = listOf(
  * Pas de points à gagner : juste aider l'autre.
  */
 @Composable
-internal fun CorrectSheet(message: ChatMessage, name: String, onSend: (String, String, List<String>) -> Unit, onCancel: () -> Unit) {
+internal fun CorrectSheet(
+    message: ChatMessage,
+    name: String,
+    onSend: (String, String, List<String>) -> Unit,
+    onCancel: () -> Unit,
+) {
     val c = Kiko.colors
     val original = message.body
     val tokens = remember(original) { words(original) }
@@ -336,7 +402,10 @@ internal fun CorrectSheet(message: ChatMessage, name: String, onSend: (String, S
         val r = replacements[i]
         if (r == null || r == tokens[i].first) text else replaceWord(text, i, r)
     }.replace(Regex(" {2,}"), " ").trim()
-    val count = if (rewrite != null) changedRanges(original, corrected).size else replacements.count { (i, r) -> r != tokens.getOrNull(i)?.first }
+    val count = if (rewrite != null) changedRanges(
+        original,
+        corrected,
+    ).size else replacements.count { (i, r) -> r != tokens.getOrNull(i)?.first }
 
     KikoSheet(stringResource(Res.string.correct_title), SheetModifier.verticalScroll(rememberScrollState())) {
         Text(
@@ -345,7 +414,10 @@ internal fun CorrectSheet(message: ChatMessage, name: String, onSend: (String, S
             color = c.mid,
         )
         Column(
-            Modifier.fillMaxWidth().background(c.surface, RoundedCornerShape(17.dp)).border(2.dp, c.hair, RoundedCornerShape(17.dp)).padding(12.dp),
+            Modifier.fillMaxWidth().background(
+                c.surface,
+                RoundedCornerShape(17.dp),
+            ).border(2.dp, c.hair, RoundedCornerShape(17.dp)).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -353,20 +425,36 @@ internal fun CorrectSheet(message: ChatMessage, name: String, onSend: (String, S
                 Text(stringResource(Res.string.correct_name_wrote, name), style = Kiko.type.micro, color = c.mid)
             }
             if (rewrite == null) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     tokens.forEachIndexed { i, (word, _) ->
-                        KikoWordChip(word, onClick = { open = if (open == i) null else i }, replacement = replacements[i], selected = open == i)
+                        KikoWordChip(
+                            word,
+                            onClick = { open = if (open == i) null else i },
+                            replacement = replacements[i],
+                            selected = open == i,
+                        )
                     }
                 }
             } else {
-                Text(original, style = Kiko.type.caption.copy(textDecoration = TextDecoration.LineThrough), color = c.error)
+                Text(
+                    original,
+                    style = Kiko.type.caption.copy(textDecoration = TextDecoration.LineThrough),
+                    color = c.error,
+                )
             }
         }
 
         val index = open
         if (rewrite == null && index != null && index in tokens.indices) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(tokens[index].first, style = Kiko.type.bodyStrong.copy(textDecoration = TextDecoration.LineThrough), color = c.error)
+                Text(
+                    tokens[index].first,
+                    style = Kiko.type.bodyStrong.copy(textDecoration = TextDecoration.LineThrough),
+                    color = c.error,
+                )
                 KikoTextField(
                     replacements[index] ?: tokens[index].first,
                     { replacements[index] = it.take(80) },
@@ -389,17 +477,33 @@ internal fun CorrectSheet(message: ChatMessage, name: String, onSend: (String, S
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CorrectionTags.forEach { (tag, label) ->
-                KikoChip(stringResource(label), selected = tags[tag] == true, onClick = { tags[tag] = tags[tag] != true })
+                KikoChip(
+                    stringResource(label),
+                    selected = tags[tag] == true,
+                    onClick = { tags[tag] = tags[tag] != true },
+                )
             }
         }
-        KikoTextField(note, { note = it.take(280) }, placeholder = stringResource(Res.string.correct_note), singleLine = false)
+        KikoTextField(
+            note,
+            { note = it.take(280) },
+            placeholder = stringResource(Res.string.correct_note),
+            singleLine = false,
+        )
 
         KikoButton(
-            if (count == 0) stringResource(Res.string.common_send) else pluralStringResource(Res.plurals.correct_send_count, count, count),
+            if (count == 0) stringResource(
+                Res.string.common_send,
+            ) else pluralStringResource(Res.plurals.correct_send_count, count, count),
             { onSend(corrected, note, tags.filterValues { it }.keys.toList()) },
             Modifier.fillMaxWidth(),
             enabled = count > 0 && corrected.isNotBlank() && corrected != original,
         )
-        KikoLinkButton(stringResource(Res.string.common_cancel), onCancel, Modifier.align(Alignment.CenterHorizontally), color = c.mid)
+        KikoLinkButton(
+            stringResource(Res.string.common_cancel),
+            onCancel,
+            Modifier.align(Alignment.CenterHorizontally),
+            color = c.mid,
+        )
     }
 }
