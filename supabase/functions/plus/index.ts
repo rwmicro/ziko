@@ -4,10 +4,11 @@
 //   l'identifiant de l'achat ; le serveur le relit chez Apple ou Google, vérifie qu'il est
 //   bien attaché à ce compte, puis l'enregistre. Un cadeau va à partnerId.
 // - POST /plus/apple : notifications App Store Server V2 (renouvellement, résiliation, remboursement…).
-// - POST /plus/google?secret=… : notifications Google Play (RTDN via Pub/Sub, en push).
+// - POST /plus/google : notifications Google Play (RTDN via Pub/Sub, en push authentifié par un
+//   jeton OIDC de Google ; voir _shared/pubsub.ts).
 //
 // Une notification n'est qu'un signal : l'état est toujours relu chez le magasin.
-import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { adminClient, json } from "../_shared/db.ts";
 import {
   appleConfigured,
@@ -25,6 +26,7 @@ import {
   type SubscriptionState,
 } from "../_shared/stores.ts";
 import { isUuid } from "../_shared/livekit.ts";
+import { authorizeRtdn } from "../_shared/pubsub.ts";
 
 type Platform = "ios" | "android";
 
@@ -195,9 +197,13 @@ async function fromApple(req: Request, db: SupabaseClient): Promise<Response> {
 
 /** Google Play RTDN : le message Pub/Sub donne le jeton d'achat, on relit l'abonnement chez Google. */
 async function fromGoogle(req: Request, db: SupabaseClient): Promise<Response> {
-  const secret = Deno.env.get("PLAY_RTDN_SECRET");
-  if (!secret || !playConfigured()) return json({ error: "store not configured" }, 503);
-  if (new URL(req.url).searchParams.get("secret") !== secret) return json({ error: "unauthorized" }, 401);
+  if (!playConfigured()) return json({ error: "store not configured" }, 503);
+  const refused = await authorizeRtdn(req);
+  if (refused === "not configured") return json({ error: "store not configured" }, 503);
+  if (refused) {
+    console.warn("google notification refused:", refused);
+    return json({ error: "unauthorized" }, 401);
+  }
   const body = await req.json().catch(() => null) as { message?: { data?: string } } | null;
   let note: { subscriptionNotification?: { purchaseToken?: string } } = {};
   try {

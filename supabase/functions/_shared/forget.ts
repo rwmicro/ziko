@@ -1,6 +1,6 @@
 // Supprimer un compte pour de bon : fichiers des discussions, discussions, puis le compte lui-même
 // (profil, langues, appareils, préférences et notifications partent avec, par cascade).
-import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 
 export const MEDIA_BUCKET = "chat-media";
 const PAGE = 100;
