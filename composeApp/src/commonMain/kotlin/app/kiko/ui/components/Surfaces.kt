@@ -116,6 +116,7 @@ fun KikoEmptyState(
     modifier: Modifier = Modifier,
     action: String? = null,
     onAction: () -> Unit = {},
+    mood: KikoMascotMood = KikoMascotMood.Smile,
 ) {
     val c = Kiko.colors
     Column(
@@ -123,7 +124,7 @@ fun KikoEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        KikoMascot(size = 164.dp)
+        KikoMascot(size = 164.dp, mood = mood)
         Text(title, style = Kiko.type.titleSmall, color = c.ink, textAlign = TextAlign.Center)
         Text(message, style = Kiko.type.body, color = c.mid, textAlign = TextAlign.Center)
         if (action != null) KikoButton(action, onAction, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))

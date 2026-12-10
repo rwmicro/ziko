@@ -356,7 +356,6 @@
     <string name="me_notebook_review">Réviser</string>
     <string name="me_notebook_title">Mon carnet</string>
     <string name="me_notebook_up_to_date">Révisions espacées · rien à revoir aujourd'hui</string>
-    <string name="me_notebook_write">Discuter</string>
     <string name="me_settings">Réglages</string>
     <string name="me_sign_out">Me déconnecter</string>
     <plurals name="me_stat_corrections">
@@ -371,7 +370,6 @@
         <item quantity="one">mot</item>
         <item quantity="other">mots</item>
     </plurals>
-    <string name="me_time_now">Il est %1$s</string>
     <string name="me_title">Moi</string>
     <string name="media_discard_voice">Jeter le vocal</string>
     <string name="media_pause">Pause</string>
@@ -649,7 +647,6 @@
     <string name="feed_empty_message">Sois la première personne à publier aujourd'hui : un texte, une photo ou un vocal.</string>
     <string name="feed_notes_empty">Les premières notes arrivent bientôt.</string>
     <string name="feed_note_minutes">%1$d min</string>
-    <string name="feed_note_by">%1$s · relue par %2$d natifs</string>
     <string name="feed_first_title">Tes premiers pas</string>
     <string name="feed_first_progress">%1$d sur 3 · environ 5 minutes</string>
     <string name="feed_first_step_profile">Vérifier ton profil</string>
@@ -794,7 +791,6 @@
     <string name="call_note_added">Au carnet</string>
     <string name="call_half">50/50 · %1$s</string>
     <string name="call_half_left">encore %1$s</string>
-    <string name="me_languages">Mes langues</string>
     <string name="me_path_next">Vers le %1$s · étape %2$d sur %3$d</string>
     <string name="me_week">Cette semaine</string>
     <string name="me_week_detail">%1$d jours sur 7 · %2$s à parler</string>
@@ -856,4 +852,16 @@
         <item quantity="one">Voir %1$d personne</item>
         <item quantity="other">Voir %1$d personnes</item>
     </plurals>
+    <plurals name="feed_note_reviewed">
+        <item quantity="one">%1$s · relue par %2$d natif</item>
+        <item quantity="other">%1$s · relue par %2$d natifs</item>
+    </plurals>
+    <string name="me_edit_profile">Modifier le profil</string>
+    <string name="me_notifications">Notifications</string>
+    <string name="me_notifications_value">Messages, rappels</string>
+    <string name="me_app_language">Langue de l'app</string>
+    <string name="me_security">Sécurité</string>
+    <string name="me_security_value">Qui peut m'écrire, bloqués</string>
+    <string name="me_account">Compte</string>
+    <string name="me_account_value">E-mail, mot de passe</string>
 </resources>

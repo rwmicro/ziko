@@ -47,19 +47,19 @@ import app.kiko.resources.Res
 import app.kiko.resources.common_back
 import app.kiko.resources.me_city_time
 import app.kiko.resources.me_delete_account
+import app.kiko.resources.me_edit_profile
 import app.kiko.resources.me_notebook_due
 import app.kiko.resources.me_notebook_empty
 import app.kiko.resources.me_notebook_review
 import app.kiko.resources.me_notebook_title
 import app.kiko.resources.me_notebook_up_to_date
-import app.kiko.resources.me_notebook_write
 import app.kiko.resources.me_settings
 import app.kiko.resources.me_sign_out
 import app.kiko.resources.me_stat_corrections
 import app.kiko.resources.me_stat_streaks
 import app.kiko.resources.me_stat_words
-import app.kiko.resources.me_time_now
 import app.kiko.resources.me_title
+import app.kiko.resources.me_view_profile
 import app.kiko.resources.plus_free_days
 import app.kiko.resources.plus_gift_to
 import app.kiko.resources.plus_my_card
@@ -82,14 +82,14 @@ import app.kiko.ui.components.guarded
 import app.kiko.ui.components.relief
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoDepth
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 /** Largeur de lecture de l'onglet Moi : sur tablette, la page reste une colonne centrée. */
 private val MeMaxWidth = 640.dp
@@ -136,17 +136,38 @@ internal fun MeTab(
         MeHeader(stringResource(Res.string.me_title)) {
             KikoIconButton(KikoIcons.Settings, stringResource(Res.string.me_settings), onSettings)
         }
+        // Ordre de la maquette 31 : identité, deux boutons, langues, carnet, semaine, lignes.
         MeIdentity(firstName.trim(), withWords, streaks, member)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Pas encore d'écran d'édition du profil : les Réglages en tiennent lieu.
+            KikoButton(
+                stringResource(Res.string.me_edit_profile),
+                onSettings,
+                Modifier.weight(1f),
+                style = KikoButtonStyle.Plain,
+                size = KikoButtonSize.Small,
+                keepCase = true,
+            )
+            KikoButton(
+                stringResource(Res.string.me_view_profile),
+                onMyProfile,
+                Modifier.weight(1f),
+                style = KikoButtonStyle.Plain,
+                size = KikoButtonSize.Small,
+                keepCase = true,
+            )
+        }
         MeLanguages(summary.nativeLanguage, summary.learningLanguage, summary.level, path, onPath)
+        NotebookCard(withWords, onNotebook)
+        week?.let { WeekCard(it) }
+        MeProfileRows(stats, toReview, onMyProfile, onProposals, onSettings)
+        // La carte Plus n'est pas sur la maquette 31 : elle reste, après le contenu de la page.
         if (member) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 KikoSectionLabel(stringResource(Res.string.plus_my_card))
                 PlusCardBand(memberCard(profile, plus.status, today), onClick = { onPlus(PlusRoute.Card) })
             }
         }
-        NotebookCard(withWords, onNotebook)
-        week?.let { WeekCard(it) }
-        MeProfileRows(stats, toReview, onMyProfile, onProposals)
         MeLinks(plus, profile, onPlus, onTravel)
     }
 }
@@ -267,12 +288,10 @@ private fun MeIdentity(
                 )
                 if (member) PlusBadge()
             }
-            Text(
-                summary.city?.let { stringResource(Res.string.me_city_time, it, clock) }
-                    ?: stringResource(Res.string.me_time_now, clock),
-                style = Kiko.type.body,
-                color = c.mid,
-            )
+            // « 📍 Lyon · il est 22:41 » ; sans ville, l'heure seule n'apprend rien sur son propre profil.
+            summary.city?.let {
+                Text("📍 " + stringResource(Res.string.me_city_time, it, clock), style = Kiko.type.body, color = c.mid)
+            }
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 MeStat(summary.corrections, pluralStringResource(Res.plurals.me_stat_corrections, summary.corrections))
                 MeStat(summary.words, pluralStringResource(Res.plurals.me_stat_words, summary.words))
@@ -331,7 +350,7 @@ private fun NotebookCard(
             Text(detail, style = Kiko.type.caption, color = c.mid)
         }
         KikoButton(
-            stringResource(if (empty) Res.string.me_notebook_write else Res.string.me_notebook_review),
+            stringResource(Res.string.me_notebook_review),
             onOpen,
             size = KikoButtonSize.Small,
             keepCase = true,

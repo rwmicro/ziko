@@ -64,7 +64,6 @@ import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoEmptyState
 import app.kiko.ui.components.KikoErrorText
 import app.kiko.ui.components.KikoIcons
-import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.components.KikoReadingWidth
 import app.kiko.ui.components.KikoSectionLabel
@@ -115,12 +114,12 @@ internal fun ChallengesTab(
             val d = duo
             val main = d?.main
             if (d != null && main == null) {
-                KikoMascot(Modifier.align(Alignment.CenterHorizontally), size = 120.dp, mood = KikoMascotMood.Sleep)
                 KikoEmptyState(
                     stringResource(Res.string.challenges_empty_title),
                     stringResource(Res.string.challenges_empty_message),
                     action = stringResource(Res.string.challenges_empty_action),
                     onAction = onFindPartners,
+                    mood = KikoMascotMood.Sleep,
                 )
             }
             if (d != null && main != null) {
