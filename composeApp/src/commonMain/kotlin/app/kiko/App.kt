@@ -19,15 +19,24 @@ import app.kiko.data.AccountException
 import app.kiko.data.AccountService
 import app.kiko.data.ChatService
 import app.kiko.data.DemoChatService
+import app.kiko.data.DemoFeedService
+import app.kiko.data.DemoLearnService
 import app.kiko.data.DemoMeService
 import app.kiko.data.DemoPartnerService
+import app.kiko.data.DemoProfileService
+import app.kiko.data.FeedService
+import app.kiko.data.LearnService
 import app.kiko.data.MeService
 import app.kiko.data.PartnerService
+import app.kiko.data.ProfileService
 import app.kiko.data.SignedInUser
 import app.kiko.data.SupabaseAccountService
 import app.kiko.data.SupabaseChatService
+import app.kiko.data.SupabaseFeedService
+import app.kiko.data.SupabaseLearnService
 import app.kiko.data.SupabaseMeService
 import app.kiko.data.SupabasePartnerService
+import app.kiko.data.SupabaseProfileService
 import app.kiko.data.SupabaseProvider
 import app.kiko.main.MainScreen
 import app.kiko.notifications.DemoNotificationService
@@ -52,22 +61,32 @@ import app.kiko.ui.catalog.DesignCatalog
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoTheme
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 /** Écran affiché par l'app. */
 private sealed interface Screen {
     data object Loading : Screen
+
     data object Welcome : Screen
+
     data object SignIn : Screen
+
     data object Catalog : Screen
+
     /** L'app avec des partenaires d'exemple, sans compte ni serveur. */
     data object Demo : Screen
-    data class Onboarding(val state: OnboardingState) : Screen
-    data class Home(val firstName: String) : Screen
+
+    data class Onboarding(
+        val state: OnboardingState,
+    ) : Screen
+
+    data class Home(
+        val firstName: String,
+    ) : Screen
 }
 
 @OptIn(ExperimentalTime::class)
@@ -81,17 +100,21 @@ fun App() {
     // Sans serveur, l'écran Home n'est pas montré : la démo ne sert que de valeur par défaut.
     val me: MeService = remember(client) { client?.let(::SupabaseMeService) ?: DemoMeService() }
     val notifications: NotificationService? = remember(client) { client?.let(::SupabaseNotificationService) }
+    val feed: FeedService = remember(client) { client?.let(::SupabaseFeedService) ?: DemoFeedService() }
+    val learn: LearnService = remember(client) { client?.let(::SupabaseLearnService) ?: DemoLearnService() }
+    val profile: ProfileService = remember(client) { client?.let(::SupabaseProfileService) ?: DemoProfileService() }
     var screen by remember { mutableStateOf<Screen>(if (account == null) Screen.Welcome else Screen.Loading) }
     val scope = rememberCoroutineScope()
     // Ziko Plus : le magasin de la plateforme quand il est posé (iPhone, Android), sinon les achats restent fermés.
-    val subscriptions: SubscriptionService = remember(client) {
-        val store = Store.bridge
-        if (client != null && store != null) {
-            StoreSubscriptionService(store, client, scope)
-        } else {
-            StoreNotConnectedSubscriptionService()
+    val subscriptions: SubscriptionService =
+        remember(client) {
+            val store = Store.bridge
+            if (client != null && store != null) {
+                StoreSubscriptionService(store, client, scope)
+            } else {
+                StoreNotConnectedSubscriptionService()
+            }
         }
-    }
     val perks: PerksService? = remember(client) { client?.let(::SupabasePerksService) }
     var beforeCatalog by remember { mutableStateOf<Screen>(Screen.Welcome) }
 
@@ -107,8 +130,10 @@ fun App() {
     LaunchedEffect(account) {
         account?.signedInFromBrowser()?.collect { user ->
             val current = screen
-            val waiting = current is Screen.Welcome || current is Screen.SignIn ||
-                (current is Screen.Onboarding && !current.state.accountCreated)
+            val waiting =
+                current is Screen.Welcome ||
+                    current is Screen.SignIn ||
+                    (current is Screen.Onboarding && !current.state.accountCreated)
             if (waiting) screen = screenFor(user)
         }
     }
@@ -116,74 +141,104 @@ fun App() {
     KikoTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             when (val current = screen) {
-                Screen.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    KikoMascot(size = 96.dp)
-                }
+                Screen.Loading ->
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        KikoMascot(size = 96.dp)
+                    }
                 Screen.Catalog -> DesignCatalog(onClose = { screen = beforeCatalog }, startDark = Kiko.colors.isDark)
-                Screen.Welcome -> WelcomeScreen(
-                    supabaseReady = account != null,
-                    onStart = { native -> screen = Screen.Onboarding(OnboardingState(nativeLanguage = native)) },
-                    onSignIn = { screen = Screen.SignIn },
-                    onCatalog = { beforeCatalog = screen; screen = Screen.Catalog },
-                    onDemo = { screen = Screen.Demo },
-                    footnote = "${platformName()} · Supabase ${if (account != null) "configuré" else "non configuré"}",
-                )
-                Screen.SignIn -> if (account != null) {
-                    SignInScreen(
-                        account = account,
-                        onBack = { screen = Screen.Welcome },
-                        onSignedIn = { screen = screenFor(it) },
-                        onCreateAccount = { screen = Screen.Onboarding(OnboardingState()) },
-                        onNeedsCode = { email -> screen = Screen.Onboarding(OnboardingState(step = OnboardingStep.EmailCode, email = email)) },
-                    )
-                }
-                is Screen.Onboarding -> if (account != null) {
-                    OnboardingFlow(
-                        state = current.state,
-                        today = today,
-                        account = account,
-                        onChange = { screen = if (it.step == OnboardingStep.Done) Screen.Home(it.firstName.trim()) else Screen.Onboarding(it) },
-                        onExit = { screen = Screen.Welcome },
+                Screen.Welcome ->
+                    WelcomeScreen(
+                        supabaseReady = account != null,
+                        onStart = { native -> screen = Screen.Onboarding(OnboardingState(nativeLanguage = native)) },
                         onSignIn = { screen = Screen.SignIn },
-                        onSignedIn = { screen = screenFor(it) },
+                        onCatalog = {
+                            beforeCatalog = screen
+                            screen = Screen.Catalog
+                        },
+                        onDemo = { screen = Screen.Demo },
+                        footnote = "${platformName()} · Supabase " +
+                            if (account != null) "configuré" else "non configuré",
                     )
-                }
-                Screen.Demo -> MainScreen(
-                    firstName = "Martin",
-                    partners = remember { DemoPartnerService() },
-                    chats = remember { DemoChatService() },
-                    notifications = remember { DemoNotificationService() },
-                    onSignOut = { screen = Screen.Welcome },
-                    onDeleteAccount = {},
-                    startOnPartners = true,
-                    subscriptions = remember { DemoSubscriptionService() },
-                )
-                is Screen.Home -> if (partners != null && chats != null && notifications != null) {
+                Screen.SignIn ->
+                    if (account != null) {
+                        SignInScreen(
+                            account = account,
+                            onBack = { screen = Screen.Welcome },
+                            onSignedIn = { screen = screenFor(it) },
+                            onCreateAccount = { screen = Screen.Onboarding(OnboardingState()) },
+                            onNeedsCode = { email ->
+                                screen =
+                                    Screen.Onboarding(OnboardingState(step = OnboardingStep.EmailCode, email = email))
+                            },
+                        )
+                    }
+                is Screen.Onboarding ->
+                    if (account != null) {
+                        OnboardingFlow(
+                            state = current.state,
+                            today = today,
+                            account = account,
+                            onChange = {
+                                screen =
+                                    if (it.step ==
+                                        OnboardingStep.Done
+                                    ) {
+                                        Screen.Home(it.firstName.trim())
+                                    } else {
+                                        Screen.Onboarding(it)
+                                    }
+                            },
+                            onExit = { screen = Screen.Welcome },
+                            onSignIn = { screen = Screen.SignIn },
+                            onSignedIn = { screen = screenFor(it) },
+                        )
+                    }
+                Screen.Demo ->
                     MainScreen(
-                        firstName = current.firstName,
-                        partners = partners,
-                        chats = chats,
-                        notifications = notifications,
-                        onSignOut = {
-                            screen = Screen.Welcome
-                            account?.let { a -> scope.launch { runCatching { a.signOut() } } }
-                        },
-                        onDeleteAccount = { reason ->
-                            account?.deleteAccount(reason) ?: throw AccountException(Res.string.err_server_unreachable)
-                        },
-                        chatCache = rememberChatCache(),
-                        subscriptions = subscriptions,
-                        perks = perks,
-                        me = me,
+                        firstName = "Martin",
+                        partners = remember { DemoPartnerService() },
+                        chats = remember { DemoChatService() },
+                        notifications = remember { DemoNotificationService() },
+                        onSignOut = { screen = Screen.Welcome },
+                        onDeleteAccount = {},
+                        startOnPartners = true,
+                        subscriptions = remember { DemoSubscriptionService() },
+                        feed = remember { DemoFeedService() },
+                        learn = remember { DemoLearnService() },
+                        profile = remember { DemoProfileService() },
                     )
-                }
+                is Screen.Home ->
+                    if (partners != null && chats != null && notifications != null) {
+                        MainScreen(
+                            firstName = current.firstName,
+                            partners = partners,
+                            chats = chats,
+                            notifications = notifications,
+                            onSignOut = {
+                                screen = Screen.Welcome
+                                account?.let { a -> scope.launch { runCatching { a.signOut() } } }
+                            },
+                            onDeleteAccount = { reason ->
+                                account?.deleteAccount(reason)
+                                    ?: throw AccountException(Res.string.err_server_unreachable)
+                            },
+                            chatCache = rememberChatCache(),
+                            subscriptions = subscriptions,
+                            perks = perks,
+                            me = me,
+                            feed = feed,
+                            learn = learn,
+                            profile = profile,
+                        )
+                    }
             }
         }
     }
 }
 
-private fun screenFor(user: SignedInUser?): Screen = when {
-    user == null -> Screen.Welcome
-    user.firstName != null -> Screen.Home(user.firstName)
-    else -> Screen.Onboarding(OnboardingState().resumeFor(user))
-}
+private fun screenFor(user: SignedInUser?): Screen =
+    when {
+        user == null -> Screen.Welcome
+        user.firstName != null -> Screen.Home(user.firstName)
+        else -> Screen.Onboarding(OnboardingState().resumeFor(user))
+    }

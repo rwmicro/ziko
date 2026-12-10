@@ -28,7 +28,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.kiko.data.LearnService
 import app.kiko.data.MeSummary
+import app.kiko.data.PathView
+import app.kiko.data.ProfileService
+import app.kiko.data.ProfileStats
+import app.kiko.data.WeekView
 import app.kiko.notifications.NotificationController
 import app.kiko.notifications.NotificationSettings
 import app.kiko.plus.PlusBadge
@@ -73,6 +78,7 @@ import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoMenuRow
 import app.kiko.ui.components.KikoSectionLabel
+import app.kiko.ui.components.guarded
 import app.kiko.ui.components.relief
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoDepth
@@ -106,21 +112,41 @@ internal fun MeTab(
     onPlus: (PlusRoute) -> Unit,
     onTravel: () -> Unit,
     onNotebook: () -> Unit,
+    profileService: ProfileService,
+    learn: LearnService,
+    onPath: () -> Unit,
+    onMyProfile: () -> Unit,
+    onProposals: () -> Unit,
 ) {
     val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
     val member = plus.isMember
+    var stats by remember { mutableStateOf<ProfileStats?>(null) }
+    var week by remember { mutableStateOf<WeekView?>(null) }
+    var path by remember { mutableStateOf<PathView?>(null) }
+    var toReview by remember { mutableStateOf(false) }
+    LaunchedEffect(profileService, learn, summary) {
+        stats = guarded({}) { profileService.stats() } ?: stats
+        week = guarded({}) { profileService.week() } ?: week
+        path = guarded({}) { learn.path(summary.learningLanguage) } ?: path
+        toReview = guarded({}) { learn.proposalsToReview().isNotEmpty() } ?: false
+    }
+    // Le carnet vit maintenant côté serveur : ses compteurs passent avant ceux du résumé.
+    val withWords = stats?.let { summary.copy(words = it.words, wordsDueToday = it.wordsDue) } ?: summary
     MeColumn(bottomPadding) {
         MeHeader(stringResource(Res.string.me_title)) {
             KikoIconButton(KikoIcons.Settings, stringResource(Res.string.me_settings), onSettings)
         }
-        MeIdentity(firstName.trim(), summary, streaks, member)
+        MeIdentity(firstName.trim(), withWords, streaks, member)
+        MeLanguages(summary.nativeLanguage, summary.learningLanguage, summary.level, path, onPath)
         if (member) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 KikoSectionLabel(stringResource(Res.string.plus_my_card))
                 PlusCardBand(memberCard(profile, plus.status, today), onClick = { onPlus(PlusRoute.Card) })
             }
         }
-        NotebookCard(summary, onNotebook)
+        NotebookCard(withWords, onNotebook)
+        week?.let { WeekCard(it) }
+        MeProfileRows(stats, toReview, onMyProfile, onProposals)
         MeLinks(plus, profile, onPlus, onTravel)
     }
 }
@@ -133,6 +159,7 @@ internal fun MeSettingsScreen(
     onEnableAlerts: () -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
+    profileService: ProfileService? = null,
 ) {
     LaunchedEffect(alerts) { alerts.refreshPermission() }
     // L'écran garde ses touchers : rien ne passe à l'onglet Moi en dessous.
@@ -147,6 +174,7 @@ internal fun MeSettingsScreen(
                 KikoIconButton(KikoIcons.Back, stringResource(Res.string.common_back), onBack)
                 Text(stringResource(Res.string.me_settings), style = Kiko.type.titleSmall, color = Kiko.colors.ink)
             }
+            profileService?.let { SettingsExtras(it) }
             NotificationSettings(alerts, onEnable = onEnableAlerts)
             KikoButton(
                 stringResource(Res.string.me_sign_out),

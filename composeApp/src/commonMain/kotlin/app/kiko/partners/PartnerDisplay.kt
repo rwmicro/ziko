@@ -4,6 +4,7 @@ package app.kiko.partners
 
 import app.kiko.Languages
 import app.kiko.data.Partner
+import app.kiko.i18n.uiLanguage
 import app.kiko.resources.Res
 import app.kiko.resources.common_online
 import app.kiko.resources.correction_pref_all_line
@@ -78,7 +79,67 @@ enum class PartnerFilter(val label: StringResource) {
     Verified(Res.string.filter_verified),
 }
 
-fun List<Partner>.filtered(filter: PartnerFilter, query: String, now: Instant): List<Partner> {
+/** Le panneau Filtrer (maquette 11) : langues, disponibles à mon heure, pays. Vide : aucun tri. */
+data class PartnerSheetFilter(
+    val languages: Set<String> = emptySet(),
+    val awake: Boolean = false,
+    val countries: Set<String> = emptySet(),
+) {
+    val count: Int get() = languages.size + countries.size + if (awake) 1 else 0
+
+    fun matches(p: Partner, now: Instant): Boolean =
+        (languages.isEmpty() || p.nativeLanguage in languages) &&
+            (countries.isEmpty() || p.countryCode?.uppercase() in countries) &&
+            (!awake || p.isAwake(now))
+}
+
+/** Disponible : entre 8 h et 23 h chez la personne. Un fuseau inconnu ne l'écarte pas. */
+fun Partner.isAwake(now: Instant): Boolean {
+    val zone = runCatching { TimeZone.of(timeZone) }.getOrNull() ?: return true
+    return now.toLocalDateTime(zone).hour in AWAKE_HOURS
+}
+
+private val AWAKE_HOURS = 8..22
+
+/** « 🇫🇷 » à partir de « FR » : deux lettres régionales. */
+fun countryFlag(code: String): String =
+    code.uppercase().filter { it in 'A'..'Z' }.take(2).map { ch ->
+        "\uD83C" + (REGIONAL_LOW_A + (ch - 'A')).toChar()
+    }.joinToString("")
+
+private const val REGIONAL_LOW_A = 0xDDE6
+
+/** Le nom des pays francophones et de l'Indonésie ; les autres gardent leur code. */
+fun countryName(code: String): String {
+    val names = CountryNames[code.uppercase()] ?: return code.uppercase()
+    return if (uiLanguage() == "id") names.second else names.first
+}
+
+private val CountryNames =
+    mapOf(
+        "FR" to ("France" to "Prancis"),
+        "BE" to ("Belgique" to "Belgia"),
+        "CH" to ("Suisse" to "Swiss"),
+        "LU" to ("Luxembourg" to "Luksemburg"),
+        "MC" to ("Monaco" to "Monako"),
+        "CA" to ("Canada" to "Kanada"),
+        "SN" to ("Sénégal" to "Senegal"),
+        "CI" to ("Côte d'Ivoire" to "Pantai Gading"),
+        "CM" to ("Cameroun" to "Kamerun"),
+        "MA" to ("Maroc" to "Maroko"),
+        "DZ" to ("Algérie" to "Aljazair"),
+        "TN" to ("Tunisie" to "Tunisia"),
+        "MG" to ("Madagascar" to "Madagaskar"),
+        "HT" to ("Haïti" to "Haiti"),
+        "ID" to ("Indonésie" to "Indonesia"),
+    )
+
+fun List<Partner>.filtered(
+    filter: PartnerFilter,
+    query: String,
+    now: Instant,
+    sheet: PartnerSheetFilter = PartnerSheetFilter(),
+): List<Partner> {
     val q = query.trim()
     return filter { p ->
         val matchesFilter = when (filter) {
@@ -91,6 +152,6 @@ fun List<Partner>.filtered(filter: PartnerFilter, query: String, now: Instant): 
             p.firstName.contains(q, ignoreCase = true) ||
             (p.city?.contains(q, ignoreCase = true) ?: false) ||
             p.interests.any { it.contains(q, ignoreCase = true) }
-        matchesFilter && matchesQuery
+        matchesFilter && matchesQuery && sheet.matches(p, now)
     }
 }
