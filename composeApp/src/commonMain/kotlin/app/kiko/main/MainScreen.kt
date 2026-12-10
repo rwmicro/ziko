@@ -116,6 +116,9 @@ fun MainScreen(
     profile: ProfileService = remember { DemoProfileService() },
 ) {
     var tab by remember { mutableIntStateOf(if (startOnPartners) TabPartners else TabFeed) }
+    // Le prénom peut changer depuis « Modifier le profil » : on garde la dernière valeur enregistrée.
+    var name by remember(firstName) { mutableStateOf(firstName) }
+    var meRefresh by remember { mutableIntStateOf(0) }
     val routes = remember { mutableStateListOf<Route>() }
     var feedRefresh by remember { mutableIntStateOf(0) }
     var routeToast by remember { mutableStateOf<String?>(null) }
@@ -137,7 +140,7 @@ fun MainScreen(
     var settingsOpen by remember { mutableStateOf(false) }
     val plusProfile =
         plusProfileOf(
-            firstName,
+            name,
             summary.nativeLanguage ?: nativeLanguage,
             summary.learningLanguage ?: learningLanguage,
             summary.level,
@@ -149,7 +152,9 @@ fun MainScreen(
     LaunchedEffect(openedPartner?.id) { openedPartner?.id?.let { partners.recordVisit(it) } }
     LaunchedEffect(plus) { plus.load() }
     // Revenir sur Moi recharge la ville et les compteurs (une correction a pu arriver entre-temps).
-    LaunchedEffect(me, tab) { if (tab == TabMe) summary = runCatching { me.summary() }.getOrDefault(summary) }
+    LaunchedEffect(me, tab, meRefresh) {
+        if (tab == TabMe) summary = runCatching { me.summary() }.getOrDefault(summary)
+    }
     LaunchedEffect(chatStore) { chatStore.start() }
     // De retour dans l'app : les messages écrits hors ligne retentent tout de suite.
     LifecycleResumeEffect(chatStore) {
@@ -219,6 +224,11 @@ fun MainScreen(
                 routes.clear()
                 feedRefresh++
             },
+            onProfileSaved = { saved ->
+                name = saved
+                meRefresh++
+                routes.removeAt(routes.lastIndex)
+            },
             onProposalSent = {
                 routes.removeAt(routes.lastIndex)
                 routeToast = proposalSent
@@ -257,7 +267,7 @@ fun MainScreen(
                     feed = feed,
                     learn = learn,
                     profile = profile,
-                    firstName = firstName,
+                    firstName = name,
                     learningLanguage = learning,
                     hasPartner = accepted.isNotEmpty(),
                     refreshKey = feedRefresh,
@@ -269,7 +279,7 @@ fun MainScreen(
             TabChallenges ->
                 ChallengesTab(
                     profile = profile,
-                    firstName = firstName,
+                    firstName = name,
                     refreshKey = chatStore.conversations.size,
                     bottomPadding = BarSpace,
                     onOpenConversation = openConversation,
@@ -277,7 +287,7 @@ fun MainScreen(
                 )
             TabMe ->
                 MeTab(
-                    firstName = firstName,
+                    firstName = name,
                     summary = summary,
                     streaks = chatStore.conversations.count { it.streak > 0 },
                     plus = plus,
@@ -292,6 +302,7 @@ fun MainScreen(
                     onPath = { routes.add(Route.Path(learning, null)) },
                     onMyProfile = { routes.add(Route.MyProfile) },
                     onProposals = { routes.add(Route.Proposals) },
+                    onEditProfile = { routes.add(Route.EditProfile) },
                 )
         }
 
@@ -327,7 +338,7 @@ fun MainScreen(
                 feed = feed,
                 learn = learn,
                 profile = profile,
-                firstName = firstName,
+                firstName = name,
                 learning = learning,
                 native = native,
                 partners = accepted.map { PathPartner(it.partnerId, it.partnerName, it.id) },

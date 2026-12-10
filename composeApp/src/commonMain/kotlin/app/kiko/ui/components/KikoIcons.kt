@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
  */
 object KikoIcons {
     val Back: ImageVector by lazy {
-        ImageVector.Builder("i-back", 24.dp, 24.dp, 24f, 24f)
+        ImageVector.Builder("i-back", 24.dp, 24.dp, 24f, 24f, autoMirror = true)
             .addPath(addPathNodes("M 15 5 l -7 7 7 7"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
             .build()
     }
@@ -89,7 +89,7 @@ object KikoIcons {
     }
 
     val Send: ImageVector by lazy {
-        ImageVector.Builder("i-send", 24.dp, 24.dp, 24f, 24f)
+        ImageVector.Builder("i-send", 24.dp, 24.dp, 24f, 24f, autoMirror = true)
             .addPath(addPathNodes("M 4 12 l 16 -8 -6 16 -3 -6.5 z"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
             .build()
     }
@@ -148,7 +148,7 @@ object KikoIcons {
 
     /** Absent des maquettes : le retour, retourné. */
     val Chevron: ImageVector by lazy {
-        ImageVector.Builder("chevron", 24.dp, 24.dp, 24f, 24f)
+        ImageVector.Builder("chevron", 24.dp, 24.dp, 24f, 24f, autoMirror = true)
             .addPath(addPathNodes("M 9 5 l 7 7 -7 7"), fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
             .build()
     }

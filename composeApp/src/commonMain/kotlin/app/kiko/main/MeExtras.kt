@@ -60,6 +60,8 @@ import app.kiko.resources.me_export
 import app.kiko.resources.me_export_sent
 import app.kiko.resources.me_notifications
 import app.kiko.resources.me_notifications_value
+import app.kiko.resources.me_path_eta_hours
+import app.kiko.resources.me_path_eta_minutes
 import app.kiko.resources.me_path_next
 import app.kiko.resources.me_posts
 import app.kiko.resources.me_profile_title
@@ -139,7 +141,7 @@ internal fun MeLanguages(
                         Spacer(Modifier.weight(1f))
                         steps?.let {
                             Text(
-                                stringResource(Res.string.me_path_next, it.nextLevel, it.done, it.total),
+                                pathEta(it),
                                 style = Kiko.type.micro,
                                 color = c.mid,
                             )
@@ -391,3 +393,21 @@ internal fun SettingsExtras(profile: ProfileService) {
         )
     }
 }
+
+/** « B1 dans ~6 h de conversation » (maquette 31) ; sans mission restante, l'étape en cours. */
+@Composable
+private fun pathEta(path: PathView): String {
+    val minutes = path.conversationMinutesLeft
+    return when {
+        minutes >= MINUTES_PER_HOUR ->
+            stringResource(
+                Res.string.me_path_eta_hours,
+                path.nextLevel,
+                (minutes + MINUTES_PER_HOUR / 2) / MINUTES_PER_HOUR,
+            )
+        minutes > 0 -> stringResource(Res.string.me_path_eta_minutes, path.nextLevel, minutes)
+        else -> stringResource(Res.string.me_path_next, path.nextLevel, path.done, path.total)
+    }
+}
+
+private const val MINUTES_PER_HOUR = 60

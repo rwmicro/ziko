@@ -117,6 +117,7 @@ internal fun MeTab(
     onPath: () -> Unit,
     onMyProfile: () -> Unit,
     onProposals: () -> Unit,
+    onEditProfile: () -> Unit,
 ) {
     val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
     val member = plus.isMember
@@ -139,10 +140,9 @@ internal fun MeTab(
         // Ordre de la maquette 31 : identité, deux boutons, langues, carnet, semaine, lignes.
         MeIdentity(firstName.trim(), withWords, streaks, member)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            // Pas encore d'écran d'édition du profil : les Réglages en tiennent lieu.
             KikoButton(
                 stringResource(Res.string.me_edit_profile),
-                onSettings,
+                onEditProfile,
                 Modifier.weight(1f),
                 style = KikoButtonStyle.Plain,
                 size = KikoButtonSize.Small,

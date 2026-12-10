@@ -44,6 +44,8 @@ internal sealed interface Route {
 
     data object MyProfile : Route
 
+    data object EditProfile : Route
+
     data class CallEnd(
         val callId: String,
     ) : Route
@@ -59,6 +61,8 @@ internal class RouteActions(
     val openChats: () -> Unit,
     val onPublished: () -> Unit,
     val onProposalSent: () -> Unit,
+    /** Le profil est enregistré : le nouveau prénom remonte à l'écran principal. */
+    val onProfileSaved: (String) -> Unit,
 )
 
 @Composable
@@ -107,6 +111,7 @@ internal fun RouteHost(
         Route.Notebook -> NotebookScreen(learn, learning, actions.pop)
         Route.Proposals -> ProposalsScreen(learn, actions.pop)
         Route.MyProfile -> MyProfileScreen(feed, profile, firstName, actions.pop)
+        Route.EditProfile -> EditProfileScreen(profile, actions.pop, actions.onProfileSaved)
         is Route.CallEnd ->
             CallEndScreen(
                 profile,

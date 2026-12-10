@@ -147,6 +147,18 @@ data class MySettings(
     val contact: ContactPolicy = ContactPolicy.Everyone,
 )
 
+/** Ce que « Modifier le profil » change : prénom, ville, centres d'intérêt et niveau dans la langue apprise. */
+data class EditableProfile(
+    val firstName: String = "",
+    val city: String = "",
+    val showCity: Boolean = true,
+    val interests: List<String> = emptyList(),
+    /** Langue apprise (code ISO) ; null si le profil n'en a pas encore. */
+    val learning: String? = null,
+    /** Niveau CECR dans la langue apprise, « A2 ». */
+    val level: String? = null,
+)
+
 /** Profils, avis, séries, semaine, résumés d'appel et réglages, côté serveur. */
 @Suppress("TooManyFunctions") // une fonction par appel serveur
 interface ProfileService {
@@ -189,6 +201,10 @@ interface ProfileService {
     )
 
     suspend fun clearVoiceIntro()
+
+    suspend fun editableProfile(): EditableProfile
+
+    suspend fun saveEditableProfile(profile: EditableProfile)
 }
 
 private fun JsonObject.str(key: String): String? =
@@ -339,6 +355,53 @@ class SupabaseProfileService(
             }
         }
 
+    override suspend fun editableProfile(): EditableProfile =
+        guard {
+            val id = me ?: return@guard EditableProfile()
+            // my_profile : ma ligne, ville cachée comprise (la colonne n'est pas lisible directement).
+            val row = client.postgrest.rpc("my_profile").decodeAs<EditableRow?>() ?: return@guard EditableProfile()
+            val learning =
+                client
+                    .from("user_languages")
+                    .select(Columns.list("language_code", "level")) {
+                        filter {
+                            eq("user_id", id)
+                            eq("is_native", false)
+                        }
+                    }.decodeList<LearningRow>()
+                    .firstOrNull()
+            EditableProfile(
+                firstName = row.firstName,
+                city = row.city.orEmpty(),
+                showCity = row.showCity,
+                interests = row.interests,
+                learning = learning?.code,
+                level = learning?.level,
+            )
+        }
+
+    override suspend fun saveEditableProfile(profile: EditableProfile): Unit =
+        guard {
+            val id = me ?: return@guard
+            // Seules ces colonnes sont ouvertes à la modification (voir les grants des migrations).
+            client.from("profiles").update({
+                set("first_name", profile.firstName.trim())
+                set("city", profile.city.trim().ifEmpty { null })
+                set("show_city", profile.showCity)
+                set("interests", profile.interests)
+            }) { filter { eq("id", id) } }
+            val learning = profile.learning
+            val level = profile.level
+            if (learning != null && level != null) {
+                client.from("user_languages").update({ set("level", level) }) {
+                    filter {
+                        eq("user_id", id)
+                        eq("language_code", learning)
+                    }
+                }
+            }
+        }
+
     override suspend fun settings(): MySettings =
         guard {
             val id = me ?: return@guard MySettings()
@@ -442,6 +505,20 @@ private data class ReviewRow(
 private data class BlockedRow(
     @SerialName("user_id") val userId: String,
     @SerialName("first_name") val firstName: String,
+)
+
+@Serializable
+private data class EditableRow(
+    @SerialName("first_name") val firstName: String = "",
+    val city: String? = null,
+    @SerialName("show_city") val showCity: Boolean = true,
+    val interests: List<String> = emptyList(),
+)
+
+@Serializable
+private data class LearningRow(
+    @SerialName("language_code") val code: String,
+    val level: String? = null,
 )
 
 @Serializable
@@ -550,6 +627,16 @@ class DemoProfileService : ProfileService {
 
     override suspend fun clearVoiceIntro() {
         myVoiceSeconds = null
+    }
+
+    private var editable =
+        EditableProfile("Martin", "Lyon", showCity = true, listOf("Cuisine", "Voyage", "Musique"), "es", "A2")
+
+    override suspend fun editableProfile(): EditableProfile = editable
+
+    override suspend fun saveEditableProfile(profile: EditableProfile) {
+        delay(300)
+        editable = profile
     }
 }
 

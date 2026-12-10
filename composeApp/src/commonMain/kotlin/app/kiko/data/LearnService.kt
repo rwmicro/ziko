@@ -143,6 +143,13 @@ data class PathView(
 ) {
     val progress: Float get() = if (total == 0) 0f else done.toFloat() / total
 
+    /**
+     * Minutes de conversation qui restent avant le niveau suivant : les missions et l'appel test
+     * pas encore validés, à la durée prévue par chaque étape. Les notes à lire n'en font pas partie.
+     */
+    val conversationMinutesLeft: Int
+        get() = steps.filter { it.status != StepStatus.Done && it.kind != StepKind.Note }.sumOf { it.minutes }
+
     /** L'étape à faire maintenant : la première pas encore faite. */
     val current: PathStep? get() = steps.firstOrNull { it.status != StepStatus.Done }
 }

@@ -864,4 +864,14 @@
     <string name="me_security_value">Qui peut m'écrire, bloqués</string>
     <string name="me_account">Compte</string>
     <string name="me_account_value">E-mail, mot de passe</string>
+    <string name="me_path_eta_hours">%1$s dans ~%2$d h de conversation</string>
+    <string name="me_path_eta_minutes">%1$s dans ~%2$d min de conversation</string>
+    <string name="edit_section_identity">Qui je suis</string>
+    <string name="edit_section_interests">Centres d'intérêt</string>
+    <string name="edit_section_voice">Ma voix</string>
+    <string name="edit_save">Enregistrer</string>
+    <string name="edit_name_required">Ton prénom ne peut pas être vide.</string>
+    <string name="edit_interests_min">Choisis au moins %1$d centres d'intérêt.</string>
+    <string name="edit_show_city">Afficher ma ville</string>
+    <string name="edit_show_city_detail">Sinon, tes partenaires ne voient que ton pays.</string>
 </resources>

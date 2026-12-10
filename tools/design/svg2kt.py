@@ -79,13 +79,17 @@ def color(c, alpha=1.0):
     if c == 'fff': c = 'ffffff'
     return 'Color(0xFF%s)' % c.upper()
 
+MIRRORED = {'i-back', 'i-send'}
+
 def kt_vector(sid, name, mono, default_stroke=1.9):
     m = symbol(sid)
     vb = re.search(r'viewBox="([^"]+)"', m.group(1)).group(1).split()
     out = []
     base = {'fill': 'none', 'stroke': 'currentColor', 'stroke-width': str(default_stroke)} if mono else {'fill': 'black'}
     walk(m.group(2), base, out)
-    lines = [f'ImageVector.Builder("{name}", {fmt(vb[2])}.dp, {fmt(vb[3])}.dp, {fmt(vb[2])}f, {fmt(vb[3])}f)']
+    # Les pictogrammes orientés (retour, envoi) se retournent dans une interface de droite à gauche.
+    mirror = ', autoMirror = true' if name in MIRRORED else ''
+    lines = [f'ImageVector.Builder("{name}", {fmt(vb[2])}.dp, {fmt(vb[3])}.dp, {fmt(vb[2])}f, {fmt(vb[3])}f{mirror})']
     for d, st in out:
         op = float(st.get('opacity', 1))
         if mono:

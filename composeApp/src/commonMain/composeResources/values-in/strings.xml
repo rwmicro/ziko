@@ -848,4 +848,14 @@
     <string name="me_security_value">Siapa yang bisa menghubungi, diblokir</string>
     <string name="me_account">Akun</string>
     <string name="me_account_value">Email, kata sandi</string>
+    <string name="me_path_eta_hours">%1$s dalam ~%2$d jam percakapan</string>
+    <string name="me_path_eta_minutes">%1$s dalam ~%2$d menit percakapan</string>
+    <string name="edit_section_identity">Tentang aku</string>
+    <string name="edit_section_interests">Minat</string>
+    <string name="edit_section_voice">Suaraku</string>
+    <string name="edit_save">Simpan</string>
+    <string name="edit_name_required">Nama depan tidak boleh kosong.</string>
+    <string name="edit_interests_min">Pilih minimal %1$d minat.</string>
+    <string name="edit_show_city">Tampilkan kotaku</string>
+    <string name="edit_show_city_detail">Kalau tidak, partnermu hanya melihat negaramu.</string>
 </resources>

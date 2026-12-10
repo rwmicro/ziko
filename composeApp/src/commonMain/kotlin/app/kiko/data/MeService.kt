@@ -3,6 +3,7 @@ package app.kiko.data
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Count
 import kotlinx.coroutines.CancellationException
@@ -54,10 +55,8 @@ class SupabaseMeService(
         val me = client.auth.currentUserOrNull()?.id ?: return MeSummary()
         val profile =
             quietly {
-                client
-                    .from("profiles")
-                    .select(Columns.list("city", "show_city", "time_zone")) { filter { eq("id", me) } }
-                    .decodeSingleOrNull<MyProfileRow>()
+                // La ville n'est plus lisible directement (durcissement) : my_profile ne renvoie que la mienne.
+                client.postgrest.rpc("my_profile").decodeAs<MyProfileRow>()
             }
         val languages =
             quietly {
