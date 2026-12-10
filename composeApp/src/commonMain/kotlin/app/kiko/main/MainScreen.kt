@@ -342,6 +342,7 @@ fun MainScreen(
                 learning = learning,
                 native = native,
                 partners = accepted.map { PathPartner(it.partnerId, it.partnerName, it.id) },
+                partnerService = partners,
             )
         }
         routeToast?.let {

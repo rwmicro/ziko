@@ -5,6 +5,7 @@ import app.kiko.calls.CallEndScreen
 import app.kiko.data.FeedService
 import app.kiko.data.LearnService
 import app.kiko.data.NoteDetail
+import app.kiko.data.PartnerService
 import app.kiko.data.PathPartner
 import app.kiko.data.ProfileService
 import app.kiko.feed.NewPostScreen
@@ -76,6 +77,7 @@ internal fun RouteHost(
     learning: String,
     native: String,
     partners: List<PathPartner>,
+    partnerService: PartnerService,
 ) {
     when (route) {
         is Route.NewPost -> NewPostScreen(feed, learning, route.prompt, actions.pop, actions.onPublished)
@@ -110,7 +112,7 @@ internal fun RouteHost(
             )
         Route.Notebook -> NotebookScreen(learn, learning, actions.pop)
         Route.Proposals -> ProposalsScreen(learn, actions.pop)
-        Route.MyProfile -> MyProfileScreen(feed, profile, firstName, actions.pop)
+        Route.MyProfile -> MyProfileScreen(partnerService, feed, profile, firstName, actions.pop)
         Route.EditProfile -> EditProfileScreen(profile, actions.pop, actions.onProfileSaved)
         is Route.CallEnd ->
             CallEndScreen(

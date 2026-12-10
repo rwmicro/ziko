@@ -345,12 +345,15 @@
     <string name="me_city_time">%1$s · pukul %2$s</string>
     <string name="me_delete_account">Hapus akunku</string>
     <plurals name="me_notebook_due">
-        <item quantity="other">Pengulangan berjarak · %1$d kata hari ini</item>
+        <item quantity="other">%1$d perlu diulang hari ini</item>
+    </plurals>
+    <plurals name="me_notebook_words">
+        <item quantity="other">%1$d kata</item>
     </plurals>
     <string name="me_notebook_empty">Simpan koreksi dari partnermu, kamu bisa mengulanginya di sini.</string>
     <string name="me_notebook_review">Ulangi</string>
     <string name="me_notebook_title">Catatanku</string>
-    <string name="me_notebook_up_to_date">Pengulangan berjarak · tidak ada yang perlu diulang hari ini</string>
+    <string name="me_notebook_up_to_date">tidak ada yang perlu diulang hari ini</string>
     <string name="me_settings">Pengaturan</string>
     <string name="me_sign_out">Keluar</string>
     <plurals name="me_stat_corrections">
@@ -459,7 +462,7 @@
     <string name="partners_empty_title">Belum ada siapa-siapa</string>
     <string name="partners_load_failed">Gagal memuat partner</string>
     <string name="partners_loading">Lézo sedang mencari partnermu…</string>
-    <string name="partners_search">Cari nama atau kota</string>
+    <string name="partners_search">Cari bahasa atau kota</string>
     <string name="per_month">per bulan</string>
     <string name="photo_invalid">Foto ini tidak bisa dikirim: pilih gambar JPEG, PNG, atau WebP di bawah 10 MB.</string>
     <string name="photo_unreadable">Foto tidak bisa dibuka</string>
@@ -672,7 +675,7 @@
     <string name="post_record_hint">Bacakan teksmu, nanti dikoreksi</string>
     <string name="post_mic_denied">Mikrofon tidak diizinkan.</string>
     <string name="post_show_on_profile">Tampilkan di profilku</string>
-    <string name="post_show_on_profile_detail">Unggahanmu tetap ada di profilmu</string>
+    <string name="post_show_on_profile_detail">Unggahanmu tetap tersusun di grid profilmu</string>
     <string name="post_allow_corrections">Izinkan koreksi</string>
     <string name="post_allow_corrections_detail">Semua orang bisa mengoreksimu</string>
     <string name="post_partners_only">Hanya terlihat oleh partnerku</string>
@@ -736,7 +739,7 @@
     <string name="notebook_all">Semua kataku · %1$d</string>
     <string name="notebook_delete">Hapus dari buku catatan</string>
     <string name="challenges_title">Tantangan</string>
-    <string name="challenges_streak">RUNTUTAN BERDUA</string>
+    <string name="challenges_streak">Runtutan berdua</string>
     <string name="challenges_streak_with">bersama %1$s</string>
     <string name="challenges_me_done">✓ Kamu sudah menulis</string>
     <string name="challenges_me_todo">Giliranmu menulis</string>
@@ -817,11 +820,9 @@
     <string name="profile_rating">rata-rata %1$s ★</string>
     <string name="partners_filter">Filter</string>
     <string name="partners_filter_active">Filter · %1$d</string>
-    <string name="partners_filter_language">Bahasa</string>
-    <string name="partners_filter_awake">Ada di jam yang sama</string>
-    <string name="partners_filter_awake_detail">Di tempatnya sedang pukul 08.00–23.00</string>
+    <string name="partners_filter_language">Bahasa yang dikuasai</string>
     <string name="partners_filter_country">Negara</string>
-    <string name="partners_filter_reset">Hapus semua</string>
+    <string name="partners_filter_reset">Atur ulang</string>
     <string name="profile_tab_replies">Balasan</string>
     <string name="profile_replies_empty">%1$s belum menjawab pertanyaan hari ini.</string>
     <string name="profile_voice">Suaranya · %1$s</string>
@@ -835,7 +836,7 @@
     <string name="post_translating">Menerjemahkan…</string>
     <string name="post_translate_failed">Terjemahan gagal. Coba lagi dengan koneksi internet.</string>
     <plurals name="partners_filter_show">
-        <item quantity="other">Lihat %1$d orang</item>
+        <item quantity="other">Lihat %1$d partner</item>
     </plurals>
     <plurals name="feed_note_reviewed">
         <item quantity="other">%1$s · diperiksa %2$d penutur asli</item>
@@ -858,4 +859,17 @@
     <string name="edit_interests_min">Pilih minimal %1$d minat.</string>
     <string name="edit_show_city">Tampilkan kotaku</string>
     <string name="edit_show_city_detail">Kalau tidak, partnermu hanya melihat negaramu.</string>
+    <string name="partners_filter_available">Waktu luang</string>
+    <string name="partners_filter_your_time">menurut jammu</string>
+    <string name="partners_filter_evenings">Malam hariku</string>
+    <string name="partners_filter_weekend">Akhir pekan</string>
+    <string name="partners_filter_near">Selisih ≤ 3 jam</string>
+    <string name="partners_filter_country_hint">bisa pilih beberapa</string>
+    <string name="partners_filter_country_search">Cari negara</string>
+    <string name="partners_all_countries">Semua negara</string>
+    <string name="partners_countries_count">%1$d negara</string>
+    <string name="partners_available_chip">Cocok dengan jamku</string>
+    <string name="filter_corrections">Koreksi</string>
+    <string name="filter_streaks">Beruntun</string>
+    <string name="chats_new">Obrolan baru</string>
 </resources>

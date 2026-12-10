@@ -194,6 +194,21 @@ object KikoIcons {
         line("photo", "M 4 6 h 16 v 13 H 4 Z", "M 8.5 10.5 a 1.5 1.5 0 1 0 0.01 0", "M 4 17 l 5 -4.5 4 3.5 3 -2.5 4 3.5")
     }
 
+    /** `i-wave` : l'onde de « Vocal » (maquette 33). */
+    val Voice: ImageVector by lazy { line("i-wave", "M 4 10 v 4 M 8 7 v 10 M 12 4 v 16 M 16 8 v 8 M 20 11 v 2") }
+
+    /** `i-text` : les lignes de « Texte » (maquette 33). */
+    val Text: ImageVector by lazy { line("i-text", "M 5 6 h 14 M 5 11 h 14 M 5 16 h 9") }
+
+    /** `i-grid` : « Mes publications » (maquette 31). */
+    val Grid: ImageVector by lazy {
+        line(
+            "i-grid",
+            "M 6 4 H 18 A 2 2 0 0 1 20 6 V 18 A 2 2 0 0 1 18 20 H 6 A 2 2 0 0 1 4 18 V 6 A 2 2 0 0 1 6 4 Z",
+            "M 9.3 4 v 16 M 14.7 4 v 16 M 4 9.3 h 16 M 4 14.7 h 16",
+        )
+    }
+
     /** Absent des maquettes : le drapeau de « Signaler » (maquette 15). */
     val Flag: ImageVector by lazy { line("flag", "M 6 21 V 4", "M 6 4 h 11 l -2.5 4 2.5 4 H 6") }
 

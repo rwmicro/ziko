@@ -140,9 +140,18 @@ fun KikoToast(message: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Feuille du bas (`.sheet`) : poignée, titre, contenu. La gestion modale reste à l'appelant. */
+/**
+ * Feuille du bas (`.sheet`) : poignée, titre, contenu. La gestion modale reste à l'appelant.
+ * [action] se place à droite du titre, par exemple « Réinitialiser ».
+ */
 @Composable
-fun KikoSheet(title: String, modifier: Modifier = Modifier, counter: String? = null, content: @Composable ColumnScope.() -> Unit) {
+fun KikoSheet(
+    title: String,
+    modifier: Modifier = Modifier,
+    counter: String? = null,
+    action: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val c = Kiko.colors
     Column(
         modifier
@@ -156,6 +165,7 @@ fun KikoSheet(title: String, modifier: Modifier = Modifier, counter: String? = n
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = Kiko.type.title, color = c.ink, modifier = Modifier.weight(1f))
             if (counter != null) Text(counter, style = Kiko.type.micro, color = c.mid)
+            action?.invoke()
         }
         content()
     }

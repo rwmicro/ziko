@@ -4,6 +4,7 @@ package app.kiko.chats
 
 import app.kiko.data.ChatMessage
 import app.kiko.data.Conversation
+import app.kiko.data.ConversationStatus
 import app.kiko.data.MessageKind
 import app.kiko.i18n.DateWords
 import app.kiko.i18n.UiText
@@ -12,7 +13,9 @@ import app.kiko.resources.Res
 import app.kiko.resources.common_photo
 import app.kiko.resources.common_voice_message
 import app.kiko.resources.filter_all_chats
+import app.kiko.resources.filter_corrections
 import app.kiko.resources.filter_requests
+import app.kiko.resources.filter_streaks
 import app.kiko.resources.filter_unread
 import app.kiko.resources.kind_call
 import app.kiko.resources.kind_correction
@@ -174,19 +177,32 @@ fun slotTitle(at: Instant, now: Instant, zone: TimeZone): String {
     return "$day · ${clockTime(at, zone)}"
 }
 
-/** Filtres en haut de la liste. */
+/**
+ * Filtres en haut de la liste (maquette 14). Les demandes reçues n'y sont pas : elles passent
+ * par la ligne « Demandes », qui ouvre [Requests].
+ */
 enum class ChatFilter(val label: StringResource) {
     All(Res.string.filter_all_chats),
     Unread(Res.string.filter_unread),
+    Corrections(Res.string.filter_corrections),
+    Streaks(Res.string.filter_streaks),
     Requests(Res.string.filter_requests),
+    ;
+
+    companion object {
+        /** Les pastilles affichées. */
+        val chips = listOf(All, Unread, Corrections, Streaks)
+    }
 }
 
 fun List<Conversation>.filtered(filter: ChatFilter, query: String): List<Conversation> {
     val q = query.trim()
     return filter { c ->
         val byFilter = when (filter) {
-            ChatFilter.All -> true
+            ChatFilter.All -> !c.isIncomingRequest
             ChatFilter.Unread -> c.unread > 0
+            ChatFilter.Corrections -> c.lastMessageKind == MessageKind.Correction
+            ChatFilter.Streaks -> c.status == ConversationStatus.Accepted && c.streak > 0
             ChatFilter.Requests -> c.isIncomingRequest
         }
         byFilter && (q.isEmpty() || c.partnerName.contains(q, ignoreCase = true) || (c.lastMessage?.contains(q, ignoreCase = true) ?: false))

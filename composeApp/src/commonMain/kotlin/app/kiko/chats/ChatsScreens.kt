@@ -85,6 +85,7 @@ import app.kiko.resources.chats_empty_title
 import app.kiko.resources.chats_find_partner
 import app.kiko.resources.chats_load_failed
 import app.kiko.resources.chats_loading
+import app.kiko.resources.chats_new
 import app.kiko.resources.chats_no_match
 import app.kiko.resources.chats_nothing_here
 import app.kiko.resources.chats_offline_list
@@ -189,17 +190,27 @@ private fun ChatList(store: ChatStore, contentPadding: PaddingValues, onFindPart
 
     val names = ChatFilter.entries.associateWith { stringResource(it.label) }
     fun labelOf(f: ChatFilter) = when (f) {
-        ChatFilter.All -> names.getValue(f)
         ChatFilter.Unread -> if (unread > 0) "${names.getValue(f)} $unread" else names.getValue(f)
         ChatFilter.Requests -> if (requests > 0) "${names.getValue(f)} $requests" else names.getValue(f)
+        else -> names.getValue(f)
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
+        // Maquette 14 : le crayon « nouvelle discussion » seul en haut à droite, au-dessus du titre.
+        Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.CenterEnd) {
+            val newChat = stringResource(Res.string.chats_new)
+            Box(
+                Modifier.size(44.dp).clickable(role = Role.Button, onClickLabel = newChat, onClick = onFindPartners),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(KikoIcons.Pencil, contentDescription = newChat, tint = Kiko.colors.ink)
+            }
+        }
         Text(
             stringResource(Res.string.tab_chats),
             style = Kiko.type.title,
             color = Kiko.colors.ink,
-            modifier = Modifier.padding(top = 28.dp, bottom = 12.dp),
+            modifier = Modifier.padding(bottom = 12.dp),
         )
         if (store.offline && all.isNotEmpty()) {
             Text(
@@ -215,10 +226,12 @@ private fun ChatList(store: ChatStore, contentPadding: PaddingValues, onFindPart
             Modifier.fillMaxWidth(),
             placeholder = stringResource(Res.string.common_search),
         )
+        // « Demandes » n'est pas une pastille : on y entre par la ligne en tête de liste.
+        val chips = if (filter == ChatFilter.Requests) ChatFilter.chips + ChatFilter.Requests else ChatFilter.chips
         KikoFilterChips(
-            options = ChatFilter.entries.map(::labelOf),
+            options = chips.map(::labelOf),
             selected = labelOf(filter),
-            onSelect = { label -> filter = ChatFilter.entries.first { labelOf(it) == label } },
+            onSelect = { label -> filter = chips.first { labelOf(it) == label } },
             modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
         )
         when {

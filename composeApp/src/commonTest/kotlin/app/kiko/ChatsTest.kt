@@ -105,6 +105,15 @@ class ChatsTest {
         assertEquals(listOf("Ayu", "Sari"), list.filtered(ChatFilter.Unread, "").map { it.partnerName })
         assertEquals(listOf("Sari"), list.filtered(ChatFilter.Requests, "").map { it.partnerName })
         assertEquals(listOf("Budi"), list.filtered(ChatFilter.All, "bud").map { it.partnerName })
+        // Les demandes reçues restent dans la ligne « Demandes », pas dans « Toutes ».
+        assertEquals(listOf("Ayu", "Budi"), list.filtered(ChatFilter.All, "").map { it.partnerName })
+        val more = listOf(
+            conv("Ayu").copy(streak = 4),
+            conv("Putri").copy(lastMessageKind = MessageKind.Correction),
+            conv("Budi", ConversationStatus.Requested, byMe = true).copy(streak = 2),
+        )
+        assertEquals(listOf("Ayu"), more.filtered(ChatFilter.Streaks, "").map { it.partnerName })
+        assertEquals(listOf("Putri"), more.filtered(ChatFilter.Corrections, "").map { it.partnerName })
     }
 
     @Test

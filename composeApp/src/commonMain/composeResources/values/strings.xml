@@ -349,13 +349,17 @@
     <string name="me_city_time">%1$s · il est %2$s</string>
     <string name="me_delete_account">Supprimer mon compte</string>
     <plurals name="me_notebook_due">
-        <item quantity="one">Révisions espacées · %1$d mot aujourd'hui</item>
-        <item quantity="other">Révisions espacées · %1$d mots aujourd'hui</item>
+        <item quantity="one">%1$d à revoir aujourd'hui</item>
+        <item quantity="other">%1$d à revoir aujourd'hui</item>
+    </plurals>
+    <plurals name="me_notebook_words">
+        <item quantity="one">%1$d mot</item>
+        <item quantity="other">%1$d mots</item>
     </plurals>
     <string name="me_notebook_empty">Garde les corrections de tes partenaires, tu les réviseras ici.</string>
     <string name="me_notebook_review">Réviser</string>
     <string name="me_notebook_title">Mon carnet</string>
-    <string name="me_notebook_up_to_date">Révisions espacées · rien à revoir aujourd'hui</string>
+    <string name="me_notebook_up_to_date">rien à revoir aujourd'hui</string>
     <string name="me_settings">Réglages</string>
     <string name="me_sign_out">Me déconnecter</string>
     <plurals name="me_stat_corrections">
@@ -468,7 +472,7 @@
     <string name="partners_empty_title">Personne pour l'instant</string>
     <string name="partners_load_failed">Impossible de charger les partenaires</string>
     <string name="partners_loading">Lézo cherche tes partenaires…</string>
-    <string name="partners_search">Rechercher un prénom, une ville</string>
+    <string name="partners_search">Rechercher une langue, une ville</string>
     <string name="per_month">par mois</string>
     <string name="photo_invalid">Cette photo n'a pas pu être envoyée : choisis une image JPEG, PNG ou WebP de moins de 10 Mo.</string>
     <string name="photo_unreadable">Photo illisible</string>
@@ -684,7 +688,7 @@
     <string name="post_record_hint">Lis ton texte à voix haute, on te corrigera</string>
     <string name="post_mic_denied">Le micro n'est pas autorisé.</string>
     <string name="post_show_on_profile">Afficher sur mon profil</string>
-    <string name="post_show_on_profile_detail">Tes publications restent sur ton profil</string>
+    <string name="post_show_on_profile_detail">Tes publications restent en grille sur ton profil</string>
     <string name="post_allow_corrections">Autoriser les corrections</string>
     <string name="post_allow_corrections_detail">Tout le monde peut te corriger</string>
     <string name="post_partners_only">Visible par mes partenaires seulement</string>
@@ -748,7 +752,7 @@
     <string name="notebook_all">Tous mes mots · %1$d</string>
     <string name="notebook_delete">Retirer du carnet</string>
     <string name="challenges_title">Défis</string>
-    <string name="challenges_streak">SÉRIE À DEUX</string>
+    <string name="challenges_streak">Série à deux</string>
     <string name="challenges_streak_with">avec %1$s</string>
     <string name="challenges_me_done">✓ Tu as écrit</string>
     <string name="challenges_me_todo">À toi d'écrire</string>
@@ -831,11 +835,9 @@
     <string name="profile_rating">%1$s ★ en moyenne</string>
     <string name="partners_filter">Filtrer</string>
     <string name="partners_filter_active">Filtres · %1$d</string>
-    <string name="partners_filter_language">Langue</string>
-    <string name="partners_filter_awake">Disponible à ton heure</string>
-    <string name="partners_filter_awake_detail">Il est entre 8 h et 23 h chez la personne</string>
+    <string name="partners_filter_language">Langue qu'il parle</string>
     <string name="partners_filter_country">Pays</string>
-    <string name="partners_filter_reset">Tout effacer</string>
+    <string name="partners_filter_reset">Réinitialiser</string>
     <string name="profile_tab_replies">Réponses</string>
     <string name="profile_replies_empty">%1$s n'a pas encore répondu à une question du jour.</string>
     <string name="profile_voice">Sa voix · %1$s</string>
@@ -849,8 +851,8 @@
     <string name="post_translating">Traduction…</string>
     <string name="post_translate_failed">La traduction n'a pas marché. Réessaie avec du réseau.</string>
     <plurals name="partners_filter_show">
-        <item quantity="one">Voir %1$d personne</item>
-        <item quantity="other">Voir %1$d personnes</item>
+        <item quantity="one">Voir %1$d partenaire</item>
+        <item quantity="other">Voir %1$d partenaires</item>
     </plurals>
     <plurals name="feed_note_reviewed">
         <item quantity="one">%1$s · relue par %2$d natif</item>
@@ -874,4 +876,17 @@
     <string name="edit_interests_min">Choisis au moins %1$d centres d'intérêt.</string>
     <string name="edit_show_city">Afficher ma ville</string>
     <string name="edit_show_city_detail">Sinon, tes partenaires ne voient que ton pays.</string>
+    <string name="partners_filter_available">Disponible</string>
+    <string name="partners_filter_your_time">à ton heure</string>
+    <string name="partners_filter_evenings">Mes soirées</string>
+    <string name="partners_filter_weekend">Le week-end</string>
+    <string name="partners_filter_near">Décalage ≤ 3 h</string>
+    <string name="partners_filter_country_hint">plusieurs choix possibles</string>
+    <string name="partners_filter_country_search">Rechercher un pays</string>
+    <string name="partners_all_countries">Tous les pays</string>
+    <string name="partners_countries_count">%1$d pays</string>
+    <string name="partners_available_chip">Dispo à mes heures</string>
+    <string name="filter_corrections">Corrections</string>
+    <string name="filter_streaks">Séries</string>
+    <string name="chats_new">Nouvelle discussion</string>
 </resources>

@@ -36,6 +36,17 @@ class DemoPartnerService : PartnerService {
         return partners.toList()
     }
 
+    /** Martin, la personne de la démo, vu par les autres. */
+    override suspend fun myCard(): Partner {
+        delay(200)
+        return Partner(
+            id = "me", firstName = "Martin", age = 29, city = "Lyon", countryCode = "FR", timeZone = "Europe/Paris",
+            verified = true, lastSeen = Clock.System.now(), nativeLanguage = "fr", learningLanguage = "id",
+            learningLevel = "A2", correction = "major_only", interests = listOf("Cinéma", "Cuisine", "Voyage"),
+            commonInterests = emptyList(),
+        )
+    }
+
     private var greeted = 0
 
     /** Comme le serveur : au-delà de la limite gratuite du jour, le salut est refusé (maquette 11). */

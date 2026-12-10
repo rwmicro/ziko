@@ -5,13 +5,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -28,8 +30,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,7 +67,6 @@ import app.kiko.resources.challenges_streak_with
 import app.kiko.resources.challenges_title
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoAvatarPair
-import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoEmptyState
 import app.kiko.ui.components.KikoErrorText
 import app.kiko.ui.components.KikoIcons
@@ -146,61 +152,81 @@ private fun StreakCard(
     onOpen: () -> Unit,
 ) {
     val c = Kiko.colors
-    Column(
+    val shape = RoundedCornerShape(26.dp)
+    // Maquette 30 : la carte rouge en relief, un halo clair en haut à droite, la flamme en soleil.
+    Box(
         Modifier
             .fillMaxWidth()
-            .background(c.sunLight, RoundedCornerShape(26.dp))
-            .clickable(role = Role.Button, onClick = onOpen)
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            KikoAvatarPair(firstName, s.partnerName, size = 48.dp)
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.challenges_streak), style = Kiko.type.label, color = c.sunInk)
-                Text(
-                    stringResource(Res.string.challenges_streak_with, s.partnerName),
-                    style = Kiko.type.name,
-                    color = c.ink,
+            .background(c.primaryEdge, shape)
+            .padding(bottom = 5.dp)
+            .clip(shape)
+            .background(c.primaryFill)
+            .drawBehind {
+                drawCircle(
+                    Color.White.copy(alpha = 0.12f),
+                    radius = 85.dp.toPx(),
+                    center = Offset(size.width - 45.dp.toPx(), 55.dp.toPx()),
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(KikoIcons.Flame, null, tint = c.primary, modifier = Modifier.size(26.dp))
-                Text(s.days.toString(), style = Kiko.type.display.copy(fontSize = 36.sp), color = c.ink)
+            .clickable(role = Role.Button, onClick = onOpen),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                KikoAvatarPair(firstName, s.partnerName, size = 50.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(Res.string.challenges_streak), style = Kiko.type.name, color = Color.White)
+                    Text(
+                        stringResource(Res.string.challenges_streak_with, s.partnerName),
+                        style = Kiko.type.caption,
+                        color = Color.White.copy(alpha = 0.85f),
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(KikoIcons.Flame, null, tint = c.sun, modifier = Modifier.size(24.dp))
+                    Text(s.days.toString(), style = Kiko.type.display.copy(fontSize = 34.sp), color = c.sun)
+                }
             }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip(
-                stringResource(if (s.meToday) Res.string.challenges_me_done else Res.string.challenges_me_todo),
-                s.meToday,
-            )
-            Chip(
-                stringResource(
-                    if (s.partnerToday) Res.string.challenges_partner_done else Res.string.challenges_partner_waiting,
-                    s.partnerName,
-                ),
-                s.partnerToday,
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip(
+                    stringResource(if (s.meToday) Res.string.challenges_me_done else Res.string.challenges_me_todo),
+                    s.meToday,
+                    Modifier.weight(1f),
+                )
+                Chip(
+                    stringResource(
+                        if (s.partnerToday) Res.string.challenges_partner_done
+                        else Res.string.challenges_partner_waiting,
+                        s.partnerName,
+                    ),
+                    s.partnerToday,
+                    Modifier.weight(1f),
+                )
+            }
         }
     }
 }
 
+/** Fait : blanc plein, texte vert. En attente : blanc voilé sur le rouge. */
 @Composable
 private fun Chip(
     text: String,
     done: Boolean,
+    modifier: Modifier = Modifier,
 ) {
     val c = Kiko.colors
     Text(
         text,
         style = Kiko.type.captionStrong,
-        color = if (done) c.okInk else c.mid,
+        color = if (done) c.okInk else Color.White,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier =
-            Modifier
+            modifier
                 .background(
-                    if (done) c.okLight else c.surface,
-                    CircleShape,
-                ).padding(horizontal = 12.dp, vertical = 7.dp),
+                    if (done) Color.White else Color.White.copy(alpha = 0.2f),
+                    RoundedCornerShape(14.dp),
+                ).padding(horizontal = 10.dp, vertical = 11.dp),
     )
 }
 
@@ -210,28 +236,28 @@ private fun Quest(
     d: DuoView,
     partner: String,
 ) {
-    val c = Kiko.colors
     val messagesDone = d.messages >= DuoView.GOAL_MESSAGES
     val correctionsDone = d.corrections >= DuoView.GOAL_CORRECTIONS
     val callDone = d.callSeconds >= DuoView.GOAL_CALL_SECONDS
     KikoSectionLabel(stringResource(Res.string.challenges_quest))
-    KikoCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
+    // Maquette 30 : pas de carte, trois pastilles reliées par un trait ; l'étape en cours a sa barre.
+    Column {
         QuestRow(
             1,
             stringResource(Res.string.challenges_messages, DuoView.GOAL_MESSAGES),
-            if (messagesDone) stringResource(Res.string.challenges_done) else "${d.messages}/${DuoView.GOAL_MESSAGES}",
+            if (messagesDone) stringResource(Res.string.challenges_done) else null,
             done = messagesDone,
             current = !messagesDone,
+            progress = d.messages to DuoView.GOAL_MESSAGES,
         )
-        HorizontalDivider(color = c.hair)
         QuestRow(
             2,
             stringResource(Res.string.challenges_corrections, DuoView.GOAL_CORRECTIONS),
-            "${d.corrections.coerceAtMost(DuoView.GOAL_CORRECTIONS)}/${DuoView.GOAL_CORRECTIONS}",
+            if (correctionsDone) stringResource(Res.string.challenges_done) else null,
             done = correctionsDone,
             current = messagesDone && !correctionsDone,
+            progress = d.corrections to DuoView.GOAL_CORRECTIONS,
         )
-        HorizontalDivider(color = c.hair)
         QuestRow(
             3,
             stringResource(Res.string.challenges_call, DuoView.GOAL_CALL_SECONDS / 60, partner),
@@ -244,6 +270,7 @@ private fun Quest(
             },
             done = callDone,
             current = messagesDone && correctionsDone && !callDone,
+            last = true,
         )
     }
 }
@@ -255,34 +282,50 @@ private fun QuestRow(
     detail: String?,
     done: Boolean,
     current: Boolean,
+    progress: Pair<Int, Int>? = null,
+    last: Boolean = false,
 ) {
     val c = Kiko.colors
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        val (bg, fg) =
-            when {
-                done -> c.ok to Color.White
-                current -> c.sun to c.sunInk
-                else -> c.hair to c.mid
-            }
-        Box(Modifier.size(32.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
-            if (done) {
-                Icon(
-                    KikoIcons.Check,
-                    null,
-                    tint = fg,
-                    modifier = Modifier.size(16.dp),
-                )
-            } else {
-                Text("$n", style = Kiko.type.captionStrong, color = fg)
-            }
+    val (bg, fg) =
+        when {
+            done -> c.ok to Color.White
+            current -> c.sun to c.sunInk
+            else -> c.hair to c.mid
         }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = Kiko.type.bodyStrong, color = if (done) c.mid else c.ink)
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(36.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
+                if (done) {
+                    Icon(KikoIcons.Check, null, tint = fg, modifier = Modifier.size(17.dp))
+                } else {
+                    Text("$n", style = Kiko.type.bodyStrong, color = fg)
+                }
+            }
+            if (!last) Box(Modifier.width(4.dp).weight(1f).background(if (done) c.ok else c.hair))
+        }
+        Column(Modifier.weight(1f).padding(top = 6.dp, bottom = if (last) 4.dp else 18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = Kiko.type.bodyStrong, color = c.ink, modifier = Modifier.weight(1f))
+                if (current && progress != null) {
+                    Text(
+                        "${progress.first.coerceAtMost(progress.second)}/${progress.second}",
+                        style = Kiko.type.captionStrong,
+                        color = c.sunInk,
+                    )
+                }
+            }
             if (detail != null) Text(detail, style = Kiko.type.micro, color = c.mid)
+            if (current && progress != null) {
+                val fraction = progress.first.toFloat() / progress.second
+                Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(10.dp).background(c.hair, CircleShape)) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                            .height(10.dp)
+                            .background(c.sunEdge, CircleShape),
+                    )
+                }
+            }
         }
     }
 }
@@ -308,10 +351,10 @@ private fun OtherStreak(
                     stringResource(Res.string.challenges_other_waiting)
                 },
                 style = Kiko.type.micro,
-                color = if (s.meToday) c.ok else c.primary,
+                color = c.mid,
             )
         }
-        Icon(KikoIcons.Flame, null, tint = c.primary, modifier = Modifier.size(18.dp))
-        Text(s.days.toString(), style = Kiko.type.name, color = c.ink)
+        Icon(KikoIcons.Flame, null, tint = c.apricot, modifier = Modifier.size(18.dp))
+        Text(s.days.toString(), style = Kiko.type.name, color = c.apricot)
     }
 }

@@ -10,10 +10,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -29,8 +32,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kiko.chats.MediaFile
 import app.kiko.data.FeedService
@@ -63,9 +70,7 @@ import app.kiko.resources.post_show_on_profile_detail
 import app.kiko.resources.post_text_placeholder
 import app.kiko.resources.post_title
 import app.kiko.resources.voice_too_short
-import app.kiko.ui.components.KikoBackHeader
-import app.kiko.ui.components.KikoButton
-import app.kiko.ui.components.KikoButtonSize
+import app.kiko.ui.components.KikoDivider
 import app.kiko.ui.components.KikoErrorText
 import app.kiko.ui.components.KikoFullScreen
 import app.kiko.ui.components.KikoIcons
@@ -75,16 +80,18 @@ import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.components.KikoToggleRow
 import app.kiko.ui.components.clockDuration
 import app.kiko.ui.components.guarded
+import app.kiko.ui.components.relief
 import app.kiko.ui.theme.Kiko
+import app.kiko.ui.theme.KikoDepth
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
 
 /**
  * Nouvelle publication (maquette 33) : une photo, un vocal ou un texte, dans la langue apprise.
@@ -219,15 +226,7 @@ internal fun NewPostScreen(
 
     KikoFullScreen {
         Column(Modifier.fillMaxSize()) {
-            KikoBackHeader(stringResource(Res.string.post_title), onBack = onClose, close = true) {
-                KikoButton(
-                    stringResource(Res.string.post_publish),
-                    ::publish,
-                    size = KikoButtonSize.Small,
-                    enabled = ready,
-                    keepCase = true,
-                )
-            }
+            PostHeader(ready = ready, onCancel = onClose, onPublish = ::publish)
             KikoScrollColumn(Modifier.weight(1f)) {
                 val labels =
                     listOf(
@@ -239,6 +238,7 @@ internal fun NewPostScreen(
                     options = labels.map { it.second },
                     selected = labels.first { it.first == kind }.second,
                     onSelect = { label -> kind = labels.first { it.second == label }.first },
+                    icons = labels.associate { (k, label) -> label to k.icon },
                 )
                 prompt?.let {
                     Text(it, style = Kiko.type.bodyStrong, color = c.primaryDark)
@@ -279,26 +279,26 @@ internal fun NewPostScreen(
                     }
                     PostKind.Voice -> {
                         val recording = recordingSince != null
+                        val seconds = if (recording) elapsed else voiceSeconds
+                        // Maquette 33 : la carte rouge, l'onde qui se remplit, le minuteur et le gros bouton blanc.
                         Column(
                             Modifier
                                 .fillMaxWidth()
-                                .background(
-                                    c.primaryLight,
-                                    RoundedCornerShape(22.dp),
-                                ).padding(18.dp),
+                                .relief(RoundedCornerShape(26.dp), c.primaryFill, c.primaryEdge, KikoDepth.large)
+                                .background(c.primaryFill, RoundedCornerShape(26.dp))
+                                .padding(horizontal = 18.dp, vertical = 22.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            Text(
-                                clockDuration(if (recording) elapsed else voiceSeconds),
-                                style = Kiko.type.title,
-                                color = c.primaryDark,
-                            )
+                            RecordingWave(seconds.toFloat() / WAVE_SECONDS)
+                            Text(clockDuration(seconds), style = Kiko.type.title, color = Color.White)
                             Box(
                                 Modifier
-                                    .size(72.dp)
+                                    .size(84.dp)
+                                    .background(Color.White.copy(alpha = 0.28f), CircleShape)
+                                    .padding(8.dp)
                                     .clip(CircleShape)
-                                    .background(if (recording) c.error else c.primaryFill)
+                                    .background(Color.White)
                                     .clickable(
                                         role = Role.Button,
                                         onClickLabel =
@@ -309,25 +309,29 @@ internal fun NewPostScreen(
                                     ),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(
-                                    if (recording) KikoIcons.Stop else KikoIcons.Mic,
-                                    null,
-                                    tint = c.onPrimary,
-                                    modifier = Modifier.size(32.dp),
-                                )
+                                if (recording) {
+                                    Box(Modifier.size(26.dp).background(c.error, RoundedCornerShape(7.dp)))
+                                } else {
+                                    Icon(KikoIcons.Mic, null, tint = c.primary, modifier = Modifier.size(32.dp))
+                                }
                             }
-                            Text(stringResource(Res.string.post_record_hint), style = Kiko.type.caption, color = c.mid)
-                            voice?.let { clip ->
-                                VoiceRow(voiceSeconds, playing, onToggle = {
-                                    if (playing) {
-                                        player.stop()
-                                        playing = false
-                                    } else {
-                                        playing = true
-                                        player.play(clip.bytes, clip.contentType) { playing = false }
-                                    }
-                                })
-                            }
+                            Text(
+                                stringResource(Res.string.post_record_hint),
+                                style = Kiko.type.caption,
+                                color = Color.White.copy(alpha = 0.92f),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                        voice?.let { clip ->
+                            VoiceRow(voiceSeconds, playing, onToggle = {
+                                if (playing) {
+                                    player.stop()
+                                    playing = false
+                                } else {
+                                    playing = true
+                                    player.play(clip.bytes, clip.contentType) { playing = false }
+                                }
+                            })
                         }
                     }
                     PostKind.Text -> Unit
@@ -349,21 +353,15 @@ internal fun NewPostScreen(
                         { showOnProfile = it },
                         detail = stringResource(Res.string.post_show_on_profile_detail),
                     )
+                    KikoDivider()
                     KikoToggleRow(
                         stringResource(Res.string.post_allow_corrections),
                         allowCorrections,
                         { allowCorrections = it },
                         detail = stringResource(Res.string.post_allow_corrections_detail),
                     )
+                    KikoDivider()
                     KikoToggleRow(stringResource(Res.string.post_partners_only), partnersOnly, { partnersOnly = it })
-                }
-                Row(Modifier.fillMaxWidth()) {
-                    KikoButton(
-                        stringResource(Res.string.common_cancel),
-                        onClose,
-                        Modifier.fillMaxWidth(),
-                        style = app.kiko.ui.components.KikoButtonStyle.White,
-                    )
                 }
             }
         }
@@ -371,3 +369,71 @@ internal fun NewPostScreen(
 }
 
 private const val MAX_BODY = 2000
+
+/** L'onde se remplit en une minute. */
+private const val WAVE_SECONDS = 60f
+
+private val PostKind.icon: ImageVector
+    get() = when (this) {
+        PostKind.Photo -> KikoIcons.Photo
+        PostKind.Voice -> KikoIcons.Voice
+        PostKind.Text -> KikoIcons.Text
+    }
+
+/** « Annuler · Nouvelle publication · Publier », comme la maquette 33 : deux liens de part et d'autre du titre. */
+@Composable
+private fun PostHeader(ready: Boolean, onCancel: () -> Unit, onPublish: () -> Unit) {
+    val c = Kiko.colors
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(Res.string.common_cancel),
+            style = Kiko.type.body,
+            color = c.ink,
+            modifier = Modifier.clickable(role = Role.Button, onClick = onCancel).padding(12.dp),
+        )
+        Text(
+            stringResource(Res.string.post_title),
+            style = Kiko.type.bodyStrong,
+            color = c.ink,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(
+            stringResource(Res.string.post_publish),
+            style = Kiko.type.bodyStrong,
+            color = if (ready) c.primary else c.soft,
+            modifier = Modifier.clickable(enabled = ready, role = Role.Button, onClick = onPublish).padding(12.dp),
+        )
+    }
+}
+
+/** Les barres de l'onde : pleines jusqu'à [progress], pâles ensuite. */
+@Composable
+private fun RecordingWave(progress: Float) {
+    val filled = (WaveHeights.size * progress.coerceIn(0f, 1f)).toInt()
+    Row(
+        Modifier.fillMaxWidth().height(54.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WaveHeights.forEachIndexed { i, h ->
+            Box(
+                Modifier
+                    .width(5.dp)
+                    .fillMaxHeight(h)
+                    .background(Color.White.copy(alpha = if (i < filled) 1f else 0.45f), CircleShape),
+            )
+        }
+    }
+}
+
+private val WaveHeights =
+    listOf(
+        0.30f, 0.55f, 0.40f, 0.80f, 0.65f, 0.45f, 0.90f, 0.60f, 0.35f, 0.75f, 0.50f, 0.85f, 0.40f, 0.70f,
+        0.30f, 0.55f, 0.45f, 0.65f, 0.35f, 0.50f, 0.30f, 0.45f, 0.35f, 0.50f, 0.40f, 0.30f, 0.45f, 0.35f,
+    )

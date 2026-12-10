@@ -53,6 +53,7 @@ import app.kiko.resources.me_notebook_empty
 import app.kiko.resources.me_notebook_review
 import app.kiko.resources.me_notebook_title
 import app.kiko.resources.me_notebook_up_to_date
+import app.kiko.resources.me_notebook_words
 import app.kiko.resources.me_settings
 import app.kiko.resources.me_sign_out
 import app.kiko.resources.me_stat_corrections
@@ -325,12 +326,15 @@ private fun NotebookCard(
     val shape = RoundedCornerShape(24.dp)
     val edge = c.sunEdge.copy(alpha = 0.45f)
     val empty = summary.words == 0
+    // Maquette 31 : « 47 mots · 8 à revoir aujourd'hui ».
+    val words = pluralStringResource(Res.plurals.me_notebook_words, summary.words, summary.words)
     val detail =
         when {
             empty -> stringResource(Res.string.me_notebook_empty)
             summary.wordsDueToday > 0 ->
-                pluralStringResource(Res.plurals.me_notebook_due, summary.wordsDueToday, summary.wordsDueToday)
-            else -> stringResource(Res.string.me_notebook_up_to_date)
+                "$words · " +
+                    pluralStringResource(Res.plurals.me_notebook_due, summary.wordsDueToday, summary.wordsDueToday)
+            else -> "$words · " + stringResource(Res.string.me_notebook_up_to_date)
         }
     Row(
         Modifier

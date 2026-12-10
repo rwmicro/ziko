@@ -32,6 +32,8 @@ import app.kiko.data.ContactPolicy
 import app.kiko.data.CorrectionPreference
 import app.kiko.data.FeedService
 import app.kiko.data.MySettings
+import app.kiko.data.Partner
+import app.kiko.data.PartnerService
 import app.kiko.data.PathView
 import app.kiko.data.ProfileService
 import app.kiko.data.ProfileStats
@@ -40,6 +42,7 @@ import app.kiko.feed.ProfileActivity
 import app.kiko.i18n.UiText
 import app.kiko.i18n.text
 import app.kiko.i18n.uiLanguage
+import app.kiko.partners.PartnerProfile
 import app.kiko.partners.countryFlag
 import app.kiko.resources.Res
 import app.kiko.resources.badge_native
@@ -73,7 +76,6 @@ import app.kiko.resources.me_security_value
 import app.kiko.resources.me_unblock
 import app.kiko.resources.me_week
 import app.kiko.resources.me_week_detail
-import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoBackHeader
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
@@ -87,7 +89,6 @@ import app.kiko.ui.components.KikoMenuRow
 import app.kiko.ui.components.KikoNativeBadge
 import app.kiko.ui.components.KikoProgressBar
 import app.kiko.ui.components.KikoRadioOption
-import app.kiko.ui.components.KikoScrollColumn
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.guarded
 import app.kiko.ui.theme.Kiko
@@ -229,7 +230,7 @@ internal fun MeProfileRows(
         )
         KikoMenuRow(
             stringResource(Res.string.me_posts),
-            icon = KikoIcons.Feed,
+            icon = KikoIcons.Grid,
             value = stats?.posts?.takeIf { it > 0 }?.toString(),
             onClick = onProfile,
         )
@@ -274,28 +275,32 @@ private fun ratingLabel(rating: Double?): String {
     return "${tenth / 10},${tenth % 10}"
 }
 
-/** Mon profil vu des autres : mes publications et les avis reçus. */
+/**
+ * Mon profil tel que les autres le voient : la même fiche que celle d'un partenaire
+ * (ciel de chez moi, langues, correction, intérêts), sans le bouton Saluer,
+ * puis mes publications et les avis reçus.
+ */
 @Composable
 internal fun MyProfileScreen(
+    partners: PartnerService,
     feed: FeedService,
     profile: ProfileService,
     firstName: String,
     onBack: () -> Unit,
 ) {
-    val c = Kiko.colors
-    val name = firstName.trim()
+    var card by remember { mutableStateOf<Partner?>(null) }
+    var error by remember { mutableStateOf<UiText?>(null) }
+    LaunchedEffect(Unit) { card = guarded({ error = it }) { partners.myCard() } }
     KikoFullScreen {
-        Column(Modifier.fillMaxSize()) {
-            KikoBackHeader(stringResource(Res.string.me_profile_title, name), onBack)
-            KikoScrollColumn(Modifier.weight(1f), spacing = 12.dp) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    KikoAvatar(name, size = 72.dp)
-                    Text(name, style = Kiko.type.titleSmall, color = c.ink)
-                }
-                ProfileActivity(feed, profile, userId = null, firstName = name)
+        val mine = card
+        if (mine != null) {
+            PartnerProfile(mine, onBack, onGreet = null) {
+                ProfileActivity(feed, profile, userId = null, firstName = mine.firstName, Modifier.padding(top = 8.dp))
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                KikoBackHeader(stringResource(Res.string.me_profile_title, firstName.trim()), onBack)
+                error?.let { KikoErrorText(it.text(), Modifier.padding(horizontal = 20.dp)) }
             }
         }
     }

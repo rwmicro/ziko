@@ -49,6 +49,9 @@ data class Partner(
 interface PartnerService {
     suspend fun suggestions(): List<Partner>
 
+    /** Ma propre fiche, telle que les autres la voient (« Voir mon profil »). */
+    suspend fun myCard(): Partner
+
     /** Envoie un premier message : ouvre la demande de discussion. */
     suspend fun greet(partnerId: String, message: String)
 
@@ -65,6 +68,13 @@ class SupabasePartnerService(private val client: SupabaseClient) : PartnerServic
         client.postgrest.rpc("partner_suggestions", buildJsonObject { put("max_results", 50) })
             .decodeList<PartnerRow>()
             .map { it.toPartner() }
+    }
+
+    override suspend fun myCard(): Partner = guard {
+        client.postgrest.rpc("my_public_card")
+            .decodeList<PartnerRow>()
+            .first()
+            .toPartner()
     }
 
     override suspend fun greet(partnerId: String, message: String): Unit = guard {

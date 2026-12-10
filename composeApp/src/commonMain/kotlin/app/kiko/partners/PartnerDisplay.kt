@@ -2,6 +2,7 @@
 
 package app.kiko.partners
 
+import androidx.compose.ui.graphics.Color
 import app.kiko.Languages
 import app.kiko.data.Partner
 import app.kiko.i18n.uiLanguage
@@ -18,10 +19,19 @@ import app.kiko.resources.moment_day
 import app.kiko.resources.moment_dusk
 import app.kiko.resources.moment_night
 import app.kiko.ui.components.KikoTimeOfDay
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
 
@@ -79,27 +89,60 @@ enum class PartnerFilter(val label: StringResource) {
     Verified(Res.string.filter_verified),
 }
 
-/** Le panneau Filtrer (maquette 11) : langues, disponibles à mon heure, pays. Vide : aucun tri. */
-data class PartnerSheetFilter(
-    val languages: Set<String> = emptySet(),
-    val awake: Boolean = false,
-    val countries: Set<String> = emptySet(),
-) {
-    val count: Int get() = languages.size + countries.size + if (awake) 1 else 0
+/** Les disponibilités du panneau Filtrer, vues depuis mon heure (maquette 11). */
+enum class Availability {
+    /** Réveillé à 20 h chez moi. */
+    Evenings,
 
-    fun matches(p: Partner, now: Instant): Boolean =
-        (languages.isEmpty() || p.nativeLanguage in languages) &&
-            (countries.isEmpty() || p.countryCode?.uppercase() in countries) &&
-            (!awake || p.isAwake(now))
+    /** Réveillé la plupart de mon samedi, de 10 h à 20 h. */
+    Weekend,
+
+    /** Au plus trois heures d'écart avec moi. */
+    NearZone,
 }
 
-/** Disponible : entre 8 h et 23 h chez la personne. Un fuseau inconnu ne l'écarte pas. */
-fun Partner.isAwake(now: Instant): Boolean {
+/** Le panneau Filtrer (maquette 11) : langues, disponibilités à mon heure, pays. Vide : aucun tri. */
+data class PartnerSheetFilter(
+    val languages: Set<String> = emptySet(),
+    val availability: Set<Availability> = emptySet(),
+    val countries: Set<String> = emptySet(),
+) {
+    val count: Int get() = languages.size + countries.size + availability.size
+
+    fun matches(p: Partner, now: Instant, myZone: TimeZone = TimeZone.currentSystemDefault()): Boolean =
+        (languages.isEmpty() || p.nativeLanguage in languages) &&
+            (countries.isEmpty() || p.countryCode?.uppercase() in countries) &&
+            availability.all { p.isAvailable(it, now, myZone) }
+}
+
+/** Un fuseau inconnu n'écarte personne. */
+fun Partner.isAvailable(slot: Availability, now: Instant, myZone: TimeZone): Boolean {
     val zone = runCatching { TimeZone.of(timeZone) }.getOrNull() ?: return true
-    return now.toLocalDateTime(zone).hour in AWAKE_HOURS
+    val today = now.toLocalDateTime(myZone).date
+    fun awakeAt(date: LocalDate, hour: Int) =
+        LocalDateTime(date, LocalTime(hour, 0)).toInstant(myZone).toLocalDateTime(zone).hour in AWAKE_HOURS
+    return when (slot) {
+        Availability.Evenings -> awakeAt(today, EVENING_HOUR)
+        Availability.Weekend -> {
+            val daysToSaturday =
+                (DayOfWeek.SATURDAY.isoDayNumber - today.dayOfWeek.isoDayNumber + DAYS_PER_WEEK) % DAYS_PER_WEEK
+            val saturday = today.plus(daysToSaturday, DateTimeUnit.DAY)
+            WEEKEND_HOURS.count { awakeAt(saturday, it) } >= WEEKEND_MIN_HOURS
+        }
+        Availability.NearZone -> {
+            val theirs = now.toLocalDateTime(zone).toInstant(TimeZone.UTC)
+            val gap = theirs - now.toLocalDateTime(myZone).toInstant(TimeZone.UTC)
+            gap.absoluteValue <= MAX_GAP_HOURS.hours
+        }
+    }
 }
 
 private val AWAKE_HOURS = 8..22
+private val WEEKEND_HOURS = 10..20
+private const val WEEKEND_MIN_HOURS = 6
+private const val EVENING_HOUR = 20
+private const val MAX_GAP_HOURS = 3
+private const val DAYS_PER_WEEK = 7
 
 /** « 🇫🇷 » à partir de « FR » : deux lettres régionales. */
 fun countryFlag(code: String): String =
@@ -148,10 +191,22 @@ fun List<Partner>.filtered(
             PartnerFilter.Online -> p.isOnline(now)
             PartnerFilter.Verified -> p.verified
         }
+        val language = Languages.byCode(p.nativeLanguage)
+        val languageNames = listOfNotNull(language?.nameFr, language?.nameId, language?.nativeName)
         val matchesQuery = q.isEmpty() ||
             p.firstName.contains(q, ignoreCase = true) ||
+            languageNames.any { it.contains(q, ignoreCase = true) } ||
             (p.city?.contains(q, ignoreCase = true) ?: false) ||
             p.interests.any { it.contains(q, ignoreCase = true) }
         matchesFilter && matchesQuery && sheet.matches(p, now)
     }
 }
+
+/** Couleur du ciel chez la personne, selon son moment de la journée. */
+internal fun skyColor(moment: KikoTimeOfDay?): Color =
+    when (moment) {
+        KikoTimeOfDay.Dawn -> Color(0xFFF6A27A)
+        KikoTimeOfDay.Day -> Color(0xFF8CC8EE)
+        KikoTimeOfDay.Dusk -> Color(0xFFE9825F)
+        KikoTimeOfDay.Night, null -> Color(0xFF2E3170)
+    }
