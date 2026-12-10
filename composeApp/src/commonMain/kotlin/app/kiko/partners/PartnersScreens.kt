@@ -42,10 +42,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.kiko.Languages
 import app.kiko.data.AccountException
+import app.kiko.data.FeedService
 import app.kiko.data.GREETING_LIMIT_MESSAGE
 import app.kiko.data.Partner
 import app.kiko.data.PartnerService
+import app.kiko.data.ProfileService
 import app.kiko.data.describe
+import app.kiko.feed.ProfileActivity
 import app.kiko.i18n.interestLabel
 import app.kiko.resources.Res
 import app.kiko.resources.common_back
@@ -66,7 +69,6 @@ import app.kiko.resources.greet_tip_common
 import app.kiko.resources.greet_title
 import app.kiko.resources.greet_write_own
 import app.kiko.resources.interest_in_common
-import app.kiko.resources.interests_title
 import app.kiko.resources.name_age
 import app.kiko.resources.native_lower
 import app.kiko.resources.no_call_before_partners
@@ -77,6 +79,8 @@ import app.kiko.resources.partners_empty_message
 import app.kiko.resources.partners_empty_title
 import app.kiko.resources.partners_load_failed
 import app.kiko.resources.partners_loading
+import app.kiko.resources.partners_filter
+import app.kiko.resources.partners_filter_active
 import app.kiko.resources.partners_search
 import app.kiko.resources.tab_partners
 import app.kiko.resources.time_at_with_moment
@@ -95,7 +99,6 @@ import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoMascotNote
 import app.kiko.ui.components.KikoPartnerRow
 import app.kiko.ui.components.KikoSearchField
-import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.KikoSheet
 import app.kiko.ui.components.KikoTag
 import app.kiko.ui.components.KikoTagStyle
@@ -105,17 +108,23 @@ import app.kiko.ui.components.KikoTip
 import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.KikoVerifiedBadge
 import app.kiko.ui.theme.Kiko
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 private sealed interface PartnersLoad {
     data object Loading : PartnersLoad
-    data class Failed(val message: String) : PartnersLoad
-    data class Ready(val partners: List<Partner>) : PartnersLoad
+
+    data class Failed(
+        val message: String,
+    ) : PartnersLoad
+
+    data class Ready(
+        val partners: List<Partner>,
+    ) : PartnersLoad
 }
 
 /**
@@ -132,20 +141,26 @@ fun PartnersTab(
     /** La limite de saluts gratuits est atteinte (maquette 11). */
     onGreetingLimit: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
+    /** Publications et avis montrés sur la fiche (maquette 12) ; sans eux, la fiche s'arrête aux intérêts. */
+    feed: FeedService? = null,
+    profile: ProfileService? = null,
 ) {
     val scope = rememberCoroutineScope()
     var reload by remember { mutableIntStateOf(0) }
     var load by remember { mutableStateOf<PartnersLoad>(PartnersLoad.Loading) }
     var greeting by remember { mutableStateOf<Partner?>(null) }
     var toast by remember { mutableStateOf<String?>(null) }
+    var sheetFilter by remember { mutableStateOf(PartnerSheetFilter()) }
+    var filtersOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(reload) {
         load = PartnersLoad.Loading
-        load = try {
-            PartnersLoad.Ready(service.suggestions())
-        } catch (e: AccountException) {
-            PartnersLoad.Failed(e.describe() ?: getString(Res.string.err_unknown_short))
-        }
+        load =
+            try {
+                PartnersLoad.Ready(service.suggestions())
+            } catch (e: AccountException) {
+                PartnersLoad.Failed(e.describe() ?: getString(Res.string.err_unknown_short))
+            }
     }
     LaunchedEffect(toast) {
         if (toast != null) {
@@ -156,7 +171,11 @@ fun PartnersTab(
 
     Box(Modifier.fillMaxSize()) {
         if (opened != null) {
-            PartnerProfile(opened, onBack = { onOpen(null) }, onGreet = { greeting = opened })
+            PartnerProfile(opened, onBack = { onOpen(null) }, onGreet = { greeting = opened }) {
+                if (feed != null && profile != null) {
+                    ProfileActivity(feed, profile, opened.id, opened.firstName, Modifier.padding(top = 8.dp))
+                }
+            }
         } else {
             PartnerList(
                 load = load,
@@ -164,11 +183,25 @@ fun PartnersTab(
                 onRetry = { reload++ },
                 onOpen = { onOpen(it) },
                 onGreet = { greeting = it },
+                sheet = sheetFilter,
+                onOpenFilters = { filtersOpen = true },
             )
         }
 
         // La barre d'onglets passe sous la feuille « Saluer », pas par-dessus.
         if (opened == null) bottomBar()
+
+        // Le panneau couvre la liste : on ne peut pas ouvrir une fiche tant qu'il est là.
+        PartnerFilterHost(
+            open = filtersOpen,
+            partners = (load as? PartnersLoad.Ready)?.partners,
+            current = sheetFilter,
+            onApply = {
+                sheetFilter = it
+                filtersOpen = false
+            },
+            onDismiss = { filtersOpen = false },
+        )
 
         toast?.let {
             KikoToast(it, Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 12.dp))
@@ -192,9 +225,12 @@ fun PartnersTab(
                     onOpen(null)
                     toast = getString(Res.string.greet_sent_toast, partner.firstName)
                     val current = load
-                    if (current is PartnersLoad.Ready) load = PartnersLoad.Ready(
-                        current.partners.filterNot { it.id == partner.id },
-                    )
+                    if (current is PartnersLoad.Ready) {
+                        load =
+                            PartnersLoad.Ready(
+                                current.partners.filterNot { it.id == partner.id },
+                            )
+                    }
                 },
                 scopeLaunch = { block -> scope.launch { block() } },
             )
@@ -209,6 +245,8 @@ private fun PartnerList(
     onRetry: () -> Unit,
     onOpen: (Partner) -> Unit,
     onGreet: (Partner) -> Unit,
+    sheet: PartnerSheetFilter,
+    onOpenFilters: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(PartnerFilter.All) }
@@ -221,38 +259,61 @@ private fun PartnerList(
             color = Kiko.colors.ink,
             modifier = Modifier.padding(top = 28.dp, bottom = 12.dp),
         )
-        KikoSearchField(
-            query,
-            { query = it },
-            Modifier.fillMaxWidth(),
-            placeholder = stringResource(Res.string.partners_search),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            KikoSearchField(
+                query,
+                { query = it },
+                Modifier.weight(1f),
+                placeholder = stringResource(Res.string.partners_search),
+            )
+            KikoIconButton(KikoIcons.Filter, stringResource(Res.string.partners_filter), onOpenFilters)
+        }
         // Le premier filtre porte le nom de la langue des partenaires, comme la pastille « Espagnol » des maquettes.
-        val languageLabel = (load as? PartnersLoad.Ready)?.partners?.firstOrNull()
-            ?.let { Languages.byCode(it.nativeLanguage)?.displayName() } ?: stringResource(PartnerFilter.All.label)
+        val languageLabel =
+            (load as? PartnersLoad.Ready)
+                ?.partners
+                ?.firstOrNull()
+                ?.let { Languages.byCode(it.nativeLanguage)?.displayName() } ?: stringResource(PartnerFilter.All.label)
         val labels = PartnerFilter.entries.associateWith { stringResource(it.label) }
+
         fun labelOf(f: PartnerFilter) = if (f == PartnerFilter.All) languageLabel else labels.getValue(f)
+        // Dernière pastille : ouvre le panneau Filtrer, et compte les filtres actifs.
+        val sheetLabel =
+            if (sheet.count > 0) {
+                stringResource(Res.string.partners_filter_active, sheet.count)
+            } else {
+                stringResource(Res.string.partners_filter)
+            }
         KikoFilterChips(
-            options = PartnerFilter.entries.map(::labelOf),
+            options = PartnerFilter.entries.map(::labelOf) + sheetLabel,
             selected = labelOf(filter),
-            onSelect = { label -> filter = PartnerFilter.entries.first { labelOf(it) == label } },
+            onSelect = { label ->
+                if (label == sheetLabel) {
+                    onOpenFilters()
+                } else {
+                    filter = PartnerFilter.entries.first { labelOf(it) == label }
+                }
+            },
+            dropdowns = setOf(sheetLabel),
             modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
         )
         when (load) {
-            PartnersLoad.Loading -> Box(
-                Modifier.fillMaxWidth().padding(top = 48.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(stringResource(Res.string.partners_loading), style = Kiko.type.body, color = Kiko.colors.mid)
-            }
-            is PartnersLoad.Failed -> KikoEmptyState(
-                title = stringResource(Res.string.partners_load_failed),
-                message = load.message,
-                action = stringResource(Res.string.common_retry),
-                onAction = onRetry,
-            )
+            PartnersLoad.Loading ->
+                Box(
+                    Modifier.fillMaxWidth().padding(top = 48.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(Res.string.partners_loading), style = Kiko.type.body, color = Kiko.colors.mid)
+                }
+            is PartnersLoad.Failed ->
+                KikoEmptyState(
+                    title = stringResource(Res.string.partners_load_failed),
+                    message = load.message,
+                    action = stringResource(Res.string.common_retry),
+                    onAction = onRetry,
+                )
             is PartnersLoad.Ready -> {
-                val shown = load.partners.filtered(filter, query, now)
+                val shown = load.partners.filtered(filter, query, now, sheet)
                 if (shown.isEmpty()) {
                     if (load.partners.isEmpty()) {
                         KikoEmptyState(
@@ -296,19 +357,32 @@ private fun PartnerList(
  * Saluer à droite, puis langues, préférence de correction et intérêts.
  */
 @Composable
-private fun PartnerProfile(partner: Partner, onBack: () -> Unit, onGreet: () -> Unit) {
+private fun PartnerProfile(
+    partner: Partner,
+    onBack: () -> Unit,
+    onGreet: () -> Unit,
+    activity: @Composable () -> Unit = {},
+) {
     val c = Kiko.colors
     val now = Clock.System.now()
     val clock = localClock(partner.timeZone, now)
-    val sky = when (clock?.moment) {
-        KikoTimeOfDay.Dawn -> Color(0xFFF6A27A)
-        KikoTimeOfDay.Day -> Color(0xFF8CC8EE)
-        KikoTimeOfDay.Dusk -> Color(0xFFE9825F)
-        KikoTimeOfDay.Night, null -> Color(0xFF2E3170)
-    }
+    val sky =
+        when (clock?.moment) {
+            KikoTimeOfDay.Dawn -> Color(0xFFF6A27A)
+            KikoTimeOfDay.Day -> Color(0xFF8CC8EE)
+            KikoTimeOfDay.Dusk -> Color(0xFFE9825F)
+            KikoTimeOfDay.Night, null -> Color(0xFF2E3170)
+        }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Box(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().background(sky).safeDrawingPadding().height(110.dp).padding(12.dp)) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .background(sky)
+                    .safeDrawingPadding()
+                    .height(110.dp)
+                    .padding(12.dp),
+            ) {
                 KikoIconButton(KikoIcons.Back, stringResource(Res.string.common_back), onBack)
             }
         }
@@ -344,17 +418,42 @@ private fun PartnerProfile(partner: Partner, onBack: () -> Unit, onGreet: () -> 
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     KikoFlag(partner.nativeLanguage)
-                    val place = listOfNotNull(
-                        partner.city,
-                        clock?.let { stringResource(
-                            Res.string.time_at_with_moment,
-                            it.time,
-                            partner.firstName,
-                            stringResource(it.momentLabel),
-                        ) },
-                        if (partner.isOnline(now)) stringResource(Res.string.online_lower) else null,
-                    ).joinToString(" · ")
+                    val place =
+                        listOfNotNull(
+                            partner.city,
+                            clock?.let {
+                                stringResource(
+                                    Res.string.time_at_with_moment,
+                                    it.time,
+                                    partner.firstName,
+                                    stringResource(it.momentLabel),
+                                )
+                            },
+                            if (partner.isOnline(now)) stringResource(Res.string.online_lower) else null,
+                        ).joinToString(" · ")
                     Text(place, style = Kiko.type.caption, color = c.mid)
+                }
+            }
+
+            // Les centres d'intérêt tiennent lieu de bio, sous le nom, comme sur la maquette.
+            if (partner.interests.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    partner.interests.forEach { interest ->
+                        KikoTag(
+                            if (interest in partner.commonInterests) {
+                                stringResource(
+                                    Res.string.interest_in_common,
+                                    interestLabel(interest),
+                                )
+                            } else {
+                                interestLabel(interest)
+                            },
+                            style = if (interest in partner.commonInterests) KikoTagStyle.Ok else KikoTagStyle.Neutral,
+                        )
+                    }
                 }
             }
 
@@ -382,24 +481,7 @@ private fun PartnerProfile(partner: Partner, onBack: () -> Unit, onGreet: () -> 
                 }
             }
 
-            if (partner.interests.isNotEmpty()) {
-                KikoSectionLabel(stringResource(Res.string.interests_title), Modifier.padding(top = 6.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    partner.interests.forEach { interest ->
-                        KikoTag(
-                            if (interest in partner.commonInterests) stringResource(
-                                Res.string.interest_in_common,
-                                interestLabel(interest),
-                            ) else interestLabel(interest),
-                            style = if (interest in partner.commonInterests) KikoTagStyle.Ok else KikoTagStyle.Neutral,
-                        )
-                    }
-                }
-            }
-
+            activity()
             KikoMascotNote(
                 stringResource(Res.string.no_call_before_partners, partner.firstName),
                 Modifier.padding(top = 8.dp),
@@ -409,7 +491,10 @@ private fun PartnerProfile(partner: Partner, onBack: () -> Unit, onGreet: () -> 
 }
 
 @Composable
-private fun LanguagePill(code: String, badge: @Composable () -> Unit) {
+private fun LanguagePill(
+    code: String,
+    badge: @Composable () -> Unit,
+) {
     val c = Kiko.colors
     Row(
         Modifier
@@ -468,26 +553,38 @@ private fun GreetSheet(
         )
         KikoSheet(
             stringResource(Res.string.greet_title, partner.firstName),
-            counter = if (custom == null) stringResource(
-                Res.string.counter,
-                index % ideas.size + 1,
-                ideas.size,
-            ) else null,
-            modifier = Modifier.align(
-                Alignment.BottomCenter,
-            ).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+            counter =
+                if (custom == null) {
+                    stringResource(
+                        Res.string.counter,
+                        index % ideas.size + 1,
+                        ideas.size,
+                    )
+                } else {
+                    null
+                },
+            modifier =
+                Modifier
+                    .align(
+                        Alignment.BottomCenter,
+                    ).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         ) {
             if (custom == null) {
                 val topic = idea.topic
                 KikoTip(
-                    if (topic != null) stringResource(Res.string.greet_tip_common, interestLabel(topic).lowercase())
-                    else stringResource(Res.string.greet_tip),
+                    if (topic != null) {
+                        stringResource(Res.string.greet_tip_common, interestLabel(topic).lowercase())
+                    } else {
+                        stringResource(Res.string.greet_tip)
+                    },
                 )
                 KikoCard(Modifier.fillMaxWidth()) {
-                    if (topic != null) KikoTag(
-                        stringResource(Res.string.interest_in_common, interestLabel(topic)),
-                        style = KikoTagStyle.Ok,
-                    )
+                    if (topic != null) {
+                        KikoTag(
+                            stringResource(Res.string.interest_in_common, interestLabel(topic)),
+                            style = KikoTagStyle.Ok,
+                        )
+                    }
                     Text(
                         idea.textIn(partner.nativeLanguage),
                         style = Kiko.type.name.copy(fontWeight = FontWeight.ExtraBold),
@@ -524,9 +621,11 @@ private fun GreetSheet(
                     Modifier.align(Alignment.CenterHorizontally),
                 )
             } else {
-                val language = Languages.byCode(
-                    partner.nativeLanguage,
-                )?.inSentence() ?: stringResource(Res.string.greet_their_language)
+                val language =
+                    Languages
+                        .byCode(
+                            partner.nativeLanguage,
+                        )?.inSentence() ?: stringResource(Res.string.greet_their_language)
                 KikoTextField(
                     value = custom.orEmpty(),
                     onValueChange = { custom = it.take(500) },

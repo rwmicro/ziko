@@ -154,6 +154,8 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.core)
             implementation(libs.sqldelight.android.driver)
+            // « Traduire » sous les publications : traduction sur l'appareil, sans serveur.
+            implementation(libs.mlkit.translate)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)

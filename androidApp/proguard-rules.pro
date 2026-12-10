@@ -26,3 +26,8 @@
 -keep class io.ktor.client.engine.okhttp.** { *; }
 
 # Koin : modules déclarés par lambdas, rien à garder de plus.
+
+# Room / WorkManager : les bases *_Impl sont instanciées par réflexion
+# (WorkManager démarre via androidx.startup → crash au lancement sans ces règles).
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
