@@ -6,6 +6,9 @@ import app.kiko.data.ChatMessage
 import app.kiko.data.Conversation
 import app.kiko.data.ConversationStatus
 import app.kiko.data.MessageKind
+import app.kiko.data.callOf
+import app.kiko.data.correctionOf
+import app.kiko.data.voiceOf
 import app.kiko.i18n.DateWords
 import app.kiko.i18n.UiText
 import app.kiko.i18n.ui
@@ -19,10 +22,15 @@ import app.kiko.resources.filter_streaks
 import app.kiko.resources.filter_unread
 import app.kiko.resources.kind_call
 import app.kiko.resources.kind_correction
+import app.kiko.resources.preview_call_planned
+import app.kiko.resources.preview_call_proposed
+import app.kiko.resources.preview_corrected_you
 import app.kiko.resources.preview_mine
 import app.kiko.resources.preview_new_chat
 import app.kiko.resources.preview_request_sent
+import app.kiko.resources.preview_voice
 import app.kiko.resources.preview_wants_to_talk
+import app.kiko.resources.preview_you_corrected
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -91,6 +99,48 @@ fun Conversation.preview(): UiText {
         else -> last as? UiText ?: UiText.Plain(last.toString())
     }
 }
+
+/**
+ * L'aperçu de la liste des discussions : ce qui s'est passé, pas seulement le type du message.
+ * « T'a corrigé : … selama lima tahun », « Appel proposé : Demain · 19:00 », « Message vocal · 0:24 ».
+ */
+fun Conversation.listPreview(now: Instant, zone: TimeZone): UiText {
+    val body = lastMessage
+    val detail =
+        if (isIncomingRequest || isOutgoingRequest || body == null) {
+            null
+        } else {
+            previewDetail(lastMessageKind, body, lastMessageMine, now, zone)
+        }
+    return when {
+        detail == null -> preview()
+        lastMessageMine && lastMessageKind != MessageKind.Correction -> Res.string.preview_mine.ui(detail)
+        else -> detail
+    }
+}
+
+private fun previewDetail(
+    kind: MessageKind,
+    body: String,
+    mine: Boolean,
+    now: Instant,
+    zone: TimeZone,
+): UiText? =
+    when (kind) {
+        MessageKind.Correction -> correctionOf(body)?.corrected?.let {
+            (if (mine) Res.string.preview_you_corrected else Res.string.preview_corrected_you).ui(it)
+        }
+        MessageKind.CallProposal -> callOf(body)?.let { call ->
+            val title = slotTitle(call.time ?: return@let null, now, zone)
+            val text =
+                if (call.acceptedAt != null) Res.string.preview_call_planned else Res.string.preview_call_proposed
+            text.ui(title)
+        }
+        MessageKind.Voice -> voiceOf(body)?.takeIf { it.durationMs > 0 }?.let {
+            Res.string.preview_voice.ui(voiceDuration(it.durationMs))
+        }
+        else -> null
+    }
 
 /** Durée d'un vocal : « 0:07 ». */
 fun voiceDuration(ms: Long): String {

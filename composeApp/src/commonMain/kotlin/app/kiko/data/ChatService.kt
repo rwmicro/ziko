@@ -121,7 +121,14 @@ data class Conversation(
     /** Jours d'affilée où chacun a écrit au moins une fois. */
     val streak: Int = 0,
     val background: ChatBackground = ChatBackground.Sky,
+    /** Photo de profil de l'autre (bucket des médias du fil) ; jamais gardée dans le cache local. */
+    val partnerAvatarPath: String? = null,
+    /** Les deux ont écrit aujourd'hui (jour UTC), ou le jour est gelé : la série ne risque rien. */
+    val streakSafeToday: Boolean = true,
 ) {
+    /** La série tient encore, mais l'un des deux n'a pas écrit aujourd'hui. */
+    val streakInDanger: Boolean get() = status == ConversationStatus.Accepted && streak > 0 && !streakSafeToday
+
     /** Une demande que j'ai reçue et pas encore acceptée. */
     val isIncomingRequest: Boolean get() = status == ConversationStatus.Requested && !requestedByMe
 
@@ -439,6 +446,8 @@ private data class ConversationRow(
     val unread: Int = 0,
     val streak: Int = 0,
     val background: String? = null,
+    @SerialName("partner_avatar_path") val partnerAvatarPath: String? = null,
+    @SerialName("streak_safe_today") val streakSafeToday: Boolean = true,
 ) {
     fun toConversation() = Conversation(
         id = id,
@@ -461,6 +470,8 @@ private data class ConversationRow(
         lastMessageKind = MessageKind.of(lastMessageKind),
         streak = streak,
         background = ChatBackground.of(background),
+        partnerAvatarPath = partnerAvatarPath,
+        streakSafeToday = streakSafeToday,
     )
 }
 

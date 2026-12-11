@@ -11,6 +11,7 @@ import app.kiko.partners.PartnerSheetFilter
 import app.kiko.partners.clockAt
 import app.kiko.partners.filtered
 import app.kiko.partners.icebreakersFor
+import app.kiko.partners.isAvailableNow
 import app.kiko.partners.isOnline
 import app.kiko.partners.localClock
 import app.kiko.partners.metaLine
@@ -122,5 +123,13 @@ class PartnersTest {
             Res.string.err_partner_migration.ui(),
             partnerMessage(Exception("Could not find the function public.partner_suggestions")),
         )
+    }
+
+    @Test
+    fun availableNowMeansOnlineAndAwake() {
+        assertTrue(partner("Ayu", lastSeen = now).isAvailableNow(now))
+        assertFalse(partner("Ayu", lastSeen = now - 90.minutes).isAvailableNow(now))
+        val night = Instant.parse("2026-11-18T03:00:00Z")
+        assertFalse(partner("Ayu", lastSeen = night).isAvailableNow(night))
     }
 }

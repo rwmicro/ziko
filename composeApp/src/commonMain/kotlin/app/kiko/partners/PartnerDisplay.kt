@@ -67,10 +67,11 @@ fun clockAt(hour: Int, minute: Int): LocalClock {
 /** En ligne : actif dans les cinq dernières minutes. */
 fun Partner.isOnline(now: Instant): Boolean = lastSeen?.let { now - it < 5.minutes } ?: false
 
-/** « Bandung · français B1 » sous le prénom. */
+/** « Bandung · français B1 » sous le prénom ; le pays quand la ville est cachée. */
 fun Partner.metaLine(): String {
     val learning = Languages.byCode(learningLanguage)?.inSentence() ?: learningLanguage
-    return listOfNotNull(city, listOfNotNull(learning, learningLevel).joinToString(" ")).joinToString(" · ")
+    val place = city ?: countryCode?.let(::countryName)
+    return listOfNotNull(place, listOfNotNull(learning, learningLevel).joinToString(" ")).joinToString(" · ")
 }
 
 /** « Préfère qu'on corrige toutes ses erreurs », sur la fiche. */
@@ -137,7 +138,7 @@ fun Partner.isAvailable(slot: Availability, now: Instant, myZone: TimeZone): Boo
     }
 }
 
-private val AWAKE_HOURS = 8..22
+internal val AWAKE_HOURS = 8..22
 private val WEEKEND_HOURS = 10..20
 private const val WEEKEND_MIN_HOURS = 6
 private const val EVENING_HOUR = 20

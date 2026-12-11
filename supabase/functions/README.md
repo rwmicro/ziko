@@ -102,6 +102,25 @@ Règles (dans `supabase/migrations/20261122000000_calls.sql`) : on n'appelle que
 acceptée, jamais quelqu'un qu'on a bloqué ; pas de sonnerie entre 22 h et 8 h chez l'autre, sauf pour un
 appel prévu ensemble ; 10 appels par heure au plus ; sans réponse au bout de 45 secondes, l'appel est manqué.
 
+## Salons vocaux (LiveKit, sous-titres Deepgram)
+
+```
+« Écouter » ──► join_salon ──► fonction « salon-token » ──► salle LiveKit « salon-<id> » (micro si sur scène)
+                                                          └──► agent « salon-captions » ──► sous-titres
+« Inviter sur scène » ──► invite_to_stage ──► answer_stage_invite ──► salon-token {sync} ──► micro donné
+```
+
+1. Même projet LiveKit que les appels (rien de plus à créer côté LiveKit Cloud).
+2. Sous-titres : crée une clé sur console.deepgram.com, puis déploie l'agent avec la CLI `lk`
+   (pas-à-pas dans `livekit/salon-captions/README.md`). Sans l'agent, les salons marchent sans sous-titres.
+3. Fonction : `salon-token` est déployée avec les autres (`.github/workflows/deploy-functions.yml`).
+
+Règles (dans `supabase/migrations/20261212000000_salons.sql`) : tout le monde écoute et peut monter sur
+scène ; ouvrir un salon demande Lézo Plus ; 6 personnes sur scène, 200 dans la salle ; 10 salons par jour et
+3 prévus au plus ; un salon s'arrête si l'animateur part ou disparaît 2 minutes, et au bout de 4 heures.
+Les personnes qui suivent l'animateur ou ont demandé un rappel sont prévenues (`salon_live`, `salon_soon`).
+Traductions des sous-titres : sur le téléphone, rien n'est envoyé à un serveur.
+
 ## Données gardées
 
 Le reste de l'app (profil, discussions, signalements, comptes) suit les mêmes règles : voir

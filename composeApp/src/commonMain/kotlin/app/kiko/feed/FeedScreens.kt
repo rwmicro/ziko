@@ -208,6 +208,10 @@ internal fun FeedTabScreen(
     onNewPost: (prompt: String?) -> Unit,
     onOpenNote: (String) -> Unit,
     onFindPartners: () -> Unit,
+    /** La barre d'onglets, dessinée ici pour que les feuilles du fil passent par-dessus. */
+    bottomBar: @Composable () -> Unit = {},
+    /** Les salons en direct, en haut de « Pour toi » (rien s'il n'y en a pas). */
+    salonStrip: @Composable () -> Unit = {},
 ) {
     val c = Kiko.colors
     val scope = rememberCoroutineScope()
@@ -331,6 +335,9 @@ internal fun FeedTabScreen(
                     NoteCard(note, Modifier.widthIn(max = KikoReadingWidth)) { onOpenNote(note.id) }
                 }
             } else {
+                if (tab == FilTab.ForYou) {
+                    item { Box(Modifier.widthIn(max = KikoReadingWidth)) { salonStrip() } }
+                }
                 if (tab == FilTab.ForYou && firstDay) {
                     item {
                         FirstSteps(
@@ -407,6 +414,8 @@ internal fun FeedTabScreen(
                 Modifier.align(Alignment.BottomEnd),
             )
         }
+
+        bottomBar()
 
         toast?.let {
             KikoToast(it.text(), Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPadding + 70.dp))

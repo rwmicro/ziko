@@ -2,6 +2,7 @@
 
 package app.kiko.partners
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,13 +42,16 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.kiko.Languages
 import app.kiko.data.AccountException
 import app.kiko.data.FeedService
 import app.kiko.data.GREETING_LIMIT_MESSAGE
+import app.kiko.data.GreetingQuota
 import app.kiko.data.Partner
 import app.kiko.data.PartnerService
 import app.kiko.data.ProfileService
@@ -81,11 +85,13 @@ import app.kiko.resources.no_results_title
 import app.kiko.resources.online_lower
 import app.kiko.resources.partners_all_countries
 import app.kiko.resources.partners_available_chip
+import app.kiko.resources.partners_available_now
 import app.kiko.resources.partners_countries_count
 import app.kiko.resources.partners_empty_message
 import app.kiko.resources.partners_empty_title
 import app.kiko.resources.partners_filter
 import app.kiko.resources.partners_filter_active
+import app.kiko.resources.partners_later
 import app.kiko.resources.partners_load_failed
 import app.kiko.resources.partners_loading
 import app.kiko.resources.partners_search
@@ -104,8 +110,8 @@ import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLevelBadge
 import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoMascotNote
-import app.kiko.ui.components.KikoPartnerRow
 import app.kiko.ui.components.KikoSearchField
+import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.KikoSheet
 import app.kiko.ui.components.KikoTag
 import app.kiko.ui.components.KikoTagStyle
@@ -114,6 +120,8 @@ import app.kiko.ui.components.KikoTimeOfDay
 import app.kiko.ui.components.KikoTip
 import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.KikoVerifiedBadge
+import app.kiko.ui.components.avatarImage
+import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.theme.Kiko
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -159,6 +167,10 @@ fun PartnersTab(
     var toast by remember { mutableStateOf<String?>(null) }
     var sheetFilter by remember { mutableStateOf(PartnerSheetFilter()) }
     var filtersOpen by remember { mutableStateOf(false) }
+    var quota by remember { mutableStateOf<GreetingQuota?>(null) }
+    var greetedCount by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(reload, greetedCount) { quota = service.greetingQuota() }
 
     LaunchedEffect(reload) {
         load = PartnersLoad.Loading
@@ -193,6 +205,7 @@ fun PartnersTab(
                 sheet = sheetFilter,
                 onSheetChange = { sheetFilter = it },
                 onOpenFilters = { filtersOpen = true },
+                quota = quota,
             )
         }
 
@@ -229,6 +242,7 @@ fun PartnersTab(
                         return@send
                     }
                     onGreeted()
+                    greetedCount++
                     greeting = null
                     onOpen(null)
                     toast = getString(Res.string.greet_sent_toast, partner.firstName)
@@ -256,6 +270,7 @@ private fun PartnerList(
     sheet: PartnerSheetFilter,
     onSheetChange: (PartnerSheetFilter) -> Unit,
     onOpenFilters: () -> Unit,
+    quota: GreetingQuota?,
 ) {
     var query by remember { mutableStateOf("") }
     val now = Clock.System.now()
@@ -272,12 +287,15 @@ private fun PartnerList(
                 Icon(KikoIcons.Filter, stringResource(Res.string.partners_filter), tint = Kiko.colors.ink)
             }
         }
-        Text(
-            stringResource(Res.string.tab_partners),
-            style = Kiko.type.title,
-            color = Kiko.colors.ink,
-            modifier = Modifier.padding(bottom = 12.dp),
-        )
+        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(Res.string.tab_partners),
+                style = Kiko.type.title,
+                color = Kiko.colors.ink,
+                modifier = Modifier.weight(1f),
+            )
+            quota?.let { GreetingQuotaPill(it) }
+        }
         KikoSearchField(
             query,
             { query = it },
@@ -317,22 +335,25 @@ private fun PartnerList(
                         )
                     }
                 } else {
+                    // Les personnes en ligne et réveillées d'abord : ce sont elles qui répondront tout de suite.
+                    val (availableNow, later) = shown.partition { it.isAvailableNow(now) }
+                    val grouped = availableNow.isNotEmpty() && later.isNotEmpty()
                     LazyColumn(Modifier.weight(1f), contentPadding = contentPadding) {
-                        items(shown, key = { it.id }) { partner ->
-                            val clock = localClock(partner.timeZone, now)
-                            KikoPartnerRow(
-                                name = partner.firstName,
-                                age = partner.age,
-                                meta = partner.metaLine(),
-                                verified = partner.verified,
-                                online = partner.isOnline(now),
-                                flag = partner.nativeLanguage,
-                                localTime = clock?.time,
-                                timeOfDay = clock?.moment ?: KikoTimeOfDay.Day,
-                                onClick = { onOpen(partner) },
-                                onWave = { onGreet(partner) },
-                            )
+                        if (availableNow.isNotEmpty()) {
+                            item(key = "now-label") {
+                                AvailableLabel(stringResource(Res.string.partners_available_now, availableNow.size))
+                            }
                         }
+                        items(availableNow, key = { it.id }) { partner -> PartnerItem(partner, now, onOpen, onGreet) }
+                        if (grouped) {
+                            item(key = "later-label") {
+                                KikoSectionLabel(
+                                    stringResource(Res.string.partners_later),
+                                    Modifier.padding(top = 18.dp, bottom = 2.dp),
+                                )
+                            }
+                        }
+                        items(later, key = { it.id }) { partner -> PartnerItem(partner, now, onOpen, onGreet) }
                     }
                 }
             }
@@ -443,17 +464,12 @@ internal fun PartnerProfile(
     val now = Clock.System.now()
     val clock = localClock(partner.timeZone, now)
     val sky = skyColor(clock?.moment)
+    val cover = rememberPhoto(partner.coverPath)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Box(Modifier.fillMaxWidth()) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .background(sky)
-                    .then(skyDecor(clock?.moment, sky))
-                    .safeDrawingPadding()
-                    .height(110.dp)
-                    .padding(12.dp),
-            ) {
+        // Le bandeau : la couverture choisie par la personne, sinon le ciel de chez elle.
+        Box(Modifier.fillMaxWidth().background(sky).then(skyDecor(clock?.moment, sky))) {
+            cover?.let { Image(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
+            Box(Modifier.fillMaxWidth().safeDrawingPadding().height(110.dp).padding(12.dp)) {
                 KikoIconButton(KikoIcons.Back, stringResource(Res.string.common_back), onBack)
             }
         }
@@ -462,7 +478,13 @@ internal fun PartnerProfile(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                KikoAvatar(partner.firstName, size = 92.dp, online = partner.isOnline(now), ring = true)
+                KikoAvatar(
+                    partner.firstName,
+                    size = 92.dp,
+                    online = partner.isOnline(now),
+                    ring = true,
+                    image = avatarImage(rememberPhoto(partner.avatarPath)),
+                )
                 Spacer(Modifier.weight(1f))
                 if (onGreet != null) {
                     KikoButton(

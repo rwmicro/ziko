@@ -46,7 +46,8 @@ data class KikoTagData(val text: String, val style: KikoTagStyle = KikoTagStyle.
 /**
  * Ligne de partenaire (`.lrow`) : avatar avec présence, prénom et âge, badge vérifié,
  * heure locale à droite (pastille colorée selon le moment de la journée), ligne de méta
- * précédée du drapeau, étiquettes facultatives, et bouton « saluer » à droite.
+ * précédée du drapeau (le pays de la personne), étiquettes facultatives (intérêts communs),
+ * et un bouton « saluer » discret à droite : la main sur un fond clair, pas un gros bouton jaune.
  */
 @Composable
 fun KikoPartnerRow(
@@ -62,15 +63,16 @@ fun KikoPartnerRow(
     timeOfDay: KikoTimeOfDay = KikoTimeOfDay.Night,
     onClick: () -> Unit = {},
     onWave: (() -> Unit)? = null,
+    avatarPath: String? = null,
 ) {
     val c = Kiko.colors
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            KikoAvatar(name, size = 64.dp, online = online)
+            KikoAvatar(name, size = 54.dp, online = online, image = avatarImage(rememberPhoto(avatarPath)))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { NameLine(name + (age?.let { ", $it" } ?: ""), verified) }
@@ -99,15 +101,22 @@ fun KikoPartnerRow(
             if (onWave != null) {
                 Box(
                     Modifier
-                        .pressableRelief(RoundedCornerShape(18.dp), c.sun, c.sunEdge, KikoDepth.large, true, onWave)
-                        .size(width = 50.dp, height = 45.dp),
+                        .pressableRelief(
+                            RoundedCornerShape(14.dp),
+                            c.primaryLight,
+                            c.primaryLightEdge,
+                            KikoDepth.small,
+                            true,
+                            onWave,
+                        )
+                        .size(44.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         KikoIcons.Wave,
                         contentDescription = stringResource(Res.string.common_greet),
-                        tint = androidx.compose.ui.graphics.Color(0xFF2A1F1A),
-                        modifier = Modifier.size(20.dp),
+                        tint = c.primaryDark,
+                        modifier = Modifier.size(19.dp),
                     )
                 }
             }
@@ -118,7 +127,8 @@ fun KikoPartnerRow(
 
 /**
  * Ligne de discussion (`.crow`) : avatar, prénom, dernier message, heure,
- * et compteur de non-lus sur fond abricot.
+ * et compteur de non-lus sur fond abricot. [streakWarning] (« avant minuit ») passe la flamme
+ * en rouge quand la série n'est pas encore gardée aujourd'hui.
  */
 @Composable
 fun KikoConversationRow(
@@ -130,16 +140,18 @@ fun KikoConversationRow(
     verified: Boolean = false,
     online: Boolean = false,
     streak: Int = 0,
+    streakWarning: String? = null,
+    avatarPath: String? = null,
     onClick: () -> Unit = {},
 ) {
     val c = Kiko.colors
     Column(modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 7.dp),
+            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(15.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            KikoAvatar(name, size = 64.dp, online = online)
+            KikoAvatar(name, size = 52.dp, online = online, image = avatarImage(rememberPhoto(avatarPath)))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -151,15 +163,16 @@ fun KikoConversationRow(
                             Icon(
                                 KikoIcons.Flame,
                                 contentDescription = null,
-                                tint = c.apricot,
+                                tint = if (streakWarning != null) c.primary else c.apricot,
                                 modifier = Modifier.size(15.dp),
                             )
                             Text(
-                                "$streak",
+                                "$streak" + (streakWarning?.let { " · $it" } ?: ""),
                                 style = Kiko.type.micro.copy(
                                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                                 ),
-                                color = c.apricotDark,
+                                color = if (streakWarning != null) c.primary else c.apricotDark,
+                                maxLines = 1,
                             )
                         }
                     }

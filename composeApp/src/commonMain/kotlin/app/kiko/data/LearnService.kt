@@ -199,6 +199,7 @@ enum class WordSource(
     Note("note"),
     Post("post"),
     Manual("manual"),
+    Salon("salon"),
 }
 
 data class NotebookEntry(

@@ -33,6 +33,7 @@ import app.kiko.resources.edit_name_required
 import app.kiko.resources.edit_save
 import app.kiko.resources.edit_section_identity
 import app.kiko.resources.edit_section_interests
+import app.kiko.resources.edit_section_photos
 import app.kiko.resources.edit_section_voice
 import app.kiko.resources.edit_show_city
 import app.kiko.resources.edit_show_city_detail
@@ -58,7 +59,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * « Modifier le profil » (maquette 31) : prénom, ville, niveau dans la langue apprise,
+ * « Modifier le profil » (maquette 31) : photo et couverture, prénom, ville, niveau dans la langue apprise,
  * centres d'intérêt et voix de profil. [onSaved] reçoit le prénom enregistré.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -79,6 +80,8 @@ internal fun EditProfileScreen(
             KikoScrollColumn(Modifier.weight(1f)) {
                 error?.let { KikoErrorText(it.text()) }
                 val p = draft ?: return@KikoScrollColumn
+                KikoSectionLabel(stringResource(Res.string.edit_section_photos))
+                ProfilePhotosEditor(profile, p.firstName, onError = { error = it })
                 IdentityFields(p) { draft = it }
                 p.learning?.let { code ->
                     KikoSectionLabel(

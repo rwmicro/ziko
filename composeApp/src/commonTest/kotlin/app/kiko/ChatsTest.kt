@@ -8,6 +8,7 @@ import app.kiko.chats.callSlots
 import app.kiko.chats.changedRanges
 import app.kiko.chats.dayLabel
 import app.kiko.chats.filtered
+import app.kiko.chats.listPreview
 import app.kiko.chats.listTime
 import app.kiko.chats.preview
 import app.kiko.chats.replaceWord
@@ -19,6 +20,7 @@ import app.kiko.data.Conversation
 import app.kiko.data.ConversationStatus
 import app.kiko.data.CorrectionPayload
 import app.kiko.data.MessageKind
+import app.kiko.data.VoicePayload
 import app.kiko.data.call
 import app.kiko.data.chatMessage
 import app.kiko.data.correction
@@ -31,11 +33,15 @@ import app.kiko.resources.Res
 import app.kiko.resources.common_photo
 import app.kiko.resources.common_voice_message
 import app.kiko.resources.err_request_already_answered
+import app.kiko.resources.preview_call_proposed
+import app.kiko.resources.preview_corrected_you
 import app.kiko.resources.preview_mine
 import app.kiko.resources.preview_request_sent
+import app.kiko.resources.preview_voice
 import app.kiko.resources.preview_wants_to_talk
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
@@ -199,5 +205,34 @@ class ChatsTest {
         assertEquals(SkyPeriod.Dawn, SkyPeriod.at(6))
         assertEquals(SkyPeriod.Day, SkyPeriod.at(12))
         assertEquals(SkyPeriod.Dusk, SkyPeriod.at(19))
+    }
+
+    @Test
+    fun listPreviewSaysWhatHappened() {
+        val now = Instant.parse("2026-12-11T10:00:00Z")
+        val fixed = "Saya sudah tinggal di Lyon selama lima tahun."
+        val correction = CorrectionPayload("Saya sudah tinggal di Lyon sejak lima tahun.", fixed).encode()
+        assertEquals(
+            Res.string.preview_corrected_you.ui(fixed),
+            conv("Nadia", last = correction, kind = MessageKind.Correction).listPreview(now, TimeZone.UTC),
+        )
+        assertEquals(
+            Res.string.preview_mine.ui(Res.string.preview_voice.ui("0:24")),
+            conv("Maya", last = VoicePayload(24_000).encode(), mine = true, kind = MessageKind.Voice)
+                .listPreview(now, TimeZone.UTC),
+        )
+        val call = CallPayload(at = "2026-12-12T19:00:00Z").encode()
+        assertEquals(
+            Res.string.preview_call_proposed.ui(slotTitle(Instant.parse("2026-12-12T19:00:00Z"), now, TimeZone.UTC)),
+            conv("Ayu", last = call, kind = MessageKind.CallProposal).listPreview(now, TimeZone.UTC),
+        )
+        assertEquals(UiText.Plain("Halo"), conv("Ayu").listPreview(now, TimeZone.UTC))
+    }
+
+    @Test
+    fun aStreakIsInDangerUntilBothHaveWrittenToday() {
+        assertTrue(conv("Putri").copy(streak = 2, streakSafeToday = false).streakInDanger)
+        assertFalse(conv("Putri").copy(streak = 2).streakInDanger)
+        assertFalse(conv("Budi", ConversationStatus.Requested).copy(streak = 2, streakSafeToday = false).streakInDanger)
     }
 }

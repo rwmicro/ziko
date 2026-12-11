@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,9 +29,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.kiko.data.DailyStreak
 import app.kiko.data.LearnService
 import app.kiko.data.MeSummary
 import app.kiko.data.PathView
+import app.kiko.data.ProfilePhotoChanges
 import app.kiko.data.ProfileService
 import app.kiko.data.ProfileStats
 import app.kiko.data.WeekView
@@ -79,8 +82,10 @@ import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoMenuRow
 import app.kiko.ui.components.KikoSectionLabel
+import app.kiko.ui.components.avatarImage
 import app.kiko.ui.components.guarded
 import app.kiko.ui.components.relief
+import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoDepth
 import kotlin.time.Clock
@@ -119,6 +124,9 @@ internal fun MeTab(
     onMyProfile: () -> Unit,
     onProposals: () -> Unit,
     onEditProfile: () -> Unit,
+    /** La série du jour ; null tant que le serveur n'a pas répondu. */
+    dailyStreak: DailyStreak? = null,
+    onDailyStreak: () -> Unit = {},
 ) {
     val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
     val member = plus.isMember
@@ -126,7 +134,9 @@ internal fun MeTab(
     var week by remember { mutableStateOf<WeekView?>(null) }
     var path by remember { mutableStateOf<PathView?>(null) }
     var toReview by remember { mutableStateOf(false) }
-    LaunchedEffect(profileService, learn, summary) {
+    // Une photo changée dans « Modifier le profil » : on relit le résumé (qui donne la photo).
+    val photoChanges by ProfilePhotoChanges.count.collectAsState()
+    LaunchedEffect(profileService, learn, summary, photoChanges) {
         stats = guarded({}) { profileService.stats() } ?: stats
         week = guarded({}) { profileService.week() } ?: week
         path = guarded({}) { learn.path(summary.learningLanguage) } ?: path
@@ -139,7 +149,7 @@ internal fun MeTab(
             KikoIconButton(KikoIcons.Settings, stringResource(Res.string.me_settings), onSettings)
         }
         // Ordre de la maquette 31 : identité, deux boutons, langues, carnet, semaine, lignes.
-        MeIdentity(firstName.trim(), withWords, streaks, member)
+        MeIdentity(firstName.trim(), withWords, streaks, member, stats?.avatarPath)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             KikoButton(
                 stringResource(Res.string.me_edit_profile),
@@ -158,6 +168,7 @@ internal fun MeTab(
                 keepCase = true,
             )
         }
+        dailyStreak?.let { DailyStreakCard(it, onDailyStreak) }
         MeLanguages(summary.nativeLanguage, summary.learningLanguage, summary.level, path, onPath)
         NotebookCard(withWords, onNotebook)
         week?.let { WeekCard(it) }
@@ -258,6 +269,7 @@ private fun MeIdentity(
     summary: MeSummary,
     streaks: Int,
     member: Boolean,
+    avatarPath: String?,
 ) {
     val c = Kiko.colors
     val zone =
@@ -276,6 +288,7 @@ private fun MeIdentity(
             firstName,
             if (member) Modifier.goldRing(4.dp) else Modifier,
             size = if (member) 104.dp else 96.dp,
+            image = avatarImage(rememberPhoto(avatarPath)),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

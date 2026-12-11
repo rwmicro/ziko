@@ -2,6 +2,7 @@
 
 package app.kiko.data
 
+import app.kiko.chats.MediaFile
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
@@ -9,6 +10,11 @@ import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.serialization.SerialName
@@ -22,11 +28,6 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.days
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
-import kotlin.uuid.Uuid
 
 /** Les chiffres d'un profil (maquettes 12 et 31). */
 data class ProfileStats(
@@ -41,7 +42,13 @@ data class ProfileStats(
     /** « Sa voix » : le fichier (bucket des médias du fil) et sa durée ; null sans voix. */
     val voicePath: String? = null,
     val voiceSeconds: Int? = null,
+    /** Photo de profil et photo de couverture (bucket des médias du fil) ; null sans photo. */
+    val avatarPath: String? = null,
+    val coverPath: String? = null,
 )
+
+/** Les deux photos du profil : la ronde, et la bannière en haut de la fiche. */
+enum class ProfilePhotoKind(val wire: String) { Avatar("avatar"), Cover("cover") }
 
 data class Review(
     val authorName: String,
@@ -202,6 +209,9 @@ interface ProfileService {
 
     suspend fun clearVoiceIntro()
 
+    /** Pose (ou retire, avec null) ma photo de profil ou ma couverture, en remplaçant l'ancienne. */
+    suspend fun setProfilePhoto(kind: ProfilePhotoKind, photo: MediaFile?)
+
     suspend fun editableProfile(): EditableProfile
 
     suspend fun saveEditableProfile(profile: EditableProfile)
@@ -249,6 +259,8 @@ class SupabaseProfileService(
                 wordsDue = o.int("words_due"),
                 voicePath = o.str("voice_path"),
                 voiceSeconds = o.str("voice_seconds")?.toIntOrNull(),
+                avatarPath = o.str("avatar_path"),
+                coverPath = o.str("cover_path"),
             )
         }
 
@@ -468,6 +480,29 @@ class SupabaseProfileService(
             old?.let { deleteQuietly(it) }
         }
 
+    override suspend fun setProfilePhoto(kind: ProfilePhotoKind, photo: MediaFile?): Unit =
+        guard {
+            val id = me ?: return@guard
+            val current = stats(id)
+            val old = if (kind == ProfilePhotoKind.Avatar) current.avatarPath else current.coverPath
+            val path =
+                photo?.let {
+                    val p = "$id/${kind.wire}-${Uuid.random()}.${it.extension}"
+                    client.storage.from(VOICE_BUCKET).upload(p, it.bytes) {
+                        contentType = ContentType.parse(it.contentType)
+                    }
+                    p
+                }
+            client.postgrest.rpc(
+                "set_profile_photo",
+                buildJsonObject {
+                    put("p_kind", kind.wire)
+                    put("p_path", path?.let(::JsonPrimitive) ?: JsonNull)
+                },
+            )
+            old?.let { deleteQuietly(it) }
+        }
+
     /** L'ancien fichier n'est plus référencé : s'il reste, il ne se lit plus. Un échec ne bloque rien. */
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private suspend fun deleteQuietly(path: String) {
@@ -539,10 +574,12 @@ class DemoProfileService : ProfileService {
             ProfileStats(
                 posts = 3,
                 reviews = 6,
-                rating = 4.9,
+                rating = 4.8,
                 words = 47,
                 wordsDue = 8,
                 voicePath = myVoiceSeconds?.let { "demo/me-voice.m4a" },
+                avatarPath = DemoPhotos.avatarPath,
+                coverPath = DemoPhotos.coverPath,
                 voiceSeconds = myVoiceSeconds,
             )
         } else {
@@ -554,6 +591,9 @@ class DemoProfileService : ProfileService {
             Review("Ayu", 5, "Très patient, et il explique bien les expressions françaises.", now - 2.days),
             Review("Budi", 5, "Seru banget ngobrol sama Martin!", now - 6.days),
             Review("Sari", 4, null, now - 12.days),
+            Review("Nadia", 5, "On a parlé une heure sans voir le temps passer.", now - 15.days),
+            Review("Putri", 5, "Martin corrige avec gentillesse. Terima kasih!", now - 21.days),
+            Review("Maya", 5, null, now - 30.days),
         )
 
     override suspend fun leaveReview(
@@ -629,8 +669,13 @@ class DemoProfileService : ProfileService {
         myVoiceSeconds = null
     }
 
+    override suspend fun setProfilePhoto(kind: ProfilePhotoKind, photo: MediaFile?) {
+        delay(300)
+        DemoPhotos.set(kind, photo?.bytes)
+    }
+
     private var editable =
-        EditableProfile("Martin", "Lyon", showCity = true, listOf("Cuisine", "Voyage", "Musique"), "es", "A2")
+        EditableProfile("Martin", "Lyon", showCity = true, listOf("Cuisine", "Voyage", "Musique"), "id", "A2")
 
     override suspend fun editableProfile(): EditableProfile = editable
 

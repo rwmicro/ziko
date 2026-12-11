@@ -18,7 +18,9 @@ import app.kiko.chats.rememberChatCache
 import app.kiko.data.AccountException
 import app.kiko.data.AccountService
 import app.kiko.data.ChatService
+import app.kiko.data.DailyStreakService
 import app.kiko.data.DemoChatService
+import app.kiko.data.DemoDailyStreakService
 import app.kiko.data.DemoFeedService
 import app.kiko.data.DemoLearnService
 import app.kiko.data.DemoMeService
@@ -32,6 +34,11 @@ import app.kiko.data.ProfileService
 import app.kiko.data.SignedInUser
 import app.kiko.data.SupabaseAccountService
 import app.kiko.data.SupabaseChatService
+import app.kiko.data.SupabaseDailyStreakService
+import app.kiko.data.SupabaseSalonService
+import app.kiko.data.SalonService
+import app.kiko.data.DemoSalonService
+import app.kiko.salons.Salons
 import app.kiko.data.SupabaseFeedService
 import app.kiko.data.SupabaseLearnService
 import app.kiko.data.SupabaseMeService
@@ -61,11 +68,11 @@ import app.kiko.ui.catalog.DesignCatalog
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoTheme
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 /** Écran affiché par l'app. */
 private sealed interface Screen {
@@ -103,6 +110,9 @@ fun App() {
     val feed: FeedService = remember(client) { client?.let(::SupabaseFeedService) ?: DemoFeedService() }
     val learn: LearnService = remember(client) { client?.let(::SupabaseLearnService) ?: DemoLearnService() }
     val profile: ProfileService = remember(client) { client?.let(::SupabaseProfileService) ?: DemoProfileService() }
+    val dailyStreak: DailyStreakService =
+        remember(client) { client?.let(::SupabaseDailyStreakService) ?: DemoDailyStreakService() }
+    val salons: SalonService = remember(client) { client?.let(::SupabaseSalonService) ?: DemoSalonService() }
     var screen by remember { mutableStateOf<Screen>(if (account == null) Screen.Welcome else Screen.Loading) }
     val scope = rememberCoroutineScope()
     // Ziko Plus : le magasin de la plateforme quand il est posé (iPhone, Android), sinon les achats restent fermés.
@@ -229,6 +239,10 @@ fun App() {
                             feed = feed,
                             learn = learn,
                             profile = profile,
+                            dailyStreak = dailyStreak,
+                            salons = salons,
+                            // Le son réel des salons : LiveKit sur Android, pas encore sur iPhone ni sur le web.
+                            salonMedia = Salons.media,
                         )
                     }
             }
