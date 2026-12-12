@@ -4,6 +4,10 @@ import ComposeApp
 import Translation
 #endif
 
+// TranslationSession(installedSource:target:) n'existe qu'à partir du SDK iOS 26 (Xcode 26,
+// Swift 6.2). Avec un SDK plus ancien (Xcode 16, CI macos-15), Translation s'importe mais la
+// session ne se crée pas hors SwiftUI : on compile alors sans traduction locale.
+
 /// Le pont vers la traduction d'Apple (framework Translation), appelé par l'app Kotlin
 /// (NativeTranslator, composeApp/src/iosMain/kotlin/app/kiko/feed/Translation.ios.kt).
 ///
@@ -14,7 +18,7 @@ final class KikoTranslator: NSObject, NativeTranslator {
     static let shared = KikoTranslator()
 
     func translate(text: String, from: String, to: String, onResult: @escaping (String?) -> Void) {
-        #if canImport(Translation)
+        #if canImport(Translation) && compiler(>=6.2)
         if #available(iOS 26.0, *) {
             Task.detached(priority: .userInitiated) {
                 onResult(await Self.translateInstalled(text, from: from, to: to))
@@ -25,7 +29,7 @@ final class KikoTranslator: NSObject, NativeTranslator {
         onResult(nil)
     }
 
-    #if canImport(Translation)
+    #if canImport(Translation) && compiler(>=6.2)
     @available(iOS 26.0, *)
     private static func translateInstalled(_ text: String, from: String, to: String) async -> String? {
         let source = Locale.Language(identifier: from)
