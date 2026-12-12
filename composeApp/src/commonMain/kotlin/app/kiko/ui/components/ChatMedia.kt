@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -107,10 +108,13 @@ fun KikoPhotoBubble(
     }
 }
 
-/** Message vocal : lecture, barres de son, durée et heure. */
+/**
+ * Message vocal : lecture, barres de son, durée et heure. Pendant la lecture, les barres se
+ * remplissent au rythme de [durationMs] et la durée devient le temps restant.
+ */
 @Composable
 fun KikoVoiceBubble(
-    duration: String,
+    durationMs: Long,
     outgoing: Boolean,
     playing: Boolean,
     onToggle: () -> Unit,
@@ -149,20 +153,23 @@ fun KikoVoiceBubble(
                     modifier = Modifier.size(18.dp),
                 )
             }
-            // Des barres fixes : une forme d'onde reconnaissable, sans analyser le son.
-            Row(
-                Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                listOf(6, 12, 18, 10, 14, 22, 16, 8, 12, 20, 14, 9, 16, 11, 7, 13, 18, 10).forEach { h ->
-                    Box(Modifier.width(
-                        3.dp,
-                    ).height(h.dp).background(ink.copy(alpha = if (playing) 0.95f else 0.55f), CircleShape))
-                }
-            }
+            val seconds = (durationMs / MILLIS_PER_SECOND).toInt().coerceAtLeast(0)
+            val progress by rememberPlaybackProgress(playing, seconds)
+            // Une forme d'onde reconnaissable, sans analyser le son ; elle se remplit à l'écoute.
+            VoiceBars(
+                BubbleWave,
+                progress,
+                playing,
+                played = ink,
+                rest = ink.copy(alpha = 0.45f),
+                modifier = Modifier.weight(1f),
+            )
             Column(horizontalAlignment = Alignment.End) {
-                Text(duration, style = Kiko.type.micro.copy(fontWeight = FontWeight.Bold), color = ink)
+                Text(
+                    clockDuration(if (playing) remainingSeconds(seconds, progress) else seconds),
+                    style = Kiko.type.micro.copy(fontWeight = FontWeight.Bold),
+                    color = ink,
+                )
                 if (time != null) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -180,6 +187,9 @@ fun KikoVoiceBubble(
         }
     }
 }
+
+private val BubbleWave = listOf(6, 12, 18, 10, 14, 22, 16, 8, 12, 20, 14, 9, 16, 11, 7, 13, 18, 10)
+private const val MILLIS_PER_SECOND = 1000L
 
 /**
  * Proposition d'appel dans le fil (maquette 19, côté chat) : l'heure chez moi et chez l'autre,
@@ -264,7 +274,7 @@ fun KikoRecordingBar(elapsed: String, onCancel: () -> Unit, onSend: () -> Unit, 
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(Modifier.size(10.dp).background(c.error, CircleShape))
+            RecordingDot(c.error)
             Text(stringResource(Res.string.media_recording, elapsed), style = Kiko.type.bodyStrong, color = c.ink)
         }
         Box(

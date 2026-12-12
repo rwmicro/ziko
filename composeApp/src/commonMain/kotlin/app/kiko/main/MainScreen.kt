@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,19 +32,24 @@ import app.kiko.chats.MemoryChatCache
 import app.kiko.chats.SheetOverlay
 import app.kiko.chats.kindLabel
 import app.kiko.data.ChatService
+import app.kiko.data.DailyStreak
+import app.kiko.data.DailyStreakService
+import app.kiko.data.DemoDailyStreakService
 import app.kiko.data.DemoFeedService
 import app.kiko.data.DemoLearnService
 import app.kiko.data.DemoMeService
 import app.kiko.data.DemoProfileService
+import app.kiko.data.DemoSalonService
 import app.kiko.data.FeedService
 import app.kiko.data.LearnService
-import app.kiko.data.PathPartner
 import app.kiko.data.MeService
 import app.kiko.data.MeSummary
 import app.kiko.data.MessageKind
 import app.kiko.data.Partner
 import app.kiko.data.PartnerService
+import app.kiko.data.PathPartner
 import app.kiko.data.ProfileService
+import app.kiko.data.SalonService
 import app.kiko.data.WordSource
 import app.kiko.feed.FeedTabScreen
 import app.kiko.i18n.load
@@ -62,21 +68,28 @@ import app.kiko.plus.DemoPerksService
 import app.kiko.plus.PerksService
 import app.kiko.plus.PlusController
 import app.kiko.plus.PlusProfile
+import app.kiko.plus.PlusRoute
 import app.kiko.plus.StoreNotConnectedSubscriptionService
 import app.kiko.plus.SubscriptionService
 import app.kiko.resources.Res
+import app.kiko.salons.DemoSalonMedia
+import app.kiko.salons.SalonController
+import app.kiko.salons.SalonLayer
+import app.kiko.salons.SalonMedia
+import app.kiko.salons.SalonStrip
 import app.kiko.resources.delete_failed
 import app.kiko.resources.note_proposal_sent
 import app.kiko.ui.components.KikoBottomBar
 import app.kiko.ui.components.KikoMainTabs
 import app.kiko.ui.components.KikoTab
 import app.kiko.ui.components.KikoToast
+import app.kiko.ui.components.LocalPhotoLoader
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 /** Index des onglets, dans l'ordre de [KikoMainTabs]. */
 private const val TabPartners = 0
@@ -114,8 +127,17 @@ fun MainScreen(
     feed: FeedService = remember { DemoFeedService() },
     learn: LearnService = remember { DemoLearnService() },
     profile: ProfileService = remember { DemoProfileService() },
+    /** La série du jour (une flamme par jour d'ouverture) ; la démo montre le cadeau du 7ᵉ jour. */
+    dailyStreak: DailyStreakService = remember { DemoDailyStreakService() },
+    /** Les salons vocaux ; la démo joue une salle scénarisée, avec sous-titres. */
+    salons: SalonService = remember { DemoSalonService() },
+    /** Le son des salons (LiveKit sur Android) ; null : la salle sans le son. */
+    salonMedia: SalonMedia? = remember { DemoSalonMedia() },
 ) {
     var tab by remember { mutableIntStateOf(if (startOnPartners) TabPartners else TabFeed) }
+    // Le prénom peut changer depuis « Modifier le profil » : on garde la dernière valeur enregistrée.
+    var name by remember(firstName) { mutableStateOf(firstName) }
+    var meRefresh by remember { mutableIntStateOf(0) }
     val routes = remember { mutableStateListOf<Route>() }
     var feedRefresh by remember { mutableIntStateOf(0) }
     var routeToast by remember { mutableStateOf<String?>(null) }
@@ -132,24 +154,45 @@ fun MainScreen(
             PlusController(subscriptions, scope, visitsSource = perks?.let { p -> { p.profileVisits() } })
         }
     val plusUi = remember { PlusUiState() }
+    val salon =
+        remember(salons, salonMedia, learn) {
+            SalonController(salons, scope, salonMedia) { pin, language, title ->
+                learn.addWord(pin.term, language, pin.meaning, source = WordSource.Salon, sourceName = title)
+            }
+        }
     val plusPerks = remember(perks) { perks ?: DemoPerksService { plus.isMember } }
     var summary by remember { mutableStateOf(MeSummary()) }
     var settingsOpen by remember { mutableStateOf(false) }
     val plusProfile =
         plusProfileOf(
-            firstName,
+            name,
             summary.nativeLanguage ?: nativeLanguage,
             summary.learningLanguage ?: learningLanguage,
             summary.level,
             chatStore,
         )
 
+    var daily by remember { mutableStateOf<DailyStreak?>(null) }
+    var dailyBanner by remember { mutableStateOf(false) }
+    var dailySheet by remember { mutableStateOf(false) }
+    // À chaque retour dans l'app : la première ouverture du jour ajoute une flamme et montre la bannière.
+    LifecycleResumeEffect(dailyStreak) {
+        val job = scope.launch {
+            val s = dailyStreak.openToday() ?: return@launch
+            daily = s
+            if (s.firstOpen) dailyBanner = true
+        }
+        onPauseOrDispose { job.cancel() }
+    }
+
     LaunchedEffect(Unit) { partners.markActive() }
     // Ouvrir une fiche de partenaire laisse une visite : la personne la verra sur son écran « Visites du profil ».
     LaunchedEffect(openedPartner?.id) { openedPartner?.id?.let { partners.recordVisit(it) } }
     LaunchedEffect(plus) { plus.load() }
     // Revenir sur Moi recharge la ville et les compteurs (une correction a pu arriver entre-temps).
-    LaunchedEffect(me, tab) { if (tab == TabMe) summary = runCatching { me.summary() }.getOrDefault(summary) }
+    LaunchedEffect(me, tab, meRefresh) {
+        if (tab == TabMe) summary = runCatching { me.summary() }.getOrDefault(summary)
+    }
     LaunchedEffect(chatStore) { chatStore.start() }
     // De retour dans l'app : les messages écrits hors ligne retentent tout de suite.
     LifecycleResumeEffect(chatStore) {
@@ -219,10 +262,17 @@ fun MainScreen(
                 routes.clear()
                 feedRefresh++
             },
+            onProfileSaved = { saved ->
+                name = saved
+                meRefresh++
+                routes.removeAt(routes.lastIndex)
+            },
             onProposalSent = {
                 routes.removeAt(routes.lastIndex)
                 routeToast = proposalSent
             },
+            joinSalon = salon::join,
+            openPlus = { plusUi.route = PlusRoute.Paywall },
         )
     LaunchedEffect(routeToast) {
         if (routeToast != null) {
@@ -231,178 +281,217 @@ fun MainScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        when (tab) {
-            TabPartners ->
-                PartnersTab(
-                    service = partners,
-                    opened = openedPartner,
-                    onOpen = { openedPartner = it },
-                    contentPadding = PaddingValues(bottom = BarSpace),
-                    onGreeted = chatStore::reload,
-                    onGreetingLimit = { plusUi.greetingLimit = true },
-                    bottomBar = { Box(Modifier.fillMaxSize()) { Bar(tabs, tab, selectTab) } },
-                    feed = feed,
-                    profile = profile,
-                )
-            TabChats ->
-                ChatsTab(
-                    store = chatStore,
-                    contentPadding = PaddingValues(bottom = BarSpace),
-                    onFindPartners = { tab = TabPartners },
-                    bottomBar = { Box(Modifier.fillMaxSize()) { Bar(tabs, tab, selectTab) } },
-                )
-            TabFeed ->
-                FeedTabScreen(
-                    feed = feed,
-                    learn = learn,
-                    profile = profile,
-                    firstName = firstName,
-                    learningLanguage = learning,
-                    hasPartner = accepted.isNotEmpty(),
-                    refreshKey = feedRefresh,
-                    bottomPadding = BarSpace,
-                    onNewPost = { routes.add(Route.NewPost(it)) },
-                    onOpenNote = { routes.add(Route.Note(it)) },
-                    onFindPartners = { selectTab(TabPartners) },
-                )
-            TabChallenges ->
-                ChallengesTab(
-                    profile = profile,
-                    firstName = firstName,
-                    refreshKey = chatStore.conversations.size,
-                    bottomPadding = BarSpace,
-                    onOpenConversation = openConversation,
-                    onFindPartners = { selectTab(TabPartners) },
-                )
-            TabMe ->
-                MeTab(
-                    firstName = firstName,
-                    summary = summary,
-                    streaks = chatStore.conversations.count { it.streak > 0 },
-                    plus = plus,
-                    profile = plusProfile,
-                    bottomPadding = BarSpace,
-                    onSettings = { settingsOpen = true },
-                    onPlus = { plusUi.route = it },
-                    onTravel = { plusUi.travel = true },
-                    onNotebook = { routes.add(Route.Notebook) },
-                    profileService = profile,
-                    learn = learn,
-                    onPath = { routes.add(Route.Path(learning, null)) },
-                    onMyProfile = { routes.add(Route.MyProfile) },
-                    onProposals = { routes.add(Route.Proposals) },
-                )
-        }
+    // Les photos de profil se téléchargent comme les médias du fil (même bucket).
+    val loadPhoto: suspend (String) -> ByteArray = remember(feed) { { path -> feed.media(path) } }
+    CompositionLocalProvider(LocalPhotoLoader provides loadPhoto) {
+        Box(Modifier.fillMaxSize()) {
+            when (tab) {
+                TabPartners ->
+                    PartnersTab(
+                        service = partners,
+                        opened = openedPartner,
+                        onOpen = { openedPartner = it },
+                        contentPadding = PaddingValues(bottom = BarSpace),
+                        onGreeted = chatStore::reload,
+                        onGreetingLimit = { plusUi.greetingLimit = true },
+                        bottomBar = { Box(Modifier.fillMaxSize()) { Bar(tabs, tab, selectTab) } },
+                        feed = feed,
+                        profile = profile,
+                    )
+                TabChats ->
+                    ChatsTab(
+                        store = chatStore,
+                        learn = learn,
+                        contentPadding = PaddingValues(bottom = BarSpace),
+                        onFindPartners = { tab = TabPartners },
+                        bottomBar = { Box(Modifier.fillMaxSize()) { Bar(tabs, tab, selectTab) } },
+                    )
+                TabFeed ->
+                    FeedTabScreen(
+                        feed = feed,
+                        learn = learn,
+                        profile = profile,
+                        firstName = name,
+                        learningLanguage = learning,
+                        hasPartner = accepted.isNotEmpty(),
+                        refreshKey = feedRefresh,
+                        bottomPadding = BarSpace,
+                        onNewPost = { routes.add(Route.NewPost(it)) },
+                        onOpenNote = { routes.add(Route.Note(it)) },
+                        onFindPartners = { selectTab(TabPartners) },
+                        bottomBar = { Box(Modifier.fillMaxSize()) { Bar(tabs, tab, selectTab) } },
+                        salonStrip = {
+                            SalonStrip(
+                                salons,
+                                onListen = { salon.join(it.id) },
+                                onSeeAll = { routes.add(Route.Salons) },
+                            )
+                        },
+                    )
+                TabChallenges ->
+                    ChallengesTab(
+                        profile = profile,
+                        firstName = name,
+                        refreshKey = chatStore.conversations.size,
+                        bottomPadding = BarSpace,
+                        onOpenConversation = openConversation,
+                        onFindPartners = { selectTab(TabPartners) },
+                    )
+                TabMe ->
+                    MeTab(
+                        firstName = name,
+                        summary = summary,
+                        streaks = chatStore.conversations.count { it.streak > 0 },
+                        plus = plus,
+                        profile = plusProfile,
+                        bottomPadding = BarSpace,
+                        onSettings = { settingsOpen = true },
+                        onPlus = { plusUi.route = it },
+                        onTravel = { plusUi.travel = true },
+                        onNotebook = { routes.add(Route.Notebook) },
+                        profileService = profile,
+                        learn = learn,
+                        onPath = { routes.add(Route.Path(learning, null)) },
+                        onMyProfile = { routes.add(Route.MyProfile) },
+                        onProposals = { routes.add(Route.Proposals) },
+                        onEditProfile = { routes.add(Route.EditProfile) },
+                        dailyStreak = daily,
+                        onDailyStreak = { dailySheet = true },
+                    )
+            }
 
-        if (tab != TabPartners && tab != TabChats) Bar(tabs, tab, selectTab)
+            // Partenaires, Discussions et Fil dessinent la barre eux-mêmes, sous leurs feuilles.
+            if (tab != TabPartners && tab != TabChats && tab != TabFeed) Bar(tabs, tab, selectTab)
 
-        // Les réglages couvrent l'onglet Moi et sa barre ; la suppression du compte reste à deux touchers.
-        if (settingsOpen && tab == TabMe) {
-            MeSettingsScreen(
-                alerts = alerts,
-                onBack = { settingsOpen = false },
-                onEnableAlerts = askSystem,
-                onSignOut = {
-                    scope.launch {
-                        runCatching { PushRegistry.signOut() }
-                        WidgetBridge.clear()
-                        chatStore.forgetDevice()
-                        onSignOut()
-                    }
-                },
-                onDeleteAccount = {
-                    deleteError = null
-                    deleting = true
-                },
-                profileService = profile,
-            )
-        }
-
-        // Les écrans plein écran (note, parcours, publication, résumé d'appel…) couvrent l'onglet.
-        routes.lastOrNull()?.let { route ->
-            RouteHost(
-                route = route,
-                actions = routeActions,
-                feed = feed,
-                learn = learn,
-                profile = profile,
-                firstName = firstName,
-                learning = learning,
-                native = native,
-                partners = accepted.map { PathPartner(it.partnerId, it.partnerName, it.id) },
-            )
-        }
-        routeToast?.let {
-            KikoToast(it, Modifier.align(Alignment.BottomCenter).padding(bottom = BarSpace))
-        }
-
-        if (deleting) {
-            SheetOverlay(onDismiss = { if (!deleteBusy) deleting = false }) {
-                DeleteAccountSheet(
-                    busy = deleteBusy,
-                    error = deleteError,
-                    onConfirm = { reason ->
+            // Les réglages couvrent l'onglet Moi et sa barre ; la suppression du compte reste à deux touchers.
+            if (settingsOpen && tab == TabMe) {
+                MeSettingsScreen(
+                    alerts = alerts,
+                    onBack = { settingsOpen = false },
+                    onEnableAlerts = askSystem,
+                    onSignOut = {
                         scope.launch {
-                            deleteBusy = true
-                            try {
-                                onDeleteAccount(reason)
-                                PushRegistry.detach()
-                                WidgetBridge.clear()
-                                chatStore.forgetDevice()
-                                deleting = false
-                                onSignOut()
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                deleteError = e.message ?: getString(Res.string.delete_failed)
-                            } finally {
-                                deleteBusy = false
-                            }
+                            runCatching { PushRegistry.signOut() }
+                            WidgetBridge.clear()
+                            chatStore.forgetDevice()
+                            onSignOut()
                         }
                     },
-                    onCancel = { deleting = false },
+                    onDeleteAccount = {
+                        deleteError = null
+                        deleting = true
+                    },
+                    profileService = profile,
                 )
             }
-        }
 
-        // Maquette 17 : la demande vient après le premier échange, avec le prénom de quelqu'un.
-        val partner = chatStore.conversations.firstOrNull { it.status == app.kiko.data.ConversationStatus.Accepted }
-        if (partner != null && chatStore.openId == null && alerts.shouldPrime(hasPartner = true)) {
-            NotificationPrimer(
-                partnerName = partner.partnerName,
-                onEnable = askSystem,
-                onLater = alerts::remindLater,
+            // Les écrans plein écran (note, parcours, publication, résumé d'appel…) couvrent l'onglet.
+            routes.lastOrNull()?.let { route ->
+                RouteHost(
+                    route = route,
+                    actions = routeActions,
+                    feed = feed,
+                    learn = learn,
+                    profile = profile,
+                    firstName = name,
+                    learning = learning,
+                    native = native,
+                    partners = accepted.map { PathPartner(it.partnerId, it.partnerName, it.id) },
+                    partnerService = partners,
+                    salons = salons,
+                    isPlus = plus.isMember,
+                )
+            }
+            routeToast?.let {
+                KikoToast(it, Modifier.align(Alignment.BottomCenter).padding(bottom = BarSpace))
+            }
+
+            // Un salon en cours : sa salle, ou réduit au-dessus des onglets, puis son bilan.
+            SalonLayer(salon, salons, BarSpace)
+
+            if (deleting) {
+                SheetOverlay(onDismiss = { if (!deleteBusy) deleting = false }) {
+                    DeleteAccountSheet(
+                        busy = deleteBusy,
+                        error = deleteError,
+                        onConfirm = { reason ->
+                            scope.launch {
+                                deleteBusy = true
+                                try {
+                                    onDeleteAccount(reason)
+                                    PushRegistry.detach()
+                                    WidgetBridge.clear()
+                                    chatStore.forgetDevice()
+                                    deleting = false
+                                    onSignOut()
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    deleteError = e.message ?: getString(Res.string.delete_failed)
+                                } finally {
+                                    deleteBusy = false
+                                }
+                            }
+                        },
+                        onCancel = { deleting = false },
+                    )
+                }
+            }
+
+            // Maquette 17 : la demande vient après le premier échange, avec le prénom de quelqu'un.
+            val partner = chatStore.conversations.firstOrNull { it.status == app.kiko.data.ConversationStatus.Accepted }
+            if (partner != null && chatStore.openId == null && alerts.shouldPrime(hasPartner = true)) {
+                NotificationPrimer(
+                    partnerName = partner.partnerName,
+                    onEnable = askSystem,
+                    onLater = alerts::remindLater,
+                )
+            }
+
+            // Ziko Plus : la limite de saluts, le mode voyage et les écrans en plein écran.
+            PlusLayer(
+                ui = plusUi,
+                plus = plus,
+                perks = plusPerks,
+                profile = plusProfile,
+                incomingRequests = chatStore.conversations.count { it.isIncomingRequest },
+                streak = widgetSnapshot(chatStore.conversations, emptyList(), Clock.System.now()).streak,
+                onFindPartners = { tab = TabPartners },
+                onOpenConversation = { conv ->
+                    tab = TabChats
+                    openedPartner = null
+                    chatStore.openConversation(conv)
+                },
+                onStreakSaved = chatStore::reload,
+            )
+
+            // La série du jour : la bannière en haut à l'ouverture, puis « Ma série » si on la touche.
+            DailyStreakBanner(
+                streak = daily,
+                visible = dailyBanner,
+                onDismiss = { dailyBanner = false },
+                onOpen = {
+                    dailyBanner = false
+                    dailySheet = true
+                },
+            )
+            daily?.takeIf { dailySheet }?.let { s ->
+                SheetOverlay(onDismiss = { dailySheet = false }) { DailyStreakSheet(s) }
+            }
+
+            // Un appel audio, entrant ou sortant, passe par-dessus tout le reste ; à la fin, son résumé.
+            CallOverlay(
+                languages = learning to native,
+                onNoteWord = { word, partnerName ->
+                    scope.launch {
+                        runCatching {
+                            learn.addWord(word, learning, source = WordSource.Call, sourceName = partnerName)
+                        }
+                    }
+                },
+                onTalkEnded = { routes.add(Route.CallEnd(it)) },
             )
         }
-
-        // Ziko Plus : la limite de saluts, le mode voyage et les écrans en plein écran.
-        PlusLayer(
-            ui = plusUi,
-            plus = plus,
-            perks = plusPerks,
-            profile = plusProfile,
-            incomingRequests = chatStore.conversations.count { it.isIncomingRequest },
-            streak = widgetSnapshot(chatStore.conversations, emptyList(), Clock.System.now()).streak,
-            onFindPartners = { tab = TabPartners },
-            onOpenConversation = { conv ->
-                tab = TabChats
-                openedPartner = null
-                chatStore.openConversation(conv)
-            },
-            onStreakSaved = chatStore::reload,
-        )
-
-        // Un appel audio, entrant ou sortant, passe par-dessus tout le reste ; à la fin, son résumé.
-        CallOverlay(
-            languages = learning to native,
-            onNoteWord = { word, partnerName ->
-                scope.launch {
-                    runCatching { learn.addWord(word, learning, source = WordSource.Call, sourceName = partnerName) }
-                }
-            },
-            onTalkEnded = { routes.add(Route.CallEnd(it)) },
-        )
     }
 }
 

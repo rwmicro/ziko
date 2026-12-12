@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
  */
 object KikoIcons {
     val Back: ImageVector by lazy {
-        ImageVector.Builder("i-back", 24.dp, 24.dp, 24f, 24f)
+        ImageVector.Builder("i-back", 24.dp, 24.dp, 24f, 24f, autoMirror = true)
             .addPath(addPathNodes("M 15 5 l -7 7 7 7"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
             .build()
     }
@@ -89,7 +89,7 @@ object KikoIcons {
     }
 
     val Send: ImageVector by lazy {
-        ImageVector.Builder("i-send", 24.dp, 24.dp, 24f, 24f)
+        ImageVector.Builder("i-send", 24.dp, 24.dp, 24f, 24f, autoMirror = true)
             .addPath(addPathNodes("M 4 12 l 16 -8 -6 16 -3 -6.5 z"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
             .build()
     }
@@ -124,7 +124,8 @@ object KikoIcons {
     val Settings: ImageVector by lazy {
         ImageVector.Builder("i-gear", 24.dp, 24.dp, 24f, 24f)
             .addPath(addPathNodes("M 9 12 A 3 3 0 1 0 15 12 A 3 3 0 1 0 9 12 Z"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
-            .addPath(addPathNodes("M 12 3 v 2.5 M 12 18.5 V 21 M 3 12 h 2.5 M 18.5 12 H 21 M 5.6 5.6 l 1.8 1.8 M 16.600 16.600 l 1.800 1.800 M 5.600 18.400 l 1.800 -1.800 M 16.600 7.400 l 1.800 -1.800"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+            // Un engrenage à huit dents (les rayons d'avant faisaient penser à un soleil).
+            .addPath(addPathNodes("M 10.21 5.34 L 10.56 2.91 A 9.2 9.2 0 0 1 13.44 2.91 L 13.79 5.34 A 6.9 6.9 0 0 1 15.45 6.02 L 17.41 4.56 A 9.2 9.2 0 0 1 19.44 6.59 L 17.98 8.55 A 6.9 6.9 0 0 1 18.66 10.21 L 21.09 10.56 A 9.2 9.2 0 0 1 21.09 13.44 L 18.66 13.79 A 6.9 6.9 0 0 1 17.98 15.45 L 19.44 17.41 A 9.2 9.2 0 0 1 17.41 19.44 L 15.45 17.98 A 6.9 6.9 0 0 1 13.79 18.66 L 13.44 21.09 A 9.2 9.2 0 0 1 10.56 21.09 L 10.21 18.66 A 6.9 6.9 0 0 1 8.55 17.98 L 6.59 19.44 A 9.2 9.2 0 0 1 4.56 17.41 L 6.02 15.45 A 6.9 6.9 0 0 1 5.34 13.79 L 2.91 13.44 A 9.2 9.2 0 0 1 2.91 10.56 L 5.34 10.21 A 6.9 6.9 0 0 1 6.02 8.55 L 4.56 6.59 A 9.2 9.2 0 0 1 6.59 4.56 L 8.55 6.02 A 6.9 6.9 0 0 1 10.21 5.34 Z"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
             .build()
     }
 
@@ -148,7 +149,7 @@ object KikoIcons {
 
     /** Absent des maquettes : le retour, retourné. */
     val Chevron: ImageVector by lazy {
-        ImageVector.Builder("chevron", 24.dp, 24.dp, 24f, 24f)
+        ImageVector.Builder("chevron", 24.dp, 24.dp, 24f, 24f, autoMirror = true)
             .addPath(addPathNodes("M 9 5 l 7 7 -7 7"), fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
             .build()
     }
@@ -194,6 +195,21 @@ object KikoIcons {
         line("photo", "M 4 6 h 16 v 13 H 4 Z", "M 8.5 10.5 a 1.5 1.5 0 1 0 0.01 0", "M 4 17 l 5 -4.5 4 3.5 3 -2.5 4 3.5")
     }
 
+    /** `i-wave` : l'onde de « Vocal » (maquette 33). */
+    val Voice: ImageVector by lazy { line("i-wave", "M 4 10 v 4 M 8 7 v 10 M 12 4 v 16 M 16 8 v 8 M 20 11 v 2") }
+
+    /** `i-text` : les lignes de « Texte » (maquette 33). */
+    val Text: ImageVector by lazy { line("i-text", "M 5 6 h 14 M 5 11 h 14 M 5 16 h 9") }
+
+    /** `i-grid` : « Mes publications » (maquette 31). */
+    val Grid: ImageVector by lazy {
+        line(
+            "i-grid",
+            "M 6 4 H 18 A 2 2 0 0 1 20 6 V 18 A 2 2 0 0 1 18 20 H 6 A 2 2 0 0 1 4 18 V 6 A 2 2 0 0 1 6 4 Z",
+            "M 9.3 4 v 16 M 14.7 4 v 16 M 4 9.3 h 16 M 4 14.7 h 16",
+        )
+    }
+
     /** Absent des maquettes : le drapeau de « Signaler » (maquette 15). */
     val Flag: ImageVector by lazy { line("flag", "M 6 21 V 4", "M 6 4 h 11 l -2.5 4 2.5 4 H 6") }
 
@@ -215,4 +231,13 @@ object KikoIcons {
     val Stop: ImageVector by lazy { solid("stop", "M 7 7 h 10 v 10 H 7 Z") }
 
     val Trash: ImageVector by lazy { line("trash", "M 4 7 h 16", "M 9 7 V 4.5 h 6 V 7", "M 6 7 l 1 13 h 10 l 1 -13") }
+
+    /** Absent des maquettes : traduire (un « A » et un caractère, comme les claviers). */
+    val Translate: ImageVector by lazy {
+        line(
+            "translate",
+            "M 3 5 h 9 M 7.5 3 v 2 M 10 5 c -.8 4 -3.5 7 -6.5 8.5 M 5.5 8.5 c 1.2 2.2 3 3.8 5 4.5",
+            "M 12.5 21 l 4 -9 4 9 M 14 17.8 h 5",
+        )
+    }
 }

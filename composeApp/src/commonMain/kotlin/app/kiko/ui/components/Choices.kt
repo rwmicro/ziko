@@ -91,9 +91,16 @@ fun KikoNativeBadge(modifier: Modifier = Modifier, text: String = stringResource
 
 // Choix (cliquables)
 
-/** Puce sélectionnable en relief (`.ints`), pour les centres d'intérêt. */
+/** Puce sélectionnable en relief (`.ints`), pour les centres d'intérêt. [flag] dessine un drapeau (voir [KikoFlag]). */
 @Composable
-fun KikoChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, leading: String? = null) {
+fun KikoChip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    leading: String? = null,
+    flag: String? = null,
+) {
     val c = Kiko.colors
     Row(
         modifier
@@ -112,6 +119,7 @@ fun KikoChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        if (flag != null) KikoFlag(flag, width = 20.dp)
         if (leading != null) Text(leading, style = Kiko.type.captionStrong)
         Text(text, style = Kiko.type.captionStrong, color = if (selected) c.primaryDark else c.ink)
     }
@@ -128,6 +136,10 @@ fun KikoFilterChips(
     onSelect: (String) -> Unit,
     modifier: Modifier = Modifier,
     dropdowns: Set<String> = emptySet(),
+    /** D'autres filtres allumés en même temps que [selected]. */
+    alsoSelected: Set<String> = emptySet(),
+    /** Un drapeau devant un filtre (voir [KikoFlag]). */
+    flags: Map<String, String> = emptyMap(),
 ) {
     val c = Kiko.colors
     Row(
@@ -135,7 +147,7 @@ fun KikoFilterChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         options.forEach { option ->
-            val on = option == selected
+            val on = option == selected || option in alsoSelected
             val dropdown = option in dropdowns
             val shape = RoundedCornerShape(17.dp)
             Row(
@@ -149,6 +161,7 @@ fun KikoFilterChips(
                 horizontalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 val color = if (on) c.primaryDark else if (dropdown) c.ink else c.mid
+                flags[option]?.let { KikoFlag(it, width = 18.dp) }
                 Text(option, style = Kiko.type.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = color)
                 if (dropdown) Text("▾", style = Kiko.type.micro, color = color.copy(alpha = 0.7f))
             }
@@ -259,9 +272,15 @@ fun KikoLevelPicker(levels: List<String>, selected: String, onSelect: (String) -
     }
 }
 
-/** Contrôle segmenté sur fond teinté (`.seg3`), par exemple Texte / Photo / Vocal. */
+/** Contrôle segmenté sur fond teinté (`.seg3`), par exemple Photo / Vocal / Texte, chacun avec son [icons]. */
 @Composable
-fun KikoSegmentedControl(options: List<String>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+fun KikoSegmentedControl(
+    options: List<String>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    icons: Map<String, ImageVector> = emptyMap(),
+) {
     val c = Kiko.colors
     Row(
         modifier.fillMaxWidth().background(c.tint, RoundedCornerShape(16.dp)).padding(4.dp),
@@ -277,7 +296,14 @@ fun KikoSegmentedControl(options: List<String>, selected: String, onSelect: (Str
                     .selectable(selected = on, role = Role.Tab, onClick = { onSelect(option) }),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(option, style = Kiko.type.captionStrong, color = if (on) c.ink else c.mid)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
+                    val tint = if (on) c.ink else c.mid
+                    icons[option]?.let { Icon(it, null, tint = tint, modifier = Modifier.size(17.dp)) }
+                    Text(option, style = Kiko.type.captionStrong, color = tint)
+                }
             }
         }
     }

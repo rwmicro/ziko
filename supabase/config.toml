@@ -88,6 +88,14 @@ verify_jwt = false
 [functions.livekit-token]
 verify_jwt = false
 
+# salon-token : comme livekit-token, vérifie elle-même le jeton de la personne.
+[functions.salon-token]
+verify_jwt = false
+
+# translate : comme salon-token, vérifie elle-même le jeton de la personne.
+[functions.translate]
+verify_jwt = false
+
 # team-mail : appelée chaque heure par la base (secret Vault), ou depuis le dashboard avec le jeton d'un admin.
 [functions.team-mail]
 verify_jwt = false

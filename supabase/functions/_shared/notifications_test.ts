@@ -6,7 +6,7 @@ import { CONTACT, inactivityWarning } from "./mail.ts";
 import { type Candidate, cityOf, eligible, formatDay, formatTime, indonesian, render, templates, textOf } from "./copy.ts";
 import { deliveries, type OutboxRow } from "./payloads.ts";
 import { plan } from "./plan.ts";
-import { claims, isUuid, livekitToken } from "./livekit.ts";
+import { adminClaims, apiBase, claims, isUuid, livekitToken } from "./livekit.ts";
 
 const base: Candidate = {
   user_id: "u1",
@@ -269,4 +269,48 @@ Deno.test("le jeton LiveKit ne donne que le micro, dans une seule salle, pour 10
   const body = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - payload.length % 4) % 4)));
   assert.equal(body.sub, "u1");
   assert.ok(isUuid("11111111-1111-1111-1111-111111111111") && !isUuid("call-1; drop table"));
+});
+
+Deno.test("salon : en écoute sans micro, sur scène avec, l'agent des sous-titres dans la salle", () => {
+  const base = { apiKey: "k", apiSecret: "s", identity: "u1", room: "salon-1" };
+  const listener = claims({
+    ...base,
+    canPublish: false,
+    canPublishData: true,
+    roomConfig: { maxParticipants: 210, emptyTimeout: 120, departureTimeout: 30, agents: [{ agentName: "salon-captions" }] },
+  });
+  // deno-lint-ignore no-explicit-any
+  const v = listener.video as any;
+  assert.equal(v.canPublish, false);
+  assert.equal(v.canPublishData, true);
+  assert.deepEqual(v.canPublishSources, ["microphone"]);
+  // deno-lint-ignore no-explicit-any
+  const room = listener.roomConfig as any;
+  assert.equal(room.maxParticipants, 210);
+  assert.equal(room.agents[0].agentName, "salon-captions");
+  // Un appel garde ses réglages : deux personnes, micro, pas de données.
+  // deno-lint-ignore no-explicit-any
+  const call = claims(base) as any;
+  assert.equal(call.video.canPublish, true);
+  assert.equal(call.video.canPublishData, false);
+  assert.equal(call.roomConfig.maxParticipants, 2);
+});
+
+Deno.test("salon : jeton d'administration limité à la salle, adresse HTTP de l'API", () => {
+  // deno-lint-ignore no-explicit-any
+  const admin = adminClaims("k", "salon-1") as any;
+  assert.deepEqual(admin.video, { room: "salon-1", roomAdmin: true });
+  assert.equal(apiBase("wss://ziko.livekit.cloud/"), "https://ziko.livekit.cloud");
+  assert.equal(apiBase("ws://localhost:7880"), "http://localhost:7880");
+});
+
+Deno.test("salon : notifications en français et en indonésien", () => {
+  const now = new Date("2026-12-12T09:50:00Z");
+  const live = render("salon_live", { host_name: "Ayu", title: "Bahasa gaul" }, "Europe/Paris", now);
+  assert.equal(live?.title, "Ayu ouvre un salon");
+  assert.ok(live?.body.includes("Bahasa gaul"));
+  const soon = render("salon_soon", { host_name: "Ayu", title: "Rendang", at: "2026-12-12T10:00:00Z" }, "Europe/Paris", now);
+  assert.equal(soon?.title, "Salon dans 10 min : Rendang");
+  assert.ok(soon?.body.includes("11:00"));
+  assert.equal(render("salon_live", { host_name: "Ayu", title: "x" }, "Asia/Jakarta", now, "id")?.title, "Ayu membuka ruang");
 });

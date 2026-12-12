@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -33,6 +34,18 @@ class DemoChatService : ChatService {
         demo("sari", "Sari", ConversationStatus.Requested, requestedByMe = false, verified = true, ago = 40.minutes),
         demo("putri", "Putri", ConversationStatus.Accepted, requestedByMe = false, ago = 1.days, streak = 2),
         demo("budi", "Budi", ConversationStatus.Requested, requestedByMe = true, ago = 3.days),
+        demo(
+            "nadia", "Nadia", ConversationStatus.Accepted, requestedByMe = false, verified = true,
+            ago = 2.hours, streak = 14, tz = "Europe/Amsterdam",
+        ),
+        demo(
+            "dewi", "Dewi", ConversationStatus.Requested, requestedByMe = false, verified = true,
+            ago = 5.hours, tz = "Asia/Makassar",
+        ),
+        demo(
+            "maya", "Maya", ConversationStatus.Accepted, requestedByMe = true, verified = true,
+            ago = 6.days, tz = "America/Toronto",
+        ),
     )
 
     private val corrected = msg("ayu", myId, "Saya suka film itu sangat.", 24.hours)
@@ -60,6 +73,7 @@ class DemoChatService : ChatService {
                 kind = MessageKind.CallProposal,
             ),
             msg("ayu", "ayu", "Ton indonésien est déjà bien !", 5.minutes),
+            msg("ayu", "ayu", "Kemarin saya makan nasi goreng di pasar, enak sekali!", 4.minutes),
             msg("ayu", "ayu", "Tu fais quoi ce soir ?", 3.minutes),
         ),
         "sari" to mutableListOf(
@@ -72,9 +86,41 @@ class DemoChatService : ChatService {
         "budi" to mutableListOf(
             msg("budi", myId, "Halo Budi! Kamu dukung tim mana?", 3.days),
         ),
+        // Nadia vient de corriger Martin : la discussion apparaît sous « Corrections ».
+        "nadia" to nadiaMessages(),
+        "dewi" to mutableListOf(
+            msg("dewi", "dewi", "Salut ! Je vais à Lyon en mars, tu as des conseils ?", 5.hours),
+        ),
+        "maya" to mutableListOf(
+            msg("maya", myId, "Halo Maya! Apa kabar di Kanada?", 7.days),
+            msg("maya", "maya", "Baik ! Il fait -15 °C ici 🥶", 6.days + 20.hours),
+            msg("maya", myId, "Wah, dingin sekali!", 6.days),
+        ),
     )
-    private val readByMe = mutableMapOf("ayu" to 5, "sari" to 0, "putri" to 2, "budi" to 1)
+    private val readByMe =
+        mutableMapOf("ayu" to 5, "sari" to 0, "putri" to 2, "budi" to 1, "nadia" to 2, "dewi" to 0, "maya" to 3)
 
+    private fun nadiaMessages(): MutableList<ChatMessage> {
+        val mine = msg("nadia", myId, "Saya sudah tinggal di Lyon sejak lima tahun.", 2.hours + 5.minutes)
+        return mutableListOf(
+            msg("nadia", "nadia", "Kamu sudah lama tinggal di Lyon?", 2.hours + 10.minutes),
+            mine,
+            msg(
+                "nadia", "nadia",
+                CorrectionPayload(
+                    original = mine.body,
+                    corrected = "Saya sudah tinggal di Lyon selama lima tahun.",
+                    note = "« Sejak » + une date, « selama » + une durée.",
+                    tags = listOf(CorrectionPayload.TagGrammar),
+                ).encode(),
+                2.hours,
+                kind = MessageKind.Correction,
+                replyTo = mine.id,
+            ),
+        )
+    }
+
+    @Suppress("LongParameterList") // une discussion de démo, champ par champ
     private fun demo(
         id: String,
         name: String,
@@ -83,10 +129,11 @@ class DemoChatService : ChatService {
         verified: Boolean = false,
         ago: Duration,
         streak: Int = 0,
+        tz: String = Jakarta.id,
     ) = Conversation(
         id = id, status = status, requestedByMe = requestedByMe, partnerId = id, partnerName = name,
         partnerVerified = verified, partnerLastSeen = if (id == "ayu") now else now - 2.hours,
-        partnerTimeZone = Jakarta.id, partnerNativeLanguage = "id",
+        partnerTimeZone = tz, partnerNativeLanguage = "id",
         lastMessage = null, lastMessageMine = false, lastActivity = now - ago, unread = 0, streak = streak,
     )
 
@@ -95,10 +142,15 @@ class DemoChatService : ChatService {
 
     override suspend fun conversations(): List<Conversation> {
         delay(250)
+        val today = Clock.System.now().toLocalDateTime(TimeZone.UTC).date
         return conversations.map { c ->
             val list = messages[c.id].orEmpty()
             val last = list.lastOrNull()
+            // Comme le serveur : la série est gardée quand les deux ont écrit aujourd'hui (jour UTC).
+            val writersToday =
+                list.filter { it.createdAt.toLocalDateTime(TimeZone.UTC).date == today }.map { it.senderId }.toSet()
             c.copy(
+                streakSafeToday = writersToday.size >= 2,
                 lastMessage = last?.body,
                 lastMessageKind = last?.kind ?: MessageKind.Text,
                 lastMessageMine = last?.senderId == myId,

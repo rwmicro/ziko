@@ -109,6 +109,12 @@ internal sealed interface ChatSheet {
     data object Report : ChatSheet
     data object Call : ChatSheet
     data class Correct(val message: ChatMessage) : ChatSheet
+    /** Appui long sur un message de l'autre : mots, traduction, correction. */
+    data class Message(val message: ChatMessage) : ChatSheet
+    /** Écouter et répéter un vocal de l'autre. */
+    data class Repeat(val message: ChatMessage) : ChatSheet
+    /** L'aide à l'écriture. */
+    data object WriteHelp : ChatSheet
 }
 
 /** Voile et feuille du bas ; toucher le voile ferme. */

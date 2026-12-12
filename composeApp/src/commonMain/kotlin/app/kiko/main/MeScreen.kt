@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,9 +29,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.kiko.data.DailyStreak
 import app.kiko.data.LearnService
 import app.kiko.data.MeSummary
 import app.kiko.data.PathView
+import app.kiko.data.ProfilePhotoChanges
 import app.kiko.data.ProfileService
 import app.kiko.data.ProfileStats
 import app.kiko.data.WeekView
@@ -47,19 +50,20 @@ import app.kiko.resources.Res
 import app.kiko.resources.common_back
 import app.kiko.resources.me_city_time
 import app.kiko.resources.me_delete_account
+import app.kiko.resources.me_edit_profile
 import app.kiko.resources.me_notebook_due
 import app.kiko.resources.me_notebook_empty
 import app.kiko.resources.me_notebook_review
 import app.kiko.resources.me_notebook_title
 import app.kiko.resources.me_notebook_up_to_date
-import app.kiko.resources.me_notebook_write
+import app.kiko.resources.me_notebook_words
 import app.kiko.resources.me_settings
 import app.kiko.resources.me_sign_out
 import app.kiko.resources.me_stat_corrections
 import app.kiko.resources.me_stat_streaks
 import app.kiko.resources.me_stat_words
-import app.kiko.resources.me_time_now
 import app.kiko.resources.me_title
+import app.kiko.resources.me_view_profile
 import app.kiko.resources.plus_free_days
 import app.kiko.resources.plus_gift_to
 import app.kiko.resources.plus_my_card
@@ -78,18 +82,20 @@ import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoMenuRow
 import app.kiko.ui.components.KikoSectionLabel
+import app.kiko.ui.components.avatarImage
 import app.kiko.ui.components.guarded
 import app.kiko.ui.components.relief
+import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoDepth
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.delay
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 /** Largeur de lecture de l'onglet Moi : sur tablette, la page reste une colonne centrée. */
 private val MeMaxWidth = 640.dp
@@ -117,6 +123,10 @@ internal fun MeTab(
     onPath: () -> Unit,
     onMyProfile: () -> Unit,
     onProposals: () -> Unit,
+    onEditProfile: () -> Unit,
+    /** La série du jour ; null tant que le serveur n'a pas répondu. */
+    dailyStreak: DailyStreak? = null,
+    onDailyStreak: () -> Unit = {},
 ) {
     val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
     val member = plus.isMember
@@ -124,7 +134,9 @@ internal fun MeTab(
     var week by remember { mutableStateOf<WeekView?>(null) }
     var path by remember { mutableStateOf<PathView?>(null) }
     var toReview by remember { mutableStateOf(false) }
-    LaunchedEffect(profileService, learn, summary) {
+    // Une photo changée dans « Modifier le profil » : on relit le résumé (qui donne la photo).
+    val photoChanges by ProfilePhotoChanges.count.collectAsState()
+    LaunchedEffect(profileService, learn, summary, photoChanges) {
         stats = guarded({}) { profileService.stats() } ?: stats
         week = guarded({}) { profileService.week() } ?: week
         path = guarded({}) { learn.path(summary.learningLanguage) } ?: path
@@ -136,17 +148,38 @@ internal fun MeTab(
         MeHeader(stringResource(Res.string.me_title)) {
             KikoIconButton(KikoIcons.Settings, stringResource(Res.string.me_settings), onSettings)
         }
-        MeIdentity(firstName.trim(), withWords, streaks, member)
+        // Ordre de la maquette 31 : identité, deux boutons, langues, carnet, semaine, lignes.
+        MeIdentity(firstName.trim(), withWords, streaks, member, stats?.avatarPath)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            KikoButton(
+                stringResource(Res.string.me_edit_profile),
+                onEditProfile,
+                Modifier.weight(1f),
+                style = KikoButtonStyle.Plain,
+                size = KikoButtonSize.Small,
+                keepCase = true,
+            )
+            KikoButton(
+                stringResource(Res.string.me_view_profile),
+                onMyProfile,
+                Modifier.weight(1f),
+                style = KikoButtonStyle.Plain,
+                size = KikoButtonSize.Small,
+                keepCase = true,
+            )
+        }
+        dailyStreak?.let { DailyStreakCard(it, onDailyStreak) }
         MeLanguages(summary.nativeLanguage, summary.learningLanguage, summary.level, path, onPath)
+        NotebookCard(withWords, onNotebook)
+        week?.let { WeekCard(it) }
+        MeProfileRows(stats, toReview, onMyProfile, onProposals, onSettings)
+        // La carte Plus n'est pas sur la maquette 31 : elle reste, après le contenu de la page.
         if (member) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 KikoSectionLabel(stringResource(Res.string.plus_my_card))
                 PlusCardBand(memberCard(profile, plus.status, today), onClick = { onPlus(PlusRoute.Card) })
             }
         }
-        NotebookCard(withWords, onNotebook)
-        week?.let { WeekCard(it) }
-        MeProfileRows(stats, toReview, onMyProfile, onProposals)
         MeLinks(plus, profile, onPlus, onTravel)
     }
 }
@@ -236,6 +269,7 @@ private fun MeIdentity(
     summary: MeSummary,
     streaks: Int,
     member: Boolean,
+    avatarPath: String?,
 ) {
     val c = Kiko.colors
     val zone =
@@ -254,6 +288,7 @@ private fun MeIdentity(
             firstName,
             if (member) Modifier.goldRing(4.dp) else Modifier,
             size = if (member) 104.dp else 96.dp,
+            image = avatarImage(rememberPhoto(avatarPath)),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -267,12 +302,10 @@ private fun MeIdentity(
                 )
                 if (member) PlusBadge()
             }
-            Text(
-                summary.city?.let { stringResource(Res.string.me_city_time, it, clock) }
-                    ?: stringResource(Res.string.me_time_now, clock),
-                style = Kiko.type.body,
-                color = c.mid,
-            )
+            // « 📍 Lyon · il est 22:41 » ; sans ville, l'heure seule n'apprend rien sur son propre profil.
+            summary.city?.let {
+                Text("📍 " + stringResource(Res.string.me_city_time, it, clock), style = Kiko.type.body, color = c.mid)
+            }
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 MeStat(summary.corrections, pluralStringResource(Res.plurals.me_stat_corrections, summary.corrections))
                 MeStat(summary.words, pluralStringResource(Res.plurals.me_stat_words, summary.words))
@@ -306,12 +339,15 @@ private fun NotebookCard(
     val shape = RoundedCornerShape(24.dp)
     val edge = c.sunEdge.copy(alpha = 0.45f)
     val empty = summary.words == 0
+    // Maquette 31 : « 47 mots · 8 à revoir aujourd'hui ».
+    val words = pluralStringResource(Res.plurals.me_notebook_words, summary.words, summary.words)
     val detail =
         when {
             empty -> stringResource(Res.string.me_notebook_empty)
             summary.wordsDueToday > 0 ->
-                pluralStringResource(Res.plurals.me_notebook_due, summary.wordsDueToday, summary.wordsDueToday)
-            else -> stringResource(Res.string.me_notebook_up_to_date)
+                "$words · " +
+                    pluralStringResource(Res.plurals.me_notebook_due, summary.wordsDueToday, summary.wordsDueToday)
+            else -> "$words · " + stringResource(Res.string.me_notebook_up_to_date)
         }
     Row(
         Modifier
@@ -331,7 +367,7 @@ private fun NotebookCard(
             Text(detail, style = Kiko.type.caption, color = c.mid)
         }
         KikoButton(
-            stringResource(if (empty) Res.string.me_notebook_write else Res.string.me_notebook_review),
+            stringResource(Res.string.me_notebook_review),
             onOpen,
             size = KikoButtonSize.Small,
             keepCase = true,

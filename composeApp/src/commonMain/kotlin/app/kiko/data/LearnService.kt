@@ -143,6 +143,13 @@ data class PathView(
 ) {
     val progress: Float get() = if (total == 0) 0f else done.toFloat() / total
 
+    /**
+     * Minutes de conversation qui restent avant le niveau suivant : les missions et l'appel test
+     * pas encore validés, à la durée prévue par chaque étape. Les notes à lire n'en font pas partie.
+     */
+    val conversationMinutesLeft: Int
+        get() = steps.filter { it.status != StepStatus.Done && it.kind != StepKind.Note }.sumOf { it.minutes }
+
     /** L'étape à faire maintenant : la première pas encore faite. */
     val current: PathStep? get() = steps.firstOrNull { it.status != StepStatus.Done }
 }
@@ -192,6 +199,8 @@ enum class WordSource(
     Note("note"),
     Post("post"),
     Manual("manual"),
+    Salon("salon"),
+    Chat("chat"),
 }
 
 data class NotebookEntry(
@@ -202,6 +211,16 @@ data class NotebookEntry(
     val example: String?,
     val sourceName: String?,
     val due: Boolean,
+)
+
+/** Une correction reçue (discussion ou publication), à réviser. */
+data class ReceivedCorrection(
+    val id: String,
+    val original: String,
+    val corrected: String,
+    val note: String?,
+    val author: String,
+    val language: String,
 )
 
 /** Ce qui change dans une proposition d'amélioration (maquette 27). */
@@ -295,6 +314,9 @@ interface LearnService {
     )
 
     suspend fun deleteWord(id: String)
+
+    /** Ce que les autres m'ont corrigé, le plus récent d'abord (my_corrections). */
+    suspend fun myCorrections(): List<ReceivedCorrection>
 }
 
 /** Les blocs d'une note, depuis le JSON de la base. Un bloc inconnu est ignoré. */
@@ -676,6 +698,14 @@ class SupabaseLearnService(
             client.postgrest.rpc("delete_word", buildJsonObject { put("p_entry", id) })
         }
 
+    override suspend fun myCorrections(): List<ReceivedCorrection> =
+        guard {
+            client.postgrest
+                .rpc("my_corrections")
+                .decodeList<CorrectionRow>()
+                .map { ReceivedCorrection(it.id, it.original, it.corrected, it.note, it.author, it.language) }
+        }
+
     @Suppress("TooGenericExceptionCaught") // toute erreur serveur devient un message lisible
     private inline fun <T> guard(block: () -> T): T =
         try {
@@ -763,6 +793,16 @@ private data class NotebookRow(
     @SerialName("due_at") val dueAt: String,
 )
 
+@Serializable
+private data class CorrectionRow(
+    val id: String,
+    val original: String,
+    val corrected: String,
+    val note: String? = null,
+    val author: String,
+    val language: String,
+)
+
 /** La démo : le parcours A2 d'indonésien des maquettes, en cours à l'étape 3. */
 @Suppress("TooManyFunctions")
 class DemoLearnService : LearnService {
@@ -822,9 +862,12 @@ class DemoLearnService : LearnService {
 
     private val words =
         mutableListOf(
-            NotebookEntry("w1", "id", "seru banget", "c'était génial", null, "Ayu", due = true),
-            NotebookEntry("w2", "id", "kemarin", "hier", null, "Budi", due = true),
-            NotebookEntry("w3", "id", "akhirnya", "finalement", null, "Ayu", due = false),
+            NotebookEntry("w1", "id", "seru banget", "c'était génial", "Konsernya seru banget!", "Ayu", due = true),
+            NotebookEntry("w2", "id", "kemarin", "hier", "Kemarin hujan deras.", "Budi", due = true),
+            NotebookEntry("w3", "id", "akhirnya", "finalement", "Akhirnya saya sampai di rumah.", "Ayu", due = false),
+            NotebookEntry("w4", "id", "pasar", "marché", "Ibu pergi ke pasar pagi-pagi.", "Ayu", due = false),
+            NotebookEntry("w5", "id", "enak", "bon, délicieux", "Nasi gorengnya enak sekali.", "Budi", due = false),
+            NotebookEntry("w6", "id", "pedas", "épicé", "Sambal ini terlalu pedas.", "Nadia", due = false),
         )
 
     override suspend fun notes(): List<NoteSummary> {
@@ -1014,4 +1057,32 @@ class DemoLearnService : LearnService {
     override suspend fun deleteWord(id: String) {
         words.removeAll { it.id == id }
     }
+
+    override suspend fun myCorrections(): List<ReceivedCorrection> =
+        listOf(
+            ReceivedCorrection(
+                "m:demo1",
+                "Saya suka film itu sangat.",
+                "Saya sangat suka film itu.",
+                "« Sangat » se place avant ce qu'il renforce.",
+                "Ayu",
+                "id",
+            ),
+            ReceivedCorrection(
+                "m:demo2",
+                "Saya sudah tinggal di Lyon sejak lima tahun.",
+                "Saya sudah tinggal di Lyon selama lima tahun.",
+                "« Sejak » + une date, « selama » + une durée.",
+                "Nadia",
+                "id",
+            ),
+            ReceivedCorrection(
+                "p:demo3",
+                "Aku suka sekali makan pedas",
+                "Aku suka sekali makanan pedas",
+                null,
+                "Budi",
+                "id",
+            ),
+        )
 }

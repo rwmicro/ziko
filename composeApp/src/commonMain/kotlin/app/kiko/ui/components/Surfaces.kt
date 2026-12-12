@@ -116,6 +116,7 @@ fun KikoEmptyState(
     modifier: Modifier = Modifier,
     action: String? = null,
     onAction: () -> Unit = {},
+    mood: KikoMascotMood = KikoMascotMood.Smile,
 ) {
     val c = Kiko.colors
     Column(
@@ -123,7 +124,7 @@ fun KikoEmptyState(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        KikoMascot(size = 164.dp)
+        KikoMascot(size = 164.dp, mood = mood)
         Text(title, style = Kiko.type.titleSmall, color = c.ink, textAlign = TextAlign.Center)
         Text(message, style = Kiko.type.body, color = c.mid, textAlign = TextAlign.Center)
         if (action != null) KikoButton(action, onAction, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
@@ -139,9 +140,18 @@ fun KikoToast(message: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Feuille du bas (`.sheet`) : poignée, titre, contenu. La gestion modale reste à l'appelant. */
+/**
+ * Feuille du bas (`.sheet`) : poignée, titre, contenu. La gestion modale reste à l'appelant.
+ * [action] se place à droite du titre, par exemple « Réinitialiser ».
+ */
 @Composable
-fun KikoSheet(title: String, modifier: Modifier = Modifier, counter: String? = null, content: @Composable ColumnScope.() -> Unit) {
+fun KikoSheet(
+    title: String,
+    modifier: Modifier = Modifier,
+    counter: String? = null,
+    action: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val c = Kiko.colors
     Column(
         modifier
@@ -155,6 +165,7 @@ fun KikoSheet(title: String, modifier: Modifier = Modifier, counter: String? = n
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = Kiko.type.title, color = c.ink, modifier = Modifier.weight(1f))
             if (counter != null) Text(counter, style = Kiko.type.micro, color = c.mid)
+            action?.invoke()
         }
         content()
     }

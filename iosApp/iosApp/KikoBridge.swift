@@ -5,8 +5,9 @@ import ComposeApp
 import ActivityKit
 #endif
 
-/// Le pont entre l'app Kotlin et ce qui n'existe qu'en Swift : WidgetKit (redessiner les widgets)
-/// et ActivityKit (activités en direct, et leurs jetons pour les pousser depuis le serveur).
+/// Le pont entre l'app Kotlin et ce qui n'existe qu'en Swift : WidgetKit (redessiner les widgets),
+/// ActivityKit (activités en direct, et leurs jetons pour les pousser depuis le serveur) et la
+/// traduction d'Apple (KikoTranslator).
 final class KikoBridge: NSObject, NativeWidgets {
     static let shared = KikoBridge()
 
@@ -21,6 +22,7 @@ final class KikoBridge: NSObject, NativeWidgets {
 
     func start() {
         IosHooks.shared.widgets = self
+        IosTranslation.shared.native = KikoTranslator.shared
         if #available(iOS 16.1, *) {
             LiveActivities.observe()
         }

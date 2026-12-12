@@ -12,7 +12,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 @Composable
-actual fun rememberTranslator(): Translator? = remember { MlKitTranslator }
+actual fun rememberLocalTranslator(): Translator? = remember { MlKitTranslator }
 
 /**
  * ML Kit traduit sur le téléphone. Le modèle de chaque langue (une trentaine de Mo) se

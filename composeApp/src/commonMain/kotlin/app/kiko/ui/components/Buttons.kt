@@ -24,8 +24,11 @@ import androidx.compose.ui.unit.sp
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoDepth
 
-/** Variantes de bouton des maquettes : `.btn`, `.btn.w`, `.btn.s`, `.btn.y`, et le bouton Apple (encre). */
-enum class KikoButtonStyle { Primary, White, Soft, Sun, Ink }
+/**
+ * Variantes de bouton des maquettes : `.btn`, `.btn.w`, `.btn.s`, `.btn.y`, le bouton Apple (encre),
+ * et Plain : blanc au texte encre, comme « Modifier le profil » de la maquette 31.
+ */
+enum class KikoButtonStyle { Primary, White, Soft, Sun, Ink, Plain }
 
 enum class KikoButtonSize { Large, Small }
 
@@ -60,6 +63,7 @@ fun KikoButton(
         style == KikoButtonStyle.White -> Look(c.surface, c.hair, c.primary, c.hair)
         style == KikoButtonStyle.Soft -> Look(c.primaryLight, c.primaryLightEdge, c.primaryDark, null)
         style == KikoButtonStyle.Ink -> Look(c.ink, Color.Black, c.paper, null)
+        style == KikoButtonStyle.Plain -> Look(c.surface, c.hair, c.ink, c.hair)
         else -> Look(c.sun, c.sunEdge, Color(0xFF2A1F1A), null)
     }
     Row(
@@ -114,7 +118,7 @@ fun KikoIconButton(
     val c = Kiko.colors
     val (face, edge, tint) = when (style) {
         KikoButtonStyle.Primary -> Triple(c.primaryFill, c.primaryEdge, c.onPrimary)
-        KikoButtonStyle.White -> Triple(c.surface, c.hair, c.ink)
+        KikoButtonStyle.White, KikoButtonStyle.Plain -> Triple(c.surface, c.hair, c.ink)
         KikoButtonStyle.Soft -> Triple(c.primaryLight, c.primaryLightEdge, c.primaryDark)
         KikoButtonStyle.Sun -> Triple(c.sun, c.sunEdge, Color(0xFF2A1F1A))
         KikoButtonStyle.Ink -> Triple(c.ink, Color.Black, c.paper)

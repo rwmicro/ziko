@@ -7,6 +7,7 @@
 package app.kiko.chats
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -28,6 +29,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +42,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kiko.calls.Calls
 import app.kiko.calls.rememberMicrophoneAccess
@@ -47,11 +53,15 @@ import app.kiko.data.ChatBackground
 import app.kiko.data.ChatMessage
 import app.kiko.data.Conversation
 import app.kiko.data.ConversationStatus
+import app.kiko.data.LearnService
 import app.kiko.data.MessageKind
+import app.kiko.data.WordSource
 import app.kiko.data.call
 import app.kiko.data.correction
 import app.kiko.data.voice
+import app.kiko.feed.rememberTranslator
 import app.kiko.i18n.text
+import app.kiko.i18n.uiLanguage
 import app.kiko.media.audioType
 import app.kiko.media.prepareImage
 import app.kiko.media.rememberVoicePlayer
@@ -69,7 +79,6 @@ import app.kiko.resources.call_waiting_for
 import app.kiko.resources.call_works_for_me
 import app.kiko.resources.call_you_propose
 import app.kiko.resources.call_you_said_yes
-import app.kiko.resources.chat_correct_action
 import app.kiko.resources.chat_corrected_you
 import app.kiko.resources.chat_input_short
 import app.kiko.resources.chat_intro_new
@@ -85,9 +94,16 @@ import app.kiko.resources.chats_empty_title
 import app.kiko.resources.chats_find_partner
 import app.kiko.resources.chats_load_failed
 import app.kiko.resources.chats_loading
+import app.kiko.resources.chats_new
 import app.kiko.resources.chats_no_match
 import app.kiko.resources.chats_nothing_here
 import app.kiko.resources.chats_offline_list
+import app.kiko.resources.chats_pending_line
+import app.kiko.resources.chats_pending_section
+import app.kiko.resources.chats_requests_many
+import app.kiko.resources.chats_requests_one
+import app.kiko.resources.chats_requests_two
+import app.kiko.resources.chats_streak_before_midnight
 import app.kiko.resources.common_accept
 import app.kiko.resources.common_block
 import app.kiko.resources.common_confirm_block
@@ -103,13 +119,17 @@ import app.kiko.resources.mic_denied_call
 import app.kiko.resources.mic_denied_voice
 import app.kiko.resources.msg_failed
 import app.kiko.resources.msg_queued
+import app.kiko.resources.msg_sheet_title
 import app.kiko.resources.msg_tap_retry
 import app.kiko.resources.photo_invalid
 import app.kiko.resources.photo_unreadable
+import app.kiko.resources.repeat_action
+import app.kiko.resources.repeat_title
 import app.kiko.resources.tab_chats
 import app.kiko.resources.time_at
 import app.kiko.resources.voice_too_short
 import app.kiko.resources.you
+import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoCallCard
@@ -120,7 +140,6 @@ import app.kiko.ui.components.KikoConversationRow
 import app.kiko.ui.components.KikoCorrectionCard
 import app.kiko.ui.components.KikoCountBadge
 import app.kiko.ui.components.KikoDayLabel
-import app.kiko.ui.components.KikoDivider
 import app.kiko.ui.components.KikoEmptyState
 import app.kiko.ui.components.KikoFilterChips
 import app.kiko.ui.components.KikoIcons
@@ -130,9 +149,13 @@ import app.kiko.ui.components.KikoMessageBubble
 import app.kiko.ui.components.KikoPhotoBubble
 import app.kiko.ui.components.KikoRecordingBar
 import app.kiko.ui.components.KikoSearchField
+import app.kiko.ui.components.KikoSectionLabel
+import app.kiko.ui.components.KikoSheet
 import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.KikoTypingIndicator
 import app.kiko.ui.components.KikoVoiceBubble
+import app.kiko.ui.components.avatarImage
+import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.theme.Kiko
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
@@ -154,6 +177,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun ChatsTab(
     store: ChatStore,
+    learn: LearnService,
     contentPadding: PaddingValues,
     onFindPartners: () -> Unit,
     bottomBar: @Composable () -> Unit = {},
@@ -161,7 +185,7 @@ fun ChatsTab(
     Box(Modifier.fillMaxSize()) {
         val open = store.open
         if (store.openId != null && open != null) {
-            ChatScreen(store, open)
+            ChatScreen(store, learn, open)
         } else {
             ChatList(store, contentPadding, onFindPartners)
             store.notice?.let {
@@ -189,17 +213,27 @@ private fun ChatList(store: ChatStore, contentPadding: PaddingValues, onFindPart
 
     val names = ChatFilter.entries.associateWith { stringResource(it.label) }
     fun labelOf(f: ChatFilter) = when (f) {
-        ChatFilter.All -> names.getValue(f)
         ChatFilter.Unread -> if (unread > 0) "${names.getValue(f)} $unread" else names.getValue(f)
         ChatFilter.Requests -> if (requests > 0) "${names.getValue(f)} $requests" else names.getValue(f)
+        else -> names.getValue(f)
     }
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
+        // Maquette 14 : le crayon « nouvelle discussion » seul en haut à droite, au-dessus du titre.
+        Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.CenterEnd) {
+            val newChat = stringResource(Res.string.chats_new)
+            Box(
+                Modifier.size(44.dp).clickable(role = Role.Button, onClickLabel = newChat, onClick = onFindPartners),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(KikoIcons.Pencil, contentDescription = newChat, tint = Kiko.colors.ink)
+            }
+        }
         Text(
             stringResource(Res.string.tab_chats),
             style = Kiko.type.title,
             color = Kiko.colors.ink,
-            modifier = Modifier.padding(top = 28.dp, bottom = 12.dp),
+            modifier = Modifier.padding(bottom = 12.dp),
         )
         if (store.offline && all.isNotEmpty()) {
             Text(
@@ -215,10 +249,12 @@ private fun ChatList(store: ChatStore, contentPadding: PaddingValues, onFindPart
             Modifier.fillMaxWidth(),
             placeholder = stringResource(Res.string.common_search),
         )
+        // « Demandes » n'est pas une pastille : on y entre par la ligne en tête de liste.
+        val chips = if (filter == ChatFilter.Requests) ChatFilter.chips + ChatFilter.Requests else ChatFilter.chips
         KikoFilterChips(
-            options = ChatFilter.entries.map(::labelOf),
+            options = chips.map(::labelOf),
             selected = labelOf(filter),
-            onSelect = { label -> filter = ChatFilter.entries.first { labelOf(it) == label } },
+            onSelect = { label -> filter = chips.first { labelOf(it) == label } },
             modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
         )
         when {
@@ -241,24 +277,55 @@ private fun ChatList(store: ChatStore, contentPadding: PaddingValues, onFindPart
                 onAction = onFindPartners,
             )
             else -> {
-                val shown = all.filtered(filter, query)
+                val matching = all.filtered(filter, query)
+                // Mes demandes envoyées attendent à part, en bas, au lieu de se mêler aux discussions.
+                val pendingApart = filter == ChatFilter.All
+                val shown = if (pendingApart) matching.filterNot { it.isOutgoingRequest } else matching
+                val pending = if (pendingApart) matching.filter { it.isOutgoingRequest } else emptyList()
+                val beforeMidnight = stringResource(Res.string.chats_streak_before_midnight)
                 LazyColumn(Modifier.weight(1f), contentPadding = contentPadding) {
                     if (filter == ChatFilter.All && requests > 0 && query.isBlank()) {
-                        item(key = "requests") { RequestsRow(requests) { filter = ChatFilter.Requests } }
+                        item(key = "requests") {
+                            RequestsCard(all.filter { it.isIncomingRequest }) { filter = ChatFilter.Requests }
+                        }
                     }
                     items(shown, key = { it.id }) { conv ->
                         KikoConversationRow(
                             name = conv.partnerName,
-                            preview = conv.preview().text(),
+                            preview = conv.listPreview(now, zone).text(),
                             time = listTime(conv.lastActivity, now, zone),
                             unread = conv.unread,
                             verified = conv.partnerVerified,
                             online = conv.partnerLastSeen?.let { now - it < 5.minutes } ?: false,
                             streak = if (conv.status == ConversationStatus.Accepted) conv.streak else 0,
+                            streakWarning = beforeMidnight.takeIf { conv.streakInDanger },
+                            avatarPath = conv.partnerAvatarPath,
                             onClick = { store.openConversation(conv.id) },
                         )
                     }
-                    if (shown.isEmpty()) {
+                    if (pending.isNotEmpty()) {
+                        item(key = "pending-label") {
+                            KikoSectionLabel(
+                                stringResource(Res.string.chats_pending_section),
+                                Modifier.padding(top = 18.dp, bottom = 4.dp),
+                            )
+                        }
+                        items(pending, key = { it.id }) { conv ->
+                            KikoConversationRow(
+                                name = conv.partnerName,
+                                preview = stringResource(
+                                    Res.string.chats_pending_line,
+                                    listTime(conv.lastActivity, now, zone),
+                                ),
+                                time = "",
+                                verified = conv.partnerVerified,
+                                avatarPath = conv.partnerAvatarPath,
+                                modifier = Modifier.alpha(PENDING_ALPHA),
+                                onClick = { store.openConversation(conv.id) },
+                            )
+                        }
+                    }
+                    if (shown.isEmpty() && pending.isEmpty()) {
                         item { KikoEmptyState(
                                 title = stringResource(Res.string.chats_nothing_here),
                                 message = stringResource(Res.string.chats_no_match),
@@ -270,37 +337,74 @@ private fun ChatList(store: ChatStore, contentPadding: PaddingValues, onFindPart
     }
 }
 
-/** Ligne « Demandes » en tête de liste (maquette 14) : les saluts reçus en attente. */
+/**
+ * Carte « Demandes » en tête de liste : les visages et les prénoms de ceux qui veulent discuter,
+ * avec le début du premier message, plutôt qu'un simple compteur.
+ */
 @Composable
-private fun RequestsRow(count: Int, onClick: () -> Unit) {
+private fun RequestsCard(requests: List<Conversation>, onClick: () -> Unit) {
     val c = Kiko.colors
-    Column {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button, onClick = onClick),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Icon(
-                KikoIcons.Wave,
-                contentDescription = null,
-                tint = c.ink,
-                modifier = Modifier.size(22.dp).padding(start = 2.dp),
-            )
-            Text(
-                stringResource(Res.string.filter_requests),
-                style = Kiko.type.bodyStrong,
-                color = c.ink,
-                modifier = Modifier.weight(1f),
-            )
-            KikoCountBadge(count, color = c.primary)
+    val names = requests.map { it.partnerName }
+    val title = when (names.size) {
+        1 -> stringResource(Res.string.chats_requests_one, names[0])
+        2 -> stringResource(Res.string.chats_requests_two, names[0], names[1])
+        else -> stringResource(Res.string.chats_requests_many, names[0], names[1], names.size - 2)
+    }
+    val excerpt = requests.firstNotNullOfOrNull { conv ->
+        conv.lastMessage?.takeIf { conv.lastMessageKind == MessageKind.Text && !conv.lastMessageMine }
+    }
+    Row(
+        Modifier
+            .padding(top = 8.dp, bottom = 6.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(c.apricotLight)
+            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.filter_requests), onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RequestFaces(requests.take(2))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = Kiko.type.captionStrong, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (excerpt != null) {
+                Text(
+                    "« $excerpt »",
+                    style = Kiko.type.caption,
+                    color = c.mid,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
-        KikoDivider()
+        KikoCountBadge(requests.size, color = c.apricotDark)
+        Icon(KikoIcons.Chevron, contentDescription = null, tint = c.apricotDark, modifier = Modifier.size(18.dp))
     }
 }
 
+/** Deux visages qui se chevauchent, cerclés du fond de la carte. */
+@Composable
+private fun RequestFaces(people: List<Conversation>) {
+    val c = Kiko.colors
+    Row {
+        people.forEachIndexed { i, conv ->
+            KikoAvatar(
+                conv.partnerName,
+                Modifier
+                    .offset(x = (-12 * i).dp)
+                    .border(2.5.dp, c.apricotLight, CircleShape),
+                size = 38.dp,
+                image = avatarImage(rememberPhoto(conv.partnerAvatarPath)),
+            )
+        }
+    }
+}
+
+private const val PENDING_ALPHA = 0.6f
+
 /** Une conversation : demande à accepter, demande en attente, ou chat ouvert. */
 @Composable
-private fun ChatScreen(store: ChatStore, conv: Conversation) {
+private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation) {
     val c = Kiko.colors
     val zone = remember { TimeZone.currentSystemDefault() }
     val partnerZone = remember(conv.partnerTimeZone) { runCatching { TimeZone.of(conv.partnerTimeZone) }.getOrNull() }
@@ -324,6 +428,12 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
     val today = now.toLocalDateTime(zone).date
     val readUpTo = store.partnerReadUpTo
     val scope = rememberCoroutineScope()
+
+    // Traduire à la demande : de la langue de l'autre (celle que j'apprends ici) vers la mienne.
+    val translator = rememberTranslator()
+    val translations = remember(conv.id, translator) { ChatTranslations(translator, scope) }
+    val myLanguage = uiLanguage()
+    val theirLanguage = conv.partnerNativeLanguage ?: if (myLanguage == "fr") "id" else "fr"
 
     // Appel audio tout de suite (LiveKit) : le micro d'abord, puis ça sonne chez l'autre.
     val microphone = rememberMicrophoneAccess()
@@ -464,7 +574,19 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                                 readUpTo = readUpTo,
                                 playing = playing == m.id,
                                 onPlay = { if (playing == m.id) { player.stop(); playing = null } else play(m) },
-                                onCorrect = { if (accepted) sheet = ChatSheet.Correct(m) },
+                                onLongPress = {
+                                    when (m.kind) {
+                                        MessageKind.Voice -> {
+                                            player.stop()
+                                            playing = null
+                                            m.mediaPath?.let(store::loadMedia)
+                                            sheet = ChatSheet.Repeat(m)
+                                        }
+                                        else -> sheet = ChatSheet.Message(m)
+                                    }
+                                },
+                                translation = translations[m.id],
+                                onHideTranslation = { translations.hide(m.id) },
                                 onCallNow = callNow,
                             )
                         }
@@ -569,7 +691,7 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                     else -> KikoChatInput(
                         value = draft,
                         onValueChange = {
-                            draft = it.take(4000)
+                            draft = it.take(MAX_DRAFT)
                             store.onDraftChanged(draft)
                         },
                         onSend = {
@@ -577,6 +699,7 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                             draft = ""
                         },
                         placeholder = stringResource(Res.string.chat_input_short),
+                        onHelp = if (translator != null && accepted) ({ sheet = ChatSheet.WriteHelp }) else null,
                         onVoice = {
                             localError = null
                             player.stop()
@@ -643,6 +766,69 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                         },
                         onCancel = { sheet = null },
                     )
+                    is ChatSheet.Message -> MessageSheet(
+                        text = open.message.body,
+                        from = theirLanguage,
+                        to = myLanguage,
+                        translator = translator,
+                        onAddWord = { term, meaning ->
+                            learn.addWord(
+                                term,
+                                theirLanguage,
+                                meaning,
+                                example = open.message.body.take(MAX_EXAMPLE),
+                                source = WordSource.Chat,
+                                sourceName = conv.partnerName,
+                            )
+                        },
+                        onTranslate = if (translations.available) {
+                            {
+                                translations.toggle(open.message.id, open.message.body, theirLanguage, myLanguage)
+                                sheet = null
+                            }
+                        } else {
+                            null
+                        },
+                        onCorrect = if (accepted) ({ sheet = ChatSheet.Correct(open.message) }) else null,
+                        onCancel = { sheet = null },
+                    )
+                    ChatSheet.WriteHelp -> translator?.let { t ->
+                        WriteHelpSheet(
+                            from = myLanguage,
+                            to = theirLanguage,
+                            translator = t,
+                            onUse = {
+                                draft = (if (draft.isBlank()) it else draft.trimEnd() + " " + it).take(MAX_DRAFT)
+                                store.onDraftChanged(draft)
+                                sheet = null
+                            },
+                            onCancel = { sheet = null },
+                        )
+                    }
+                    is ChatSheet.Repeat -> {
+                        val path = open.message.mediaPath.orEmpty()
+                        val bytes = store.media[path]
+                        if (bytes == null) {
+                            KikoSheet(stringResource(Res.string.repeat_title)) {
+                                Text(
+                                    stringResource(Res.string.common_loading),
+                                    style = Kiko.type.caption,
+                                    color = c.mid,
+                                )
+                            }
+                        } else {
+                            RepeatSheet(
+                                name = conv.partnerName,
+                                original = bytes,
+                                originalPath = path,
+                                onSend = { clip, ms ->
+                                    store.sendVoice(clip, ms)
+                                    sheet = null
+                                },
+                                onClose = { sheet = null },
+                            )
+                        }
+                    }
                     is ChatSheet.Correct -> CorrectSheet(
                         message = open.message,
                         name = conv.partnerName,
@@ -670,7 +856,9 @@ private fun MessageItem(
     readUpTo: Instant?,
     playing: Boolean,
     onPlay: () -> Unit,
-    onCorrect: () -> Unit,
+    onLongPress: () -> Unit,
+    translation: MessageTranslation?,
+    onHideTranslation: () -> Unit,
     onCallNow: (() -> Unit)? = null,
 ) {
     val mine = m.senderId == store.myId
@@ -706,13 +894,22 @@ private fun MessageItem(
             )
         }
         MessageKind.Voice -> KikoVoiceBubble(
-            duration = voiceDuration(m.voice().durationMs),
+            durationMs = m.voice().durationMs,
             outgoing = mine,
             playing = playing,
             onToggle = onPlay,
             time = time,
             read = read,
-            modifier = retry,
+            // Appui long sur un vocal de l'autre : écouter et répéter.
+            modifier = if (!mine && !m.failed && m.mediaPath != null) {
+                Modifier.combinedClickable(
+                    onLongClickLabel = stringResource(Res.string.repeat_action),
+                    onLongClick = onLongPress,
+                    onClick = {},
+                )
+            } else {
+                retry
+            },
         )
         MessageKind.Correction -> {
             val fix = m.correction()
@@ -799,23 +996,30 @@ private fun MessageItem(
                 }
             }
         }
-        MessageKind.Text -> TextBubble(
-            m, mine, time, read,
-            if (m.failed) {
-                retry
-            } else if (!mine && conv.status == ConversationStatus.Accepted) {
-                Modifier.combinedClickable(
-                    onClickLabel = null,
-                    onLongClickLabel = stringResource(Res.string.chat_correct_action),
-                    onLongClick = onCorrect,
-                    onClick = {},
-                )
-            } else {
-                Modifier
-            },
-        )
+        MessageKind.Text -> Column {
+            TextBubble(
+                m, mine, time, read,
+                if (m.failed) {
+                    retry
+                } else if (!mine) {
+                    // Appui long : comprendre un mot, traduire, corriger.
+                    Modifier.combinedClickable(
+                        onClickLabel = null,
+                        onLongClickLabel = stringResource(Res.string.msg_sheet_title),
+                        onLongClick = onLongPress,
+                        onClick = {},
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            if (!mine && translation != null) TranslationLine(translation, onHideTranslation)
+        }
     }
 }
+
+private const val MAX_DRAFT = 4000
+private const val MAX_EXAMPLE = 500
 
 @Composable
 private fun TextBubble(m: ChatMessage, mine: Boolean, time: String, read: Boolean, modifier: Modifier) {

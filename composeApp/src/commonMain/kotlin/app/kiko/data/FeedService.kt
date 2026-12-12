@@ -15,18 +15,19 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.hours
-import kotlin.time.Duration.Companion.minutes
-import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
-import kotlin.uuid.Uuid
 
 /** Les onglets du Fil (maquette 24). « Notes » est servi par [LearnService]. */
 enum class FeedTab(
@@ -457,6 +458,66 @@ class DemoFeedService : FeedService {
                 likes = 23,
                 corrections = 0,
             ),
+            demoPost(
+                "d5",
+                "Nadia",
+                "Amsterdam",
+                verified = true,
+                language = "fr",
+                ago = 7.hours,
+                body = "Ce week-end, je suis allée à Paris en train. Il a pris seulement trois heures !",
+                likes = 31,
+                corrections = 1,
+                last = PostCorrectionPreview("Martin", "Lyon", "Il a pris seulement", "Ça n'a pris que"),
+            ),
+            demoPost(
+                "d6",
+                "Maya",
+                "Montréal",
+                language = "id",
+                ago = 30.hours,
+                body = "Di Montréal sudah turun salju pertama. Kalian pernah lihat salju?",
+                likes = 12,
+            ),
+            // Mes propres publications (onglet Moi > Mes publications, « Voir mon profil »).
+            demoPost(
+                "m1",
+                "Martin",
+                "Lyon",
+                verified = true,
+                language = "id",
+                ago = 20.hours,
+                body = "Kemarin saya masak nasi goreng untuk pertama kali. Rasanya enak sekali!",
+                likes = 14,
+                corrections = 2,
+                last = PostCorrectionPreview("Ayu", "Bandung", "enak sekali", "enak banget"),
+                mine = true,
+            ),
+            demoPost(
+                "m2",
+                "Martin",
+                "Lyon",
+                verified = true,
+                language = "id",
+                ago = 3.days,
+                body = "Kota saya, Lyon, terkenal dengan makanannya. Kalau kamu datang, saya bisa jadi pemandu!",
+                likes = 9,
+                prompt = "Présente ta ville en trois phrases",
+                mine = true,
+            ),
+            demoPost(
+                "m3",
+                "Martin",
+                "Lyon",
+                verified = true,
+                language = "id",
+                ago = 8.days,
+                body = "Saya belajar bahasa Indonesia karena saya mau ke Bali tahun depan.",
+                likes = 21,
+                corrections = 1,
+                last = PostCorrectionPreview("Budi", "Jakarta", "karena saya mau ke Bali", "karena saya ingin ke Bali"),
+                mine = true,
+            ),
         )
 
     override suspend fun feed(
@@ -466,9 +527,9 @@ class DemoFeedService : FeedService {
         delay(250)
         if (before != null) return emptyList()
         return when (tab) {
-            FeedTab.ForYou -> posts.toList()
+            FeedTab.ForYou -> posts.sortedByDescending { it.createdAt }
             FeedTab.ToCorrect -> posts.filter { it.language == "fr" && !it.mine && it.allowCorrections }
-            FeedTab.Partners -> posts.filter { it.authorName in setOf("Ayu", "Budi") }
+            FeedTab.Partners -> posts.filter { it.authorName in setOf("Ayu", "Budi", "Nadia") }
         }
     }
 
@@ -566,7 +627,7 @@ class DemoFeedService : FeedService {
         posts.removeAll { it.id == postId || (block && it.authorId == author) }
     }
 
-    override suspend fun media(path: String): ByteArray = ByteArray(0)
+    override suspend fun media(path: String): ByteArray = DemoPhotos.bytes(path) ?: ByteArray(0)
 
     @Suppress("LongParameterList") // une publication de démo, champ par champ
     private fun demoPost(
@@ -582,9 +643,11 @@ class DemoFeedService : FeedService {
         kind: PostKind = PostKind.Text,
         allowCorrections: Boolean = true,
         last: PostCorrectionPreview? = null,
+        prompt: String? = null,
+        mine: Boolean = false,
     ) = Post(
         id = id,
-        authorId = name.lowercase(),
+        authorId = if (mine) "me" else name.lowercase(),
         authorName = name,
         authorCity = city,
         authorVerified = verified,
@@ -593,13 +656,13 @@ class DemoFeedService : FeedService {
         body = body,
         mediaPath = null,
         voiceSeconds = null,
-        prompt = null,
+        prompt = prompt,
         allowCorrections = allowCorrections,
         createdAt = now - ago - 3.minutes,
         likes = likes,
         liked = false,
         corrections = corrections,
         lastCorrection = last,
-        mine = false,
+        mine = mine,
     )
 }
