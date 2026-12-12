@@ -124,7 +124,8 @@ object KikoIcons {
     val Settings: ImageVector by lazy {
         ImageVector.Builder("i-gear", 24.dp, 24.dp, 24f, 24f)
             .addPath(addPathNodes("M 9 12 A 3 3 0 1 0 15 12 A 3 3 0 1 0 9 12 Z"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
-            .addPath(addPathNodes("M 12 3 v 2.5 M 12 18.5 V 21 M 3 12 h 2.5 M 18.5 12 H 21 M 5.6 5.6 l 1.8 1.8 M 16.600 16.600 l 1.800 1.800 M 5.600 18.400 l 1.800 -1.800 M 16.600 7.400 l 1.800 -1.800"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+            // Un engrenage à huit dents (les rayons d'avant faisaient penser à un soleil).
+            .addPath(addPathNodes("M 10.21 5.34 L 10.56 2.91 A 9.2 9.2 0 0 1 13.44 2.91 L 13.79 5.34 A 6.9 6.9 0 0 1 15.45 6.02 L 17.41 4.56 A 9.2 9.2 0 0 1 19.44 6.59 L 17.98 8.55 A 6.9 6.9 0 0 1 18.66 10.21 L 21.09 10.56 A 9.2 9.2 0 0 1 21.09 13.44 L 18.66 13.79 A 6.9 6.9 0 0 1 17.98 15.45 L 19.44 17.41 A 9.2 9.2 0 0 1 17.41 19.44 L 15.45 17.98 A 6.9 6.9 0 0 1 13.79 18.66 L 13.44 21.09 A 9.2 9.2 0 0 1 10.56 21.09 L 10.21 18.66 A 6.9 6.9 0 0 1 8.55 17.98 L 6.59 19.44 A 9.2 9.2 0 0 1 4.56 17.41 L 6.02 15.45 A 6.9 6.9 0 0 1 5.34 13.79 L 2.91 13.44 A 9.2 9.2 0 0 1 2.91 10.56 L 5.34 10.21 A 6.9 6.9 0 0 1 6.02 8.55 L 4.56 6.59 A 9.2 9.2 0 0 1 6.59 4.56 L 8.55 6.02 A 6.9 6.9 0 0 1 10.21 5.34 Z"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
             .build()
     }
 
