@@ -21,7 +21,7 @@ data class MeSummary(
     val level: String? = null,
     /** Corrections reçues de ses partenaires, toutes discussions confondues. */
     val corrections: Int = 0,
-    /** Mots gardés dans le carnet. Le carnet n'existe pas encore : toujours 0 pour l'instant. */
+    /** Mots gardés dans le carnet : rempli par l'onglet Moi depuis ProfileService.stats(). */
     val words: Int = 0,
     /** Mots du carnet à revoir aujourd'hui. */
     val wordsDueToday: Int = 0,

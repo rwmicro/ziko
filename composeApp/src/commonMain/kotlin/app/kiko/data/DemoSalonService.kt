@@ -129,6 +129,11 @@ class DemoSalonService(private val clock: Clock = Clock.System) : SalonService {
         if (on) following += hostId else following -= hostId
     }
 
+    /** La démo ne publie rien : la note partirait en relecture chez deux natifs. */
+    override suspend fun proposeNote(salonId: String, title: String, blocks: List<NoteBlock>, writtenIn: String) {
+        delay(300)
+    }
+
     /** La démo n'a pas de serveur LiveKit : l'adresse dit à DemoSalonMedia quoi jouer. */
     override suspend fun access(salonId: String): SalonAccess {
         val s = salon(salonId)

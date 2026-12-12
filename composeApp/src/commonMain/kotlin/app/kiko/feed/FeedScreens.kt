@@ -147,9 +147,12 @@ import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.KikoToggleRow
 import app.kiko.ui.components.KikoTopTabs
 import app.kiko.ui.components.KikoVerifiedBadge
+import app.kiko.ui.components.VoiceBars
 import app.kiko.ui.components.agoLabel
 import app.kiko.ui.components.clockDuration
 import app.kiko.ui.components.guarded
+import app.kiko.ui.components.remainingSeconds
+import app.kiko.ui.components.rememberPlaybackProgress
 import app.kiko.ui.components.richText
 import app.kiko.ui.theme.Kiko
 import kotlin.time.ExperimentalTime
@@ -683,16 +686,21 @@ internal fun VoiceRow(
                 modifier = Modifier.size(18.dp),
             )
         }
-        Row(
-            Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            WaveHeights.forEach { h ->
-                Box(Modifier.size(width = 3.dp, height = h.dp).background(c.primary.copy(alpha = 0.6f), CircleShape))
-            }
-        }
-        Text(clockDuration(seconds), style = Kiko.type.captionStrong, color = c.primaryDark)
+        val progress by rememberPlaybackProgress(playing, seconds)
+        VoiceBars(
+            WaveHeights,
+            progress,
+            playing,
+            played = c.primary,
+            rest = c.primary.copy(alpha = 0.45f),
+            modifier = Modifier.weight(1f),
+            gap = 3.dp,
+        )
+        Text(
+            clockDuration(if (playing) remainingSeconds(seconds, progress) else seconds),
+            style = Kiko.type.captionStrong,
+            color = c.primaryDark,
+        )
     }
 }
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,25 +27,27 @@ import app.kiko.data.DemoLearnService
 import app.kiko.data.DemoMeService
 import app.kiko.data.DemoPartnerService
 import app.kiko.data.DemoProfileService
+import app.kiko.data.DemoSalonService
+import app.kiko.data.DemoTranslator
 import app.kiko.data.FeedService
 import app.kiko.data.LearnService
 import app.kiko.data.MeService
 import app.kiko.data.PartnerService
 import app.kiko.data.ProfileService
+import app.kiko.data.SalonService
 import app.kiko.data.SignedInUser
 import app.kiko.data.SupabaseAccountService
 import app.kiko.data.SupabaseChatService
 import app.kiko.data.SupabaseDailyStreakService
-import app.kiko.data.SupabaseSalonService
-import app.kiko.data.SalonService
-import app.kiko.data.DemoSalonService
-import app.kiko.salons.Salons
 import app.kiko.data.SupabaseFeedService
 import app.kiko.data.SupabaseLearnService
 import app.kiko.data.SupabaseMeService
 import app.kiko.data.SupabasePartnerService
 import app.kiko.data.SupabaseProfileService
 import app.kiko.data.SupabaseProvider
+import app.kiko.data.SupabaseSalonService
+import app.kiko.data.SupabaseTranslator
+import app.kiko.feed.LocalRemoteTranslator
 import app.kiko.main.MainScreen
 import app.kiko.notifications.DemoNotificationService
 import app.kiko.notifications.NotificationService
@@ -64,6 +67,7 @@ import app.kiko.plus.SubscriptionService
 import app.kiko.plus.SupabasePerksService
 import app.kiko.resources.Res
 import app.kiko.resources.err_server_unreachable
+import app.kiko.salons.Salons
 import app.kiko.ui.catalog.DesignCatalog
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.theme.Kiko
@@ -204,46 +208,52 @@ fun App() {
                         )
                     }
                 Screen.Demo ->
-                    MainScreen(
-                        firstName = "Martin",
-                        partners = remember { DemoPartnerService() },
-                        chats = remember { DemoChatService() },
-                        notifications = remember { DemoNotificationService() },
-                        onSignOut = { screen = Screen.Welcome },
-                        onDeleteAccount = {},
-                        startOnPartners = true,
-                        subscriptions = remember { DemoSubscriptionService() },
-                        feed = remember { DemoFeedService() },
-                        learn = remember { DemoLearnService() },
-                        profile = remember { DemoProfileService() },
-                    )
+                    CompositionLocalProvider(LocalRemoteTranslator provides remember { DemoTranslator() }) {
+                        MainScreen(
+                            firstName = "Martin",
+                            partners = remember { DemoPartnerService() },
+                            chats = remember { DemoChatService() },
+                            notifications = remember { DemoNotificationService() },
+                            onSignOut = { screen = Screen.Welcome },
+                            onDeleteAccount = {},
+                            startOnPartners = true,
+                            subscriptions = remember { DemoSubscriptionService() },
+                            feed = remember { DemoFeedService() },
+                            learn = remember { DemoLearnService() },
+                            profile = remember { DemoProfileService() },
+                        )
+                    }
                 is Screen.Home ->
                     if (partners != null && chats != null && notifications != null) {
-                        MainScreen(
-                            firstName = current.firstName,
-                            partners = partners,
-                            chats = chats,
-                            notifications = notifications,
-                            onSignOut = {
-                                screen = Screen.Welcome
-                                account?.let { a -> scope.launch { runCatching { a.signOut() } } }
-                            },
-                            onDeleteAccount = { reason ->
-                                account?.deleteAccount(reason)
-                                    ?: throw AccountException(Res.string.err_server_unreachable)
-                            },
-                            chatCache = rememberChatCache(),
-                            subscriptions = subscriptions,
-                            perks = perks,
-                            me = me,
-                            feed = feed,
-                            learn = learn,
-                            profile = profile,
-                            dailyStreak = dailyStreak,
-                            salons = salons,
-                            // Le son réel des salons : LiveKit sur Android, pas encore sur iPhone ni sur le web.
-                            salonMedia = Salons.media,
-                        )
+                        // Traduire par le serveur quand le téléphone ne sait pas (voir HybridTranslator).
+                        val remoteTranslator = remember(client) { client?.let(::SupabaseTranslator) }
+                        CompositionLocalProvider(LocalRemoteTranslator provides remoteTranslator) {
+                            MainScreen(
+                                firstName = current.firstName,
+                                partners = partners,
+                                chats = chats,
+                                notifications = notifications,
+                                onSignOut = {
+                                    screen = Screen.Welcome
+                                    account?.let { a -> scope.launch { runCatching { a.signOut() } } }
+                                },
+                                onDeleteAccount = { reason ->
+                                    account?.deleteAccount(reason)
+                                        ?: throw AccountException(Res.string.err_server_unreachable)
+                                },
+                                chatCache = rememberChatCache(),
+                                subscriptions = subscriptions,
+                                perks = perks,
+                                me = me,
+                                feed = feed,
+                                learn = learn,
+                                profile = profile,
+                                dailyStreak = dailyStreak,
+                                salons = salons,
+                                // Le son réel des salons : LiveKit sur Android, pas encore sur iPhone ni sur le web.
+                                salonMedia = Salons.media,
+                            )
+                        }
                     }
             }
         }

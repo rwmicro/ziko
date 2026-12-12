@@ -43,7 +43,7 @@ jobs:
       - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
         with:
           version: ${{ env.SUPABASE_CLI_VERSION }}
-      - name: Déployer push, reminders, delete-account, livekit-token, salon-token, team-mail et plus
+      - name: Déployer push, reminders, delete-account, livekit-token, salon-token, translate, team-mail et plus
         working-directory: supabase
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -54,6 +54,6 @@ jobs:
             echo "::error::SUPABASE_PROJECT_REF ou SUPABASE_ACCESS_TOKEN manquant pour l'environnement $TARGET."
             exit 1
           fi
-          for fn in push reminders delete-account livekit-token salon-token team-mail plus; do
+          for fn in push reminders delete-account livekit-token salon-token translate team-mail plus; do
             supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --no-verify-jwt
           done

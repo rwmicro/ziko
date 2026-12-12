@@ -18,6 +18,7 @@ import app.kiko.resources.salon_err_removed
 import app.kiko.resources.salon_err_stage_full
 import app.kiko.resources.salon_err_too_early
 import app.kiko.resources.salon_err_too_many
+import app.kiko.resources.salon_note_err_exists
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.postgrest
@@ -178,6 +179,8 @@ interface SalonService {
     suspend fun access(salonId: String): SalonAccess
     /** Fait appliquer par LiveKit le rôle enregistré pour [userId] (micro donné, repris, retrait). */
     suspend fun sync(salonId: String, userId: String)
+    /** Un salon fini devient une note, relue par deux natifs avant d'être publiée (propose_salon_note). */
+    suspend fun proposeNote(salonId: String, title: String, blocks: List<NoteBlock>, writtenIn: String)
 }
 
 @Suppress("TooManyFunctions")
@@ -269,6 +272,13 @@ class SupabaseSalonService(private val client: SupabaseClient) : SalonService {
         }
     }
 
+    override suspend fun proposeNote(salonId: String, title: String, blocks: List<NoteBlock>, writtenIn: String) =
+        call("propose_salon_note", salon(salonId) {
+            put("p_title", title.trim())
+            put("p_blocks", blocks.toJson())
+            put("p_written_in", writtenIn)
+        })
+
     private fun salon(id: String, more: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit = {}): JsonObject =
         buildJsonObject {
             put("p_salon", id)
@@ -311,6 +321,8 @@ internal fun explainSalon(raw: String): UiText {
         "salon_not_started" to Res.string.salon_err_not_started,
         "salon_over" to Res.string.salon_err_over,
         "salon_unavailable" to Res.string.salon_err_over,
+        "note_exists" to Res.string.salon_note_err_exists,
+        "salon_not_ended" to Res.string.salon_err_not_started,
         "LiveKit" to Res.string.salon_err_not_configured,
         "503" to Res.string.salon_err_not_configured,
     )

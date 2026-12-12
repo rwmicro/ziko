@@ -230,4 +230,13 @@ object KikoIcons {
     val Stop: ImageVector by lazy { solid("stop", "M 7 7 h 10 v 10 H 7 Z") }
 
     val Trash: ImageVector by lazy { line("trash", "M 4 7 h 16", "M 9 7 V 4.5 h 6 V 7", "M 6 7 l 1 13 h 10 l 1 -13") }
+
+    /** Absent des maquettes : traduire (un « A » et un caractère, comme les claviers). */
+    val Translate: ImageVector by lazy {
+        line(
+            "translate",
+            "M 3 5 h 9 M 7.5 3 v 2 M 10 5 c -.8 4 -3.5 7 -6.5 8.5 M 5.5 8.5 c 1.2 2.2 3 3.8 5 4.5",
+            "M 12.5 21 l 4 -9 4 9 M 14 17.8 h 5",
+        )
+    }
 }

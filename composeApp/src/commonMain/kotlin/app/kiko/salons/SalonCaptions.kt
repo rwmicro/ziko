@@ -20,7 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.kiko.data.SalonRoom
-import app.kiko.feed.rememberTranslator
+import app.kiko.feed.rememberLocalTranslator
 import app.kiko.i18n.uiLanguage
 import app.kiko.resources.Res
 import app.kiko.resources.salon_captions_off
@@ -34,7 +34,8 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun Captions(state: SalonState, room: SalonRoom) {
     val c = Kiko.colors
-    val translator = rememberTranslator()
+    // Sur le téléphone seulement : un salon entier passerait vite le quota du serveur.
+    val translator = rememberLocalTranslator()
     val to = uiLanguage()
     val from = room.info.language
     var translate by remember { mutableStateOf(false) }

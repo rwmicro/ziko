@@ -3,13 +3,18 @@
 <resources>
     <string name="badge_native">Penutur asli</string>
     <string name="badge_verified">Terverifikasi</string>
+    <string name="bg_aurora">Aurora</string>
     <string name="bg_auto">Otomatis</string>
     <string name="bg_beach">Pantai</string>
+    <string name="bg_desert">Gurun</string>
+    <string name="bg_doodle_night">Doodle malam</string>
+    <string name="bg_doodle_sand">Doodle pasir</string>
     <string name="bg_forest">Hutan</string>
     <string name="bg_lagoon">Laguna</string>
     <string name="bg_none">Tidak ada</string>
     <string name="bg_sakura">Sakura</string>
     <string name="bg_same_for_both">%1$s akan melihat latar yang sama denganmu.</string>
+    <string name="bg_savanna">Savana</string>
     <string name="bg_sky">Langitnya</string>
     <string name="call_action">Telepon</string>
     <string name="call_answer">Angkat</string>
@@ -912,7 +917,7 @@
     </plurals>
     <string name="daily_streak_saved_title">Pembekumu menyelamatkan runtunanmu</string>
     <string name="daily_streak_title">Runtunanku</string>
-    <string name="daily_streak_next">Buka Lézo besok untuk mencapai %1$d</string>
+    <string name="daily_streak_next">Buka Ziko besok untuk mencapai %1$d</string>
     <string name="daily_streak_best">Rekor</string>
     <string name="daily_streak_rewards">Hadiah didapat</string>
     <plurals name="daily_streak_day_count">
@@ -921,7 +926,7 @@
     <plurals name="daily_streak_freezes">
         <item quantity="other">%1$d pembeku runtunan tersimpan, pakai saat runtunan berdua terancam</item>
     </plurals>
-    <string name="daily_streak_how">Setiap hari kamu membuka Lézo menambah satu api. Di hari ke-7, kamu dapat satu pembeku runtunan. Jika kamu melewatkan satu hari dan masih punya pembeku hadiah, pembeku itu dipakai otomatis.</string>
+    <string name="daily_streak_how">Setiap hari kamu membuka Ziko menambah satu api. Di hari ke-7, kamu dapat satu pembeku runtunan. Jika kamu melewatkan satu hari dan masih punya pembeku hadiah, pembeku itu dipakai otomatis.</string>
     <string name="daily_streak_gift">Hadiah</string>
     <string name="daily_streak_open">Lihat runtunanku</string>
     <!-- Salons vocaux -->
@@ -949,7 +954,7 @@
     <string name="salon_remind">Ingatkan aku</string>
     <string name="salon_reminded">Diingatkan</string>
     <string name="salon_plus_title">Memandu ruang ada di Plus</string>
-    <string name="salon_plus_body">Semua orang bisa mendengarkan ruang dan naik ke panggung. Untuk membuka ruang, mengajar, atau bercerita tentang budayamu, kamu perlu Lézo Plus.</string>
+    <string name="salon_plus_body">Semua orang bisa mendengarkan ruang dan naik ke panggung. Untuk membuka ruang, mengajar, atau bercerita tentang budayamu, kamu perlu Ziko Plus.</string>
     <string name="salon_plus_cta">Lihat Plus</string>
     <string name="salon_create_title">Buka ruang</string>
     <string name="salon_field_kind">Jenis ruang</string>
@@ -1014,7 +1019,7 @@
     <string name="salon_connection_lost">Koneksi ke ruang terputus.</string>
     <string name="salon_ended_by_host">Pemandu sudah mengakhiri ruang.</string>
     <string name="salon_removed_you">Pemandu mengeluarkanmu dari ruang ini.</string>
-    <string name="salon_err_plus">Membuka ruang hanya untuk Lézo Plus.</string>
+    <string name="salon_err_plus">Membuka ruang hanya untuk Ziko Plus.</string>
     <string name="salon_err_already_live">Kamu sudah punya ruang yang sedang live.</string>
     <string name="salon_err_too_many">Kamu sudah mencapai batas hari ini.</string>
     <string name="salon_err_too_early">Kamu bisa mulai 15 menit sebelum jadwal.</string>
@@ -1030,4 +1035,65 @@
     <plurals name="salon_listeners">
         <item quantity="other">%1$d orang</item>
     </plurals>
+    <!-- Traduction des messages, carnet (corrections, exercices), écouter et répéter, salon en note. -->
+    <string name="translate_label">Terjemahan</string>
+    <string name="translate_show_original">Lihat aslinya</string>
+    <string name="translate_translating">Menerjemahkan…</string>
+    <string name="translate_same">Pesan ini sudah dalam bahasamu.</string>
+    <string name="translate_err_quota">Kamu sudah banyak menerjemahkan hari ini. Coba lagi besok, atau coba tebak: begitulah cara belajar!</string>
+    <string name="translate_err_unavailable">Terjemahan belum tersedia saat ini.</string>
+    <string name="translate_err_failed">Terjemahan gagal. Coba lagi.</string>
+    <string name="msg_sheet_title">Pesan ini</string>
+    <string name="msg_sheet_tap_word">Sentuh sebuah kata untuk memahaminya, lalu simpan di buku catatanmu.</string>
+    <string name="msg_word_add">Ke buku</string>
+    <string name="msg_word_added">Tersimpan</string>
+    <string name="msg_translate_all">Terjemahkan</string>
+    <string name="write_help_action">Bantuan menulis</string>
+    <string name="write_help_title">Menulis dalam %1$s</string>
+    <string name="write_help_hint">Tulis apa yang ingin kamu katakan dalam bahasamu: kami usulkan versinya dalam %1$s. Masukkan ke pesanmu, lalu salin atau ubah sendiri: begitulah cara mengingatnya.</string>
+    <string name="write_help_mine">Dalam bahasamu…</string>
+    <string name="write_help_propose">Usulkan</string>
+    <string name="write_help_use">Masukkan ke pesanku</string>
+    <string name="repeat_title">Dengar dan ulangi</string>
+    <string name="repeat_hint">Dengarkan %1$s, lalu ulangi dengan suara keras. Bandingkan keduanya, dan kirim percobaanmu untuk minta pendapatnya.</string>
+    <string name="repeat_listen">Dengarkan %1$s</string>
+    <string name="repeat_record">Ulangi</string>
+    <string name="repeat_stop">Berhenti</string>
+    <string name="repeat_mine">Dengarkan percobaanku</string>
+    <string name="repeat_send">Kirim percobaanku ke %1$s</string>
+    <string name="repeat_action">Dengar dan ulangi</string>
+    <string name="practice_tab_words">Kata</string>
+    <string name="practice_tab_corrections">Koreksi</string>
+    <string name="practice_tab_drills">Latihan</string>
+    <string name="corrections_empty">Belum ada koreksi. Tulis ke partnermu: setiap koreksi yang kamu terima akan muncul di sini untuk diulang.</string>
+    <string name="corrections_review_count">Koreksi %1$d dari %2$d</string>
+    <string name="corrections_you_wrote">Kamu menulis</string>
+    <string name="corrections_how">Bagaimana kamu akan mengatakannya sekarang?</string>
+    <string name="corrections_try">Versimu (opsional)</string>
+    <string name="corrections_reveal">Lihat koreksinya</string>
+    <string name="corrections_by">Dikoreksi oleh %1$s</string>
+    <string name="corrections_add">Tambahkan ke buku</string>
+    <string name="corrections_added">Ada di bukumu</string>
+    <string name="corrections_next">Berikutnya</string>
+    <string name="corrections_done">Semua sudah diulang! Kembali besok, atau tulis ke partnermu untuk mendapat koreksi baru.</string>
+    <string name="corrections_restart">Ulangi dari awal</string>
+    <string name="drills_empty">Perlu setidaknya 4 kata beserta artinya di bukumu untuk latihan. Sentuh sebuah kata di obrolan untuk menambahkannya.</string>
+    <string name="drills_find">Kata mana yang berarti…</string>
+    <string name="drills_fill">Lengkapi kalimatnya</string>
+    <string name="drills_progress">Soal %1$d dari %2$d</string>
+    <string name="drills_right">Tepat!</string>
+    <string name="drills_wrong">Jawabannya « %1$s ».</string>
+    <string name="drills_next">Berikutnya</string>
+    <string name="drills_score">%1$d jawaban benar dari %2$d</string>
+    <string name="drills_again">Satu seri lagi</string>
+    <string name="salon_note_action">Tulis catatan dari ruang ini</string>
+    <string name="salon_note_title">Catatan untuk semua orang</string>
+    <string name="salon_note_hint">Ringkas apa yang kamu jelaskan. Dua penutur asli akan membacanya sebelum diterbitkan di catatan.</string>
+    <string name="salon_note_name">Judul</string>
+    <string name="salon_note_summary">Yang perlu diingat</string>
+    <string name="salon_note_examples">Kata yang disematkan menjadi contoh:</string>
+    <string name="salon_note_tip">Satu tips (opsional)</string>
+    <string name="salon_note_send">Kirim untuk dibaca ulang</string>
+    <string name="salon_note_sent">Terima kasih! Catatanmu sedang dibaca ulang oleh dua penutur asli.</string>
+    <string name="salon_note_err_exists">Ruang ini sudah punya catatan.</string>
 </resources>

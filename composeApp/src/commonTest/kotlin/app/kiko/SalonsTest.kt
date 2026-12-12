@@ -157,6 +157,8 @@ class SalonsTest {
         c.endForAll()
         runCurrent()
         assertEquals(SalonPhase.Ended, c.state.value.phase)
+        // Le bilan reste celui de l'animateur : pas de « Suivre », la note à proposer.
+        assertTrue(c.state.value.isHost)
         assertFalse(media.connected)
         assertTrue(service.list().none { it.id == id })
 

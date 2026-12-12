@@ -182,6 +182,8 @@ private fun SalonRecapScreen(service: SalonService, salonId: String, state: Salo
                         )
                     }
                 }
+                // Son propre salon : en faire une note, relue par deux natifs.
+                if (hosted) SalonNoteForm(service, r)
             }
             KikoButton(
                 stringResource(Res.string.salon_close),

@@ -301,6 +301,7 @@ fun MainScreen(
                 TabChats ->
                     ChatsTab(
                         store = chatStore,
+                        learn = learn,
                         contentPadding = PaddingValues(bottom = BarSpace),
                         onFindPartners = { tab = TabPartners },
                         bottomBar = { Box(Modifier.fillMaxSize()) { Bar(tabs, tab, selectTab) } },

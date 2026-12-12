@@ -1,4 +1,4 @@
-"""Sous-titres en direct des salons Lézo.
+"""Sous-titres en direct des salons Ziko.
 
 Un agent LiveKit (https://docs.livekit.io/agents/) envoyé dans chaque salle « salon-<id> » dont les
 sous-titres sont activés : le jeton de la première personne qui entre le demande (fonction Edge

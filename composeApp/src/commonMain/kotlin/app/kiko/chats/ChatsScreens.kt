@@ -53,11 +53,15 @@ import app.kiko.data.ChatBackground
 import app.kiko.data.ChatMessage
 import app.kiko.data.Conversation
 import app.kiko.data.ConversationStatus
+import app.kiko.data.LearnService
 import app.kiko.data.MessageKind
+import app.kiko.data.WordSource
 import app.kiko.data.call
 import app.kiko.data.correction
 import app.kiko.data.voice
+import app.kiko.feed.rememberTranslator
 import app.kiko.i18n.text
+import app.kiko.i18n.uiLanguage
 import app.kiko.media.audioType
 import app.kiko.media.prepareImage
 import app.kiko.media.rememberVoicePlayer
@@ -75,7 +79,6 @@ import app.kiko.resources.call_waiting_for
 import app.kiko.resources.call_works_for_me
 import app.kiko.resources.call_you_propose
 import app.kiko.resources.call_you_said_yes
-import app.kiko.resources.chat_correct_action
 import app.kiko.resources.chat_corrected_you
 import app.kiko.resources.chat_input_short
 import app.kiko.resources.chat_intro_new
@@ -116,9 +119,12 @@ import app.kiko.resources.mic_denied_call
 import app.kiko.resources.mic_denied_voice
 import app.kiko.resources.msg_failed
 import app.kiko.resources.msg_queued
+import app.kiko.resources.msg_sheet_title
 import app.kiko.resources.msg_tap_retry
 import app.kiko.resources.photo_invalid
 import app.kiko.resources.photo_unreadable
+import app.kiko.resources.repeat_action
+import app.kiko.resources.repeat_title
 import app.kiko.resources.tab_chats
 import app.kiko.resources.time_at
 import app.kiko.resources.voice_too_short
@@ -144,6 +150,7 @@ import app.kiko.ui.components.KikoPhotoBubble
 import app.kiko.ui.components.KikoRecordingBar
 import app.kiko.ui.components.KikoSearchField
 import app.kiko.ui.components.KikoSectionLabel
+import app.kiko.ui.components.KikoSheet
 import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.KikoTypingIndicator
 import app.kiko.ui.components.KikoVoiceBubble
@@ -170,6 +177,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun ChatsTab(
     store: ChatStore,
+    learn: LearnService,
     contentPadding: PaddingValues,
     onFindPartners: () -> Unit,
     bottomBar: @Composable () -> Unit = {},
@@ -177,7 +185,7 @@ fun ChatsTab(
     Box(Modifier.fillMaxSize()) {
         val open = store.open
         if (store.openId != null && open != null) {
-            ChatScreen(store, open)
+            ChatScreen(store, learn, open)
         } else {
             ChatList(store, contentPadding, onFindPartners)
             store.notice?.let {
@@ -396,7 +404,7 @@ private const val PENDING_ALPHA = 0.6f
 
 /** Une conversation : demande à accepter, demande en attente, ou chat ouvert. */
 @Composable
-private fun ChatScreen(store: ChatStore, conv: Conversation) {
+private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation) {
     val c = Kiko.colors
     val zone = remember { TimeZone.currentSystemDefault() }
     val partnerZone = remember(conv.partnerTimeZone) { runCatching { TimeZone.of(conv.partnerTimeZone) }.getOrNull() }
@@ -420,6 +428,12 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
     val today = now.toLocalDateTime(zone).date
     val readUpTo = store.partnerReadUpTo
     val scope = rememberCoroutineScope()
+
+    // Traduire à la demande : de la langue de l'autre (celle que j'apprends ici) vers la mienne.
+    val translator = rememberTranslator()
+    val translations = remember(conv.id, translator) { ChatTranslations(translator, scope) }
+    val myLanguage = uiLanguage()
+    val theirLanguage = conv.partnerNativeLanguage ?: if (myLanguage == "fr") "id" else "fr"
 
     // Appel audio tout de suite (LiveKit) : le micro d'abord, puis ça sonne chez l'autre.
     val microphone = rememberMicrophoneAccess()
@@ -560,7 +574,19 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                                 readUpTo = readUpTo,
                                 playing = playing == m.id,
                                 onPlay = { if (playing == m.id) { player.stop(); playing = null } else play(m) },
-                                onCorrect = { if (accepted) sheet = ChatSheet.Correct(m) },
+                                onLongPress = {
+                                    when (m.kind) {
+                                        MessageKind.Voice -> {
+                                            player.stop()
+                                            playing = null
+                                            m.mediaPath?.let(store::loadMedia)
+                                            sheet = ChatSheet.Repeat(m)
+                                        }
+                                        else -> sheet = ChatSheet.Message(m)
+                                    }
+                                },
+                                translation = translations[m.id],
+                                onHideTranslation = { translations.hide(m.id) },
                                 onCallNow = callNow,
                             )
                         }
@@ -665,7 +691,7 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                     else -> KikoChatInput(
                         value = draft,
                         onValueChange = {
-                            draft = it.take(4000)
+                            draft = it.take(MAX_DRAFT)
                             store.onDraftChanged(draft)
                         },
                         onSend = {
@@ -673,6 +699,7 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                             draft = ""
                         },
                         placeholder = stringResource(Res.string.chat_input_short),
+                        onHelp = if (translator != null && accepted) ({ sheet = ChatSheet.WriteHelp }) else null,
                         onVoice = {
                             localError = null
                             player.stop()
@@ -739,6 +766,69 @@ private fun ChatScreen(store: ChatStore, conv: Conversation) {
                         },
                         onCancel = { sheet = null },
                     )
+                    is ChatSheet.Message -> MessageSheet(
+                        text = open.message.body,
+                        from = theirLanguage,
+                        to = myLanguage,
+                        translator = translator,
+                        onAddWord = { term, meaning ->
+                            learn.addWord(
+                                term,
+                                theirLanguage,
+                                meaning,
+                                example = open.message.body.take(MAX_EXAMPLE),
+                                source = WordSource.Chat,
+                                sourceName = conv.partnerName,
+                            )
+                        },
+                        onTranslate = if (translations.available) {
+                            {
+                                translations.toggle(open.message.id, open.message.body, theirLanguage, myLanguage)
+                                sheet = null
+                            }
+                        } else {
+                            null
+                        },
+                        onCorrect = if (accepted) ({ sheet = ChatSheet.Correct(open.message) }) else null,
+                        onCancel = { sheet = null },
+                    )
+                    ChatSheet.WriteHelp -> translator?.let { t ->
+                        WriteHelpSheet(
+                            from = myLanguage,
+                            to = theirLanguage,
+                            translator = t,
+                            onUse = {
+                                draft = (if (draft.isBlank()) it else draft.trimEnd() + " " + it).take(MAX_DRAFT)
+                                store.onDraftChanged(draft)
+                                sheet = null
+                            },
+                            onCancel = { sheet = null },
+                        )
+                    }
+                    is ChatSheet.Repeat -> {
+                        val path = open.message.mediaPath.orEmpty()
+                        val bytes = store.media[path]
+                        if (bytes == null) {
+                            KikoSheet(stringResource(Res.string.repeat_title)) {
+                                Text(
+                                    stringResource(Res.string.common_loading),
+                                    style = Kiko.type.caption,
+                                    color = c.mid,
+                                )
+                            }
+                        } else {
+                            RepeatSheet(
+                                name = conv.partnerName,
+                                original = bytes,
+                                originalPath = path,
+                                onSend = { clip, ms ->
+                                    store.sendVoice(clip, ms)
+                                    sheet = null
+                                },
+                                onClose = { sheet = null },
+                            )
+                        }
+                    }
                     is ChatSheet.Correct -> CorrectSheet(
                         message = open.message,
                         name = conv.partnerName,
@@ -766,7 +856,9 @@ private fun MessageItem(
     readUpTo: Instant?,
     playing: Boolean,
     onPlay: () -> Unit,
-    onCorrect: () -> Unit,
+    onLongPress: () -> Unit,
+    translation: MessageTranslation?,
+    onHideTranslation: () -> Unit,
     onCallNow: (() -> Unit)? = null,
 ) {
     val mine = m.senderId == store.myId
@@ -802,13 +894,22 @@ private fun MessageItem(
             )
         }
         MessageKind.Voice -> KikoVoiceBubble(
-            duration = voiceDuration(m.voice().durationMs),
+            durationMs = m.voice().durationMs,
             outgoing = mine,
             playing = playing,
             onToggle = onPlay,
             time = time,
             read = read,
-            modifier = retry,
+            // Appui long sur un vocal de l'autre : écouter et répéter.
+            modifier = if (!mine && !m.failed && m.mediaPath != null) {
+                Modifier.combinedClickable(
+                    onLongClickLabel = stringResource(Res.string.repeat_action),
+                    onLongClick = onLongPress,
+                    onClick = {},
+                )
+            } else {
+                retry
+            },
         )
         MessageKind.Correction -> {
             val fix = m.correction()
@@ -895,23 +996,30 @@ private fun MessageItem(
                 }
             }
         }
-        MessageKind.Text -> TextBubble(
-            m, mine, time, read,
-            if (m.failed) {
-                retry
-            } else if (!mine && conv.status == ConversationStatus.Accepted) {
-                Modifier.combinedClickable(
-                    onClickLabel = null,
-                    onLongClickLabel = stringResource(Res.string.chat_correct_action),
-                    onLongClick = onCorrect,
-                    onClick = {},
-                )
-            } else {
-                Modifier
-            },
-        )
+        MessageKind.Text -> Column {
+            TextBubble(
+                m, mine, time, read,
+                if (m.failed) {
+                    retry
+                } else if (!mine) {
+                    // Appui long : comprendre un mot, traduire, corriger.
+                    Modifier.combinedClickable(
+                        onClickLabel = null,
+                        onLongClickLabel = stringResource(Res.string.msg_sheet_title),
+                        onLongClick = onLongPress,
+                        onClick = {},
+                    )
+                } else {
+                    Modifier
+                },
+            )
+            if (!mine && translation != null) TranslationLine(translation, onHideTranslation)
+        }
     }
 }
+
+private const val MAX_DRAFT = 4000
+private const val MAX_EXAMPLE = 500
 
 @Composable
 private fun TextBubble(m: ChatMessage, mine: Boolean, time: String, read: Boolean, modifier: Modifier) {

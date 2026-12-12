@@ -38,6 +38,7 @@ import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
 import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoIcons
+import app.kiko.ui.components.PlayingBars
 import app.kiko.ui.components.clockDuration
 import app.kiko.ui.components.guarded
 import app.kiko.ui.theme.Kiko
@@ -73,6 +74,7 @@ internal fun VoicePill(
             modifier = Modifier.size(16.dp),
         )
         Text(label, style = Kiko.type.captionStrong, color = c.primaryDark)
+        if (playing) PlayingBars(c.primary)
     }
 }
 

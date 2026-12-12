@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -50,6 +51,7 @@ import app.kiko.resources.common_more
 import app.kiko.resources.common_refuse
 import app.kiko.resources.common_send
 import app.kiko.resources.common_voice_message
+import app.kiko.resources.write_help_action
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoDepth
 import org.jetbrains.compose.resources.stringResource
@@ -377,7 +379,10 @@ fun KikoChatRequestCard(
     }
 }
 
-/** Barre de saisie du chat (`.comp`) : champ arrondi et bouton d'envoi. */
+/**
+ * Barre de saisie du chat (`.comp`) : champ arrondi et bouton d'envoi. [onHelp] : l'aide à
+ * l'écriture, au bout du champ.
+ */
 @Composable
 fun KikoChatInput(
     value: String,
@@ -387,6 +392,7 @@ fun KikoChatInput(
     placeholder: String = stringResource(Res.string.chat_input_placeholder),
     onVoice: (() -> Unit)? = null,
     onAttach: (() -> Unit)? = null,
+    onHelp: (() -> Unit)? = null,
 ) {
     val c = Kiko.colors
     Row(
@@ -428,17 +434,34 @@ fun KikoChatInput(
             cursorBrush = SolidColor(c.primary),
             modifier = Modifier.weight(1f),
             decorationBox = { inner ->
-                Box(
+                Row(
                     Modifier
                         .fillMaxWidth()
                         .height(46.dp)
                         .background(c.surface, CircleShape)
                         .border(2.dp, c.hair, CircleShape)
-                        .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.CenterStart,
+                        .padding(start = 16.dp, end = if (onHelp != null) 4.dp else 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (value.isEmpty()) Text(placeholder, style = Kiko.type.body, color = c.soft)
-                    inner()
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (value.isEmpty()) {
+                            Text(placeholder, style = Kiko.type.body, color = c.soft, maxLines = 1)
+                        }
+                        inner()
+                    }
+                    if (onHelp != null) {
+                        Box(
+                            Modifier.size(38.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onHelp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                KikoIcons.Translate,
+                                contentDescription = stringResource(Res.string.write_help_action),
+                                tint = c.primaryDark,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
                 }
             },
         )

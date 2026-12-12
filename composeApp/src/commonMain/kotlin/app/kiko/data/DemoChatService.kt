@@ -73,6 +73,7 @@ class DemoChatService : ChatService {
                 kind = MessageKind.CallProposal,
             ),
             msg("ayu", "ayu", "Ton indonésien est déjà bien !", 5.minutes),
+            msg("ayu", "ayu", "Kemarin saya makan nasi goreng di pasar, enak sekali!", 4.minutes),
             msg("ayu", "ayu", "Tu fais quoi ce soir ?", 3.minutes),
         ),
         "sari" to mutableListOf(

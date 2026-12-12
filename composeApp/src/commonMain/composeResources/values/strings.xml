@@ -3,13 +3,18 @@
 <resources>
     <string name="badge_native">Natif</string>
     <string name="badge_verified">Vérifié</string>
+    <string name="bg_aurora">Aurore</string>
     <string name="bg_auto">Auto</string>
     <string name="bg_beach">Plage</string>
+    <string name="bg_desert">Désert</string>
+    <string name="bg_doodle_night">Doodle nuit</string>
+    <string name="bg_doodle_sand">Doodle sable</string>
     <string name="bg_forest">Forêt</string>
     <string name="bg_lagoon">Lagon</string>
     <string name="bg_none">Aucun</string>
     <string name="bg_sakura">Sakura</string>
     <string name="bg_same_for_both">%1$s verra le même fond que toi.</string>
+    <string name="bg_savanna">Savane</string>
     <string name="bg_sky">Son ciel</string>
     <string name="call_action">Appeler</string>
     <string name="call_answer">Décrocher</string>
@@ -934,7 +939,7 @@
     </plurals>
     <string name="daily_streak_saved_title">Ton gel a sauvé ta série</string>
     <string name="daily_streak_title">Ma série</string>
-    <string name="daily_streak_next">Ouvre Lézo demain pour passer à %1$d</string>
+    <string name="daily_streak_next">Ouvre Ziko demain pour passer à %1$d</string>
     <string name="daily_streak_best">Record</string>
     <string name="daily_streak_rewards">Cadeaux gagnés</string>
     <plurals name="daily_streak_day_count">
@@ -945,7 +950,7 @@
         <item quantity="one">%1$d gel de série en stock, à utiliser quand une série à deux est en danger</item>
         <item quantity="other">%1$d gels de série en stock, à utiliser quand une série à deux est en danger</item>
     </plurals>
-    <string name="daily_streak_how">Chaque jour où tu ouvres Lézo ajoute une flamme. Au 7e jour, un gel de série t'est offert. Si tu manques un seul jour et qu'il te reste un gel gagné, il est utilisé tout seul.</string>
+    <string name="daily_streak_how">Chaque jour où tu ouvres Ziko ajoute une flamme. Au 7e jour, un gel de série t'est offert. Si tu manques un seul jour et qu'il te reste un gel gagné, il est utilisé tout seul.</string>
     <string name="daily_streak_gift">Cadeau</string>
     <string name="daily_streak_open">Voir ma série</string>
     <!-- Salons vocaux -->
@@ -973,7 +978,7 @@
     <string name="salon_remind">Me rappeler</string>
     <string name="salon_reminded">Rappel</string>
     <string name="salon_plus_title">Animer, c'est avec Plus</string>
-    <string name="salon_plus_body">Tout le monde peut écouter un salon et monter sur scène. Pour en ouvrir un, donner un cours ou raconter ta culture, il faut Lézo Plus.</string>
+    <string name="salon_plus_body">Tout le monde peut écouter un salon et monter sur scène. Pour en ouvrir un, donner un cours ou raconter ta culture, il faut Ziko Plus.</string>
     <string name="salon_plus_cta">Découvrir Plus</string>
     <string name="salon_create_title">Ouvrir un salon</string>
     <string name="salon_field_kind">Sorte de salon</string>
@@ -1038,7 +1043,7 @@
     <string name="salon_connection_lost">La connexion au salon a été perdue.</string>
     <string name="salon_ended_by_host">L'animateur a terminé le salon.</string>
     <string name="salon_removed_you">L'animateur t'a retiré·e de ce salon.</string>
-    <string name="salon_err_plus">Ouvrir un salon est réservé à Lézo Plus.</string>
+    <string name="salon_err_plus">Ouvrir un salon est réservé à Ziko Plus.</string>
     <string name="salon_err_already_live">Tu as déjà un salon en direct.</string>
     <string name="salon_err_too_many">Tu as atteint la limite pour aujourd'hui.</string>
     <string name="salon_err_too_early">Tu pourras commencer 15 minutes avant l'heure prévue.</string>
@@ -1055,4 +1060,65 @@
         <item quantity="one">%1$d personne</item>
         <item quantity="other">%1$d personnes</item>
     </plurals>
+    <!-- Traduction des messages, carnet (corrections, exercices), écouter et répéter, salon en note. -->
+    <string name="translate_label">Traduction</string>
+    <string name="translate_show_original">Voir l'original</string>
+    <string name="translate_translating">Traduction…</string>
+    <string name="translate_same">Ce message est déjà dans ta langue.</string>
+    <string name="translate_err_quota">Tu as beaucoup traduit aujourd'hui. Réessaie demain, ou essaie de deviner : c'est comme ça qu'on apprend !</string>
+    <string name="translate_err_unavailable">La traduction n'est pas disponible pour le moment.</string>
+    <string name="translate_err_failed">La traduction n'a pas marché. Réessaie.</string>
+    <string name="msg_sheet_title">Ce message</string>
+    <string name="msg_sheet_tap_word">Touche un mot pour le comprendre, puis range-le dans ton carnet.</string>
+    <string name="msg_word_add">Au carnet</string>
+    <string name="msg_word_added">Rangé</string>
+    <string name="msg_translate_all">Traduire</string>
+    <string name="write_help_action">Aide pour écrire</string>
+    <string name="write_help_title">Écrire en %1$s</string>
+    <string name="write_help_hint">Écris ce que tu veux dire dans ta langue : on te propose une version en %1$s. Mets-la dans ton message, puis recopie-la ou adapte-la : c'est comme ça qu'elle reste.</string>
+    <string name="write_help_mine">Dans ta langue…</string>
+    <string name="write_help_propose">Proposer</string>
+    <string name="write_help_use">Mettre dans mon message</string>
+    <string name="repeat_title">Écouter et répéter</string>
+    <string name="repeat_hint">Écoute %1$s, puis répète à voix haute. Compare les deux, et envoie ton essai pour avoir son avis.</string>
+    <string name="repeat_listen">Écouter %1$s</string>
+    <string name="repeat_record">Répéter</string>
+    <string name="repeat_stop">Arrêter</string>
+    <string name="repeat_mine">Réécouter mon essai</string>
+    <string name="repeat_send">Envoyer mon essai à %1$s</string>
+    <string name="repeat_action">Écouter et répéter</string>
+    <string name="practice_tab_words">Mots</string>
+    <string name="practice_tab_corrections">Corrections</string>
+    <string name="practice_tab_drills">Exercices</string>
+    <string name="corrections_empty">Pas encore de corrections. Écris à tes partenaires : chaque correction reçue arrive ici pour être révisée.</string>
+    <string name="corrections_review_count">Correction %1$d sur %2$d</string>
+    <string name="corrections_you_wrote">Tu avais écrit</string>
+    <string name="corrections_how">Comment le dirais-tu maintenant ?</string>
+    <string name="corrections_try">Ta version (facultatif)</string>
+    <string name="corrections_reveal">Voir la correction</string>
+    <string name="corrections_by">Corrigé par %1$s</string>
+    <string name="corrections_add">Ajouter au carnet</string>
+    <string name="corrections_added">Dans ton carnet</string>
+    <string name="corrections_next">Suivante</string>
+    <string name="corrections_done">Toutes revues ! Reviens demain, ou écris à tes partenaires pour en recevoir d'autres.</string>
+    <string name="corrections_restart">Recommencer</string>
+    <string name="drills_empty">Il faut au moins 4 mots avec leur sens dans ton carnet pour faire des exercices. Touche un mot dans une discussion pour l'ajouter.</string>
+    <string name="drills_find">Quel mot veut dire…</string>
+    <string name="drills_fill">Complète la phrase</string>
+    <string name="drills_progress">Question %1$d sur %2$d</string>
+    <string name="drills_right">Bien vu !</string>
+    <string name="drills_wrong">C'était « %1$s ».</string>
+    <string name="drills_next">Suivante</string>
+    <string name="drills_score">%1$d bonnes réponses sur %2$d</string>
+    <string name="drills_again">Encore une série</string>
+    <string name="salon_note_action">Écrire une note à partir du salon</string>
+    <string name="salon_note_title">Une note pour tout le monde</string>
+    <string name="salon_note_hint">Résume ce que tu as expliqué. Deux natifs la relisent avant qu'elle soit publiée dans les notes.</string>
+    <string name="salon_note_name">Titre</string>
+    <string name="salon_note_summary">Ce qu'il faut retenir</string>
+    <string name="salon_note_examples">Les mots épinglés deviennent des exemples :</string>
+    <string name="salon_note_tip">Un conseil (facultatif)</string>
+    <string name="salon_note_send">Envoyer en relecture</string>
+    <string name="salon_note_sent">Merci ! Ta note part en relecture chez deux natifs.</string>
+    <string name="salon_note_err_exists">Ce salon a déjà sa note.</string>
 </resources>

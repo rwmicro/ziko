@@ -5,11 +5,16 @@ package app.kiko.data
 import app.kiko.i18n.UiText
 import app.kiko.i18n.ui
 import app.kiko.resources.Res
+import app.kiko.resources.bg_aurora
 import app.kiko.resources.bg_beach
+import app.kiko.resources.bg_desert
+import app.kiko.resources.bg_doodle_night
+import app.kiko.resources.bg_doodle_sand
 import app.kiko.resources.bg_forest
 import app.kiko.resources.bg_lagoon
 import app.kiko.resources.bg_none
 import app.kiko.resources.bg_sakura
+import app.kiko.resources.bg_savanna
 import app.kiko.resources.bg_sky
 import app.kiko.resources.common_session_expired
 import app.kiko.resources.err_background_not_allowed
@@ -80,9 +85,14 @@ enum class MessageKind(val wire: String) {
 enum class ChatBackground(val wire: String, val label: StringResource) {
     Sky("sky", Res.string.bg_sky),
     Beach("beach", Res.string.bg_beach),
+    Desert("desert", Res.string.bg_desert),
     Forest("forest", Res.string.bg_forest),
     Lagoon("lagoon", Res.string.bg_lagoon),
     Sakura("sakura", Res.string.bg_sakura),
+    Savanna("savanna", Res.string.bg_savanna),
+    Aurora("aurora", Res.string.bg_aurora),
+    DoodleSand("doodle_sand", Res.string.bg_doodle_sand),
+    DoodleNight("doodle_night", Res.string.bg_doodle_night),
     None("none", Res.string.bg_none),
     ;
 

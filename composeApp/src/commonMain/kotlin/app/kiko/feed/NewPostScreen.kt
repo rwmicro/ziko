@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -78,6 +79,7 @@ import app.kiko.ui.components.KikoScrollColumn
 import app.kiko.ui.components.KikoSegmentedControl
 import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.components.KikoToggleRow
+import app.kiko.ui.components.breathing
 import app.kiko.ui.components.clockDuration
 import app.kiko.ui.components.guarded
 import app.kiko.ui.components.relief
@@ -290,12 +292,14 @@ internal fun NewPostScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
-                            RecordingWave(seconds.toFloat() / WAVE_SECONDS)
+                            RecordingWave(seconds.toFloat() / WAVE_SECONDS, live = recording)
                             Text(clockDuration(seconds), style = Kiko.type.title, color = Color.White)
+                            // Le halo du bouton respire pendant l'enregistrement.
+                            val halo = if (recording) breathing(HALO_MIN, HALO_MAX, HALO_MS).value else HALO_MIN
                             Box(
                                 Modifier
                                     .size(84.dp)
-                                    .background(Color.White.copy(alpha = 0.28f), CircleShape)
+                                    .background(Color.White.copy(alpha = halo), CircleShape)
                                     .padding(8.dp)
                                     .clip(CircleShape)
                                     .background(Color.White)
@@ -412,10 +416,14 @@ private fun PostHeader(ready: Boolean, onCancel: () -> Unit, onPublish: () -> Un
     }
 }
 
-/** Les barres de l'onde : pleines jusqu'à [progress], pâles ensuite. */
+/**
+ * Les barres de l'onde : pleines jusqu'à [progress], pâles ensuite. En direct ([live]),
+ * la barre qui se remplit bat pour montrer que le micro écoute.
+ */
 @Composable
-private fun RecordingWave(progress: Float) {
+private fun RecordingWave(progress: Float, live: Boolean) {
     val filled = (WaveHeights.size * progress.coerceIn(0f, 1f)).toInt()
+    val beat = if (live) breathing(LIVE_MIN, 1f, LIVE_MS) else null
     Row(
         Modifier.fillMaxWidth().height(54.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -426,11 +434,21 @@ private fun RecordingWave(progress: Float) {
                 Modifier
                     .width(5.dp)
                     .fillMaxHeight(h)
-                    .background(Color.White.copy(alpha = if (i < filled) 1f else 0.45f), CircleShape),
+                    .graphicsLayer { if (beat != null && i == filled) scaleY = beat.value }
+                    .background(
+                        Color.White.copy(alpha = if (i < filled || beat != null && i == filled) 1f else 0.45f),
+                        CircleShape,
+                    ),
             )
         }
     }
 }
+
+private const val HALO_MIN = 0.28f
+private const val HALO_MAX = 0.5f
+private const val HALO_MS = 700
+private const val LIVE_MIN = 0.4f
+private const val LIVE_MS = 320
 
 private val WaveHeights =
     listOf(
