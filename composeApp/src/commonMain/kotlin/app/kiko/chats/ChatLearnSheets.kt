@@ -57,7 +57,7 @@ import app.kiko.ui.theme.Kiko
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-private val LearnSheetModifier = Modifier.heightIn(max = 640.dp)
+internal val LearnSheetModifier = Modifier.heightIn(max = 640.dp)
 
 /**
  * Appui long sur un message de l'autre : toucher un mot pour le comprendre et le ranger dans le

@@ -19,7 +19,7 @@ Le code reste la source de vérité : si le thème change dans l'app, ce dossier
 | `fonds/` | Fonds pixel art du chat (ciel aube / jour / crépuscule / nuit, plage, forêt, lagon, sakura) |
 | `catalogue-clair.png`, `catalogue-sombre.png` | Écran « Design system » de l'app, en entier |
 
-Les captures de toutes les pages de l'app sont dans `../captures/`.
+Les captures de toutes les pages de l'app sont visibles dans le canvas (`../canvas/index.html`, pages Design et Historique) ; les fichiers en taille réelle restent dans le dossier du projet.
 
 ## Principes
 

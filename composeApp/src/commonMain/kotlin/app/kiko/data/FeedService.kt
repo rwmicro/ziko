@@ -57,6 +57,7 @@ data class PostCorrectionPreview(
     val city: String?,
     val original: String,
     val corrected: String,
+    val note: String? = null,
 )
 
 data class Post(
@@ -343,6 +344,7 @@ private data class CorrectionPreviewRow(
     val city: String? = null,
     val original: String,
     val corrected: String,
+    val note: String? = null,
 )
 
 @Serializable
@@ -391,6 +393,7 @@ private data class PostRow(
                         it.city,
                         it.original,
                         it.corrected,
+                        it.note,
                     )
                 },
             mine = mine,
@@ -424,7 +427,14 @@ class DemoFeedService : FeedService {
                     "Des conseils pour un premier séjour ?",
                 likes = 18,
                 corrections = 2,
-                last = PostCorrectionPreview("Camille", "Lyon", "Je suis très excitée pour", "J'ai trop hâte de faire"),
+                last =
+                    PostCorrectionPreview(
+                        "Camille",
+                        "Lyon",
+                        "Je suis très excitée pour",
+                        "J'ai trop hâte de faire",
+                        "« Avoir hâte » est plus naturel à l'oral.",
+                    ),
             ),
             demoPost(
                 "d2",
@@ -604,7 +614,7 @@ class DemoFeedService : FeedService {
         posts[i] =
             p.copy(
                 corrections = p.corrections + 1,
-                lastCorrection = PostCorrectionPreview("Martin", "Lyon", original, corrected),
+                lastCorrection = PostCorrectionPreview("Martin", "Lyon", original, corrected, note),
             )
     }
 
@@ -613,7 +623,8 @@ class DemoFeedService : FeedService {
             .firstOrNull { it.id == postId }
             ?.lastCorrection
             ?.let {
-                listOf(PostCorrection("c-$postId", it.author, it.city, it.original, it.corrected, null, now - 1.hours))
+                val at = now - 1.hours
+                listOf(PostCorrection("c-$postId", it.author, it.city, it.original, it.corrected, it.note, at))
             }.orEmpty()
 
     override suspend fun report(

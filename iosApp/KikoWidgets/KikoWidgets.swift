@@ -7,9 +7,14 @@ import WidgetKit
 @main
 struct KikoWidgetBundle: WidgetBundle {
     var body: some Widget {
-        StreakWidget()
-        PartnersWidget()
-        NextCallWidget()
+        // Widgets de l'écran d'accueil et de l'écran verrouillé désactivés pour l'instant :
+        // ils n'apparaissent plus dans la galerie. Les remettre ici pour les réactiver
+        // (même interrupteur côté Android : res/values/widgets.xml).
+        // StreakWidget()
+        // PartnersWidget()
+        // NextCallWidget()
+
+        // Activités en direct (appel en cours, série) : gardées, l'appel en a besoin.
         CallLiveActivity()
         StreakLiveActivity()
     }

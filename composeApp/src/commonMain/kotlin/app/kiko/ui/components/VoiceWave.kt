@@ -10,6 +10,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
@@ -63,12 +65,36 @@ fun VoiceBars(
     modifier: Modifier = Modifier,
     barWidth: Dp = 3.dp,
     gap: Dp = 2.dp,
+    /** Remplir toute la largeur donnée : la forme d'onde est rééchantillonnée en autant de barres qu'il faut. */
+    fillWidth: Boolean = false,
+) {
+    if (fillWidth) {
+        BoxWithConstraints(modifier) {
+            val count = ((maxWidth + gap) / (barWidth + gap)).toInt().coerceAtLeast(1)
+            val resampled = List(count) { i -> heights[i * heights.size / count] }
+            Bars(resampled, progress, playing, played, rest, Modifier.fillMaxWidth(), barWidth, Arrangement.SpaceBetween)
+        }
+    } else {
+        Bars(heights, progress, playing, played, rest, modifier, barWidth, Arrangement.spacedBy(gap))
+    }
+}
+
+@Composable
+private fun Bars(
+    heights: List<Int>,
+    progress: Float,
+    playing: Boolean,
+    played: Color,
+    rest: Color,
+    modifier: Modifier,
+    barWidth: Dp,
+    arrangement: Arrangement.Horizontal,
 ) {
     val head = (heights.size * progress.coerceIn(0f, 1f)).toInt()
     val pulse = if (playing) breathing(PULSE_MIN, 1f, BAR_PULSE_MS) else null
     Row(
         modifier,
-        horizontalArrangement = Arrangement.spacedBy(gap),
+        horizontalArrangement = arrangement,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         heights.forEachIndexed { i, h ->

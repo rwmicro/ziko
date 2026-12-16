@@ -449,7 +449,7 @@ fun MainScreen(
             }
 
             // Ziko Plus : la limite de saluts, le mode voyage et les écrans en plein écran.
-            PlusLayer(
+            if (app.kiko.FeatureFlags.PLUS_ENABLED) PlusLayer(
                 ui = plusUi,
                 plus = plus,
                 perks = plusPerks,
@@ -482,6 +482,8 @@ fun MainScreen(
             // Un appel audio, entrant ou sortant, passe par-dessus tout le reste ; à la fin, son résumé.
             CallOverlay(
                 languages = learning to native,
+                // Sous-titres et souffleur : Ziko Plus seulement.
+                assistAllowed = app.kiko.FeatureFlags.PLUS_ENABLED && plus.isMember,
                 onNoteWord = { word, partnerName ->
                     scope.launch {
                         runCatching {

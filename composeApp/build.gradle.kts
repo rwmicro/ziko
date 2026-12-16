@@ -137,6 +137,8 @@ kotlin {
             implementation(libs.supabase.realtime)
             implementation(libs.supabase.storage)
             implementation(libs.supabase.functions)
+            // Transcription des appels en direct (Speechmatics temps réel, WebSocket).
+            implementation(libs.ktor.client.websockets)
             // Choisir une photo à envoyer dans le chat, et la réduire avant l'envoi.
             implementation(libs.filekit.core)
             implementation(libs.filekit.dialogs.compose)

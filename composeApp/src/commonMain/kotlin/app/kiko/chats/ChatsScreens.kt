@@ -54,7 +54,16 @@ import app.kiko.data.ChatMessage
 import app.kiko.data.Conversation
 import app.kiko.data.ConversationStatus
 import app.kiko.data.LearnService
+import androidx.compose.runtime.mutableStateMapOf
+import app.kiko.data.ComposeTranslateSettings
+import app.kiko.data.LocalGoldenSlot
+import app.kiko.data.LocalToneTranslate
+import app.kiko.data.WritingTone
+import app.kiko.data.LocalThreeRegisters
 import app.kiko.data.MessageKind
+import app.kiko.data.RegisterContextMessage
+import app.kiko.data.ThreeRegistersRequest
+import app.kiko.data.ThreeRegistersResult
 import app.kiko.data.WordSource
 import app.kiko.data.call
 import app.kiko.data.correction
@@ -68,6 +77,7 @@ import app.kiko.media.rememberVoicePlayer
 import app.kiko.media.rememberVoiceRecorder
 import app.kiko.partners.localClock
 import app.kiko.resources.Res
+import app.kiko.resources.translate_label
 import app.kiko.resources.call_action
 import app.kiko.resources.call_noted_both
 import app.kiko.resources.call_planned
@@ -122,7 +132,9 @@ import app.kiko.resources.msg_queued
 import app.kiko.resources.msg_sheet_title
 import app.kiko.resources.msg_tap_retry
 import app.kiko.resources.photo_invalid
+import app.kiko.resources.post_translate_failed
 import app.kiko.resources.photo_unreadable
+import app.kiko.resources.registers_action
 import app.kiko.resources.repeat_action
 import app.kiko.resources.repeat_title
 import app.kiko.resources.tab_chats
@@ -156,6 +168,7 @@ import app.kiko.ui.components.KikoTypingIndicator
 import app.kiko.ui.components.KikoVoiceBubble
 import app.kiko.ui.components.avatarImage
 import app.kiko.ui.components.rememberPhoto
+import app.kiko.ui.components.guarded
 import app.kiko.ui.theme.Kiko
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
@@ -432,6 +445,15 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
     // Traduire à la demande : de la langue de l'autre (celle que j'apprends ici) vers la mienne.
     val translator = rememberTranslator()
     val translations = remember(conv.id, translator) { ChatTranslations(translator, scope) }
+    val threeRegisters = LocalThreeRegisters.current
+    val goldenSlot = LocalGoldenSlot.current
+    // Traduire mes messages : langue et ton réglés une fois pour ce chat.
+    val toneService = LocalToneTranslate.current
+    var composeSettings by remember(conv.id) { mutableStateOf(ComposeTranslateSettings.load(conv.id)) }
+    var composeBusy by remember(conv.id) { mutableStateOf(false) }
+    val registersCache = remember(conv.id) { mutableStateMapOf<String, ThreeRegistersResult>() }
+    // Textes d'origine de mes messages traduits, lus une fois depuis le téléphone puis gardés ici.
+    val originals = remember(conv.id) { mutableStateMapOf<String, String?>() }
     val myLanguage = uiLanguage()
     val theirLanguage = conv.partnerNativeLanguage ?: if (myLanguage == "fr") "id" else "fr"
 
@@ -530,6 +552,8 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                 ),
             )
+            // Le petit mot de la semaine quand l'échange penche d'un côté.
+            if (accepted) BalanceNudgeCard(conv.id, onProposeCall = { sheet = ChatSheet.Call })
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 ChatBackdrop(if (accepted) conv.background else ChatBackground.None, period, Modifier.matchParentSize())
                 LazyColumn(
@@ -564,6 +588,14 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                     groups.forEach { (day, messages) ->
                         item(key = "day-$day") { KikoDayLabel(dayLabel(day, today), Modifier.padding(vertical = 6.dp)) }
                         items(messages, key = { it.id }) { m ->
+                            val translatedFrom = if (m.kind == MessageKind.Text) {
+                                m.originalText ?: originals.getOrPut(m.id) { TranslatedOriginals.get(m.id) }
+                            } else {
+                                null
+                            }
+                            // Mon message traduit : le double toucher montre ce que j'avais écrit.
+                            // Le sien : seulement la mention « Traduit », le double toucher traduit comme d'habitude.
+                            val original = translatedFrom?.takeIf { m.senderId == store.myId }
                             MessageItem(
                                 store = store,
                                 conv = conv,
@@ -575,19 +607,44 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                                 playing = playing == m.id,
                                 onPlay = { if (playing == m.id) { player.stop(); playing = null } else play(m) },
                                 onLongPress = {
-                                    when (m.kind) {
-                                        MessageKind.Voice -> {
+                                    when {
+                                        m.kind == MessageKind.Voice -> {
                                             player.stop()
                                             playing = null
                                             m.mediaPath?.let(store::loadMedia)
                                             sheet = ChatSheet.Repeat(m)
                                         }
+                                        m.senderId == store.myId && m.kind == MessageKind.Text && threeRegisters != null -> {
+                                            sheet = ChatSheet.ThreeRegisters(
+                                                phrase = m.body,
+                                                nativeCorrection = null,
+                                                anchorId = m.id,
+                                            )
+                                        }
                                         else -> sheet = ChatSheet.Message(m)
                                     }
                                 },
                                 translation = translations[m.id],
-                                onHideTranslation = { translations.hide(m.id) },
+                                // Double toucher sur une bulle : la traduction, puis l'original.
+                                translatedFrom = translatedFrom,
+                                onToggleTranslation = when {
+                                    original != null -> ({ translations.toggleOriginal(m.id, original) })
+                                    translations.available && m.kind == MessageKind.Text -> ({
+                                        translations.toggle(
+                                            m.id, m.body, theirLanguage, myLanguage,
+                                            orReverse = m.senderId == store.myId,
+                                        )
+                                    })
+                                    else -> null
+                                },
                                 onCallNow = callNow,
+                                onThreeRegisters = if (threeRegisters != null) {
+                                    { phrase, correction, anchorId ->
+                                        sheet = ChatSheet.ThreeRegisters(phrase, correction, anchorId)
+                                    }
+                                } else {
+                                    null
+                                },
                             )
                         }
                     }
@@ -694,12 +751,39 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                             draft = it.take(MAX_DRAFT)
                             store.onDraftChanged(draft)
                         },
-                        onSend = {
-                            store.send(draft)
-                            draft = ""
+                        // Traduction activée pour ce chat : l'envoi traduit d'abord, puis envoie la traduction.
+                        // Si elle échoue, le brouillon reste là, rien ne part.
+                        onSend = send@{
+                            if (composeBusy) return@send
+                            val settings = composeSettings
+                            val service = toneService
+                            if (settings == null || service == null || draft.isBlank()) {
+                                store.send(draft)
+                                draft = ""
+                                return@send
+                            }
+                            val source = draft
+                            composeBusy = true
+                            localError = null
+                            scope.launch {
+                                val out = guarded({ localError = Res.string.post_translate_failed }) {
+                                    service.translate(source.trim(), settings.language, settings.tone)
+                                }
+                                composeBusy = false
+                                if (out != null && draft == source) {
+                                    val translated = out.take(MAX_DRAFT)
+                                    val original = source.trim().takeIf { it != translated.trim() }
+                                    val id = store.send(translated, original)
+                                    if (id != null && original != null) originals[id] = original
+                                    draft = ""
+                                }
+                            }
                         },
                         placeholder = stringResource(Res.string.chat_input_short),
-                        onHelp = if (translator != null && accepted) ({ sheet = ChatSheet.WriteHelp }) else null,
+                        // Le logo de traduction : les réglages de traduction de ce chat.
+                        onHelp = if (toneService != null && accepted) ({ sheet = ChatSheet.WriteHelp }) else null,
+                        onHelpLongPress = if (toneService != null && accepted) ({ sheet = ChatSheet.WriteHelp }) else null,
+                        helpBusy = composeBusy,
                         onVoice = {
                             localError = null
                             player.stop()
@@ -722,50 +806,70 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
         }
 
         sheet?.let { open ->
-            SheetOverlay(onDismiss = { sheet = null }) {
-                when (open) {
-                    ChatSheet.More -> MoreSheet(
-                        name = conv.partnerName,
-                        background = if (accepted) conv.background else null,
-                        onBackground = { sheet = ChatSheet.Background },
-                        onReport = { sheet = ChatSheet.Report },
-                        onBlock = {
-                            sheet = null
-                            store.block()
-                        },
-                    )
-                    ChatSheet.Background -> BackgroundSheet(
-                        name = conv.partnerName,
-                        current = conv.background,
-                        period = period,
-                        busy = store.busy,
-                        onApply = {
-                            store.setBackground(it)
-                            sheet = null
-                        },
-                        onCancel = { sheet = null },
-                    )
-                    ChatSheet.Report -> ReportSheet(
-                        name = conv.partnerName,
-                        busy = store.busy,
-                        onSend = { reason, details, block ->
-                            store.report(reason, details, block)
-                            sheet = null
-                        },
-                        onCancel = { sheet = null },
-                    )
-                    ChatSheet.Call -> CallSheet(
-                        name = conv.partnerName,
-                        now = now,
-                        mine = zone,
-                        theirs = partnerZone ?: zone,
-                        onCallNow = callNow,
-                        onSend = {
-                            store.proposeCall(it)
-                            sheet = null
-                        },
-                        onCancel = { sheet = null },
-                    )
+            if (open == ChatSheet.Call) {
+                WhenToTalkSheet(
+                    name = conv.partnerName,
+                    now = now,
+                    mine = zone,
+                    theirs = partnerZone ?: zone,
+                    onCallNow = callNow,
+                    onSend = { at, minutes ->
+                        store.proposeCall(at, minutes)
+                        sheet = null
+                    },
+                    onCancel = { sheet = null },
+                    partnerId = conv.partnerId,
+                    uiLanguage = myLanguage,
+                    goldenService = goldenSlot,
+                    onEditAvailability = if (goldenSlot != null) {
+                        { sheet = ChatSheet.Availability }
+                    } else {
+                        null
+                    },
+                )
+            } else {
+                SheetOverlay(onDismiss = { sheet = null }) {
+                    when (open) {
+                        ChatSheet.Call -> Unit
+                        ChatSheet.More -> MoreSheet(
+                            name = conv.partnerName,
+                            background = if (accepted) conv.background else null,
+                            onBackground = { sheet = ChatSheet.Background },
+                            onReport = { sheet = ChatSheet.Report },
+                            onBlock = {
+                                sheet = null
+                                store.block()
+                            },
+                        )
+                        ChatSheet.Background -> BackgroundSheet(
+                            name = conv.partnerName,
+                            current = conv.background,
+                            period = period,
+                            busy = store.busy,
+                            onApply = {
+                                store.setBackground(it)
+                                sheet = null
+                            },
+                            onCancel = { sheet = null },
+                        )
+                        ChatSheet.Report -> ReportSheet(
+                            name = conv.partnerName,
+                            busy = store.busy,
+                            onSend = { reason, details, block ->
+                                store.report(reason, details, block)
+                                sheet = null
+                            },
+                            onCancel = { sheet = null },
+                        )
+                        ChatSheet.Availability -> goldenSlot?.let { svc ->
+                        AvailabilitySheet(
+                            service = svc,
+                            timeZone = zone,
+                            uiLanguage = myLanguage,
+                            onSaved = { sheet = ChatSheet.Call },
+                            onClose = { sheet = ChatSheet.Call },
+                        )
+                    }
                     is ChatSheet.Message -> MessageSheet(
                         text = open.message.body,
                         from = theirLanguage,
@@ -792,17 +896,19 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                         onCorrect = if (accepted) ({ sheet = ChatSheet.Correct(open.message) }) else null,
                         onCancel = { sheet = null },
                     )
-                    ChatSheet.WriteHelp -> translator?.let { t ->
-                        WriteHelpSheet(
-                            from = myLanguage,
-                            to = theirLanguage,
-                            translator = t,
-                            onUse = {
-                                draft = (if (draft.isBlank()) it else draft.trimEnd() + " " + it).take(MAX_DRAFT)
-                                store.onDraftChanged(draft)
+                    ChatSheet.WriteHelp -> if (toneService != null) {
+                        ComposeTranslateSheet(
+                            initial = composeSettings ?: ComposeTranslateSettings(theirLanguage, WritingTone.Everyday),
+                            enabled = composeSettings != null,
+                            onSave = { settings ->
+                                if (settings == null) {
+                                    ComposeTranslateSettings.clear(conv.id)
+                                } else {
+                                    ComposeTranslateSettings.save(conv.id, settings)
+                                }
+                                composeSettings = settings
                                 sheet = null
                             },
-                            onCancel = { sheet = null },
                         )
                     }
                     is ChatSheet.Repeat -> {
@@ -838,7 +944,35 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                         },
                         onCancel = { sheet = null },
                     )
+                    is ChatSheet.ThreeRegisters -> threeRegisters?.let { svc ->
+                        val anchorIndex = store.messages.indexOfFirst { it.id == open.anchorId }
+                        val prior = if (anchorIndex > 0) store.messages.subList(0, anchorIndex) else store.messages
+                        val context = prior
+                            .filter { it.kind == MessageKind.Text && it.body.isNotBlank() }
+                            .takeLast(6)
+                            .map { msg ->
+                                RegisterContextMessage(
+                                    author = if (msg.senderId == store.myId) "Moi" else conv.partnerName,
+                                    text = msg.body,
+                                )
+                            }
+                        val cacheKey = "${open.phrase}|${open.nativeCorrection.orEmpty()}"
+                        ThreeRegistersSheet(
+                            request = ThreeRegistersRequest(
+                                learnedLanguage = theirLanguage,
+                                uiLanguage = myLanguage,
+                                phrase = open.phrase,
+                                nativeCorrection = open.nativeCorrection,
+                                context = context,
+                            ),
+                            service = svc,
+                            cached = registersCache[cacheKey],
+                            onCached = { registersCache[cacheKey] = it },
+                            onClose = { sheet = null },
+                        )
+                    }
                 }
+            }
             }
         }
     }
@@ -858,8 +992,11 @@ private fun MessageItem(
     onPlay: () -> Unit,
     onLongPress: () -> Unit,
     translation: MessageTranslation?,
-    onHideTranslation: () -> Unit,
+    /** Mon message traduit avant l'envoi : ce que j'avais écrit. */
+    translatedFrom: String?,
+    onToggleTranslation: (() -> Unit)?,
     onCallNow: (() -> Unit)? = null,
+    onThreeRegisters: ((phrase: String, correction: String?, anchorId: String) -> Unit)? = null,
 ) {
     val mine = m.senderId == store.myId
     val time = when {
@@ -914,7 +1051,7 @@ private fun MessageItem(
         MessageKind.Correction -> {
             val fix = m.correction()
             if (fix == null) {
-                TextBubble(m, mine, time, read, retry)
+                TextBubble(m, mine, time, read, null, retry)
             } else {
                 val thanked = m.id in store.thanked
                 KikoCorrectionCard(
@@ -935,6 +1072,11 @@ private fun MessageItem(
                         else -> null
                     },
                     onThanks = if (!mine && !thanked) ({ store.thank(m) }) else null,
+                    onThreeRegisters = if (!mine && onThreeRegisters != null) {
+                        { onThreeRegisters(fix.original, fix.corrected, m.id) }
+                    } else {
+                        null
+                    },
                     modifier = retry,
                 )
             }
@@ -943,7 +1085,7 @@ private fun MessageItem(
             val call = m.call()
             val at = call?.time
             if (call == null || at == null) {
-                TextBubble(m, mine, time, read, retry)
+                TextBubble(m, mine, time, read, null, retry)
             } else {
                 val acceptance = store.acceptance(m)
                 val slotText = stringResource(
@@ -998,22 +1140,32 @@ private fun MessageItem(
         }
         MessageKind.Text -> Column {
             TextBubble(
-                m, mine, time, read,
+                m, mine, time, read, translation,
                 if (m.failed) {
                     retry
                 } else if (!mine) {
                     // Appui long : comprendre un mot, traduire, corriger.
                     Modifier.combinedClickable(
-                        onClickLabel = null,
                         onLongClickLabel = stringResource(Res.string.msg_sheet_title),
                         onLongClick = onLongPress,
+                        onDoubleClick = onToggleTranslation,
                         onClick = {},
                     )
+                } else if (onThreeRegisters != null) {
+                    // Appui long sur mon message : voir les trois registres.
+                    Modifier.combinedClickable(
+                        onLongClickLabel = stringResource(Res.string.registers_action),
+                        onLongClick = onLongPress,
+                        onDoubleClick = onToggleTranslation,
+                        onClick = {},
+                    )
+                } else if (onToggleTranslation != null) {
+                    Modifier.combinedClickable(onDoubleClick = onToggleTranslation, onClick = {})
                 } else {
                     Modifier
                 },
+                translated = translatedFrom != null,
             )
-            if (!mine && translation != null) TranslationLine(translation, onHideTranslation)
         }
     }
 }
@@ -1022,6 +1174,28 @@ private const val MAX_DRAFT = 4000
 private const val MAX_EXAMPLE = 500
 
 @Composable
-private fun TextBubble(m: ChatMessage, mine: Boolean, time: String, read: Boolean, modifier: Modifier) {
-    KikoMessageBubble(text = m.body, outgoing = mine, time = time, read = read, modifier = modifier)
+private fun TextBubble(
+    m: ChatMessage,
+    mine: Boolean,
+    time: String,
+    read: Boolean,
+    translation: MessageTranslation?,
+    modifier: Modifier,
+    translated: Boolean = false,
+) {
+    KikoMessageBubble(
+        text = m.body,
+        outgoing = mine,
+        time = time,
+        read = read,
+        modifier = modifier,
+        below = if (translation == null && !translated) {
+            null
+        } else {
+            {
+                if (translated) TranslatedTag(outgoing = mine)
+                translation?.let { BubbleTranslation(it, outgoing = mine) }
+            }
+        },
+    )
 }

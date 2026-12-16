@@ -163,6 +163,7 @@ fun KikoVoiceBubble(
                 played = ink,
                 rest = ink.copy(alpha = 0.45f),
                 modifier = Modifier.weight(1f),
+                fillWidth = true,
             )
             Column(horizontalAlignment = Alignment.End) {
                 Text(

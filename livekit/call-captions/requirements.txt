@@ -1,0 +1,2 @@
+livekit-agents>=1.0,<2.0
+livekit-plugins-deepgram>=1.0,<2.0

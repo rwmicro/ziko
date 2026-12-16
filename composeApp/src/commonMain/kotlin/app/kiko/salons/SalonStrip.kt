@@ -1,15 +1,24 @@
 package app.kiko.salons
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kiko.data.SalonService
@@ -27,13 +38,10 @@ import app.kiko.resources.Res
 import app.kiko.resources.salon_listen
 import app.kiko.resources.salon_listeners
 import app.kiko.resources.salon_strip_empty
-import app.kiko.resources.salon_strip_title
-import app.kiko.resources.salon_with_host
+import app.kiko.resources.salons_live
 import app.kiko.resources.salons_see_all
-import app.kiko.ui.components.KikoButton
-import app.kiko.ui.components.KikoButtonSize
-import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoCard
+import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.theme.Kiko
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -56,62 +64,92 @@ internal fun SalonStrip(
         }
     }
     val c = Kiko.colors
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                stringResource(Res.string.salon_strip_title).uppercase(),
+                stringResource(Res.string.salons_live).uppercase(),
                 style = Kiko.type.label,
                 color = c.mid,
                 modifier = Modifier.weight(1f),
             )
-            Text(
-                stringResource(Res.string.salons_see_all),
-                style = Kiko.type.captionStrong,
-                color = c.primaryDark,
-                modifier = Modifier.clickable(onClick = onSeeAll).padding(4.dp),
-            )
+            Box(
+                Modifier.heightIn(min = 44.dp).clickable(onClick = onSeeAll).padding(horizontal = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(Res.string.salons_see_all), style = Kiko.type.captionStrong, color = c.primaryDark)
+            }
         }
         if (live.isEmpty()) {
-            KikoCard(onClick = onSeeAll, contentPadding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
+            KikoCard(onClick = onSeeAll, contentPadding = PaddingValues(14.dp)) {
                 Text(stringResource(Res.string.salon_strip_empty), style = Kiko.type.caption, color = c.mid)
             }
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(live, key = { it.id }) { s -> LiveCard(s, { onListen(s) }, Modifier.width(272.dp)) }
+                items(live, key = { it.id }) { s ->
+                    val share = if (live.size == 1) 1f else MANY_CARDS_SHARE
+                    LiveCard(s, { onListen(s) }, Modifier.fillParentMaxWidth(share))
+                }
             }
         }
     }
 }
 
+/** Une carte de 72 dp : badge, sorte et auditoire sur une ligne, le titre dessous, et le bouton lecture. */
 @Composable
 private fun LiveCard(s: SalonSummary, onListen: () -> Unit, modifier: Modifier = Modifier) {
     val c = Kiko.colors
     val look = s.kind.look()
-    KikoCard(modifier, onClick = onListen, color = look.face) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OnAirBadge()
-            KindLabel(s.kind, s.level)
-        }
-        Spacer(Modifier.padding(top = 6.dp))
-        Text(s.title, style = Kiko.type.name, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(
-            stringResource(Res.string.salon_with_host, s.host.name) + " · " +
-                pluralStringResource(Res.plurals.salon_listeners, s.listeners, s.listeners),
-            style = Kiko.type.caption,
-            color = c.mid,
-            maxLines = 1,
-        )
-        Spacer(Modifier.padding(top = 8.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            FaceStack(s.faces, 26.dp, Modifier.weight(1f))
-            KikoButton(
-                stringResource(Res.string.salon_listen),
-                onListen,
-                size = KikoButtonSize.Small,
-                style = KikoButtonStyle.Ink,
-            )
+    val listen = stringResource(Res.string.salon_listen)
+    KikoCard(
+        modifier.height(LiveCardHeight),
+        onClick = onListen,
+        color = look.face,
+        contentPadding = PaddingValues(start = 14.dp, end = 10.dp),
+    ) {
+        Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    OnAirBadge()
+                    Text(
+                        listOfNotNull(
+                            s.level,
+                            pluralStringResource(Res.plurals.salon_listeners, s.listeners, s.listeners),
+                        ).joinToString(" · "),
+                        style = Kiko.type.micro,
+                        color = look.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(
+                    s.title,
+                    style = Kiko.type.bodyStrong,
+                    color = c.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier
+                    .size(PlaySize)
+                    .clip(CircleShape)
+                    .background(c.primaryFill)
+                    .clickable(onClickLabel = listen, onClick = onListen),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(KikoIcons.Play, contentDescription = listen, tint = Color.White, modifier = Modifier.size(18.dp))
+            }
         }
     }
 }
 
+private val LiveCardHeight = 72.dp
+private val PlaySize = 44.dp
+
+/** Avec plusieurs salons, la carte suivante dépasse au bord : on devine qu'on peut faire défiler. */
+private const val MANY_CARDS_SHARE = 0.86f
 private val RefreshEvery = 30.seconds

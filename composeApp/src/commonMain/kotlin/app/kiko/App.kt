@@ -22,30 +22,45 @@ import app.kiko.data.ChatService
 import app.kiko.data.DailyStreakService
 import app.kiko.data.DemoChatService
 import app.kiko.data.DemoDailyStreakService
+import app.kiko.data.DemoCallAssistService
 import app.kiko.data.DemoFeedService
 import app.kiko.data.DemoLearnService
 import app.kiko.data.DemoMeService
 import app.kiko.data.DemoPartnerService
 import app.kiko.data.DemoProfileService
 import app.kiko.data.DemoSalonService
+import app.kiko.data.DemoBalanceService
+import app.kiko.data.DemoGoldenSlotService
+import app.kiko.data.LocalBalance
+import app.kiko.data.LocalToneTranslate
+import app.kiko.data.DemoToneTranslateService
+import app.kiko.data.SupabaseToneTranslateService
+import app.kiko.data.SupabaseBalanceService
+import app.kiko.data.DemoThreeRegistersService
 import app.kiko.data.DemoTranslator
 import app.kiko.data.FeedService
 import app.kiko.data.LearnService
+import app.kiko.data.LocalCallAssist
+import app.kiko.data.LocalGoldenSlot
+import app.kiko.data.LocalThreeRegisters
 import app.kiko.data.MeService
 import app.kiko.data.PartnerService
 import app.kiko.data.ProfileService
 import app.kiko.data.SalonService
 import app.kiko.data.SignedInUser
 import app.kiko.data.SupabaseAccountService
+import app.kiko.data.SupabaseCallAssistService
 import app.kiko.data.SupabaseChatService
 import app.kiko.data.SupabaseDailyStreakService
 import app.kiko.data.SupabaseFeedService
+import app.kiko.data.SupabaseGoldenSlotService
 import app.kiko.data.SupabaseLearnService
 import app.kiko.data.SupabaseMeService
 import app.kiko.data.SupabasePartnerService
 import app.kiko.data.SupabaseProfileService
 import app.kiko.data.SupabaseProvider
 import app.kiko.data.SupabaseSalonService
+import app.kiko.data.SupabaseThreeRegistersService
 import app.kiko.data.SupabaseTranslator
 import app.kiko.feed.LocalRemoteTranslator
 import app.kiko.main.MainScreen
@@ -208,7 +223,14 @@ fun App() {
                         )
                     }
                 Screen.Demo ->
-                    CompositionLocalProvider(LocalRemoteTranslator provides remember { DemoTranslator() }) {
+                    CompositionLocalProvider(
+                        LocalRemoteTranslator provides remember { DemoTranslator() },
+                        LocalThreeRegisters provides remember { DemoThreeRegistersService() },
+                        LocalGoldenSlot provides remember { DemoGoldenSlotService() },
+                        LocalCallAssist provides remember { DemoCallAssistService() },
+                        LocalBalance provides remember { DemoBalanceService() },
+                        LocalToneTranslate provides remember { DemoToneTranslateService() },
+                    ) {
                         MainScreen(
                             firstName = "Martin",
                             partners = remember { DemoPartnerService() },
@@ -227,7 +249,19 @@ fun App() {
                     if (partners != null && chats != null && notifications != null) {
                         // Traduire par le serveur quand le téléphone ne sait pas (voir HybridTranslator).
                         val remoteTranslator = remember(client) { client?.let(::SupabaseTranslator) }
-                        CompositionLocalProvider(LocalRemoteTranslator provides remoteTranslator) {
+                        val threeRegisters = remember(client) { client?.let(::SupabaseThreeRegistersService) }
+                        val goldenSlot = remember(client) { client?.let(::SupabaseGoldenSlotService) }
+                        val callAssist = remember(client) { client?.let(::SupabaseCallAssistService) }
+                        val balance = remember(client) { client?.let(::SupabaseBalanceService) }
+                        val tone = remember(client) { client?.let(::SupabaseToneTranslateService) }
+                        CompositionLocalProvider(
+                            LocalRemoteTranslator provides remoteTranslator,
+                            LocalThreeRegisters provides threeRegisters,
+                            LocalGoldenSlot provides goldenSlot,
+                            LocalCallAssist provides callAssist,
+                            LocalBalance provides balance,
+                            LocalToneTranslate provides tone,
+                        ) {
                             MainScreen(
                                 firstName = current.firstName,
                                 partners = partners,

@@ -3,6 +3,7 @@ package app.kiko.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +52,7 @@ import app.kiko.resources.common_more
 import app.kiko.resources.common_refuse
 import app.kiko.resources.common_send
 import app.kiko.resources.common_voice_message
+import app.kiko.resources.registers_action
 import app.kiko.resources.write_help_action
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoDepth
@@ -144,6 +146,8 @@ fun KikoMessageBubble(
     modifier: Modifier = Modifier,
     time: String? = null,
     read: Boolean = false,
+    /** Sous le texte, dans la bulle : la traduction du message. */
+    below: (@Composable () -> Unit)? = null,
 ) {
     val c = Kiko.colors
     val shape = if (outgoing) {
@@ -166,6 +170,7 @@ fun KikoMessageBubble(
                 style = if (outgoing) Kiko.type.bodyStrong.copy(fontWeight = FontWeight.SemiBold) else Kiko.type.body,
                 color = if (outgoing) c.onPrimary else c.ink,
             )
+            below?.invoke()
             if (time != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -253,6 +258,7 @@ fun KikoCorrectionCard(
     footer: String? = null,
     onThanks: (() -> Unit)? = null,
     onSave: (() -> Unit)? = null,
+    onThreeRegisters: (() -> Unit)? = null,
 ) {
     val c = Kiko.colors
     val shape = RoundedCornerShape(17.dp)
@@ -309,7 +315,7 @@ fun KikoCorrectionCard(
                 style = Kiko.type.micro.copy(fontWeight = FontWeight.Medium),
                 color = c.mid,
             )
-            if (onThanks != null || onSave != null || footer != null) {
+            if (onThanks != null || onSave != null || onThreeRegisters != null || footer != null) {
                 Row(
                     Modifier.padding(top = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -317,6 +323,7 @@ fun KikoCorrectionCard(
                 ) {
                     if (onThanks != null) ActionText(stringResource(Res.string.chat_thanks), onThanks)
                     if (onSave != null) ActionText(stringResource(Res.string.chat_add_to_notebook), onSave)
+                    if (onThreeRegisters != null) ActionText(stringResource(Res.string.registers_action), onThreeRegisters)
                     if (footer != null) Text(
                         footer,
                         style = Kiko.type.micro,
@@ -393,6 +400,10 @@ fun KikoChatInput(
     onVoice: (() -> Unit)? = null,
     onAttach: (() -> Unit)? = null,
     onHelp: (() -> Unit)? = null,
+    /** Appui long sur le logo de traduction : changer la langue et le ton. */
+    onHelpLongPress: (() -> Unit)? = null,
+    /** La traduction du brouillon est en cours. */
+    helpBusy: Boolean = false,
 ) {
     val c = Kiko.colors
     Row(
@@ -451,13 +462,18 @@ fun KikoChatInput(
                     }
                     if (onHelp != null) {
                         Box(
-                            Modifier.size(38.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onHelp),
+                            Modifier.size(38.dp).clip(CircleShape).combinedClickable(
+                                enabled = !helpBusy,
+                                role = Role.Button,
+                                onLongClick = onHelpLongPress,
+                                onClick = onHelp,
+                            ),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 KikoIcons.Translate,
                                 contentDescription = stringResource(Res.string.write_help_action),
-                                tint = c.primaryDark,
+                                tint = if (helpBusy) c.soft else c.primaryDark,
                                 modifier = Modifier.size(22.dp),
                             )
                         }

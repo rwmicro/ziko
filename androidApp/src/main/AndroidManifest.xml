@@ -82,6 +82,7 @@
 
         <receiver
             android:name=".widgets.StreakWidgetReceiver"
+            android:enabled="@bool/widgets_enabled"
             android:exported="true"
             android:label="@string/widget_streak_label">
             <intent-filter>
@@ -93,6 +94,7 @@
         </receiver>
         <receiver
             android:name=".widgets.ConversationWidgetReceiver"
+            android:enabled="@bool/widgets_enabled"
             android:exported="true"
             android:label="@string/widget_conversation_label">
             <intent-filter>
@@ -104,6 +106,7 @@
         </receiver>
         <receiver
             android:name=".widgets.PartnersWidgetReceiver"
+            android:enabled="@bool/widgets_enabled"
             android:exported="true"
             android:label="@string/widget_partners_label">
             <intent-filter>
@@ -115,6 +118,7 @@
         </receiver>
         <receiver
             android:name=".widgets.NextCallWidgetReceiver"
+            android:enabled="@bool/widgets_enabled"
             android:exported="true"
             android:label="@string/widget_next_call_label">
             <intent-filter>

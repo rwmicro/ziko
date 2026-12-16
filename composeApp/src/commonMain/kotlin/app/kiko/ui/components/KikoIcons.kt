@@ -240,4 +240,12 @@ object KikoIcons {
             "M 12.5 21 l 4 -9 4 9 M 14 17.8 h 5",
         )
     }
+
+    /** Le souffleur (ampoule). */
+    val Lightbulb: ImageVector by lazy {
+        line(
+            "lightbulb",
+            "M 9 18 h 6 M 10 21 h 4 M 12 3 a 6 6 0 0 0 -3.8 10.6 c .8 .7 1.3 1.7 1.3 2.7 v .7 h 5 v -.7 c 0 -1 .5 -2 1.3 -2.7 A 6 6 0 0 0 12 3 Z",
+        )
+    }
 }

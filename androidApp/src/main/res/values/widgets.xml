@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Widgets de l'écran d'accueil (série, discussion, partenaires, prochain appel).
+        Désactivés pour l'instant : ils n'apparaissent plus dans le sélecteur de widgets.
+        Remettre true pour les réactiver ; le code des widgets reste en place.
+    -->
+    <bool name="widgets_enabled">false</bool>
+</resources>

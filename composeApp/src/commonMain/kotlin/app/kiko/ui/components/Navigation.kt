@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -44,12 +45,32 @@ import app.kiko.ui.theme.Kiko
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Onglets du haut en capitales (`.tabsx`), soulignés en primaire, défilants. */
+/**
+ * Onglets du haut en capitales (`.tabsx`), soulignés en primaire, défilants.
+ *
+ * [sentenceCase] : libellés en casse normale, 15 sp, cible de 44 dp (le Fil). La rangée défile
+ * plutôt que de couper un libellé quand l'écran est trop étroit.
+ */
 @Composable
-fun KikoTopTabs(tabs: List<String>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
+fun KikoTopTabs(
+    tabs: List<String>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    sentenceCase: Boolean = false,
+) {
     val c = Kiko.colors
+    val style =
+        if (sentenceCase) {
+            Kiko.type.tab.copy(fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = 0.sp)
+        } else {
+            Kiko.type.tab
+        }
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(19.5.dp)) {
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(if (sentenceCase) 18.dp else 19.5.dp),
+        ) {
             tabs.forEach { tab ->
                 val on = tab == selected
                 Column(
@@ -59,10 +80,13 @@ fun KikoTopTabs(tabs: List<String>, selected: String, onSelect: (String) -> Unit
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        tab.uppercase(),
-                        style = Kiko.type.tab,
+                        if (sentenceCase) tab else tab.uppercase(),
+                        style = style,
                         color = if (on) c.primary else c.soft,
-                        modifier = Modifier.padding(vertical = 9.dp),
+                        maxLines = 1,
+                        softWrap = false,
+                        // 10 + 20 + 10 + le soulignement de 4 = 44 dp touchables.
+                        modifier = Modifier.padding(vertical = if (sentenceCase) 10.dp else 9.dp),
                     )
                     Box(Modifier.matchTextWidthUnderline(on, c.primary))
                 }
@@ -87,6 +111,15 @@ val KikoMainTabs = listOf(
     KikoTab(Res.string.tab_me, KikoIcons.Me),
 )
 
+private val BarPillHeight = 65.dp
+private val BarMargin = 14.dp
+
+/**
+ * Hauteur occupée par [KikoBottomBar] au-dessus de la barre système : la pilule et ses marges.
+ * Pour poser un bouton flottant juste au-dessus.
+ */
+val KikoBottomBarHeight: Dp = BarPillHeight + BarMargin * 2
+
 /**
  * Barre d'onglets flottante (`.app .tabbar`, version « verre ») : pilule posée au-dessus
  * du contenu, onglet actif sur fond légèrement teinté, compteur abricot.
@@ -98,11 +131,11 @@ fun KikoBottomBar(tabs: List<KikoTab>, selected: Int, onSelect: (Int) -> Unit, m
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 17.dp, vertical = 14.dp)
+            .padding(horizontal = 17.dp, vertical = BarMargin)
             .shadow(14.dp, shape, ambientColor = Color(0x553C1E0A), spotColor = Color(0x553C1E0A))
             .background(c.glass, shape)
             .border(1.dp, c.hair, shape)
-            .height(65.dp)
+            .height(BarPillHeight)
             .padding(horizontal = 5.5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

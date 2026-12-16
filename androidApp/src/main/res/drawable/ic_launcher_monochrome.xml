@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône Ziko pour les icônes à thème (Ziko-icones/android/ic_launcher_monochrome.svg). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="1024" android:viewportHeight="1024">
+    <group android:translateX="143" android:translateY="143" android:scaleX="0.72" android:scaleY="0.72">
+        <path android:fillColor="#FFFFFF" android:pathData="M210,150h80v40h-80z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M170,190h200v40h-200z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M130,230h280v40h-280z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M732,820h64v32h-64z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M700,852h160v32h-160z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M668,884h224v32h-224z" />
+        <group android:translateX="51" android:translateY="61" android:scaleX="0.9" android:scaleY="0.9">
+            <path android:pathData="M318 336 H690 L340 708 H706" android:strokeColor="#FFFFFF" android:strokeWidth="150" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        </group>
+    </group>
+</vector>

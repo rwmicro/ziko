@@ -131,12 +131,14 @@ internal fun SalonsScreen(
                 soon.forEach { s -> SoonRow(s, onRemind = { remind(s) }, onStart = { start(s) }) }
             }
         }
-        KikoFab(
-            KikoIcons.Mic,
-            stringResource(Res.string.salon_open),
-            onClick = { if (isPlus) creating = true else explainPlus = true },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
-        )
+        if (app.kiko.FeatureFlags.PLUS_ENABLED) {
+            KikoFab(
+                KikoIcons.Mic,
+                stringResource(Res.string.salon_open),
+                onClick = { if (isPlus) creating = true else explainPlus = true },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(20.dp),
+            )
+        }
         if (explainPlus) {
             SheetOverlay(onDismiss = { explainPlus = false }) {
                 PlusHostSheet {

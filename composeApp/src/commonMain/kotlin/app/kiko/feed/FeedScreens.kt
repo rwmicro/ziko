@@ -44,6 +44,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kiko.Languages
@@ -70,7 +71,6 @@ import app.kiko.resources.common_cancel
 import app.kiko.resources.common_more
 import app.kiko.resources.common_retry
 import app.kiko.resources.feed_correct
-import app.kiko.resources.feed_corrected_by
 import app.kiko.resources.feed_corrections_empty
 import app.kiko.resources.feed_corrections_title
 import app.kiko.resources.feed_delete
@@ -123,6 +123,7 @@ import app.kiko.resources.post_translate
 import app.kiko.resources.post_translate_failed
 import app.kiko.resources.post_translating
 import app.kiko.ui.components.KikoAvatar
+import app.kiko.ui.components.KikoBottomBarHeight
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
 import app.kiko.ui.components.KikoButtonStyle
@@ -134,7 +135,6 @@ import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLevelBadge
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoMascotMood
-import app.kiko.ui.components.KikoQuestionOfDay
 import app.kiko.ui.components.KikoRadioOption
 import app.kiko.ui.components.KikoReadingWidth
 import app.kiko.ui.components.KikoSheet
@@ -285,10 +285,14 @@ internal fun FeedTabScreen(
         }
     }
 
+    // Le crayon flotte 16 dp au-dessus de la barre d'onglets ; la liste garde assez de marge en bas
+    // pour que le bouton « Corriger » du dernier post passe toujours au-dessus du crayon.
+    val fabBottom = (if (bottomPadding > 0.dp) KikoBottomBarHeight else 0.dp) + FabGap
     Box(Modifier.fillMaxSize().background(c.paper)) {
         LazyColumn(
             Modifier.fillMaxSize().safeDrawingPadding(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = bottomPadding + 72.dp),
+            contentPadding =
+                PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = fabBottom + FabSize + FabGap),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -308,6 +312,7 @@ internal fun FeedTabScreen(
                         tabs = labels,
                         selected = labels[tab.ordinal],
                         onSelect = { label -> tab = FilTab.entries[labels.indexOf(label).coerceAtLeast(0)] },
+                        sentenceCase = true,
                     )
                 }
             }
@@ -353,7 +358,7 @@ internal fun FeedTabScreen(
                 }
                 if (tab == FilTab.ForYou && question != null) {
                     item {
-                        KikoQuestionOfDay(
+                        CompactQuestionOfDay(
                             question,
                             onAnswer = { onNewPost(question) },
                             Modifier.widthIn(max = KikoReadingWidth),
@@ -408,20 +413,21 @@ internal fun FeedTabScreen(
                 .widthIn(max = KikoReadingWidth)
                 .fillMaxWidth()
                 .safeDrawingPadding()
-                .padding(end = 20.dp, bottom = bottomPadding + 8.dp),
+                .padding(end = 20.dp, bottom = fabBottom),
         ) {
             KikoFab(
                 KikoIcons.Pencil,
                 stringResource(Res.string.feed_new_post),
                 { onNewPost(null) },
                 Modifier.align(Alignment.BottomEnd),
+                size = DpSize(FabSize, FabSize),
             )
         }
 
         bottomBar()
 
         toast?.let {
-            KikoToast(it.text(), Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPadding + 70.dp))
+            KikoToast(it.text(), Modifier.align(Alignment.BottomCenter).padding(bottom = fabBottom + FabSize + 8.dp))
         }
 
         sheet?.let { open ->
@@ -577,36 +583,7 @@ internal fun FeedPost(
             if (post.kind == PostKind.Voice) {
                 VoiceRow(seconds = post.voiceSeconds ?: 0, playing = playing, onToggle = onListen)
             }
-            post.lastCorrection?.let { fix ->
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(c.okLight)
-                        .clickable(onClick = onCorrections)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        stringResource(
-                            Res.string.feed_corrected_by,
-                            listOfNotNull(fix.author, fix.city).joinToString(" · "),
-                        ),
-                        style = Kiko.type.micro,
-                        color = c.okInk,
-                    )
-                    Text(
-                        buildAnnotatedString {
-                            withStyle(
-                                SpanStyle(textDecoration = TextDecoration.LineThrough, color = c.mid),
-                            ) { append(fix.original) }
-                            append("  ")
-                            withStyle(SpanStyle(color = c.okInk)) { append(fix.corrected) }
-                        },
-                        style = Kiko.type.caption,
-                    )
-                }
-            }
+            post.lastCorrection?.let { fix -> CorrectionBlock(fix, onCorrections) }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 Text(
                     (if (post.liked) "♥ " else "♡ ") + post.likes,
@@ -965,3 +942,6 @@ private fun PostCorrectionsSheet(
         )
     }
 }
+
+private val FabSize = 56.dp
+private val FabGap = 16.dp

@@ -174,13 +174,13 @@ internal fun MeTab(
         week?.let { WeekCard(it) }
         MeProfileRows(stats, toReview, onMyProfile, onProposals, onSettings)
         // La carte Plus n'est pas sur la maquette 31 : elle reste, après le contenu de la page.
-        if (member) {
+        if (member && app.kiko.FeatureFlags.PLUS_ENABLED) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 KikoSectionLabel(stringResource(Res.string.plus_my_card))
                 PlusCardBand(memberCard(profile, plus.status, today), onClick = { onPlus(PlusRoute.Card) })
             }
         }
-        MeLinks(plus, profile, onPlus, onTravel)
+        if (app.kiko.FeatureFlags.PLUS_ENABLED) MeLinks(plus, profile, onPlus, onTravel)
     }
 }
 

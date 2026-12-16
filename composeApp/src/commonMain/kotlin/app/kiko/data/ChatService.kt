@@ -158,6 +158,8 @@ data class ChatMessage(
     val mediaPath: String? = null,
     /** Le message corrigé, ou la proposition d'appel acceptée. */
     val replyToId: String? = null,
+    /** Traduit avant l'envoi : ce que l'auteur avait écrit. */
+    val originalText: String? = null,
     /** Envoyé par l'app mais pas encore confirmé par le serveur. */
     val pending: Boolean = false,
     /** L'envoi a échoué : on peut réessayer. */
@@ -222,6 +224,7 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
                     "body",
                     "media_path",
                     "reply_to_id",
+                    "original_text",
                     "created_at",
                 ),
             ) {
@@ -249,6 +252,7 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
             body = body.ifEmpty { null },
             mediaPath = message.mediaPath,
             replyToId = message.replyToId,
+            originalText = message.originalText?.trim()?.take(4000)?.ifEmpty { null },
         )
         client.from("messages").upsert(row) { ignoreDuplicates = true }
         message.copy(senderId = sender, body = body, pending = false, failed = false)
@@ -494,6 +498,7 @@ private data class MessageRow(
     val body: String? = null,
     @SerialName("media_path") val mediaPath: String? = null,
     @SerialName("reply_to_id") val replyToId: String? = null,
+    @SerialName("original_text") val originalText: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
 ) {
     fun toMessage(): ChatMessage? {
@@ -510,6 +515,7 @@ private data class MessageRow(
             kind = type,
             mediaPath = mediaPath,
             replyToId = replyToId,
+            originalText = originalText?.takeIf { it.isNotBlank() },
         )
     }
 }
@@ -523,6 +529,9 @@ private data class NewMessageRow(
     val body: String?,
     @SerialName("media_path") val mediaPath: String?,
     @SerialName("reply_to_id") val replyToId: String?,
+    // Absent du JSON quand il n'y a rien : un serveur sans la colonne accepte encore les messages.
+    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
+    @SerialName("original_text") val originalText: String? = null,
 )
 
 @Serializable

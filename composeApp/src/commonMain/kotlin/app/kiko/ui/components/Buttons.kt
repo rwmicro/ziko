@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kiko.ui.theme.Kiko
@@ -136,14 +137,24 @@ fun KikoIconButton(
     }
 }
 
-/** Bouton flottant (`.fab`), par exemple « Nouvelle publication » sur le fil. */
+/**
+ * Bouton flottant (`.fab`), par exemple « Nouvelle publication » sur le fil.
+ * [size] : la face du bouton, sans sa tranche ; les coins suivent la taille.
+ */
 @Composable
-fun KikoFab(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun KikoFab(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    size: DpSize = DpSize(64.dp, 60.dp),
+) {
     val c = Kiko.colors
+    val corner = minOf(size.width, size.height) * 0.36f
     Box(
         modifier = modifier
-            .pressableRelief(RoundedCornerShape(22.dp), c.sun, c.sunEdge, KikoDepth.large, true, onClick)
-            .size(width = 64.dp, height = 60.dp),
+            .pressableRelief(RoundedCornerShape(corner), c.sun, c.sunEdge, KikoDepth.large, true, onClick)
+            .size(size),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = contentDescription, tint = Color(0xFF2A1F1A), modifier = Modifier.size(24.dp))
