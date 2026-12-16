@@ -61,7 +61,8 @@ object TranslatedOriginals {
         runCatching { app.kiko.notifications.LocalStore.set(key(messageId), original.take(MAX_ORIGINAL)) }
     }
 
-    fun get(messageId: String): String? = runCatching { app.kiko.notifications.LocalStore.get(key(messageId)) }.getOrNull()
+    fun get(messageId: String): String? =
+        runCatching { app.kiko.notifications.LocalStore.get(key(messageId)) }.getOrNull()
 
     private const val MAX_ORIGINAL = 4000
 }
