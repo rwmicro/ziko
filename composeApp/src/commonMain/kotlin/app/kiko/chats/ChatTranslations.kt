@@ -56,11 +56,12 @@ sealed interface MessageTranslation {
 object TranslatedOriginals {
     private fun key(messageId: String) = "msg-original:$messageId"
 
+    // Sans stockage prêt (tests, démarrage), on fait sans : le serveur garde aussi l'original.
     fun save(messageId: String, original: String) {
-        app.kiko.notifications.LocalStore.set(key(messageId), original.take(MAX_ORIGINAL))
+        runCatching { app.kiko.notifications.LocalStore.set(key(messageId), original.take(MAX_ORIGINAL)) }
     }
 
-    fun get(messageId: String): String? = app.kiko.notifications.LocalStore.get(key(messageId))
+    fun get(messageId: String): String? = runCatching { app.kiko.notifications.LocalStore.get(key(messageId)) }.getOrNull()
 
     private const val MAX_ORIGINAL = 4000
 }
