@@ -5,8 +5,10 @@ import app.kiko.calls.CallEndScreen
 import app.kiko.data.FeedService
 import app.kiko.data.LearnService
 import app.kiko.data.NoteDetail
+import app.kiko.data.PartnerService
 import app.kiko.data.PathPartner
 import app.kiko.data.ProfileService
+import app.kiko.data.SalonService
 import app.kiko.feed.NewPostScreen
 import app.kiko.learn.ImproveNoteScreen
 import app.kiko.learn.MissionScreen
@@ -14,6 +16,7 @@ import app.kiko.learn.NoteScreen
 import app.kiko.learn.NotebookScreen
 import app.kiko.learn.PathScreen
 import app.kiko.learn.ProposalsScreen
+import app.kiko.salons.SalonsScreen
 
 /** Les écrans plein écran ouverts par-dessus les onglets, empilés : le retour ferme le dernier. */
 internal sealed interface Route {
@@ -44,9 +47,13 @@ internal sealed interface Route {
 
     data object MyProfile : Route
 
+    data object EditProfile : Route
+
     data class CallEnd(
         val callId: String,
     ) : Route
+
+    data object Salons : Route
 }
 
 /** Ce que les écrans empilés peuvent demander à l'écran principal. */
@@ -59,6 +66,12 @@ internal class RouteActions(
     val openChats: () -> Unit,
     val onPublished: () -> Unit,
     val onProposalSent: () -> Unit,
+    /** Le profil est enregistré : le nouveau prénom remonte à l'écran principal. */
+    val onProfileSaved: (String) -> Unit,
+    /** Entrer dans un salon (l'écran de la salle passe par-dessus). */
+    val joinSalon: (String) -> Unit = {},
+    /** L'abonnement Plus, pour animer un salon. */
+    val openPlus: () -> Unit = {},
 )
 
 @Composable
@@ -72,6 +85,9 @@ internal fun RouteHost(
     learning: String,
     native: String,
     partners: List<PathPartner>,
+    partnerService: PartnerService,
+    salons: SalonService,
+    isPlus: Boolean,
 ) {
     when (route) {
         is Route.NewPost -> NewPostScreen(feed, learning, route.prompt, actions.pop, actions.onPublished)
@@ -106,7 +122,8 @@ internal fun RouteHost(
             )
         Route.Notebook -> NotebookScreen(learn, learning, actions.pop)
         Route.Proposals -> ProposalsScreen(learn, actions.pop)
-        Route.MyProfile -> MyProfileScreen(feed, profile, firstName, actions.pop)
+        Route.MyProfile -> MyProfileScreen(partnerService, feed, profile, firstName, actions.pop)
+        Route.EditProfile -> EditProfileScreen(profile, actions.pop, actions.onProfileSaved)
         is Route.CallEnd ->
             CallEndScreen(
                 profile,
@@ -115,6 +132,15 @@ internal fun RouteHost(
                 native,
                 onClose = actions.pop,
                 onProposeCall = actions.openConversation,
+            )
+        Route.Salons ->
+            SalonsScreen(
+                salons,
+                isPlus,
+                learning,
+                onBack = actions.pop,
+                onListen = actions.joinSalon,
+                onPaywall = actions.openPlus,
             )
     }
 }

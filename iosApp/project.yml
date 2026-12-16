@@ -91,6 +91,9 @@ targets:
           - "ComposeApp"
           # SQLite du système, pour le cache des discussions (SQLDelight).
           - "-lsqlite3"
+          # Traduction d'Apple (KikoTranslator) : absente avant iOS 17.4, donc liée en faible.
+          - "-weak_framework"
+          - "Translation"
     preBuildScripts:
       - name: Compile Kotlin Framework
         basedOnDependencyAnalysis: false

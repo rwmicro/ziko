@@ -81,6 +81,9 @@ import app.kiko.resources.path_step_of
 import app.kiko.resources.path_title
 import app.kiko.resources.path_toward
 import app.kiko.resources.path_validated_by
+import app.kiko.resources.practice_tab_corrections
+import app.kiko.resources.practice_tab_drills
+import app.kiko.resources.practice_tab_words
 import app.kiko.ui.components.KikoBackHeader
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
@@ -96,6 +99,7 @@ import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.components.KikoProgressBar
 import app.kiko.ui.components.KikoScrollColumn
 import app.kiko.ui.components.KikoTextField
+import app.kiko.ui.components.KikoTopTabs
 import app.kiko.ui.components.guarded
 import app.kiko.ui.theme.Kiko
 import kotlinx.coroutines.launch
@@ -435,6 +439,7 @@ internal fun NotebookScreen(
     var term by remember { mutableStateOf("") }
     var meaning by remember { mutableStateOf("") }
     var reload by remember { mutableStateOf(0) }
+    var tab by remember { mutableStateOf(0) }
     LaunchedEffect(reload) {
         val all = guarded({ error = it }) { learn.notebook() } ?: emptyList()
         words = all
@@ -445,164 +450,186 @@ internal fun NotebookScreen(
         Column(Modifier.fillMaxSize()) {
             KikoBackHeader(stringResource(Res.string.notebook_title), onBack)
             KikoScrollColumn(Modifier.weight(1f)) {
-                error?.let { KikoErrorText(it.text()) }
-                val card = queue.firstOrNull()
-                if (card != null) {
-                    Text(
-                        stringResource(Res.string.notebook_review_count, queue.size),
-                        style = Kiko.type.label,
-                        color = c.soft,
+                // Mots, corrections à réviser, exercices : trois façons de revoir.
+                val tabs =
+                    listOf(
+                        stringResource(Res.string.practice_tab_words),
+                        stringResource(Res.string.practice_tab_corrections),
+                        stringResource(Res.string.practice_tab_drills),
                     )
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(c.sunLight, RoundedCornerShape(26.dp))
-                            .clickable(role = Role.Button) { revealed = true }
-                            .padding(22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text(
-                            card.term,
-                            style = Kiko.type.display.copy(fontSize = 30.sp),
-                            color = c.ink,
-                            textAlign = TextAlign.Center,
-                        )
-                        if (revealed) {
-                            card.meaning?.let {
+                KikoTopTabs(tabs, tabs[tab], { tab = tabs.indexOf(it).coerceAtLeast(0) })
+                when (tab) {
+                    TAB_CORRECTIONS -> CorrectionsReview(learn)
+                    TAB_DRILLS -> DrillsPanel(learn)
+                    else -> {
+                        error?.let { KikoErrorText(it.text()) }
+                        val card = queue.firstOrNull()
+                        if (card != null) {
+                            Text(
+                                stringResource(Res.string.notebook_review_count, queue.size),
+                                style = Kiko.type.label,
+                                color = c.soft,
+                            )
+                            Column(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .background(c.sunLight, RoundedCornerShape(26.dp))
+                                    .clickable(role = Role.Button) { revealed = true }
+                                    .padding(22.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
                                 Text(
-                                    it,
+                                    card.term,
+                                    style = Kiko.type.display.copy(fontSize = 30.sp),
+                                    color = c.ink,
+                                    textAlign = TextAlign.Center,
+                                )
+                                if (revealed) {
+                                    card.meaning?.let {
+                                        Text(
+                                            it,
+                                            style = Kiko.type.body,
+                                            color = c.mid,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    }
+                                    card.example?.let {
+                                        Text(
+                                            "« $it »",
+                                            style = Kiko.type.caption,
+                                            color = c.mid,
+                                            textAlign = TextAlign.Center,
+                                        )
+                                    }
+                                    card.sourceName?.let {
+                                        Text(
+                                            stringResource(Res.string.notebook_from, it),
+                                            style = Kiko.type.micro,
+                                            color = c.soft,
+                                        )
+                                    }
+                                } else {
+                                    Text(
+                                        stringResource(Res.string.notebook_reveal),
+                                        style = Kiko.type.captionStrong,
+                                        color = c.primary,
+                                    )
+                                }
+                            }
+                            if (revealed) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    listOf(false, true).forEach { known ->
+                                        KikoButton(
+                                            stringResource(
+                                                if (known) Res.string.notebook_known else Res.string.notebook_unknown,
+                                            ),
+                                            {
+                                                revealed = false
+                                                queue = queue.drop(1)
+                                                scope.launch {
+                                                    guarded({ error = it }) { learn.reviewWord(card.id, known) }
+                                                    reload++
+                                                }
+                                            },
+                                            Modifier.weight(1f),
+                                            style = if (known) KikoButtonStyle.Primary else KikoButtonStyle.White,
+                                        )
+                                    }
+                                }
+                            }
+                        } else if (words != null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                KikoMascot(
+                                    size = 56.dp,
+                                    mood = if (words.isNullOrEmpty()) KikoMascotMood.Sleep else KikoMascotMood.Yay,
+                                )
+                                Text(
+                                    stringResource(
+                                        if (words.isNullOrEmpty()) {
+                                            Res.string.notebook_empty
+                                        } else {
+                                            Res.string.notebook_done
+                                        },
+                                    ),
                                     style = Kiko.type.body,
                                     color = c.mid,
-                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.weight(1f),
                                 )
                             }
-                            card.example?.let {
-                                Text(
-                                    "« $it »",
-                                    style = Kiko.type.caption,
-                                    color = c.mid,
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-                            card.sourceName?.let {
-                                Text(
-                                    stringResource(Res.string.notebook_from, it),
-                                    style = Kiko.type.micro,
-                                    color = c.soft,
-                                )
-                            }
-                        } else {
-                            Text(
-                                stringResource(Res.string.notebook_reveal),
-                                style = Kiko.type.captionStrong,
-                                color = c.primary,
+                        }
+
+                        Text(stringResource(Res.string.notebook_add), style = Kiko.type.label, color = c.soft)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            KikoTextField(term, {
+                                term = it.take(MAX_TERM)
+                            }, Modifier.weight(1f), placeholder = stringResource(Res.string.notebook_term))
+                            KikoTextField(
+                                meaning,
+                                { meaning = it.take(MAX_TERM) },
+                                Modifier.weight(1f),
+                                placeholder = stringResource(Res.string.notebook_meaning),
                             )
                         }
-                    }
-                    if (revealed) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            listOf(false, true).forEach { known ->
-                                KikoButton(
-                                    stringResource(
-                                        if (known) Res.string.notebook_known else Res.string.notebook_unknown,
-                                    ),
-                                    {
-                                        revealed = false
-                                        queue = queue.drop(1)
-                                        scope.launch {
-                                            guarded({ error = it }) { learn.reviewWord(card.id, known) }
-                                            reload++
-                                        }
-                                    },
-                                    Modifier.weight(1f),
-                                    style = if (known) KikoButtonStyle.Primary else KikoButtonStyle.White,
-                                )
-                            }
-                        }
-                    }
-                } else if (words != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        KikoMascot(
-                            size = 56.dp,
-                            mood = if (words.isNullOrEmpty()) KikoMascotMood.Sleep else KikoMascotMood.Yay,
-                        )
-                        Text(
-                            stringResource(
-                                if (words.isNullOrEmpty()) Res.string.notebook_empty else Res.string.notebook_done,
-                            ),
-                            style = Kiko.type.body,
-                            color = c.mid,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-
-                Text(stringResource(Res.string.notebook_add), style = Kiko.type.label, color = c.soft)
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    KikoTextField(term, {
-                        term = it.take(MAX_TERM)
-                    }, Modifier.weight(1f), placeholder = stringResource(Res.string.notebook_term))
-                    KikoTextField(
-                        meaning,
-                        { meaning = it.take(MAX_TERM) },
-                        Modifier.weight(1f),
-                        placeholder = stringResource(Res.string.notebook_meaning),
-                    )
-                }
-                KikoButton(
-                    stringResource(Res.string.notebook_add),
-                    {
-                        val t = term.trim()
-                        val m = meaning.trim().ifEmpty { null }
-                        term = ""
-                        meaning = ""
-                        scope.launch {
-                            guarded({ error = it }) { learn.addWord(t, language, m) }
-                            reload++
-                        }
-                    },
-                    size = KikoButtonSize.Small,
-                    style = KikoButtonStyle.White,
-                    enabled = term.isNotBlank(),
-                )
-
-                val all = words.orEmpty()
-                if (all.isNotEmpty()) {
-                    Text(stringResource(Res.string.notebook_all, all.size), style = Kiko.type.label, color = c.soft)
-                    Column {
-                        all.forEachIndexed { i, w ->
-                            if (i > 0) HorizontalDivider(color = c.hair)
-                            Row(
-                                Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(w.term, style = Kiko.type.bodyStrong, color = c.ink)
-                                    w.meaning?.let { Text(it, style = Kiko.type.caption, color = c.mid) }
+                        KikoButton(
+                            stringResource(Res.string.notebook_add),
+                            {
+                                val t = term.trim()
+                                val m = meaning.trim().ifEmpty { null }
+                                term = ""
+                                meaning = ""
+                                scope.launch {
+                                    guarded({ error = it }) { learn.addWord(t, language, m) }
+                                    reload++
                                 }
-                                if (w.due) Box(Modifier.size(8.dp).background(c.sun, CircleShape))
-                                Spacer(Modifier.size(8.dp))
-                                Box(
-                                    Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button) {
-                                        words = words?.filterNot { it.id == w.id }
-                                        queue = queue.filterNot { it.id == w.id }
-                                        scope.launch { guarded({ error = it }) { learn.deleteWord(w.id) } }
-                                    },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        KikoIcons.Trash,
-                                        stringResource(Res.string.notebook_delete),
-                                        tint = c.soft,
-                                        modifier = Modifier.size(18.dp),
-                                    )
+                            },
+                            size = KikoButtonSize.Small,
+                            style = KikoButtonStyle.White,
+                            enabled = term.isNotBlank(),
+                        )
+
+                        val all = words.orEmpty()
+                        if (all.isNotEmpty()) {
+                            Text(
+                                stringResource(Res.string.notebook_all, all.size),
+                                style = Kiko.type.label,
+                                color = c.soft,
+                            )
+                            Column {
+                                all.forEachIndexed { i, w ->
+                                    if (i > 0) HorizontalDivider(color = c.hair)
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(w.term, style = Kiko.type.bodyStrong, color = c.ink)
+                                            w.meaning?.let { Text(it, style = Kiko.type.caption, color = c.mid) }
+                                        }
+                                        if (w.due) Box(Modifier.size(8.dp).background(c.sun, CircleShape))
+                                        Spacer(Modifier.size(8.dp))
+                                        Box(
+                                            Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button) {
+                                                words = words?.filterNot { it.id == w.id }
+                                                queue = queue.filterNot { it.id == w.id }
+                                                scope.launch { guarded({ error = it }) { learn.deleteWord(w.id) } }
+                                            },
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                KikoIcons.Trash,
+                                                stringResource(Res.string.notebook_delete),
+                                                tint = c.soft,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -616,3 +643,5 @@ internal fun NotebookScreen(
 
 private const val MAX_PARTNER_BUTTONS = 3
 private const val MAX_TERM = 120
+private const val TAB_CORRECTIONS = 1
+private const val TAB_DRILLS = 2

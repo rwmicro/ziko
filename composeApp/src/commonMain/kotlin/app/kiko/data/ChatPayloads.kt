@@ -66,3 +66,10 @@ fun VoicePayload.encode(): String = payloadJson.encodeToString(VoicePayload.seri
 
 private fun <T> decode(serializer: kotlinx.serialization.KSerializer<T>, body: String): T? =
     runCatching { payloadJson.decodeFromString(serializer, body) }.getOrNull()
+
+/** Les mêmes lectures, depuis le corps brut (dernier message de la liste des discussions). */
+fun correctionOf(body: String): CorrectionPayload? = decode(CorrectionPayload.serializer(), body)
+
+fun callOf(body: String): CallPayload? = decode(CallPayload.serializer(), body)?.takeIf { it.time != null }
+
+fun voiceOf(body: String): VoicePayload? = decode(VoicePayload.serializer(), body)

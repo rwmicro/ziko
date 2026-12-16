@@ -2,6 +2,6 @@ package app.kiko.feed
 
 import androidx.compose.runtime.Composable
 
-/** Pas de traduction dans l'aperçu web : le bouton « Traduire » reste caché. */
+/** Pas de traduction dans le navigateur : tout passe par le serveur (LocalRemoteTranslator). */
 @Composable
-actual fun rememberTranslator(): Translator? = null
+actual fun rememberLocalTranslator(): Translator? = null

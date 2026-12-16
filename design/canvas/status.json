@@ -1,0 +1,126 @@
+{
+  "_comment": "Couche vivante du tableau de bord. canvas.json reste la photo exportée ; ce fichier porte l'état actuel, les blocages et le journal. Modifier librement, puis relancer build.py.",
+  "updated": "2026-12-11",
+  "snapshot": "2026-12-04",
+  "milestone": {
+    "name": "Bêta fermée",
+    "detail": "Comptes Play et Apple, puis première bêta",
+    "progress": 0.68,
+    "due": "2027-01-15",
+    "color": "#C8381A"
+  },
+  "blockers": [
+    "Secrets App Store et Google Play non posés",
+    "Site vitrine non commencé",
+    "Dashboard admin sans CI ni tests avant déploiement"
+  ],
+  "next": [
+    "Poser les secrets Play et Apple",
+    "Brancher les visites de profil côté serveur",
+    "Démarrer le site vitrine et sa CI"
+  ],
+  "areas": [
+    {
+      "label": "Design",
+      "done": 37,
+      "total": 37,
+      "color": "#7B5EA7"
+    },
+    {
+      "label": "Admin",
+      "done": 8,
+      "total": 16,
+      "color": "#B9822A"
+    },
+    {
+      "label": "CI",
+      "done": 10,
+      "total": 10,
+      "color": "#2F6F8F"
+    },
+    {
+      "label": "Migrations",
+      "done": 13,
+      "total": 13,
+      "color": "#0E9594"
+    },
+    {
+      "label": "Bêta",
+      "done": 3,
+      "total": 6,
+      "color": "#C8381A"
+    }
+  ],
+  "resources": [
+    {
+      "label": "Maquettes validées",
+      "href": "../maquettes/ziko-plus-notifications.html"
+    },
+    {
+      "label": "Design system",
+      "href": "../design-system/apercu.html"
+    },
+    {
+      "label": "Logos & pistes",
+      "href": "../logo/pistes/apercu.png"
+    },
+    {
+      "label": "Mockups Lézo",
+      "href": "../explorations/tablette-lezo-v2.html"
+    },
+    {
+      "label": "Explorations",
+      "href": "../explorations/directions-visuelles.html"
+    },
+    {
+      "label": "Play Store",
+      "href": "../play-store/icone-512.png"
+    }
+  ],
+  "journal": [
+    {
+      "date": "2026-12-11",
+      "text": "Canvas : mode édition complet (déplacer, redimensionner, ajouter texte, forme, lien, image ou note, dupliquer, ordre, statut, undo/redo). Export edits.json fusionné par build.py, images extraites dans canvas/images/edits/."
+    },
+    {
+      "date": "2026-12-11",
+      "text": "Logos & pistes : les 4 pistes A–D, maki, les 5 mascottes, Play Store, city.svg et les 17 explorations ajoutés à une 8e page du canvas."
+    },
+    {
+      "date": "2026-12-10",
+      "text": "Design system complet, catalogues clair/sombre et mockups Lézo ajoutés à une page dédiée du canvas."
+    },
+    {
+      "date": "2026-12-10",
+      "text": "Canvas : monde unique, HUD d'état, statuts filtrables, recherche, mini-carte, deep links et export imprimable."
+    },
+    {
+      "date": "2026-12-09",
+      "text": "Export du canvas et du design system dans le dépôt."
+    },
+    {
+      "date": "2026-12-04",
+      "text": "Nouvelle mascotte axolotl, accueil classique, Ziko Plus brun et or, widgets et îlot."
+    },
+    {
+      "date": "2026-12-03",
+      "text": "Paiements Ziko Plus vérifiés côté serveur (PR #39), gels de série et mode voyage."
+    },
+    {
+      "date": "2026-12-02",
+      "text": "Base admin : rôles, 2FA, journal d'audit, RGPD (PR #38)."
+    },
+    {
+      "date": "2026-11-22",
+      "text": "Connexion Apple et Google, chat hors ligne, notifications et widgets."
+    },
+    {
+      "date": "2026-11-21",
+      "text": "DevSecOps : CI durcie, environnements test et prod, Play et TestFlight."
+    },
+    {
+      "date": "2026-11-20",
+      "text": "Ancien design Kiko archivé sur la page Historique."
+    }
+  ]
+}

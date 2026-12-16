@@ -3,6 +3,7 @@ package app.kiko.ui.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -50,6 +52,8 @@ import app.kiko.resources.common_more
 import app.kiko.resources.common_refuse
 import app.kiko.resources.common_send
 import app.kiko.resources.common_voice_message
+import app.kiko.resources.registers_action
+import app.kiko.resources.write_help_action
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoDepth
 import org.jetbrains.compose.resources.stringResource
@@ -142,6 +146,8 @@ fun KikoMessageBubble(
     modifier: Modifier = Modifier,
     time: String? = null,
     read: Boolean = false,
+    /** Sous le texte, dans la bulle : la traduction du message. */
+    below: (@Composable () -> Unit)? = null,
 ) {
     val c = Kiko.colors
     val shape = if (outgoing) {
@@ -164,6 +170,7 @@ fun KikoMessageBubble(
                 style = if (outgoing) Kiko.type.bodyStrong.copy(fontWeight = FontWeight.SemiBold) else Kiko.type.body,
                 color = if (outgoing) c.onPrimary else c.ink,
             )
+            below?.invoke()
             if (time != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -251,6 +258,7 @@ fun KikoCorrectionCard(
     footer: String? = null,
     onThanks: (() -> Unit)? = null,
     onSave: (() -> Unit)? = null,
+    onThreeRegisters: (() -> Unit)? = null,
 ) {
     val c = Kiko.colors
     val shape = RoundedCornerShape(17.dp)
@@ -307,7 +315,7 @@ fun KikoCorrectionCard(
                 style = Kiko.type.micro.copy(fontWeight = FontWeight.Medium),
                 color = c.mid,
             )
-            if (onThanks != null || onSave != null || footer != null) {
+            if (onThanks != null || onSave != null || onThreeRegisters != null || footer != null) {
                 Row(
                     Modifier.padding(top = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -315,6 +323,7 @@ fun KikoCorrectionCard(
                 ) {
                     if (onThanks != null) ActionText(stringResource(Res.string.chat_thanks), onThanks)
                     if (onSave != null) ActionText(stringResource(Res.string.chat_add_to_notebook), onSave)
+                    if (onThreeRegisters != null) ActionText(stringResource(Res.string.registers_action), onThreeRegisters)
                     if (footer != null) Text(
                         footer,
                         style = Kiko.type.micro,
@@ -377,7 +386,10 @@ fun KikoChatRequestCard(
     }
 }
 
-/** Barre de saisie du chat (`.comp`) : champ arrondi et bouton d'envoi. */
+/**
+ * Barre de saisie du chat (`.comp`) : champ arrondi et bouton d'envoi. [onHelp] : l'aide à
+ * l'écriture, au bout du champ.
+ */
 @Composable
 fun KikoChatInput(
     value: String,
@@ -387,6 +399,11 @@ fun KikoChatInput(
     placeholder: String = stringResource(Res.string.chat_input_placeholder),
     onVoice: (() -> Unit)? = null,
     onAttach: (() -> Unit)? = null,
+    onHelp: (() -> Unit)? = null,
+    /** Appui long sur le logo de traduction : changer la langue et le ton. */
+    onHelpLongPress: (() -> Unit)? = null,
+    /** La traduction du brouillon est en cours. */
+    helpBusy: Boolean = false,
 ) {
     val c = Kiko.colors
     Row(
@@ -428,17 +445,39 @@ fun KikoChatInput(
             cursorBrush = SolidColor(c.primary),
             modifier = Modifier.weight(1f),
             decorationBox = { inner ->
-                Box(
+                Row(
                     Modifier
                         .fillMaxWidth()
                         .height(46.dp)
                         .background(c.surface, CircleShape)
                         .border(2.dp, c.hair, CircleShape)
-                        .padding(horizontal = 16.dp),
-                    contentAlignment = Alignment.CenterStart,
+                        .padding(start = 16.dp, end = if (onHelp != null) 4.dp else 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (value.isEmpty()) Text(placeholder, style = Kiko.type.body, color = c.soft)
-                    inner()
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (value.isEmpty()) {
+                            Text(placeholder, style = Kiko.type.body, color = c.soft, maxLines = 1)
+                        }
+                        inner()
+                    }
+                    if (onHelp != null) {
+                        Box(
+                            Modifier.size(38.dp).clip(CircleShape).combinedClickable(
+                                enabled = !helpBusy,
+                                role = Role.Button,
+                                onLongClick = onHelpLongPress,
+                                onClick = onHelp,
+                            ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                KikoIcons.Translate,
+                                contentDescription = stringResource(Res.string.write_help_action),
+                                tint = if (helpBusy) c.soft else c.primaryDark,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
                 }
             },
         )

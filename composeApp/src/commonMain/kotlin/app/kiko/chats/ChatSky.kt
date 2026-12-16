@@ -12,11 +12,16 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
 import app.kiko.data.ChatBackground
 import app.kiko.resources.Res
+import app.kiko.resources.bg_aurora
 import app.kiko.resources.bg_beach
+import app.kiko.resources.bg_desert
+import app.kiko.resources.bg_doodle_night
+import app.kiko.resources.bg_doodle_sand
 import app.kiko.resources.bg_forest
 import app.kiko.resources.bg_lagoon
 import app.kiko.resources.bg_night
 import app.kiko.resources.bg_sakura
+import app.kiko.resources.bg_savanna
 import app.kiko.resources.bg_sky_dawn
 import app.kiko.resources.bg_sky_day
 import app.kiko.resources.bg_sky_dusk
@@ -51,9 +56,14 @@ enum class SkyPeriod(val top: Color, val bottom: Color, val onDark: Boolean, int
 internal fun ChatBackground.image(period: SkyPeriod): DrawableResource? = when (this) {
     ChatBackground.Sky -> period.image
     ChatBackground.Beach -> Res.drawable.bg_beach
+    ChatBackground.Desert -> Res.drawable.bg_desert
     ChatBackground.Forest -> Res.drawable.bg_forest
     ChatBackground.Lagoon -> Res.drawable.bg_lagoon
     ChatBackground.Sakura -> Res.drawable.bg_sakura
+    ChatBackground.Savanna -> Res.drawable.bg_savanna
+    ChatBackground.Aurora -> Res.drawable.bg_aurora
+    ChatBackground.DoodleSand -> Res.drawable.bg_doodle_sand
+    ChatBackground.DoodleNight -> Res.drawable.bg_doodle_night
     ChatBackground.None -> null
 }
 

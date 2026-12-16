@@ -195,6 +195,7 @@ class ChatStore(
             }
             try {
                 val server = service.messages(id)
+                rememberOriginals(server)
                 local(Unit) { saveServerMessages(id, server) }
                 if (openId != id) return@launch
                 messages = mergeMessages(server, messages)
@@ -222,9 +223,11 @@ class ChatStore(
     fun message(id: String?): ChatMessage? = id?.let { wanted -> messages.firstOrNull { it.id == wanted } }
 
     /** Affiche le message tout de suite, puis le confirme ou le marque en échec. */
-    fun send(text: String) {
+    /** Envoie un texte ; renvoie l'identifiant du message (null si rien à envoyer). */
+    /** [original] : ce que j'avais écrit, si [text] en est la traduction. */
+    fun send(text: String, original: String? = null): String? {
         val body = text.trim()
-        if (body.isNotEmpty()) post(MessageKind.Text, body)
+        return if (body.isNotEmpty()) post(MessageKind.Text, body, original = original?.trim()?.ifEmpty { null }) else null
     }
 
     /** Corrige un message de l'autre (maquette 18). */
@@ -271,12 +274,29 @@ class ChatStore(
     /** La photo ou le vocal d'un message : son identifiant fixe le chemin du fichier. */
     private class Attached(val id: String, val path: String, val file: MediaFile)
 
-    private fun post(kind: MessageKind, body: String, replyTo: String? = null, attached: Attached? = null) {
-        val conv = openId ?: return
+    private fun post(
+        kind: MessageKind,
+        body: String,
+        replyTo: String? = null,
+        attached: Attached? = null,
+        original: String? = null,
+    ): String? {
+        val conv = openId ?: return null
         val id = attached?.id ?: newMessageId()
-        val draft = ChatMessage(id, conv, myId, body, Clock.System.now(), kind, attached?.path, replyTo, pending = true)
+        // Le cache de l'appareil ne garde pas l'original : il attend ici que le message parte.
+        original?.let { TranslatedOriginals.save(id, it) }
+        val draft = ChatMessage(
+            id, conv, myId, body, Clock.System.now(), kind, attached?.path, replyTo,
+            originalText = original, pending = true,
+        )
         messages = messages + draft
         scope.launch { queue(draft, attached?.file) }
+        return id
+    }
+
+    /** Le cache de l'appareil ne garde pas les textes d'origine : on les range à part, pour rouvrir hors ligne. */
+    private fun rememberOriginals(list: List<ChatMessage>) {
+        list.forEach { m -> m.originalText?.let { if (TranslatedOriginals.get(m.id) != it) TranslatedOriginals.save(m.id, it) } }
     }
 
     /** Range le message dans la file de l'appareil, puis réveille l'envoi. */
@@ -406,7 +426,9 @@ class ChatStore(
         val path = m.mediaPath
         val file = if (path != null) local(null) { queuedMedia(m.id) } ?: pendingUploads[m.id] else null
         if (path != null && file != null) service.uploadMedia(path, file.bytes, file.contentType)
-        val sent = service.send(m)
+        val sent = service.send(
+            if (m.kind == MessageKind.Text && m.originalText == null) m.copy(originalText = TranslatedOriginals.get(m.id)) else m,
+        )
         local(Unit) { saveSent(sent) }
         pendingUploads.remove(m.id)
         offline = false
@@ -508,6 +530,7 @@ class ChatStore(
     private suspend fun onIncoming(message: ChatMessage) {
         local(Unit) { saveSent(message) }
         if (message.conversationId == openId) {
+            rememberOriginals(listOf(message))
             if (messages.none { it.id == message.id }) messages = messages + message
             if (message.senderId != myId) partnerTyping = false
             if (message.senderId != myId) service.markRead(message.conversationId)

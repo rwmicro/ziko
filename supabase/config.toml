@@ -88,6 +88,47 @@ verify_jwt = false
 [functions.livekit-token]
 verify_jwt = false
 
+# salon-token : comme livekit-token, vérifie elle-même le jeton de la personne.
+[functions.salon-token]
+verify_jwt = false
+
+# translate : comme salon-token, vérifie elle-même le jeton de la personne.
+[functions.translate]
+verify_jwt = false
+
+# three-registers : comme translate, vérifie elle-même le jeton de la personne.
+[functions.three-registers]
+verify_jwt = false
+
+# parse-availability et golden-slot : vérifient elles-mêmes le jeton de la personne.
+[functions.parse-availability]
+verify_jwt = false
+
+[functions.golden-slot]
+verify_jwt = false
+
+# call-subtitle-translate et call-prompter : vérifient elles-mêmes le jeton de la personne.
+[functions.call-subtitle-translate]
+verify_jwt = false
+
+[functions.call-prompter]
+verify_jwt = false
+
+[functions.call-transcribe-token]
+verify_jwt = false
+
+# call-topics : vérifie elle-même le jeton de la personne.
+[functions.call-topics]
+verify_jwt = false
+
+# tone-translate : vérifie elle-même le jeton de la personne.
+[functions.tone-translate]
+verify_jwt = false
+
+# balance-nudge : appelée chaque lundi par la base (secret Vault), comme reminders.
+[functions.balance-nudge]
+verify_jwt = false
+
 # team-mail : appelée chaque heure par la base (secret Vault), ou depuis le dashboard avec le jeton d'un admin.
 [functions.team-mail]
 verify_jwt = false

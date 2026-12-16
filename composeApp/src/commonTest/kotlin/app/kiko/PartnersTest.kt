@@ -5,10 +5,13 @@ package app.kiko
 import app.kiko.data.Partner
 import app.kiko.data.partnerMessage
 import app.kiko.i18n.ui
+import app.kiko.partners.Availability
 import app.kiko.partners.PartnerFilter
+import app.kiko.partners.PartnerSheetFilter
 import app.kiko.partners.clockAt
 import app.kiko.partners.filtered
 import app.kiko.partners.icebreakersFor
+import app.kiko.partners.isAvailableNow
 import app.kiko.partners.isOnline
 import app.kiko.partners.localClock
 import app.kiko.partners.metaLine
@@ -24,6 +27,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.datetime.TimeZone
 
 class PartnersTest {
     private val now = Instant.parse("2026-11-18T15:00:00Z")
@@ -78,6 +82,26 @@ class PartnersTest {
         assertEquals(listOf("Budi"), list.filtered(PartnerFilter.All, "jakar", now).map { it.firstName })
         assertEquals(listOf("Ayu"), list.filtered(PartnerFilter.All, "ciné", now).map { it.firstName })
         assertEquals(3, list.filtered(PartnerFilter.All, "  ", now).size)
+        // La recherche trouve aussi la langue parlée (maquette 10).
+        assertEquals(3, list.filtered(PartnerFilter.All, "indon", now).size)
+    }
+
+    @Test
+    fun availabilityIsSeenFromMyTimeZone() {
+        val paris = TimeZone.of("Europe/Paris")
+        val list = listOf(
+            partner("Ayu").copy(timeZone = "Asia/Jakarta"),
+            partner("Tom").copy(timeZone = "Europe/London"),
+            partner("Ken").copy(timeZone = "Asia/Tokyo"),
+        )
+        fun names(vararg slots: Availability): List<String> {
+            val filter = PartnerSheetFilter(availability = slots.toSet())
+            return list.filter { filter.matches(it, now, paris) }.map { it.firstName }
+        }
+        assertEquals(listOf("Tom"), names(Availability.Evenings))
+        assertEquals(listOf("Tom"), names(Availability.NearZone))
+        assertEquals(listOf("Ayu", "Tom"), names(Availability.Weekend))
+        assertEquals(listOf("Ayu", "Tom", "Ken"), names())
     }
 
     @Test
@@ -99,5 +123,13 @@ class PartnersTest {
             Res.string.err_partner_migration.ui(),
             partnerMessage(Exception("Could not find the function public.partner_suggestions")),
         )
+    }
+
+    @Test
+    fun availableNowMeansOnlineAndAwake() {
+        assertTrue(partner("Ayu", lastSeen = now).isAvailableNow(now))
+        assertFalse(partner("Ayu", lastSeen = now - 90.minutes).isAvailableNow(now))
+        val night = Instant.parse("2026-11-18T03:00:00Z")
+        assertFalse(partner("Ayu", lastSeen = night).isAvailableNow(night))
     }
 }

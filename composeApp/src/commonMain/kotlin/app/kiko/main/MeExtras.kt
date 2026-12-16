@@ -1,12 +1,17 @@
 package app.kiko.main
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +23,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.kiko.Languages
 import app.kiko.data.BlockedUser
@@ -25,6 +32,8 @@ import app.kiko.data.ContactPolicy
 import app.kiko.data.CorrectionPreference
 import app.kiko.data.FeedService
 import app.kiko.data.MySettings
+import app.kiko.data.Partner
+import app.kiko.data.PartnerService
 import app.kiko.data.PathView
 import app.kiko.data.ProfileService
 import app.kiko.data.ProfileStats
@@ -32,8 +41,14 @@ import app.kiko.data.WeekView
 import app.kiko.feed.ProfileActivity
 import app.kiko.i18n.UiText
 import app.kiko.i18n.text
+import app.kiko.i18n.uiLanguage
+import app.kiko.partners.PartnerProfile
+import app.kiko.partners.countryFlag
 import app.kiko.resources.Res
 import app.kiko.resources.badge_native
+import app.kiko.resources.me_account
+import app.kiko.resources.me_account_value
+import app.kiko.resources.me_app_language
 import app.kiko.resources.me_blocked
 import app.kiko.resources.me_blocked_empty
 import app.kiko.resources.me_contact_everyone
@@ -46,40 +61,44 @@ import app.kiko.resources.me_correction_none
 import app.kiko.resources.me_correction_title
 import app.kiko.resources.me_export
 import app.kiko.resources.me_export_sent
-import app.kiko.resources.me_languages
+import app.kiko.resources.me_notifications
+import app.kiko.resources.me_notifications_value
+import app.kiko.resources.me_path_eta_hours
+import app.kiko.resources.me_path_eta_minutes
 import app.kiko.resources.me_path_next
 import app.kiko.resources.me_posts
 import app.kiko.resources.me_profile_title
 import app.kiko.resources.me_proposals
 import app.kiko.resources.me_reviews
 import app.kiko.resources.me_reviews_value
+import app.kiko.resources.me_security
+import app.kiko.resources.me_security_value
 import app.kiko.resources.me_unblock
-import app.kiko.resources.me_view_profile
 import app.kiko.resources.me_week
 import app.kiko.resources.me_week_detail
-import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoBackHeader
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
 import app.kiko.ui.components.KikoButtonStyle
-import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoErrorText
 import app.kiko.ui.components.KikoFlag
 import app.kiko.ui.components.KikoFullScreen
 import app.kiko.ui.components.KikoIcons
-import app.kiko.ui.components.KikoLanguageProgress
+import app.kiko.ui.components.KikoLevelBadge
 import app.kiko.ui.components.KikoMenuRow
 import app.kiko.ui.components.KikoNativeBadge
+import app.kiko.ui.components.KikoProgressBar
 import app.kiko.ui.components.KikoRadioOption
-import app.kiko.ui.components.KikoScrollColumn
 import app.kiko.ui.components.KikoSectionLabel
-import app.kiko.ui.components.KikoWeekStreak
 import app.kiko.ui.components.guarded
 import app.kiko.ui.theme.Kiko
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
-/** Mes langues (maquette 31) : la natale, puis l'apprise avec sa progression vers le niveau suivant. */
+/**
+ * Mes langues (maquette 31), sans encadré : la natale, puis l'apprise avec son niveau, l'étape du
+ * parcours vers le niveau suivant et la barre de progression. Sans parcours, ni étape ni barre.
+ */
 @Composable
 internal fun MeLanguages(
     native: String?,
@@ -89,11 +108,13 @@ internal fun MeLanguages(
     onPath: () -> Unit,
 ) {
     val c = Kiko.colors
-    KikoSectionLabel(stringResource(Res.string.me_languages))
-    KikoCard(onClick = onPath) {
+    Column(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onPath),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
         native?.let { code ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KikoFlag(code)
+                KikoFlag(code, width = 28.dp)
                 Text(
                     Languages.byCode(code)?.displayName() ?: code,
                     style = Kiko.type.bodyStrong,
@@ -104,54 +125,97 @@ internal fun MeLanguages(
             }
         }
         learning?.let { code ->
-            Row(
-                Modifier.padding(top = 14.dp),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                KikoFlag(code)
-                KikoLanguageProgress(
-                    language = Languages.byCode(code)?.displayName() ?: code,
-                    level = path?.currentLevel ?: level ?: "A1",
-                    progress = path?.progress ?: 0f,
-                    modifier = Modifier.weight(1f),
-                    nextStep = path?.let { stringResource(Res.string.me_path_next, it.nextLevel, it.done, it.total) },
-                )
+            val steps = path?.takeIf { it.total > 0 }
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                KikoFlag(code, Modifier.padding(top = 2.dp), width = 28.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            Languages.byCode(code)?.displayName() ?: code,
+                            style = Kiko.type.bodyStrong,
+                            color = c.ink,
+                        )
+                        KikoLevelBadge(path?.currentLevel ?: level ?: "A1")
+                        Spacer(Modifier.weight(1f))
+                        steps?.let {
+                            Text(
+                                pathEta(it),
+                                style = Kiko.type.micro,
+                                color = c.mid,
+                            )
+                        }
+                    }
+                    steps?.let { KikoProgressBar(it.progress) }
+                }
             }
         }
     }
 }
 
-/** Cette semaine : les jours où l'on a parlé, et le temps passé en appel. */
+/**
+ * Cette semaine (maquette 31) : le titre et le résumé sur une ligne, puis un carré par jour,
+ * sarcelle les jours où l'on a parlé, aujourd'hui entouré.
+ */
 @Composable
 internal fun WeekCard(week: WeekView) {
     val c = Kiko.colors
     val hours = week.talkSeconds / 3600
     val minutes = (week.talkSeconds % 3600) / 60
     val talk = if (hours > 0) "$hours h ${minutes.toString().padStart(2, '0')}" else "$minutes min"
-    Column(
-        Modifier.fillMaxWidth().background(c.surface, RoundedCornerShape(22.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(stringResource(Res.string.me_week), style = Kiko.type.name, color = c.ink)
-        Text(stringResource(Res.string.me_week_detail, week.activeDays, talk), style = Kiko.type.caption, color = c.mid)
-        KikoWeekStreak(doneDays = week.activeDays, today = week.today)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(Res.string.me_week),
+                style = Kiko.type.name,
+                color = c.ink,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                stringResource(Res.string.me_week_detail, week.activeDays, talk),
+                style = Kiko.type.caption,
+                color = c.mid,
+            )
+        }
+        // Sept carrés de taille fixe répartis sur la ligne : sur tablette, ils ne grossissent pas.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            WeekLetters.forEachIndexed { i, letter ->
+                val done = week.days.getOrElse(i) { false }
+                val shape = RoundedCornerShape(12.dp)
+                Box(
+                    Modifier
+                        .size(42.dp)
+                        .background(if (done) c.ok else c.tint, shape)
+                        .then(if (i == week.today) Modifier.border(2.5.dp, c.ink, shape) else Modifier),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(letter, style = Kiko.type.captionStrong, color = if (done) Color.White else c.mid)
+                }
+            }
+        }
     }
 }
 
-/** Les lignes de l'onglet Moi propres au profil : avis, publications, relectures. */
+private val WeekLetters = listOf("L", "M", "M", "J", "V", "S", "D")
+
+/**
+ * Les lignes de l'onglet Moi (maquette 31) : avis, publications, relectures, puis les entrées des
+ * réglages (notifications, langue de l'app, sécurité, compte), qui ouvrent les Réglages.
+ */
 @Composable
 internal fun MeProfileRows(
     stats: ProfileStats?,
     canReview: Boolean,
     onProfile: () -> Unit,
     onProposals: () -> Unit,
+    onSettings: () -> Unit,
 ) {
     Column {
-        KikoMenuRow(stringResource(Res.string.me_view_profile), icon = KikoIcons.Me, onClick = onProfile)
         KikoMenuRow(
             stringResource(Res.string.me_reviews),
-            icon = KikoIcons.Trophy,
+            icon = KikoIcons.Chat,
             value =
                 stats?.let { s ->
                     if (s.reviews ==
@@ -166,7 +230,7 @@ internal fun MeProfileRows(
         )
         KikoMenuRow(
             stringResource(Res.string.me_posts),
-            icon = KikoIcons.Feed,
+            icon = KikoIcons.Grid,
             value = stats?.posts?.takeIf { it > 0 }?.toString(),
             onClick = onProfile,
         )
@@ -177,6 +241,31 @@ internal fun MeProfileRows(
                 onClick = onProposals,
             )
         }
+        KikoMenuRow(
+            stringResource(Res.string.me_notifications),
+            icon = KikoIcons.Bell,
+            value = stringResource(Res.string.me_notifications_value),
+            onClick = onSettings,
+        )
+        val ui = uiLanguage()
+        KikoMenuRow(
+            stringResource(Res.string.me_app_language),
+            icon = KikoIcons.Flag,
+            value = countryFlag(if (ui == "id") "ID" else "FR") + " " + (Languages.byCode(ui)?.displayName() ?: ui),
+            onClick = onSettings,
+        )
+        KikoMenuRow(
+            stringResource(Res.string.me_security),
+            icon = KikoIcons.Block,
+            value = stringResource(Res.string.me_security_value),
+            onClick = onSettings,
+        )
+        KikoMenuRow(
+            stringResource(Res.string.me_account),
+            icon = KikoIcons.Me,
+            value = stringResource(Res.string.me_account_value),
+            onClick = onSettings,
+        )
     }
 }
 
@@ -186,28 +275,32 @@ private fun ratingLabel(rating: Double?): String {
     return "${tenth / 10},${tenth % 10}"
 }
 
-/** Mon profil vu des autres : mes publications et les avis reçus. */
+/**
+ * Mon profil tel que les autres le voient : la même fiche que celle d'un partenaire
+ * (ciel de chez moi, langues, correction, intérêts), sans le bouton Saluer,
+ * puis mes publications et les avis reçus.
+ */
 @Composable
 internal fun MyProfileScreen(
+    partners: PartnerService,
     feed: FeedService,
     profile: ProfileService,
     firstName: String,
     onBack: () -> Unit,
 ) {
-    val c = Kiko.colors
-    val name = firstName.trim()
+    var card by remember { mutableStateOf<Partner?>(null) }
+    var error by remember { mutableStateOf<UiText?>(null) }
+    LaunchedEffect(Unit) { card = guarded({ error = it }) { partners.myCard() } }
     KikoFullScreen {
-        Column(Modifier.fillMaxSize()) {
-            KikoBackHeader(stringResource(Res.string.me_profile_title, name), onBack)
-            KikoScrollColumn(Modifier.weight(1f), spacing = 12.dp) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    KikoAvatar(name, size = 72.dp)
-                    Text(name, style = Kiko.type.titleSmall, color = c.ink)
-                }
-                ProfileActivity(feed, profile, userId = null, firstName = name)
+        val mine = card
+        if (mine != null) {
+            PartnerProfile(mine, onBack, onGreet = null) {
+                ProfileActivity(feed, profile, userId = null, firstName = mine.firstName, Modifier.padding(top = 8.dp))
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                KikoBackHeader(stringResource(Res.string.me_profile_title, firstName.trim()), onBack)
+                error?.let { KikoErrorText(it.text(), Modifier.padding(horizontal = 20.dp)) }
             }
         }
     }
@@ -305,3 +398,21 @@ internal fun SettingsExtras(profile: ProfileService) {
         )
     }
 }
+
+/** « B1 dans ~6 h de conversation » (maquette 31) ; sans mission restante, l'étape en cours. */
+@Composable
+private fun pathEta(path: PathView): String {
+    val minutes = path.conversationMinutesLeft
+    return when {
+        minutes >= MINUTES_PER_HOUR ->
+            stringResource(
+                Res.string.me_path_eta_hours,
+                path.nextLevel,
+                (minutes + MINUTES_PER_HOUR / 2) / MINUTES_PER_HOUR,
+            )
+        minutes > 0 -> stringResource(Res.string.me_path_eta_minutes, path.nextLevel, minutes)
+        else -> stringResource(Res.string.me_path_next, path.nextLevel, path.done, path.total)
+    }
+}
+
+private const val MINUTES_PER_HOUR = 60

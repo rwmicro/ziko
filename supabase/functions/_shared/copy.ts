@@ -377,6 +377,13 @@ export function render(kind: string, payload: Payload, tz: string, now: Date, la
     }
     case "milestone":
       return { title: `${payload.streak} jours avec ${who} !`, body: milestoneBody(Number(payload.streak), who) };
+    case "salon_live":
+      return { title: `${payload.host_name ?? who} ouvre un salon`, body: `« ${payload.title ?? ""} » · en direct, viens écouter` };
+    case "salon_soon":
+      return {
+        title: `Salon dans 10 min : ${payload.title ?? ""}`,
+        body: `Avec ${payload.host_name ?? who}, à ${payload.at ? formatTime(payload.at, tz) : "l'heure prévue"} chez toi`,
+      };
     default:
       return null;
   }
@@ -409,6 +416,13 @@ function renderId(kind: string, payload: Payload, tz: string, now: Date): Render
     }
     case "milestone":
       return { title: `${payload.streak} hari dengan ${who}!`, body: milestoneBody(Number(payload.streak), who, "id") };
+    case "salon_live":
+      return { title: `${payload.host_name ?? who} membuka ruang`, body: `« ${payload.title ?? ""} » · siaran langsung, ayo dengarkan` };
+    case "salon_soon":
+      return {
+        title: `Ruang dalam 10 menit: ${payload.title ?? ""}`,
+        body: `Bersama ${payload.host_name ?? who}, pukul ${payload.at ? formatTime(payload.at, tz) : "yang dijadwalkan"} di tempatmu`,
+      };
     default:
       return null;
   }

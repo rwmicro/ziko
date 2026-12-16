@@ -14,7 +14,9 @@ import app.kiko.resources.err_invalid_partner
 import app.kiko.resources.err_partner_migration
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Columns
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
@@ -43,11 +45,23 @@ data class Partner(
     val correction: String?,
     val interests: List<String>,
     val commonInterests: List<String>,
+    /** Photo de profil et couverture (bucket des médias du fil) ; null sans photo. */
+    val avatarPath: String? = null,
+    val coverPath: String? = null,
 )
+
+/** Saluts gratuits restants avant la remise à zéro de 8 h (maquette 11). */
+data class GreetingQuota(val remaining: Int, val daily: Int)
 
 /** Partenaires, côté serveur. */
 interface PartnerService {
+    /** Null avec Plus (pas de limite) ou si le serveur ne répond pas : le compteur ne s'affiche pas. */
+    suspend fun greetingQuota(): GreetingQuota? = null
+
     suspend fun suggestions(): List<Partner>
+
+    /** Ma propre fiche, telle que les autres la voient (« Voir mon profil »). */
+    suspend fun myCard(): Partner
 
     /** Envoie un premier message : ouvre la demande de discussion. */
     suspend fun greet(partnerId: String, message: String)
@@ -65,6 +79,37 @@ class SupabasePartnerService(private val client: SupabaseClient) : PartnerServic
         client.postgrest.rpc("partner_suggestions", buildJsonObject { put("max_results", 50) })
             .decodeList<PartnerRow>()
             .map { it.toPartner() }
+            .withPhotos()
+    }
+
+    override suspend fun greetingQuota(): GreetingQuota? = try {
+        client.postgrest.rpc("greetings_quota").decodeList<QuotaRow>().firstOrNull()
+            ?.takeIf { !it.plus }
+            ?.let { GreetingQuota(it.remaining, it.daily) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    override suspend fun myCard(): Partner = guard {
+        client.postgrest.rpc("my_public_card")
+            .decodeList<PartnerRow>()
+            .take(1)
+            .map { it.toPartner() }
+            .withPhotos()
+            .first()
+    }
+
+    /** Les photos ne passent pas par les fonctions de suggestion : on les lit dans les colonnes publiques. */
+    private suspend fun List<Partner>.withPhotos(): List<Partner> {
+        if (isEmpty()) return this
+        val photos =
+            client.from("profiles")
+                .select(Columns.list("id", "avatar_path", "cover_path")) { filter { isIn("id", map { it.id }) } }
+                .decodeList<PhotoRow>()
+                .associateBy { it.id }
+        return map { p -> photos[p.id]?.let { p.copy(avatarPath = it.avatarPath, coverPath = it.coverPath) } ?: p }
     }
 
     override suspend fun greet(partnerId: String, message: String): Unit = guard {
@@ -135,6 +180,16 @@ internal fun partnerMessage(e: Throwable): UiText {
         else -> friendlyMessage(e)
     }
 }
+
+@Serializable
+private data class QuotaRow(val plus: Boolean = false, val remaining: Int = 0, val daily: Int = 0)
+
+@Serializable
+private data class PhotoRow(
+    val id: String,
+    @SerialName("avatar_path") val avatarPath: String? = null,
+    @SerialName("cover_path") val coverPath: String? = null,
+)
 
 @Serializable
 private data class PartnerRow(

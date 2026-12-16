@@ -44,6 +44,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kiko.Languages
@@ -65,16 +66,11 @@ import app.kiko.i18n.UiText
 import app.kiko.i18n.text
 import app.kiko.media.audioType
 import app.kiko.media.rememberVoicePlayer
-import app.kiko.resources.post_translate
-import app.kiko.resources.post_translate_failed
-import app.kiko.resources.post_translating
-import app.kiko.resources.post_show_original
 import app.kiko.resources.Res
 import app.kiko.resources.common_cancel
 import app.kiko.resources.common_more
 import app.kiko.resources.common_retry
 import app.kiko.resources.feed_correct
-import app.kiko.resources.feed_corrected_by
 import app.kiko.resources.feed_corrections_empty
 import app.kiko.resources.feed_corrections_title
 import app.kiko.resources.feed_delete
@@ -90,8 +86,8 @@ import app.kiko.resources.feed_first_step_profile
 import app.kiko.resources.feed_first_title
 import app.kiko.resources.feed_meta
 import app.kiko.resources.feed_new_post
-import app.kiko.resources.feed_note_by
 import app.kiko.resources.feed_note_minutes
+import app.kiko.resources.feed_note_reviewed
 import app.kiko.resources.feed_notes_empty
 import app.kiko.resources.feed_partners_online
 import app.kiko.resources.feed_partners_online_detail
@@ -122,19 +118,23 @@ import app.kiko.resources.note_topic_expressions
 import app.kiko.resources.note_topic_grammar
 import app.kiko.resources.note_topic_pronunciation
 import app.kiko.resources.note_topic_vocabulary
+import app.kiko.resources.post_show_original
+import app.kiko.resources.post_translate
+import app.kiko.resources.post_translate_failed
+import app.kiko.resources.post_translating
 import app.kiko.ui.components.KikoAvatar
+import app.kiko.ui.components.KikoBottomBarHeight
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
 import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoEmptyState
 import app.kiko.ui.components.KikoErrorText
-import app.kiko.ui.components.KikoIconButton
+import app.kiko.ui.components.KikoFab
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLevelBadge
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoMascotMood
-import app.kiko.ui.components.KikoQuestionOfDay
 import app.kiko.ui.components.KikoRadioOption
 import app.kiko.ui.components.KikoReadingWidth
 import app.kiko.ui.components.KikoSheet
@@ -147,16 +147,21 @@ import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.KikoToggleRow
 import app.kiko.ui.components.KikoTopTabs
 import app.kiko.ui.components.KikoVerifiedBadge
+import app.kiko.ui.components.VoiceBars
 import app.kiko.ui.components.agoLabel
 import app.kiko.ui.components.clockDuration
 import app.kiko.ui.components.guarded
+import app.kiko.ui.components.remainingSeconds
+import app.kiko.ui.components.rememberPlaybackProgress
+import app.kiko.ui.components.richText
 import app.kiko.ui.theme.Kiko
+import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.decodeToImageBitmap
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.ExperimentalTime
 
 /** Les quatre onglets du haut du Fil (maquette 24) ; « Notes » mène au blog. */
 private enum class FilTab(
@@ -206,6 +211,10 @@ internal fun FeedTabScreen(
     onNewPost: (prompt: String?) -> Unit,
     onOpenNote: (String) -> Unit,
     onFindPartners: () -> Unit,
+    /** La barre d'onglets, dessinée ici pour que les feuilles du fil passent par-dessus. */
+    bottomBar: @Composable () -> Unit = {},
+    /** Les salons en direct, en haut de « Pour toi » (rien s'il n'y en a pas). */
+    salonStrip: @Composable () -> Unit = {},
 ) {
     val c = Kiko.colors
     val scope = rememberCoroutineScope()
@@ -276,10 +285,14 @@ internal fun FeedTabScreen(
         }
     }
 
+    // Le crayon flotte 16 dp au-dessus de la barre d'onglets ; la liste garde assez de marge en bas
+    // pour que le bouton « Corriger » du dernier post passe toujours au-dessus du crayon.
+    val fabBottom = (if (bottomPadding > 0.dp) KikoBottomBarHeight else 0.dp) + FabGap
     Box(Modifier.fillMaxSize().background(c.paper)) {
         LazyColumn(
             Modifier.fillMaxSize().safeDrawingPadding(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = bottomPadding + 72.dp),
+            contentPadding =
+                PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = fabBottom + FabSize + FabGap),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -299,6 +312,7 @@ internal fun FeedTabScreen(
                         tabs = labels,
                         selected = labels[tab.ordinal],
                         onSelect = { label -> tab = FilTab.entries[labels.indexOf(label).coerceAtLeast(0)] },
+                        sentenceCase = true,
                     )
                 }
             }
@@ -329,6 +343,9 @@ internal fun FeedTabScreen(
                     NoteCard(note, Modifier.widthIn(max = KikoReadingWidth)) { onOpenNote(note.id) }
                 }
             } else {
+                if (tab == FilTab.ForYou) {
+                    item { Box(Modifier.widthIn(max = KikoReadingWidth)) { salonStrip() } }
+                }
                 if (tab == FilTab.ForYou && firstDay) {
                     item {
                         FirstSteps(
@@ -341,7 +358,7 @@ internal fun FeedTabScreen(
                 }
                 if (tab == FilTab.ForYou && question != null) {
                     item {
-                        KikoQuestionOfDay(
+                        CompactQuestionOfDay(
                             question,
                             onAnswer = { onNewPost(question) },
                             Modifier.widthIn(max = KikoReadingWidth),
@@ -388,21 +405,29 @@ internal fun FeedTabScreen(
             }
         }
 
-        // Écrire une publication : le crayon flotte au-dessus de la barre d'onglets.
-        KikoIconButton(
-            KikoIcons.Pencil,
-            stringResource(Res.string.feed_new_post),
-            { onNewPost(null) },
+        // Écrire une publication : le crayon moutarde flotte au-dessus de la barre d'onglets,
+        // au bord de la colonne de lecture (sur tablette, pas au bord de l'écran).
+        Box(
             Modifier
-                .align(
-                    Alignment.BottomEnd,
-                ).safeDrawingPadding()
-                .padding(end = 20.dp, bottom = bottomPadding + 8.dp),
-            style = KikoButtonStyle.Primary,
-        )
+                .align(Alignment.BottomCenter)
+                .widthIn(max = KikoReadingWidth)
+                .fillMaxWidth()
+                .safeDrawingPadding()
+                .padding(end = 20.dp, bottom = fabBottom),
+        ) {
+            KikoFab(
+                KikoIcons.Pencil,
+                stringResource(Res.string.feed_new_post),
+                { onNewPost(null) },
+                Modifier.align(Alignment.BottomEnd),
+                size = DpSize(FabSize, FabSize),
+            )
+        }
+
+        bottomBar()
 
         toast?.let {
-            KikoToast(it.text(), Modifier.align(Alignment.BottomCenter).padding(bottom = bottomPadding + 70.dp))
+            KikoToast(it.text(), Modifier.align(Alignment.BottomCenter).padding(bottom = fabBottom + FabSize + 8.dp))
         }
 
         sheet?.let { open ->
@@ -558,36 +583,7 @@ internal fun FeedPost(
             if (post.kind == PostKind.Voice) {
                 VoiceRow(seconds = post.voiceSeconds ?: 0, playing = playing, onToggle = onListen)
             }
-            post.lastCorrection?.let { fix ->
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(c.okLight)
-                        .clickable(onClick = onCorrections)
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        stringResource(
-                            Res.string.feed_corrected_by,
-                            listOfNotNull(fix.author, fix.city).joinToString(" · "),
-                        ),
-                        style = Kiko.type.micro,
-                        color = c.okInk,
-                    )
-                    Text(
-                        buildAnnotatedString {
-                            withStyle(
-                                SpanStyle(textDecoration = TextDecoration.LineThrough, color = c.mid),
-                            ) { append(fix.original) }
-                            append("  ")
-                            withStyle(SpanStyle(color = c.okInk)) { append(fix.corrected) }
-                        },
-                        style = Kiko.type.caption,
-                    )
-                }
-            }
+            post.lastCorrection?.let { fix -> CorrectionBlock(fix, onCorrections) }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                 Text(
                     (if (post.liked) "♥ " else "♡ ") + post.likes,
@@ -667,16 +663,21 @@ internal fun VoiceRow(
                 modifier = Modifier.size(18.dp),
             )
         }
-        Row(
-            Modifier.weight(1f),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            WaveHeights.forEach { h ->
-                Box(Modifier.size(width = 3.dp, height = h.dp).background(c.primary.copy(alpha = 0.6f), CircleShape))
-            }
-        }
-        Text(clockDuration(seconds), style = Kiko.type.captionStrong, color = c.primaryDark)
+        val progress by rememberPlaybackProgress(playing, seconds)
+        VoiceBars(
+            WaveHeights,
+            progress,
+            playing,
+            played = c.primary,
+            rest = c.primary.copy(alpha = 0.45f),
+            modifier = Modifier.weight(1f),
+            gap = 3.dp,
+        )
+        Text(
+            clockDuration(if (playing) remainingSeconds(seconds, progress) else seconds),
+            style = Kiko.type.captionStrong,
+            color = c.primaryDark,
+        )
     }
 }
 
@@ -770,15 +771,24 @@ internal fun NoteCard(
                 color = c.soft,
             )
         }
-        Spacer(Modifier.height(10.dp))
-        Text(note.title, style = Kiko.type.name, color = if (note.read) c.mid else c.ink)
-        note.summary?.let {
-            Spacer(Modifier.height(4.dp))
-            Text(it, style = Kiko.type.caption, color = c.mid, maxLines = 2)
-        }
-        note.author?.let {
-            Spacer(Modifier.height(8.dp))
-            Text(stringResource(Res.string.feed_note_by, it, note.reviewers), style = Kiko.type.micro, color = c.soft)
+        // Titre, extrait et auteur groupés : la carte espace déjà ses blocs.
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(note.title, style = Kiko.type.name, color = if (note.read) c.mid else c.ink)
+            note.summary?.let {
+                Text(richText(it), style = Kiko.type.caption, color = c.mid, maxLines = 2)
+            }
+            note.author?.let { author ->
+                Text(
+                    if (note.reviewers > 0) {
+                        pluralStringResource(Res.plurals.feed_note_reviewed, note.reviewers, author, note.reviewers)
+                    } else {
+                        author
+                    },
+                    style = Kiko.type.micro,
+                    color = c.soft,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
         }
     }
 }
@@ -932,3 +942,6 @@ private fun PostCorrectionsSheet(
         )
     }
 }
+
+private val FabSize = 56.dp
+private val FabGap = 16.dp

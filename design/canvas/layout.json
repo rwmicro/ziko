@@ -1,0 +1,14 @@
+{
+  "_comment": "Origines des pages dans le monde unique. Les coordonnées internes de canvas.json sont conservées ; build.py ajoute simplement l'origine. Modifier ces valeurs pour déplacer une page.",
+  "padding": 60,
+  "pages": {
+    "p1": { "origin": [0, 0], "color": "#C8381A" },
+    "p2": { "origin": [2300, 0], "color": "#7B5EA7" },
+    "p3": { "origin": [0, 620], "color": "#2F6F8F" },
+    "p4": { "origin": [0, 2782], "color": "#0E9594" },
+    "p5": { "origin": [3400, 782], "color": "#B9822A" },
+    "p6": { "origin": [-720, 3356], "color": "#7D7166" },
+    "p7": { "origin": [5200, 3100], "color": "#8C5A9E" },
+    "p8": { "origin": [10000, 3100], "color": "#4B7F52" }
+  }
+}

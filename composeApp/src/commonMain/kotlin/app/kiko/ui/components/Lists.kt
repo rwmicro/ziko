@@ -1,6 +1,5 @@
 package app.kiko.ui.components
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,9 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -36,51 +32,6 @@ import app.kiko.resources.lesson_done
 import app.kiko.ui.theme.Kiko
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-
-/**
- * Drapeau d'une langue ou d'un pays, dessiné (les émojis drapeaux ne s'affichent
- * pas partout). Codes connus : fr, id, es, it, de, jp, mx. Sinon, le code en capitales.
- */
-@Composable
-fun KikoFlag(code: String, modifier: Modifier = Modifier, width: Dp = 22.dp) {
-    val height = width * 0.7f
-    val shape = RoundedCornerShape(3.dp)
-    val drawn = code.lowercase() in setOf("fr", "id", "es", "it", "de", "jp", "mx")
-    if (!drawn) {
-        Box(modifier.size(width, height).background(Kiko.colors.tint, shape), contentAlignment = Alignment.Center) {
-            Text(
-                code.uppercase().take(2),
-                style = Kiko.type.micro.copy(fontSize = Kiko.type.micro.fontSize * 0.7f),
-                color = Kiko.colors.mid,
-            )
-        }
-        return
-    }
-    Canvas(modifier.size(width, height).clip(shape)) {
-        val w = size.width
-        val h = size.height
-        fun vertical(colors: List<Color>) = colors.forEachIndexed { i, col ->
-            drawRect(col, Offset(w * i / colors.size, 0f), Size(w / colors.size + 0.5f, h))
-        }
-        fun horizontal(vararg parts: Pair<Color, Float>) {
-            var y = 0f
-            parts.forEach { (col, share) -> drawRect(col, Offset(0f, y), Size(w, h * share + 0.5f)); y += h * share }
-        }
-        when (code.lowercase()) {
-            "fr" -> vertical(listOf(Color(0xFF0055A4), Color.White, Color(0xFFEF4135)))
-            "it" -> vertical(listOf(Color(0xFF009246), Color.White, Color(0xFFCE2B37)))
-            "mx" -> vertical(listOf(Color(0xFF006847), Color.White, Color(0xFFCE1126)))
-            "id" -> horizontal(Color(0xFFCE1126) to 0.5f, Color.White to 0.5f)
-            "es" -> horizontal(Color(0xFFAA151B) to 0.25f, Color(0xFFF1BF00) to 0.5f, Color(0xFFAA151B) to 0.25f)
-            "de" -> horizontal(Color.Black to 1f / 3, Color(0xFFDD0000) to 1f / 3, Color(0xFFFFCE00) to 1f / 3)
-            "jp" -> {
-                drawRect(Color.White)
-                drawCircle(Color(0xFFBC002D), radius = h * 0.3f)
-            }
-        }
-        drawRect(Color.Black.copy(alpha = 0.08f), style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1f))
-    }
-}
 
 /**
  * Ligne de choix dans une liste (liste des langues) : drapeau, nom, précision à droite,
