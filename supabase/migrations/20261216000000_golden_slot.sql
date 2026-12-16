@@ -99,6 +99,9 @@ create index if not exists availability_blocks_user_idx
 
 alter table public.availability_blocks enable row level security;
 
+-- Les visiteurs non connectés n'y touchent jamais (contrôlé par tests/schema_lint.sql).
+revoke all on public.user_availabilities, public.availability_blocks from anon;
+
 create policy "users read their own blocks"
     on public.availability_blocks for select to authenticated
     using (user_id = auth.uid());

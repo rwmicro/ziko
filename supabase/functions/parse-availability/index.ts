@@ -86,7 +86,8 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (!fuseau) fuseau = profile?.time_zone || "UTC";
     if (!LANGS.has(langueInterface)) {
-      langueInterface = LANGS.has(profile?.ui_language) ? profile.ui_language : "fr";
+      const langueProfil = profile?.ui_language;
+      langueInterface = langueProfil && LANGS.has(langueProfil) ? langueProfil : "fr";
     }
   }
 
