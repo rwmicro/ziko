@@ -43,6 +43,9 @@ import app.kiko.resources.ago_now
 import app.kiko.resources.common_back
 import app.kiko.resources.common_close
 import app.kiko.ui.theme.Kiko
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.CancellationException
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Clock
@@ -71,6 +74,16 @@ fun KikoFullScreen(
     ) {
         Box(Modifier.widthIn(max = KikoReadingWidth).fillMaxSize(), content = content)
     }
+}
+
+/**
+ * Le retour du téléphone (bouton ou geste) appelle [onBack] tant que [enabled] : pour fermer un écran
+ * posé par-dessus un onglet. Le plus récemment affiché passe en premier.
+ */
+@Composable
+fun KikoBackHandler(enabled: Boolean = true, onBack: () -> Unit) {
+    val state = rememberNavigationEventState(currentInfo = NavigationEventInfo.None)
+    NavigationBackHandler(state = state, isBackEnabled = enabled, onBackCompleted = onBack)
 }
 
 /** Colonne qui défile, avec les marges des maquettes. */

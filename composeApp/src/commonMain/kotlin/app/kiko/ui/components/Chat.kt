@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -71,6 +73,8 @@ fun KikoChatHeader(
     onMore: (() -> Unit)? = null,
     sky: Brush? = null,
     onDark: Boolean = false,
+    /** Toucher l'avatar ou le prénom : la fiche de la personne. */
+    onProfile: (() -> Unit)? = null,
 ) {
     val c = Kiko.colors
     val ink = if (onDark) Color.White else c.ink
@@ -93,6 +97,13 @@ fun KikoChatHeader(
                     modifier = Modifier.size(22.dp),
                 )
             }
+            Row(
+                Modifier.weight(1f).then(
+                    if (onProfile != null) Modifier.clickable(role = Role.Button, onClick = onProfile) else Modifier,
+                ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
             KikoAvatar(name, size = 40.dp)
             Column(Modifier.weight(1f)) {
                 NameLine(name, verified, color = ink)
@@ -103,6 +114,7 @@ fun KikoChatHeader(
                     if (online) KikoOnlineDot()
                     Text(status, style = Kiko.type.micro, color = mid, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+            }
             }
             if (onCall != null) {
                 Box(
@@ -387,8 +399,9 @@ fun KikoChatRequestCard(
 }
 
 /**
- * Barre de saisie du chat (`.comp`) : champ arrondi et bouton d'envoi. [onHelp] : l'aide à
- * l'écriture, au bout du champ.
+ * Barre de saisie du chat, à la WhatsApp : un champ en pilule qui grandit avec le texte, avec la
+ * traduction ([onHelp]) et la photo ([onAttach]) au bout ; à droite un seul bouton rond, le micro
+ * quand le champ est vide ([onVoice]), l'envoi dès qu'il y a du texte.
  */
 @Composable
 fun KikoChatInput(
@@ -404,97 +417,101 @@ fun KikoChatInput(
     onHelpLongPress: (() -> Unit)? = null,
     /** La traduction du brouillon est en cours. */
     helpBusy: Boolean = false,
+    /** Le champ grandit avec le texte, jusqu'à [GROW_MAX_LINES] lignes ; sinon une seule ligne. */
+    grow: Boolean = false,
 ) {
     val c = Kiko.colors
+    val fieldShape = RoundedCornerShape(24.dp)
     Row(
-        modifier.fillMaxWidth().background(c.paper).padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier.fillMaxWidth().background(c.paper).padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        // Comme la maquette 16 : le micro à gauche, l'envoi toujours à droite.
-        if (onVoice != null) {
-            Box(
-                Modifier.size(36.dp).clickable(role = Role.Button, onClick = onVoice),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    KikoIcons.Mic,
-                    contentDescription = stringResource(Res.string.common_voice_message),
-                    tint = c.mid,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-        }
-        if (onAttach != null) {
-            Box(
-                Modifier.size(36.dp).clickable(role = Role.Button, onClick = onAttach),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    KikoIcons.Photo,
-                    contentDescription = stringResource(Res.string.chat_send_photo),
-                    tint = c.mid,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-        }
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             textStyle = Kiko.type.body.copy(color = c.ink),
             cursorBrush = SolidColor(c.primary),
+            maxLines = if (grow) GROW_MAX_LINES else 1,
             modifier = Modifier.weight(1f),
             decorationBox = { inner ->
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .height(46.dp)
-                        .background(c.surface, CircleShape)
-                        .border(2.dp, c.hair, CircleShape)
-                        .padding(start = 16.dp, end = if (onHelp != null) 4.dp else 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                        .heightIn(min = 48.dp)
+                        .background(c.surface, fieldShape)
+                        .border(1.dp, c.hair, fieldShape)
+                        .padding(start = 18.dp, end = 4.dp),
+                    verticalAlignment = Alignment.Bottom,
                 ) {
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    Box(
+                        Modifier.weight(1f).heightIn(min = 48.dp).padding(vertical = 12.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
                         if (value.isEmpty()) {
                             Text(placeholder, style = Kiko.type.body, color = c.soft, maxLines = 1)
                         }
                         inner()
                     }
                     if (onHelp != null) {
-                        Box(
-                            Modifier.size(38.dp).clip(CircleShape).combinedClickable(
-                                enabled = !helpBusy,
-                                role = Role.Button,
-                                onLongClick = onHelpLongPress,
-                                onClick = onHelp,
-                            ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                KikoIcons.Translate,
-                                contentDescription = stringResource(Res.string.write_help_action),
-                                tint = if (helpBusy) c.soft else c.primaryDark,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
+                        FieldIcon(
+                            KikoIcons.Translate,
+                            stringResource(Res.string.write_help_action),
+                            tint = if (helpBusy) c.soft else c.primaryDark,
+                            enabled = !helpBusy,
+                            onLongClick = onHelpLongPress,
+                            onClick = onHelp,
+                        )
+                    }
+                    if (onAttach != null) {
+                        val photo = stringResource(Res.string.chat_send_photo)
+                        FieldIcon(KikoIcons.Photo, photo, c.mid, onClick = onAttach)
                     }
                 }
             },
         )
         val canSend = value.isNotBlank()
+        val voice = onVoice.takeIf { !canSend }
         Box(
             Modifier
-                .size(46.dp)
-                .background(if (canSend) c.primaryFill else c.primaryFill.copy(alpha = 0.45f), CircleShape)
-                .clickable(enabled = canSend, role = Role.Button, onClick = onSend),
+                .size(48.dp)
+                .clip(CircleShape)
+                .background(if (canSend || voice != null) c.primaryFill else c.primaryFill.copy(alpha = 0.45f))
+                .clickable(enabled = canSend || voice != null, role = Role.Button, onClick = voice ?: onSend),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
-                KikoIcons.Send,
-                contentDescription = stringResource(Res.string.common_send),
+                if (voice != null) KikoIcons.Mic else KikoIcons.Send,
+                contentDescription =
+                    stringResource(if (voice != null) Res.string.common_voice_message else Res.string.common_send),
                 tint = c.onPrimary,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(22.dp),
             )
         }
     }
 }
+
+/** Une icône dans le champ de saisie, à droite du texte. */
+@Composable
+private fun FieldIcon(
+    icon: ImageVector,
+    label: String,
+    tint: Color,
+    enabled: Boolean = true,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .size(44.dp)
+            .padding(2.dp)
+            .clip(CircleShape)
+            .combinedClickable(enabled = enabled, role = Role.Button, onLongClick = onLongClick, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** Hauteur maximale du champ qui grandit, en lignes ; au-delà, le texte défile. */
+private const val GROW_MAX_LINES = 6

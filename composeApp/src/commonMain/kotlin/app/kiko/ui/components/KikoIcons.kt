@@ -14,6 +14,20 @@ import androidx.compose.ui.unit.dp
  * Fichier généré par tools/design/svg2kt.py.
  */
 object KikoIcons {
+
+    // Ajoutés à la main (Fil et notes) : même trait que les autres.
+    val Heart: ImageVector by lazy {
+        ImageVector.Builder("i-heart", 24.dp, 24.dp, 24f, 24f)
+            .addPath(addPathNodes("M 12 20 C 12 20 3.5 15 3.5 9.2 A 4.4 4.4 0 0 1 12 7.4 A 4.4 4.4 0 0 1 20.5 9.2 C 20.5 15 12 20 12 20 Z"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+            .build()
+    }
+
+    /** Le cœur plein, pour « j'aime » actif. */
+    val HeartFilled: ImageVector by lazy {
+        ImageVector.Builder("i-heart-filled", 24.dp, 24.dp, 24f, 24f)
+            .addPath(addPathNodes("M 12 20 C 12 20 3.5 15 3.5 9.2 A 4.4 4.4 0 0 1 12 7.4 A 4.4 4.4 0 0 1 20.5 9.2 C 20.5 15 12 20 12 20 Z"), fill = SolidColor(Color.Black), fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+            .build()
+    }
     val Back: ImageVector by lazy {
         ImageVector.Builder("i-back", 24.dp, 24.dp, 24f, 24f, autoMirror = true)
             .addPath(addPathNodes("M 15 5 l -7 7 7 7"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
@@ -103,7 +117,7 @@ object KikoIcons {
 
     val Phone: ImageVector by lazy {
         ImageVector.Builder("i-phone", 24.dp, 24.dp, 24f, 24f)
-            .addPath(addPathNodes("M 6 3.5 h 3 l 1.5 4.5 -2 1.5 a 11 11 0 0 0 6 6 l 1.5 -2 4.5 1.5 v 3 a 2 2 0 0 1 -2 2 A 15.5 15.5 0 0 1 4 5.5 a 2 2 0 0 1 2 -2 z"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+            .addPath(addPathNodes("M 21 16.4 v 2.7 a 1.9 1.9 0 0 1 -2.1 1.9 a 18.5 18.5 0 0 1 -8 -2.9 a 18.2 18.2 0 0 1 -5.6 -5.6 A 18.5 18.5 0 0 1 2.4 4.4 A 1.9 1.9 0 0 1 4.3 2.3 H 7 a 1.9 1.9 0 0 1 1.9 1.6 c 0.1 0.9 0.3 1.8 0.6 2.6 a 1.9 1.9 0 0 1 -0.4 2 L 7.9 9.7 a 15 15 0 0 0 5.6 5.6 l 1.2 -1.2 a 1.9 1.9 0 0 1 2 -0.4 c 0.8 0.3 1.7 0.5 2.6 0.6 A 1.9 1.9 0 0 1 21 16.4 Z"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
             .build()
     }
 
@@ -192,7 +206,13 @@ object KikoIcons {
 
     /** Absent des maquettes : une photo (cadre, soleil, colline). */
     val Photo: ImageVector by lazy {
-        line("photo", "M 4 6 h 16 v 13 H 4 Z", "M 8.5 10.5 a 1.5 1.5 0 1 0 0.01 0", "M 4 17 l 5 -4.5 4 3.5 3 -2.5 4 3.5")
+        line(
+            "photo",
+            "M 6 3.5 H 18 A 2.5 2.5 0 0 1 20.5 6 V 18 A 2.5 2.5 0 0 1 18 20.5" +
+                " H 6 A 2.5 2.5 0 0 1 3.5 18 V 6 A 2.5 2.5 0 0 1 6 3.5 Z",
+            "M 7.5 9 a 1.8 1.8 0 1 0 3.6 0 a 1.8 1.8 0 1 0 -3.6 0 Z",
+            "M 20.5 15 l -3.6 -3.6 a 1.8 1.8 0 0 0 -2.5 0 L 5 20.5",
+        )
     }
 
     /** `i-wave` : l'onde de « Vocal » (maquette 33). */

@@ -86,6 +86,7 @@ import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.guarded
 import app.kiko.ui.components.richText
 import app.kiko.ui.theme.Kiko
+import app.kiko.feed.FeedCounter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -163,22 +164,21 @@ internal fun NoteScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(
-                        (if (n.liked) "♥ " else "♡ ") + n.likes,
+                    FeedCounter(
+                        if (n.liked) KikoIcons.HeartFilled else KikoIcons.Heart,
+                        n.likes,
+                        if (n.liked) c.primary else c.mid,
+                        onClick = {
+                            val liked = !n.liked
+                            note = n.copy(liked = liked, likes = n.likes + if (liked) 1 else -1)
+                            scope.launch {
+                                guarded({ toast = it }) { learn.likeNote(n.id, liked) }?.let { count ->
+                                    note = note?.copy(likes = count)
+                                }
+                            }
+                        },
                         style = Kiko.type.bodyStrong,
-                        color = if (n.liked) c.primary else c.mid,
-                        modifier =
-                            Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .clickable(role = Role.Button) {
-                                    val liked = !n.liked
-                                    note = n.copy(liked = liked, likes = n.likes + if (liked) 1 else -1)
-                                    scope.launch {
-                                        guarded({ toast = it }) { learn.likeNote(n.id, liked) }?.let { count ->
-                                            note = note?.copy(likes = count)
-                                        }
-                                    }
-                                }.padding(8.dp),
+                        iconSize = 20.dp,
                     )
                     Spacer(Modifier.weight(1f))
                     KikoButton(

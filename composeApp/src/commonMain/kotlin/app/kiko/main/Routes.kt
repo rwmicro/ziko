@@ -10,6 +10,7 @@ import app.kiko.data.PathPartner
 import app.kiko.data.ProfileService
 import app.kiko.data.SalonService
 import app.kiko.feed.NewPostScreen
+import app.kiko.feed.PostScreen
 import app.kiko.learn.ImproveNoteScreen
 import app.kiko.learn.MissionScreen
 import app.kiko.learn.NoteScreen
@@ -54,6 +55,11 @@ internal sealed interface Route {
     ) : Route
 
     data object Salons : Route
+
+    /** Une publication ouverte depuis un profil, avec ses commentaires. */
+    data class Post(
+        val post: app.kiko.data.Post,
+    ) : Route
 }
 
 /** Ce que les écrans empilés peuvent demander à l'écran principal. */
@@ -122,7 +128,9 @@ internal fun RouteHost(
             )
         Route.Notebook -> NotebookScreen(learn, learning, actions.pop)
         Route.Proposals -> ProposalsScreen(learn, actions.pop)
-        Route.MyProfile -> MyProfileScreen(partnerService, feed, profile, firstName, actions.pop)
+        Route.MyProfile ->
+            MyProfileScreen(partnerService, feed, profile, firstName, actions.pop) { actions.push(Route.Post(it)) }
+        is Route.Post -> PostScreen(feed, route.post, actions.pop)
         Route.EditProfile -> EditProfileScreen(profile, actions.pop, actions.onProfileSaved)
         is Route.CallEnd ->
             CallEndScreen(

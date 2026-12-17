@@ -73,6 +73,8 @@ internal fun ProfileActivity(
     userId: String?,
     firstName: String,
     modifier: Modifier = Modifier,
+    /** Ouvrir une publication avec ses commentaires (null : les publications ne s'ouvrent pas). */
+    onOpenPost: ((Post) -> Unit)? = null,
 ) {
     val c = Kiko.colors
     val scope = rememberCoroutineScope()
@@ -219,8 +221,10 @@ internal fun ProfileActivity(
                         onLike = { like(post) },
                         onCorrect = {},
                         onCorrections = {},
+                        onComments = onOpenPost?.let { open -> { open(post) } },
                         onMore = null,
                         onListen = { listen(post) },
+                        onOpen = onOpenPost?.let { open -> { open(post) } },
                     )
                 }
             }

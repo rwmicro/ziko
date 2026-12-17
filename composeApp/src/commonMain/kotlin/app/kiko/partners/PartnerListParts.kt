@@ -44,7 +44,7 @@ internal fun PartnerItem(partner: Partner, now: Instant, onOpen: (Partner) -> Un
         meta = partner.metaLine(),
         verified = partner.verified,
         online = partner.isOnline(now),
-        flag = partner.countryCode ?: partner.nativeLanguage,
+        flag = partner.countryCode?.uppercase() ?: partner.nativeLanguage,
         tags = partner.commonInterests.take(2).map { KikoTagData(interestLabel(it), KikoTagStyle.Ok) },
         localTime = clock?.time,
         timeOfDay = clock?.moment ?: KikoTimeOfDay.Day,

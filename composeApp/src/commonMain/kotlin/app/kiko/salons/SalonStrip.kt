@@ -48,18 +48,21 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** En haut du Fil : les salons en direct, à écouter d'un toucher, et l'accès au programme. */
+/** En haut du Fil : les salons en direct dans la langue choisie, à écouter d'un toucher, et l'accès au programme. */
 @Composable
 internal fun SalonStrip(
     service: SalonService,
     onListen: (SalonSummary) -> Unit,
     onSeeAll: () -> Unit,
     modifier: Modifier = Modifier,
+    /** La langue choisie dans les onglets du Fil : seuls ses salons s'affichent. */
+    language: String? = null,
 ) {
-    var live by remember(service) { mutableStateOf<List<SalonSummary>>(emptyList()) }
+    var all by remember(service) { mutableStateOf<List<SalonSummary>>(emptyList()) }
+    val live = if (language == null) all else all.filter { it.language == language }
     LaunchedEffect(service) {
         while (true) {
-            live = runCatching { service.list() }.getOrNull()?.filter { it.live } ?: live
+            all = runCatching { service.list() }.getOrNull()?.filter { it.live } ?: all
             delay(RefreshEvery)
         }
     }

@@ -35,6 +35,7 @@ import app.kiko.data.MySettings
 import app.kiko.data.Partner
 import app.kiko.data.PartnerService
 import app.kiko.data.PathView
+import app.kiko.data.Post
 import app.kiko.data.ProfileService
 import app.kiko.data.ProfileStats
 import app.kiko.data.WeekView
@@ -287,6 +288,7 @@ internal fun MyProfileScreen(
     profile: ProfileService,
     firstName: String,
     onBack: () -> Unit,
+    onOpenPost: (Post) -> Unit,
 ) {
     var card by remember { mutableStateOf<Partner?>(null) }
     var error by remember { mutableStateOf<UiText?>(null) }
@@ -295,7 +297,14 @@ internal fun MyProfileScreen(
         val mine = card
         if (mine != null) {
             PartnerProfile(mine, onBack, onGreet = null) {
-                ProfileActivity(feed, profile, userId = null, firstName = mine.firstName, Modifier.padding(top = 8.dp))
+                ProfileActivity(
+                    feed,
+                    profile,
+                    userId = null,
+                    firstName = mine.firstName,
+                    Modifier.padding(top = 8.dp),
+                    onOpenPost = onOpenPost,
+                )
             }
         } else {
             Column(Modifier.fillMaxSize()) {

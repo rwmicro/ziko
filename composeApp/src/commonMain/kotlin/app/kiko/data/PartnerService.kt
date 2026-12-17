@@ -48,6 +48,8 @@ data class Partner(
     /** Photo de profil et couverture (bucket des médias du fil) ; null sans photo. */
     val avatarPath: String? = null,
     val coverPath: String? = null,
+    /** Le numéro de « Prénom#1234 », quand on l'a cherché ; null sinon. */
+    val tag: Int? = null,
 )
 
 /** Saluts gratuits restants avant la remise à zéro de 8 h (maquette 11). */
@@ -63,16 +65,33 @@ interface PartnerService {
     /** Ma propre fiche, telle que les autres la voient (« Voir mon profil »). */
     suspend fun myCard(): Partner
 
+    /**
+     * La fiche de l'autre personne d'une discussion (toucher l'en-tête du chat).
+     * Par défaut (démo) : retrouvée parmi les suggestions, par identifiant puis par prénom.
+     */
+    suspend fun conversationPartner(conversationId: String, partnerId: String, partnerName: String): Partner? =
+        suggestions().let { list ->
+            list.firstOrNull { it.id == partnerId } ?: list.firstOrNull { it.firstName == partnerName }
+        }
+
     /** Envoie un premier message : ouvre la demande de discussion. */
     suspend fun greet(partnerId: String, message: String)
 
     /** Note que la personne connectée est active, pour la pastille « en ligne ». */
     suspend fun markActive()
 
+    /** Mon numéro, pour « Prénom#1234 » ; null si le serveur ne répond pas. */
+    suspend fun myTag(): Int? = null
+
+    /** La personne désignée par « Prénom#1234 » ; null si personne (ou bloquée). */
+    suspend fun findByTag(name: String, tag: Int): Partner? = null
+
     /** J'ai ouvert la fiche de [partnerId] : la visite compte pour son écran « Visites du profil ». */
     suspend fun recordVisit(partnerId: String)
 }
 
+// Une fonction par appel au serveur : les regrouper cacherait seulement la correspondance.
+@Suppress("TooManyFunctions")
 class SupabasePartnerService(private val client: SupabaseClient) : PartnerService {
 
     override suspend fun suggestions(): List<Partner> = guard {
@@ -101,6 +120,16 @@ class SupabasePartnerService(private val client: SupabaseClient) : PartnerServic
             .first()
     }
 
+    override suspend fun conversationPartner(conversationId: String, partnerId: String, partnerName: String): Partner? =
+        guard {
+            client.postgrest.rpc("conversation_partner_card", buildJsonObject { put("p_conversation", conversationId) })
+                .decodeList<PartnerRow>()
+                .take(1)
+                .map { it.toPartner() }
+                .withPhotos()
+                .firstOrNull()
+        }
+
     /** Les photos ne passent pas par les fonctions de suggestion : on les lit dans les colonnes publiques. */
     private suspend fun List<Partner>.withPhotos(): List<Partner> {
         if (isEmpty()) return this
@@ -120,6 +149,29 @@ class SupabasePartnerService(private val client: SupabaseClient) : PartnerServic
                 put("greeting", message.trim())
             },
         )
+    }
+
+    override suspend fun myTag(): Int? = try {
+        client.postgrest.rpc("my_tag").decodeAs<Int?>()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    override suspend fun findByTag(name: String, tag: Int): Partner? = guard {
+        client.postgrest.rpc(
+            "find_partner_by_tag",
+            buildJsonObject {
+                put("p_name", name.trim())
+                put("p_tag", tag)
+            },
+        )
+            .decodeList<PartnerRow>()
+            .take(1)
+            .map { it.toPartner() }
+            .withPhotos()
+            .firstOrNull()
     }
 
     override suspend fun markActive() {
@@ -207,6 +259,7 @@ private data class PartnerRow(
     @SerialName("correction_preference") val correctionPreference: String? = null,
     val interests: List<String> = emptyList(),
     @SerialName("common_interests") val commonInterests: List<String> = emptyList(),
+    val tag: Int? = null,
 ) {
     fun toPartner() = Partner(
         id = id,
@@ -223,5 +276,6 @@ private data class PartnerRow(
         correction = correctionPreference,
         interests = interests,
         commonInterests = commonInterests,
+        tag = tag,
     )
 }

@@ -87,6 +87,7 @@ import app.kiko.resources.tag_natural
 import app.kiko.resources.tag_spelling
 import app.kiko.resources.time_at
 import app.kiko.ui.components.KikoAvatar
+import app.kiko.ui.components.KikoBackHandler
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoCheckRow
@@ -133,6 +134,8 @@ internal sealed interface ChatSheet {
 /** Voile et feuille du bas ; toucher le voile ferme. */
 @Composable
 internal fun BoxScope.SheetOverlay(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    // Le retour du téléphone ferme la feuille avant l'écran qui est dessous.
+    KikoBackHandler(onBack = onDismiss)
     Box(
         Modifier
             .matchParentSize()

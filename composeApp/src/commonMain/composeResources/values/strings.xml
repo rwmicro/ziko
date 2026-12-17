@@ -281,15 +281,7 @@
     <string name="gift_thanks">Un mois de Plus, c'est une belle façon de dire merci.</string>
     <string name="gift_three_months">3 mois</string>
     <string name="gift_title">Offrir</string>
-    <string name="greet_back_to_ideas">Revenir aux idées de Lézo</string>
-    <string name="greet_other_idea">Autre idée</string>
-    <string name="greet_own_label">Ton message, en %1$s si tu peux</string>
-    <string name="greet_sent_toast">Salut envoyé à %1$s. Tu le retrouves dans Discussions.</string>
-    <string name="greet_their_language">sa langue</string>
-    <string name="greet_tip">Une idée pour commencer :</string>
-    <string name="greet_tip_common">Vous aimez tous les deux : %1$s. Une idée pour commencer :</string>
     <string name="greet_title">Saluer %1$s</string>
-    <string name="greet_write_own">Écrire mon propre message</string>
     <string name="home_first_steps">Tes premiers pas</string>
     <string name="home_progress">1 sur 3 · environ 5 minutes</string>
     <string name="home_question">Quel plat de ton pays ferais-tu goûter à ton partenaire ?</string>
@@ -411,7 +403,6 @@
     <string name="offer_per_year_both">%1$s par an pour vous deux</string>
     <string name="onb_accept_terms">J'accepte les conditions d'utilisation et la politique de confidentialité</string>
     <string name="onb_account_title">Crée ton compte</string>
-    <string name="onb_available_beta">Disponibles pendant la bêta</string>
     <string name="onb_birth_date">Date de naissance</string>
     <string name="onb_city">Ville</string>
     <string name="onb_city_placeholder">Lyon, Bandung…</string>
@@ -426,7 +417,6 @@
     <string name="onb_correction_note">Tes partenaires verront ce choix, et les corrections que tu reçois le suivront. Tu le changes quand tu veux dans Réglages.</string>
     <string name="onb_create_account">Créer mon compte</string>
     <string name="onb_dd">JJ</string>
-    <string name="onb_during_beta">Pendant la bêta</string>
     <string name="onb_email">E-mail</string>
     <string name="onb_email_placeholder">toi@exemple.com</string>
     <string name="onb_email_private">Ton e-mail reste privé : il ne sert qu'à te connecter et à te prévenir en cas de besoin.</string>
@@ -462,7 +452,7 @@
     <string name="onb_selfie_subtitle">Un selfie avec un geste demandé au hasard. Il sert seulement à la vérification et n'est jamais affiché.</string>
     <string name="onb_selfie_title">Montre que c'est bien toi</string>
     <string name="onb_take_selfie">Prendre le selfie</string>
-    <string name="onb_target_subtitle">Pendant la bêta, l'app relie les francophones et les indonésiens.</string>
+    <string name="onb_target_subtitle">Une langue ou un dialecte : on te présentera des gens qui la parlent depuis toujours.</string>
     <string name="onb_target_title">Quelle langue veux-tu parler ?</string>
     <string name="onb_use_location">Utiliser ma position</string>
     <string name="onb_validate">Valider</string>
@@ -477,7 +467,7 @@
     <string name="partners_empty_title">Personne pour l'instant</string>
     <string name="partners_load_failed">Impossible de charger les partenaires</string>
     <string name="partners_loading">Lézo cherche tes partenaires…</string>
-    <string name="partners_search">Rechercher une langue, une ville</string>
+    <string name="partners_search">Langue, ville ou Prénom#1234</string>
     <string name="per_month">par mois</string>
     <string name="photo_invalid">Cette photo n'a pas pu être envoyée : choisis une image JPEG, PNG ou WebP de moins de 10 Mo.</string>
     <string name="photo_unreadable">Photo illisible</string>
@@ -851,7 +841,6 @@
     <string name="profile_reviews_empty">Pas encore d'avis. On peut en laisser un après un appel.</string>
     <string name="profile_rating">%1$s ★ en moyenne</string>
     <string name="partners_filter">Filtrer</string>
-    <string name="partners_filter_active">Filtres · %1$d</string>
     <string name="partners_filter_language">Langue qu'il parle</string>
     <string name="partners_filter_country">Pays</string>
     <string name="partners_filter_reset">Réinitialiser</string>
@@ -895,13 +884,10 @@
     <string name="edit_show_city_detail">Sinon, tes partenaires ne voient que ton pays.</string>
     <string name="partners_filter_available">Disponible</string>
     <string name="partners_filter_your_time">à ton heure</string>
-    <string name="partners_filter_evenings">Mes soirées</string>
     <string name="partners_filter_weekend">Le week-end</string>
     <string name="partners_filter_near">Décalage ≤ 3 h</string>
     <string name="partners_filter_country_hint">plusieurs choix possibles</string>
     <string name="partners_filter_country_search">Rechercher un pays</string>
-    <string name="partners_all_countries">Tous les pays</string>
-    <string name="partners_countries_count">%1$d pays</string>
     <string name="partners_available_chip">Dispo à mes heures</string>
     <string name="filter_corrections">Corrections</string>
     <string name="filter_streaks">Séries</string>
@@ -942,8 +928,8 @@
         <item quantity="one">%1$d jour de suite !</item>
         <item quantity="other">%1$d jours de suite !</item>
     </plurals>
-    <string name="daily_streak_reward_body">Tu gagnes un gel de série : il protège une série à deux le jour où tu n'as pas pu écrire.</string>
-    <string name="daily_streak_claim">Récupérer</string>
+    <string name="daily_streak_reward_body">Tu gagnes un gel : il sauve une série à deux si tu rates un jour.</string>
+    <string name="daily_streak_claim">Prendre mon gel</string>
     <string name="daily_streak_restart_title">C'est reparti, jour 1</string>
     <plurals name="daily_streak_restart_body">
         <item quantity="one">Ton record : %1$d jour. Tu peux le battre.</item>
@@ -1203,4 +1189,26 @@
     <string name="call_assist_err_quota">Tu as beaucoup utilisé l'aide en appel aujourd'hui. Réessaie demain !</string>
     <string name="call_assist_err_unavailable">L'aide en appel n'est pas disponible pour le moment.</string>
     <string name="call_assist_err_failed">Impossible de charger l'aide. Réessaie.</string>
+    <!-- Commentaires du Fil -->
+    <string name="feed_post_title">Publication</string>
+    <string name="feed_comments_empty">Pas encore de commentaire. Lance la discussion !</string>
+    <string name="feed_comment_placeholder">Écrire un commentaire…</string>
+    <string name="feed_comment_delete">Supprimer</string>
+    <string name="feed_comment_report">Signaler</string>
+    <string name="feed_comment_deleted">Commentaire supprimé.</string>
+    <string name="err_comment_too_many">Tu as beaucoup commenté aujourd\'hui. Reviens demain.</string>
+    <string name="err_comment_not_found">Ce commentaire n\'existe plus.</string>
+    <!-- Onglets de langue (Partenaires, Fil) -->
+    <string name="learning_tabs_add">Ajouter une langue</string>
+    <string name="learning_tabs_title">Les langues que tu apprends</string>
+    <string name="learning_tabs_hint">Chaque langue cochée devient un onglet, dans Partenaires et dans le Fil.</string>
+    <!-- Saluer, dans un écran de discussion -->
+    <string name="greet_wave">Envoyer un coucou</string>
+    <string name="greet_chat_hint">%1$s verra ton message dans ses demandes.</string>
+    <string name="greet_chat_status">Pas encore de discussion</string>
+    <string name="greet_sent_status">Message envoyé, en attente de réponse</string>
+    <string name="handle_searching">Recherche de %1$s…</string>
+    <string name="handle_not_found_title">Personne avec cet identifiant</string>
+    <string name="handle_not_found_message">Vérifie le prénom et les 4 chiffres de %1$s.</string>
+    <string name="common_copied">Copié</string>
 </resources>

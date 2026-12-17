@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -123,7 +125,8 @@ internal fun BubbleTranslation(state: MessageTranslation, outgoing: Boolean) {
     val ink = if (outgoing) c.onPrimary else c.ink
     val accent = if (outgoing) c.onPrimary.copy(alpha = 0.8f) else c.primaryDark
     Column(
-        Modifier.widthIn(min = 120.dp).padding(top = 6.dp),
+        // Aussi large que son contenu : le trait ne doit pas étirer la bulle jusqu'au bord.
+        Modifier.width(IntrinsicSize.Max).widthIn(min = 120.dp).padding(top = 6.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(ink.copy(alpha = 0.18f)))

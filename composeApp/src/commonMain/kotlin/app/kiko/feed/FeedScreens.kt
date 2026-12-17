@@ -57,6 +57,10 @@ import app.kiko.data.LearnService
 import app.kiko.data.NoteSummary
 import app.kiko.data.NoteTopic
 import app.kiko.data.Post
+import app.kiko.data.PostComment
+import app.kiko.partners.LearningLanguageTabs
+import app.kiko.partners.LearningTabs
+import app.kiko.partners.LearningTabsSheet
 import app.kiko.data.PostCorrection
 import app.kiko.data.PostKind
 import app.kiko.data.PostReportReason
@@ -131,6 +135,7 @@ import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoEmptyState
 import app.kiko.ui.components.KikoErrorText
 import app.kiko.ui.components.KikoFab
+import app.kiko.ui.components.KikoFullScreen
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLevelBadge
 import app.kiko.ui.components.KikoMascot
@@ -155,6 +160,9 @@ import app.kiko.ui.components.remainingSeconds
 import app.kiko.ui.components.rememberPlaybackProgress
 import app.kiko.ui.components.richText
 import app.kiko.ui.theme.Kiko
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -189,10 +197,18 @@ private sealed interface FeedSheet {
     data class Corrections(
         val post: Post,
     ) : FeedSheet
+
+    /** Choisir les langues en onglets (« + »). */
+    data object AddLanguage : FeedSheet
+
+    data class ReportComment(
+        val post: Post,
+        val comment: PostComment,
+    ) : FeedSheet
 }
 
 /**
- * L'onglet Fil (maquettes 9, 24 et 25) : la question du jour, les publications de ceux qui
+ * L'onglet Fil (maquettes 9, 24 et 25) : les publications de ceux qui
  * apprennent, les notes du blog. Au premier jour, sans partenaire ni mot au carnet, il devient
  * une liste de premiers pas.
  */
@@ -224,13 +240,15 @@ internal fun FeedTabScreen(
     var stats by remember { mutableStateOf<ProfileStats?>(null) }
     var error by remember { mutableStateOf<UiText?>(null) }
     var sheet by remember { mutableStateOf<FeedSheet?>(null) }
+    // La publication ouverte avec ses commentaires, par-dessus le Fil.
+    var opened by remember { mutableStateOf<Post?>(null) }
+    var threadReload by remember { mutableStateOf(0) }
     var toast by remember { mutableStateOf<UiText?>(null) }
     var busy by remember { mutableStateOf(false) }
     var reload by remember { mutableStateOf(0) }
     val media = remember { mutableStateMapOf<String, ByteArray>() }
     val player = rememberVoicePlayer()
     var playing by remember { mutableStateOf<String?>(null) }
-    val question = remember(learningLanguage) { DailyQuestions.of(learningLanguage) }
 
     LaunchedEffect(tab, refreshKey, reload) {
         error = null
@@ -285,6 +303,32 @@ internal fun FeedTabScreen(
         }
     }
 
+    // Une publication du Fil ; touchée, elle s'ouvre avec ses commentaires dessous.
+    @Composable
+    fun PostCard(
+        post: Post,
+        inThread: Boolean,
+    ) {
+        FeedPost(
+            post = post,
+            image =
+                post.mediaPath?.takeIf { post.kind == PostKind.Photo }?.let { path ->
+                    LaunchedEffect(path) {
+                        if (media[path] == null) guarded({}) { feed.media(path) }?.let { media[path] = it }
+                    }
+                    media[path]
+                },
+            playing = playing == post.id,
+            onLike = { like(post) },
+            onCorrect = { sheet = FeedSheet.Correct(post) },
+            onCorrections = { sheet = FeedSheet.Corrections(post) },
+            onComments = if (inThread) null else ({ opened = post }),
+            onMore = { sheet = FeedSheet.More(post) },
+            onListen = { listen(post) },
+            onOpen = if (inThread) null else ({ opened = post }),
+        )
+    }
+
     // Le crayon flotte 16 dp au-dessus de la barre d'onglets ; la liste garde assez de marge en bas
     // pour que le bouton « Corriger » du dernier post passe toujours au-dessus du crayon.
     val fabBottom = (if (bottomPadding > 0.dp) KikoBottomBarHeight else 0.dp) + FabGap
@@ -314,6 +358,10 @@ internal fun FeedTabScreen(
                         onSelect = { label -> tab = FilTab.entries[labels.indexOf(label).coerceAtLeast(0)] },
                         sentenceCase = true,
                     )
+                    // Les langues que j'apprends, comme sur Partenaires : les publications écrites dans celle choisie.
+                    if (tab == FilTab.ForYou || tab == FilTab.Partners) {
+                        LearningLanguageTabs(learningLanguage, onAdd = { sheet = FeedSheet.AddLanguage })
+                    }
                 }
             }
             error?.let { e ->
@@ -356,16 +404,13 @@ internal fun FeedTabScreen(
                         )
                     }
                 }
-                if (tab == FilTab.ForYou && question != null) {
-                    item {
-                        CompactQuestionOfDay(
-                            question,
-                            onAnswer = { onNewPost(question) },
-                            Modifier.widthIn(max = KikoReadingWidth),
-                        )
+                val language = LearningTabs.selected(learningLanguage)
+                val list =
+                    if (tab == FilTab.ForYou || tab == FilTab.Partners) {
+                        posts?.filter { it.language == language }
+                    } else {
+                        posts
                     }
-                }
-                val list = posts
                 val nothing = list?.isEmpty() == true && error == null
                 if (nothing && !firstDay) {
                     item {
@@ -379,26 +424,7 @@ internal fun FeedTabScreen(
                 }
                 items(list.orEmpty(), key = { it.id }) { post ->
                     Column(Modifier.widthIn(max = KikoReadingWidth)) {
-                        FeedPost(
-                            post = post,
-                            image =
-                                post.mediaPath?.takeIf { post.kind == PostKind.Photo }?.let { path ->
-                                    LaunchedEffect(path) {
-                                        if (media[path] ==
-                                            null
-                                        ) {
-                                            guarded({}) { feed.media(path) }?.let { media[path] = it }
-                                        }
-                                    }
-                                    media[path]
-                                },
-                            playing = playing == post.id,
-                            onLike = { like(post) },
-                            onCorrect = { sheet = FeedSheet.Correct(post) },
-                            onCorrections = { sheet = FeedSheet.Corrections(post) },
-                            onMore = { sheet = FeedSheet.More(post) },
-                            onListen = { listen(post) },
-                        )
+                        PostCard(post, inThread = false)
                         HorizontalDivider(color = c.hair)
                     }
                 }
@@ -426,6 +452,24 @@ internal fun FeedTabScreen(
 
         bottomBar()
 
+        opened?.let { start ->
+            // La version à jour (j'aime, compteur) si elle est encore dans la liste.
+            val post = posts?.firstOrNull { it.id == start.id } ?: start
+            KikoFullScreen {
+                PostThread(
+                    post = post,
+                    feed = feed,
+                    reloadKey = threadReload,
+                    onBack = { opened = null },
+                    onCountChange = { n ->
+                        posts = posts?.map { if (it.id == post.id) it.copy(comments = n) else it }
+                        opened = opened?.copy(comments = n)
+                    },
+                    onReport = { sheet = FeedSheet.ReportComment(post, it) },
+                ) { PostCard(post, inThread = true) }
+            }
+        }
+
         toast?.let {
             KikoToast(it.text(), Modifier.align(Alignment.BottomCenter).padding(bottom = fabBottom + FabSize + 8.dp))
         }
@@ -442,6 +486,7 @@ internal fun FeedTabScreen(
                                 scope.launch {
                                     guarded({ toast = it }) { feed.delete(open.post.id) }?.let {
                                         posts = posts?.filterNot { it.id == open.post.id }
+                                        if (opened?.id == open.post.id) opened = null
                                     }
                                 }
                             },
@@ -460,6 +505,7 @@ internal fun FeedTabScreen(
                                     if (done != null) {
                                         sheet = null
                                         toast = UiText.Res(Res.string.feed_report_sent, emptyList())
+                                        if (opened?.id == open.post.id) opened = null
                                         posts =
                                             posts?.filterNot {
                                                 it.id == open.post.id || (block && it.authorId == open.post.authorId)
@@ -500,6 +546,29 @@ internal fun FeedTabScreen(
                             onCancel = { sheet = null },
                         )
                     is FeedSheet.Corrections -> PostCorrectionsSheet(open.post, feed) { sheet = null }
+                    FeedSheet.AddLanguage -> LearningTabsSheet(learningLanguage) { sheet = null }
+                    is FeedSheet.ReportComment ->
+                        PostReportSheet(
+                            name = open.comment.authorName,
+                            busy = busy,
+                            onSend = { reason, details, block ->
+                                scope.launch {
+                                    busy = true
+                                    val done =
+                                        guarded({ toast = it }) {
+                                            feed.reportComment(open.comment.id, reason, details, block)
+                                        }
+                                    busy = false
+                                    if (done != null) {
+                                        toast = UiText.Res(Res.string.feed_report_sent, emptyList())
+                                        // Retour aux commentaires, rechargés sans celui signalé si l'auteur est bloqué.
+                                        sheet = null
+                                        threadReload++
+                                    }
+                                }
+                            },
+                            onCancel = { sheet = null },
+                        )
                 }
             }
         }
@@ -516,8 +585,12 @@ internal fun FeedPost(
     onLike: () -> Unit,
     onCorrect: () -> Unit,
     onCorrections: () -> Unit,
+    /** null : le compteur s'affiche sans ouvrir les commentaires. */
+    onComments: (() -> Unit)?,
     onMore: (() -> Unit)?,
     onListen: () -> Unit,
+    /** Toucher la publication l'ouvre avec ses commentaires (null : déjà ouverte). */
+    onOpen: (() -> Unit)? = null,
 ) {
     val c = Kiko.colors
     val translation = rememberPostTranslation(post)
@@ -528,7 +601,13 @@ internal fun FeedPost(
             agoLabel(post.createdAt),
             post.authorCity,
         ).joinToString(" · ")
-    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier)
+            .padding(vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         KikoAvatar(post.authorName, size = 44.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -585,22 +664,13 @@ internal fun FeedPost(
             }
             post.lastCorrection?.let { fix -> CorrectionBlock(fix, onCorrections) }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                Text(
-                    (if (post.liked) "♥ " else "♡ ") + post.likes,
-                    style = Kiko.type.captionStrong,
-                    color = if (post.liked) c.primary else c.mid,
-                    modifier =
-                        Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(role = Role.Button, onClick = onLike)
-                            .padding(4.dp),
+                FeedCounter(
+                    if (post.liked) KikoIcons.HeartFilled else KikoIcons.Heart,
+                    post.likes,
+                    if (post.liked) c.primary else c.mid,
+                    onLike,
                 )
-                Text(
-                    "◯ " + post.corrections,
-                    style = Kiko.type.captionStrong,
-                    color = c.mid,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onCorrections).padding(4.dp),
-                )
+                FeedCounter(KikoIcons.Chat, post.comments, c.mid, onComments)
                 if (translation.available) {
                     Text(
                         stringResource(
@@ -803,7 +873,7 @@ internal fun topicLabel(topic: NoteTopic): StringResource =
     }
 
 @Composable
-private fun PostMoreSheet(
+internal fun PostMoreSheet(
     post: Post,
     onReport: () -> Unit,
     onDelete: () -> Unit,
@@ -837,7 +907,7 @@ private fun PostMoreSheet(
 
 /** Signaler une publication (maquette 25) : une raison, bloquer en option, les règles du Fil. */
 @Composable
-private fun PostReportSheet(
+internal fun PostReportSheet(
     name: String,
     busy: Boolean,
     onSend: (PostReportReason, String?, Boolean) -> Unit,
@@ -899,7 +969,7 @@ private fun reasonLabel(r: PostReportReason): StringResource =
 
 /** Les corrections reçues par une publication. */
 @Composable
-private fun PostCorrectionsSheet(
+internal fun PostCorrectionsSheet(
     post: Post,
     feed: FeedService,
     onClose: () -> Unit,
@@ -945,3 +1015,4 @@ private fun PostCorrectionsSheet(
 
 private val FabSize = 56.dp
 private val FabGap = 16.dp
+

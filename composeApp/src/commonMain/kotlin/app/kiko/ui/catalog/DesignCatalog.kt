@@ -357,7 +357,7 @@ private fun FeedbackSection() = Section("Retours") {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         KikoMascot(size = 72.dp)
         KikoMascot(size = 72.dp, mood = KikoMascotMood.Yay)
-        listOf("fr", "id", "es", "it", "de", "jp", "mx").forEach { KikoFlag(it) }
+        listOf("fr", "id", "es", "it", "de", "ja", "MX").forEach { KikoFlag(it) }
     }
     // Une tête par ton : coucou, content, inquiet, panique, fête, triste, boude, dodo.
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -111,7 +111,7 @@ data class PartnerSheetFilter(
     val count: Int get() = languages.size + countries.size + availability.size
 
     fun matches(p: Partner, now: Instant, myZone: TimeZone = TimeZone.currentSystemDefault()): Boolean =
-        (languages.isEmpty() || p.nativeLanguage in languages) &&
+        (languages.isEmpty() || p.nativeLanguage in languages || p.learningLanguage in languages) &&
             (countries.isEmpty() || p.countryCode?.uppercase() in countries) &&
             availability.all { p.isAvailable(it, now, myZone) }
 }
@@ -153,30 +153,11 @@ fun countryFlag(code: String): String =
 
 private const val REGIONAL_LOW_A = 0xDDE6
 
-/** Le nom des pays francophones et de l'Indonésie ; les autres gardent leur code. */
+/** Le nom du pays dans la langue de l'appareil ([CountryNames]) ; inconnu, il garde son code. */
 fun countryName(code: String): String {
     val names = CountryNames[code.uppercase()] ?: return code.uppercase()
     return if (uiLanguage() == "id") names.second else names.first
 }
-
-private val CountryNames =
-    mapOf(
-        "FR" to ("France" to "Prancis"),
-        "BE" to ("Belgique" to "Belgia"),
-        "CH" to ("Suisse" to "Swiss"),
-        "LU" to ("Luxembourg" to "Luksemburg"),
-        "MC" to ("Monaco" to "Monako"),
-        "CA" to ("Canada" to "Kanada"),
-        "SN" to ("Sénégal" to "Senegal"),
-        "CI" to ("Côte d'Ivoire" to "Pantai Gading"),
-        "CM" to ("Cameroun" to "Kamerun"),
-        "MA" to ("Maroc" to "Maroko"),
-        "DZ" to ("Algérie" to "Aljazair"),
-        "TN" to ("Tunisie" to "Tunisia"),
-        "MG" to ("Madagascar" to "Madagaskar"),
-        "HT" to ("Haïti" to "Haiti"),
-        "ID" to ("Indonésie" to "Indonesia"),
-    )
 
 fun List<Partner>.filtered(
     filter: PartnerFilter,
