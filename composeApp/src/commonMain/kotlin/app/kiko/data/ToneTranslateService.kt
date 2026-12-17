@@ -1,6 +1,7 @@
 package app.kiko.data
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import app.kiko.Languages
 import app.kiko.notifications.LocalStore
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.functions.functions
@@ -57,6 +58,8 @@ class SupabaseToneTranslateService(private val client: SupabaseClient) : ToneTra
             buildJsonObject {
                 put("text", text.take(MAX_CHARS))
                 put("to", to)
+                // Le nom en clair, pour que le modèle reconnaisse les dialectes (« ary » : arabe marocain).
+                Languages.byCode(to)?.let { put("to_name", "${it.nameFr} (${it.nativeName})") }
                 put("ton", tone.wire)
             },
         )

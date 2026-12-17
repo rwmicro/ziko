@@ -46,6 +46,7 @@ import app.kiko.plus.PlusProfile
 import app.kiko.plus.PlusRoute
 import app.kiko.plus.goldRing
 import app.kiko.plus.memberCard
+import app.kiko.partners.HandleTag
 import app.kiko.resources.Res
 import app.kiko.resources.common_back
 import app.kiko.resources.me_city_time
@@ -127,6 +128,8 @@ internal fun MeTab(
     /** La série du jour ; null tant que le serveur n'a pas répondu. */
     dailyStreak: DailyStreak? = null,
     onDailyStreak: () -> Unit = {},
+    /** Mon numéro, pour « Prénom#1234 » ; null tant que le serveur n'a pas répondu. */
+    myTag: Int? = null,
 ) {
     val today = remember { Clock.System.todayIn(TimeZone.currentSystemDefault()) }
     val member = plus.isMember
@@ -149,7 +152,7 @@ internal fun MeTab(
             KikoIconButton(KikoIcons.Settings, stringResource(Res.string.me_settings), onSettings)
         }
         // Ordre de la maquette 31 : identité, deux boutons, langues, carnet, semaine, lignes.
-        MeIdentity(firstName.trim(), withWords, streaks, member, stats?.avatarPath)
+        MeIdentity(firstName.trim(), withWords, streaks, member, stats?.avatarPath, myTag)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             KikoButton(
                 stringResource(Res.string.me_edit_profile),
@@ -270,6 +273,8 @@ private fun MeIdentity(
     streaks: Int,
     member: Boolean,
     avatarPath: String?,
+    /** Mon numéro : « #0420 » à côté du prénom, un toucher copie « Martin#0420 ». */
+    tag: Int? = null,
 ) {
     val c = Kiko.colors
     val zone =
@@ -300,6 +305,7 @@ private fun MeIdentity(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
+                tag?.let { HandleTag(firstName, it) }
                 if (member) PlusBadge()
             }
             // « 📍 Lyon · il est 22:41 » ; sans ville, l'heure seule n'apprend rien sur son propre profil.

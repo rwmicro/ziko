@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.kiko.CefrLevel
 import app.kiko.Languages
+import app.kiko.matches
 import app.kiko.PRIVACY_POLICY_URL
 import app.kiko.chats.MediaFile
 import app.kiko.data.AccountException
@@ -67,7 +68,6 @@ import app.kiko.resources.level_c1
 import app.kiko.resources.me_sign_out
 import app.kiko.resources.onb_accept_terms
 import app.kiko.resources.onb_account_title
-import app.kiko.resources.onb_available_beta
 import app.kiko.resources.onb_birth_date
 import app.kiko.resources.onb_city
 import app.kiko.resources.onb_city_placeholder
@@ -82,7 +82,6 @@ import app.kiko.resources.onb_confirmation
 import app.kiko.resources.onb_correction_note
 import app.kiko.resources.onb_create_account
 import app.kiko.resources.onb_dd
-import app.kiko.resources.onb_during_beta
 import app.kiko.resources.onb_email
 import app.kiko.resources.onb_email_placeholder
 import app.kiko.resources.onb_email_private
@@ -580,17 +579,8 @@ private fun LanguageChoices(selected: String?, disabled: String?, onSelect: (Str
         Modifier.fillMaxWidth(),
         placeholder = stringResource(Res.string.onb_language_search),
     )
-    val shown = Languages.beta.filter {
-        query.isBlank() || listOf(
-            it.nameFr,
-            it.nameId,
-            it.nativeName,
-        ).any { name -> name.contains(query.trim(), ignoreCase = true) }
-    }
-    KikoSectionLabel(
-        stringResource(if (disabled == null) Res.string.onb_during_beta else Res.string.onb_available_beta),
-        Modifier.padding(top = 4.dp),
-    )
+    // Toutes les langues et dialectes : français et indonésien d'abord, puis par nom.
+    val shown = Languages.sorted().filter { it.matches(query) }
     Column {
         shown.forEach { language ->
             val isDisabled = language.code == disabled

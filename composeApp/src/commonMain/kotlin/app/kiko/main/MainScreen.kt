@@ -63,6 +63,7 @@ import app.kiko.notifications.UpcomingCall
 import app.kiko.notifications.WidgetBridge
 import app.kiko.notifications.rememberPushPermissionRequest
 import app.kiko.notifications.widgetSnapshot
+import app.kiko.partners.LearningTabs
 import app.kiko.partners.PartnersTab
 import app.kiko.plus.DemoPerksService
 import app.kiko.plus.PerksService
@@ -79,6 +80,7 @@ import app.kiko.salons.SalonMedia
 import app.kiko.salons.SalonStrip
 import app.kiko.resources.delete_failed
 import app.kiko.resources.note_proposal_sent
+import app.kiko.ui.components.KikoBackHandler
 import app.kiko.ui.components.KikoBottomBar
 import app.kiko.ui.components.KikoMainTabs
 import app.kiko.ui.components.KikoTab
@@ -240,6 +242,9 @@ fun MainScreen(
         settingsOpen = false
         routes.clear()
     }
+    // Mon identifiant « Prénom#1234 », montré dans Moi pour qu'on me retrouve.
+    var myTag by remember(partners) { mutableStateOf<Int?>(null) }
+    LaunchedEffect(partners) { myTag = partners.myTag() }
     val learning = summary.learningLanguage ?: learningLanguage
     val native = summary.nativeLanguage ?: nativeLanguage
     val openConversation: (String) -> Unit = { conv ->
@@ -292,11 +297,20 @@ fun MainScreen(
                         opened = openedPartner,
                         onOpen = { openedPartner = it },
                         contentPadding = PaddingValues(bottom = BarSpace),
-                        onGreeted = chatStore::reload,
+                        onGreeted = { partnerId ->
+                            scope.launch {
+                                chatStore.refresh()
+                                chatStore.conversations.firstOrNull { it.partnerId == partnerId }?.let {
+                                    openConversation(it.id)
+                                }
+                            }
+                        },
                         onGreetingLimit = { plusUi.greetingLimit = true },
                         bottomBar = { Box(Modifier.fillMaxSize()) { Bar(tabs, tab, selectTab) } },
                         feed = feed,
                         profile = profile,
+                        onOpenPost = { routes.add(Route.Post(it)) },
+                        learning = learning,
                     )
                 TabChats ->
                     ChatsTab(
@@ -305,6 +319,10 @@ fun MainScreen(
                         contentPadding = PaddingValues(bottom = BarSpace),
                         onFindPartners = { tab = TabPartners },
                         bottomBar = { Box(Modifier.fillMaxSize()) { Bar(tabs, tab, selectTab) } },
+                        partners = partners,
+                        feed = feed,
+                        profile = profile,
+                        onOpenPost = { routes.add(Route.Post(it)) },
                     )
                 TabFeed ->
                     FeedTabScreen(
@@ -325,6 +343,7 @@ fun MainScreen(
                                 salons,
                                 onListen = { salon.join(it.id) },
                                 onSeeAll = { routes.add(Route.Salons) },
+                                language = LearningTabs.selected(learning),
                             )
                         },
                     )
@@ -336,9 +355,12 @@ fun MainScreen(
                         bottomPadding = BarSpace,
                         onOpenConversation = openConversation,
                         onFindPartners = { selectTab(TabPartners) },
+                        learningLanguage = learning,
+                        onAnswerQuestion = { routes.add(Route.NewPost(it)) },
                     )
                 TabMe ->
                     MeTab(
+                        myTag = myTag,
                         firstName = name,
                         summary = summary,
                         streaks = chatStore.conversations.count { it.streak > 0 },
@@ -387,6 +409,8 @@ fun MainScreen(
 
             // Les écrans plein écran (note, parcours, publication, résumé d'appel…) couvrent l'onglet.
             routes.lastOrNull()?.let { route ->
+                // Le retour du téléphone ferme l'écran du dessus, comme sa flèche.
+                KikoBackHandler(onBack = routeActions.pop)
                 RouteHost(
                     route = route,
                     actions = routeActions,

@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kiko.data.DailyStreak
 import app.kiko.resources.Res
+import app.kiko.resources.common_close
 import app.kiko.resources.daily_streak_claim
 import app.kiko.resources.daily_streak_days
 import app.kiko.resources.daily_streak_gift
@@ -110,7 +111,7 @@ private fun BannerCard(streak: DailyStreak, onDismiss: () -> Unit, onOpen: () ->
     Column(
         Modifier
             .fillMaxWidth()
-            .background(if (streak.rewarded) c.sunLight else c.surface, shape)
+            .background(c.surface, shape)
             .border(2.dp, if (streak.rewarded) c.sun else c.hair, shape)
             .draggable(swipe, Orientation.Vertical)
             .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen)
@@ -123,15 +124,31 @@ private fun BannerCard(streak: DailyStreak, onDismiss: () -> Unit, onOpen: () ->
                 Text(bannerTitle(streak), style = Kiko.type.bodyStrong, color = c.ink)
                 Text(bannerDetail(streak), style = Kiko.type.caption, color = c.mid)
             }
+            if (streak.rewarded) {
+                // La bannière du cadeau ne remonte pas seule : on doit pouvoir la fermer sans la prendre.
+                Icon(
+                    KikoIcons.Close,
+                    contentDescription = stringResource(Res.string.common_close),
+                    tint = c.soft,
+                    modifier = Modifier
+                        .align(Alignment.Top)
+                        .size(32.dp)
+                        .clickable(role = Role.Button, onClick = onDismiss)
+                        .padding(8.dp),
+                )
+            }
         }
-        WeekStrip(streak)
         if (streak.rewarded) {
+            // Le titre dit déjà « 14 jours » : pas de frise ici, seulement l'action, en couleur principale.
             KikoButton(
                 stringResource(Res.string.daily_streak_claim),
                 onDismiss,
                 Modifier.fillMaxWidth(),
                 size = KikoButtonSize.Small,
+                keepCase = true,
             )
+        } else {
+            WeekStrip(streak)
         }
     }
 }
@@ -217,10 +234,11 @@ internal fun FlameBadge(days: Int, size: Dp = 46.dp, dim: Boolean = false, showC
 private fun GiftBadge() {
     val c = Kiko.colors
     Box(
-        Modifier.size(50.dp).background(c.sun, RoundedCornerShape(16.dp)),
+        // Couleurs de glace : le cadeau est un gel, pas une étoile.
+        Modifier.size(50.dp).background(FreezeLight, RoundedCornerShape(16.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        Snowflake(Color.White, 26.dp)
+        Snowflake(FreezeInk, 26.dp)
     }
 }
 

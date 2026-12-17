@@ -17,7 +17,7 @@
     <ID>CyclomaticComplexMethod:ChatSheets.kt$@Composable internal fun CallSheet( name: String, now: Instant, mine: TimeZone, theirs: TimeZone, onSend: (Instant, Int) -&gt; Unit, onCancel: () -&gt; Unit, onCallNow: (() -&gt; Unit)? = null, partnerId: String? = null, uiLanguage: String = "fr", goldenService: GoldenSlotService? = null, onEditAvailability: (() -&gt; Unit)? = null, )</ID>
     <ID>CyclomaticComplexMethod:ChatSheets.kt$@Composable internal fun CorrectSheet( message: ChatMessage, name: String, onSend: (String, String, List&lt;String&gt;) -&gt; Unit, onCancel: () -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:ChatsScreens.kt$@Composable private fun ChatList(store: ChatStore, contentPadding: PaddingValues, onFindPartners: () -&gt; Unit)</ID>
-    <ID>CyclomaticComplexMethod:ChatsScreens.kt$@Composable private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation)</ID>
+    <ID>CyclomaticComplexMethod:ChatsScreens.kt$@Composable private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation, onProfile: (() -&gt; Unit)? = null)</ID>
     <ID>CyclomaticComplexMethod:ChatsScreens.kt$@Composable private fun MessageItem( store: ChatStore, conv: Conversation, m: ChatMessage, zone: TimeZone, partnerZone: TimeZone, now: Instant, readUpTo: Instant?, playing: Boolean, onPlay: () -&gt; Unit, onLongPress: () -&gt; Unit, translation: MessageTranslation?, /** Mon message traduit avant l'envoi : ce que j'avais écrit. */ translatedFrom: String?, onToggleTranslation: (() -&gt; Unit)?, onCallNow: (() -&gt; Unit)? = null, onThreeRegisters: ((phrase: String, correction: String?, anchorId: String) -&gt; Unit)? = null, )</ID>
     <ID>CyclomaticComplexMethod:Choices.kt$@Composable fun KikoOption( text: String, selected: Boolean, onClick: () -&gt; Unit, modifier: Modifier = Modifier, detail: String? = null, leading: String? = null, enabled: Boolean = true, large: Boolean = false, )</ID>
     <ID>CyclomaticComplexMethod:GoldenSlotService.kt$DemoGoldenSlotService$override suspend fun parseAvailability( phrase: String, timeZone: String, uiLanguage: String, ): ParsedAvailabilityResult</ID>
@@ -87,7 +87,6 @@
     <ID>MaxLineLength:DemoChatService.kt$DemoChatService$msg("sari", "sari", "Bonjour Martin ! J'ai vu que tu aimes l'art. Tu connais des musées à Lyon ?", 40.minutes)</ID>
     <ID>MaxLineLength:DemoChatService.kt$DemoChatService$private</ID>
     <ID>MaxLineLength:DemoChatService.kt$DemoChatService$val sent = message.copy(senderId = myId, body = message.body.trim(), createdAt = Clock.System.now(), pending = false, failed = false)</ID>
-    <ID>MaxLineLength:DemoPartnerService.kt$DemoPartnerService$nativeLanguage = "id"</ID>
     <ID>MaxLineLength:DesignCatalog.kt$"Budi"</ID>
     <ID>MaxLineLength:DesignCatalog.kt$Box(Modifier.fillMaxWidth().height(44.dp).background(color, RoundedCornerShape(12.dp)).border(1.dp, Kiko.colors.hair, RoundedCornerShape(12.dp)))</ID>
     <ID>MaxLineLength:DesignCatalog.kt$KikoChatRequestCard("Dewi", "Halo ! Je cherche quelqu'un pour pratiquer le français le soir.", onAccept = {}, onDecline = {}, verified = true)</ID>

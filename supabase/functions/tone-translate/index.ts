@@ -45,10 +45,16 @@ Deno.serve(async (req) => {
   const { data: auth, error: authError } = await db.auth.getUser(bearer);
   if (authError || !auth.user) return json({ error: "unauthorized" }, 401);
 
-  const body = await req.json().catch(() => null) as { text?: unknown; to?: unknown; ton?: unknown } | null;
+  const body = await req.json().catch(() => null) as
+    | { text?: unknown; to?: unknown; to_name?: unknown; ton?: unknown }
+    | null;
   const text = typeof body?.text === "string" ? body.text.trim() : "";
   const to = typeof body?.to === "string" ? body.to : "";
   const ton = TONES.find((t) => t === body?.ton);
+  // Le nom de la langue envoyé par l'app (dialectes compris) ; borné, sans retour à la ligne.
+  const toName = typeof body?.to_name === "string"
+    ? body.to_name.replace(/[\r\n<>]/g, " ").trim().slice(0, 80)
+    : "";
   if (!text || text.length > MAX_CHARS) return json({ error: "text_length" }, 400);
   if (!/^[a-z]{2,3}$/.test(to)) return json({ error: "to_invalid" }, 400);
   if (!ton) return json({ error: "ton_invalid" }, 400);
@@ -59,7 +65,7 @@ Deno.serve(async (req) => {
 
   const userPrompt = [
     "<entree>",
-    `langue_cible: ${languageName(to)} (${to})`,
+    `langue_cible: ${toName || languageName(to)} (${to})`,
     `ton: ${ton}`,
     "message:",
     text,

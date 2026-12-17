@@ -58,6 +58,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import app.kiko.data.ComposeTranslateSettings
 import app.kiko.data.LocalGoldenSlot
 import app.kiko.data.LocalToneTranslate
+import app.kiko.data.Post
 import app.kiko.data.WritingTone
 import app.kiko.data.LocalThreeRegisters
 import app.kiko.data.MessageKind
@@ -142,6 +143,7 @@ import app.kiko.resources.time_at
 import app.kiko.resources.voice_too_short
 import app.kiko.resources.you
 import app.kiko.ui.components.KikoAvatar
+import app.kiko.ui.components.KikoBackHandler
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoCallCard
@@ -170,6 +172,14 @@ import app.kiko.ui.components.avatarImage
 import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.components.guarded
 import app.kiko.ui.theme.Kiko
+import app.kiko.i18n.UiText
+import app.kiko.ui.components.KikoFullScreen
+import app.kiko.feed.ProfileActivity
+import app.kiko.partners.PartnerProfile
+import app.kiko.data.ProfileService
+import app.kiko.data.FeedService
+import app.kiko.data.PartnerService
+import app.kiko.data.Partner
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import kotlin.time.Clock
@@ -194,11 +204,68 @@ fun ChatsTab(
     contentPadding: PaddingValues,
     onFindPartners: () -> Unit,
     bottomBar: @Composable () -> Unit = {},
+    /** Pour ouvrir la fiche de la personne depuis l'en-tête ; null : l'en-tête ne s'ouvre pas. */
+    partners: PartnerService? = null,
+    feed: FeedService? = null,
+    profile: ProfileService? = null,
+    /** Ouvrir une publication de la fiche, avec ses commentaires. */
+    onOpenPost: ((Post) -> Unit)? = null,
 ) {
     Box(Modifier.fillMaxSize()) {
         val open = store.open
         if (store.openId != null && open != null) {
-            ChatScreen(store, learn, open)
+            var shown by remember(open.id) { mutableStateOf<Partner?>(null) }
+            var profileError by remember(open.id) { mutableStateOf<UiText?>(null) }
+            val scope = rememberCoroutineScope()
+            val card = shown
+            // Le retour du téléphone : la fiche d'abord, puis la discussion vers la liste.
+            KikoBackHandler { if (shown != null) shown = null else store.close() }
+            if (card != null) {
+                // La fiche par-dessus la discussion ; retour : on revient au chat.
+                KikoFullScreen {
+                    PartnerProfile(card, onBack = { shown = null }, onGreet = null) {
+                        if (feed != null && profile != null) {
+                            ProfileActivity(
+                                feed,
+                                profile,
+                                card.id,
+                                card.firstName,
+                                Modifier.padding(top = 8.dp),
+                                onOpenPost = onOpenPost,
+                            )
+                        }
+                    }
+                }
+            } else {
+                ChatScreen(
+                    store,
+                    learn,
+                    open,
+                    onProfile = partners?.let { svc ->
+                        {
+                            scope.launch {
+                                profileError = null
+                                shown = guarded({ profileError = it }) {
+                                    svc.conversationPartner(open.id, open.partnerId, open.partnerName)
+                                }
+                            }
+                        }
+                    },
+                )
+                profileError?.let {
+                    LaunchedEffect(it) {
+                        delay(3000)
+                        profileError = null
+                    }
+                    KikoToast(
+                        it.text(),
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 20.dp, vertical = 90.dp)
+                            .safeDrawingPadding(),
+                    )
+                }
+            }
         } else {
             ChatList(store, contentPadding, onFindPartners)
             store.notice?.let {
@@ -417,7 +484,7 @@ private const val PENDING_ALPHA = 0.6f
 
 /** Une conversation : demande à accepter, demande en attente, ou chat ouvert. */
 @Composable
-private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation) {
+private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation, onProfile: (() -> Unit)? = null) {
     val c = Kiko.colors
     val zone = remember { TimeZone.currentSystemDefault() }
     val partnerZone = remember(conv.partnerTimeZone) { runCatching { TimeZone.of(conv.partnerTimeZone) }.getOrNull() }
@@ -546,6 +613,7 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                 onBack = store::close,
                 onCall = if (accepted) ({ sheet = ChatSheet.Call }) else null,
                 onMore = { sheet = ChatSheet.More },
+                onProfile = onProfile,
                 sky = period.brush,
                 onDark = period.onDark,
                 modifier = Modifier.windowInsetsPadding(

@@ -278,15 +278,7 @@
     <string name="gift_thanks">Sebulan Plus adalah cara yang manis untuk berterima kasih.</string>
     <string name="gift_three_months">3 bulan</string>
     <string name="gift_title">Hadiahkan</string>
-    <string name="greet_back_to_ideas">Kembali ke ide dari Lézo</string>
-    <string name="greet_other_idea">Ide lain</string>
-    <string name="greet_own_label">Pesanmu, dalam %1$s kalau bisa</string>
-    <string name="greet_sent_toast">Sapaan terkirim ke %1$s. Kamu bisa menemukannya di Obrolan.</string>
-    <string name="greet_their_language">bahasanya</string>
-    <string name="greet_tip">Ide untuk memulai:</string>
-    <string name="greet_tip_common">Kalian berdua suka: %1$s. Ide untuk memulai:</string>
     <string name="greet_title">Sapa %1$s</string>
-    <string name="greet_write_own">Tulis pesanku sendiri</string>
     <string name="home_first_steps">Langkah pertamamu</string>
     <string name="home_progress">1 dari 3 · sekitar 5 menit</string>
     <string name="home_question">Makanan apa dari negaramu yang ingin kamu kenalkan ke partnermu?</string>
@@ -402,7 +394,6 @@
     <string name="offer_per_year_both">%1$s per tahun untuk kalian berdua</string>
     <string name="onb_accept_terms">Aku menyetujui ketentuan penggunaan dan kebijakan privasi</string>
     <string name="onb_account_title">Buat akunmu</string>
-    <string name="onb_available_beta">Tersedia selama beta</string>
     <string name="onb_birth_date">Tanggal lahir</string>
     <string name="onb_city">Kota</string>
     <string name="onb_city_placeholder">Bandung, Lyon…</string>
@@ -417,7 +408,6 @@
     <string name="onb_correction_note">Partnermu akan melihat pilihan ini, dan koreksi yang kamu terima akan mengikutinya. Kamu bisa mengubahnya kapan saja di Pengaturan.</string>
     <string name="onb_create_account">Buat akunku</string>
     <string name="onb_dd">HH</string>
-    <string name="onb_during_beta">Selama beta</string>
     <string name="onb_email">Email</string>
     <string name="onb_email_placeholder">kamu@contoh.com</string>
     <string name="onb_email_private">Emailmu tetap privat: hanya dipakai untuk masuk dan memberi tahu kalau diperlukan.</string>
@@ -452,7 +442,7 @@
     <string name="onb_selfie_subtitle">Swafoto dengan gerakan yang diminta secara acak. Hanya dipakai untuk verifikasi dan tidak pernah ditampilkan.</string>
     <string name="onb_selfie_title">Tunjukkan bahwa ini memang kamu</string>
     <string name="onb_take_selfie">Ambil swafoto</string>
-    <string name="onb_target_subtitle">Selama beta, aplikasi ini menghubungkan penutur bahasa Prancis dan bahasa Indonesia.</string>
+    <string name="onb_target_subtitle">Bahasa atau dialek: kami akan mengenalkanmu pada penutur aslinya.</string>
     <string name="onb_target_title">Bahasa apa yang ingin kamu kuasai?</string>
     <string name="onb_use_location">Gunakan lokasiku</string>
     <string name="onb_validate">Konfirmasi</string>
@@ -467,7 +457,7 @@
     <string name="partners_empty_title">Belum ada siapa-siapa</string>
     <string name="partners_load_failed">Gagal memuat partner</string>
     <string name="partners_loading">Lézo sedang mencari partnermu…</string>
-    <string name="partners_search">Cari bahasa atau kota</string>
+    <string name="partners_search">Bahasa, kota, atau Nama#1234</string>
     <string name="per_month">per bulan</string>
     <string name="photo_invalid">Foto ini tidak bisa dikirim: pilih gambar JPEG, PNG, atau WebP di bawah 10 MB.</string>
     <string name="photo_unreadable">Foto tidak bisa dibuka</string>
@@ -836,7 +826,6 @@
     <string name="profile_reviews_empty">Belum ada ulasan. Ulasan bisa diberikan setelah panggilan.</string>
     <string name="profile_rating">rata-rata %1$s ★</string>
     <string name="partners_filter">Filter</string>
-    <string name="partners_filter_active">Filter · %1$d</string>
     <string name="partners_filter_language">Bahasa yang dikuasai</string>
     <string name="partners_filter_country">Negara</string>
     <string name="partners_filter_reset">Atur ulang</string>
@@ -878,13 +867,10 @@
     <string name="edit_show_city_detail">Kalau tidak, partnermu hanya melihat negaramu.</string>
     <string name="partners_filter_available">Waktu luang</string>
     <string name="partners_filter_your_time">menurut jammu</string>
-    <string name="partners_filter_evenings">Malam hariku</string>
     <string name="partners_filter_weekend">Akhir pekan</string>
     <string name="partners_filter_near">Selisih ≤ 3 jam</string>
     <string name="partners_filter_country_hint">bisa pilih beberapa</string>
     <string name="partners_filter_country_search">Cari negara</string>
-    <string name="partners_all_countries">Semua negara</string>
-    <string name="partners_countries_count">%1$d negara</string>
     <string name="partners_available_chip">Cocok dengan jamku</string>
     <string name="filter_corrections">Koreksi</string>
     <string name="filter_streaks">Beruntun</string>
@@ -921,8 +907,8 @@
     <plurals name="daily_streak_reward_title">
         <item quantity="other">%1$d hari berturut-turut!</item>
     </plurals>
-    <string name="daily_streak_reward_body">Kamu dapat satu pembeku runtunan: ia melindungi runtunan berdua saat kamu tidak sempat menulis.</string>
-    <string name="daily_streak_claim">Ambil</string>
+    <string name="daily_streak_reward_body">Kamu dapat satu pembeku: ia menyelamatkan runtunan berdua jika kamu melewatkan satu hari.</string>
+    <string name="daily_streak_claim">Ambil pembekuku</string>
     <string name="daily_streak_restart_title">Mulai lagi, hari ke-1</string>
     <plurals name="daily_streak_restart_body">
         <item quantity="other">Rekormu: %1$d hari. Kamu bisa memecahkannya.</item>
@@ -1178,4 +1164,26 @@
     <string name="call_assist_err_quota">Kamu sudah banyak memakai bantuan panggilan hari ini. Coba lagi besok!</string>
     <string name="call_assist_err_unavailable">Bantuan panggilan belum tersedia saat ini.</string>
     <string name="call_assist_err_failed">Gagal memuat bantuan. Coba lagi.</string>
+    <!-- Commentaires du Fil -->
+    <string name="feed_post_title">Postingan</string>
+    <string name="feed_comments_empty">Belum ada komentar. Mulai obrolannya!</string>
+    <string name="feed_comment_placeholder">Tulis komentar…</string>
+    <string name="feed_comment_delete">Hapus</string>
+    <string name="feed_comment_report">Laporkan</string>
+    <string name="feed_comment_deleted">Komentar dihapus.</string>
+    <string name="err_comment_too_many">Kamu sudah banyak berkomentar hari ini. Kembali besok.</string>
+    <string name="err_comment_not_found">Komentar ini sudah tidak ada.</string>
+    <!-- Onglets de langue (Partenaires, Fil) -->
+    <string name="learning_tabs_add">Tambah bahasa</string>
+    <string name="learning_tabs_title">Bahasa yang kamu pelajari</string>
+    <string name="learning_tabs_hint">Setiap bahasa yang dicentang menjadi tab, di Partner dan di Linimasa.</string>
+    <!-- Saluer, dans un écran de discussion -->
+    <string name="greet_wave">Kirim lambaian</string>
+    <string name="greet_chat_hint">%1$s akan melihat pesanmu di daftar permintaannya.</string>
+    <string name="greet_chat_status">Belum ada obrolan</string>
+    <string name="greet_sent_status">Pesan terkirim, menunggu balasan</string>
+    <string name="handle_searching">Mencari %1$s…</string>
+    <string name="handle_not_found_title">Tidak ada yang memakai ID ini</string>
+    <string name="handle_not_found_message">Periksa nama dan 4 angka pada %1$s.</string>
+    <string name="common_copied">Disalin</string>
 </resources>

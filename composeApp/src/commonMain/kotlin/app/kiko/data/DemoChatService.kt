@@ -46,6 +46,10 @@ class DemoChatService : ChatService {
             "maya", "Maya", ConversationStatus.Accepted, requestedByMe = true, verified = true,
             ago = 6.days, tz = "America/Toronto",
         ),
+        demo(
+            "fatima", "Fatima", ConversationStatus.Accepted, requestedByMe = true, verified = true,
+            ago = 30.minutes, streak = 3, tz = "Africa/Casablanca", native = "ary",
+        ),
     )
 
     private val corrected = msg("ayu", myId, "Saya suka film itu sangat.", 24.hours)
@@ -72,6 +76,9 @@ class DemoChatService : ChatService {
                 23.hours,
                 kind = MessageKind.CallProposal,
             ),
+            // Écrit en français, envoyé traduit (bulle « Traduit », l'original d'un double toucher).
+            msg("ayu", myId, "Aku baru saja nonton « Coco » lagi, dan aku menangis lagi 😅", 6.minutes)
+                .copy(originalText = "Je viens de revoir « Coco », et j'ai encore pleuré 😅"),
             msg("ayu", "ayu", "Ton indonésien est déjà bien !", 5.minutes),
             msg("ayu", "ayu", "Kemarin saya makan nasi goreng di pasar, enak sekali!", 4.minutes),
             msg("ayu", "ayu", "Tu fais quoi ce soir ?", 3.minutes),
@@ -91,6 +98,11 @@ class DemoChatService : ChatService {
         "dewi" to mutableListOf(
             msg("dewi", "dewi", "Salut ! Je vais à Lyon en mars, tu as des conseils ?", 5.hours),
         ),
+        "fatima" to mutableListOf(
+            msg("fatima", "fatima", "Salam Martin ! Tu as déjà goûté le msemen ?", 50.minutes),
+            msg("fatima", myId, "Jamais ! C'est quoi exactement ?", 45.minutes),
+            msg("fatima", "fatima", "Une crêpe feuilletée, on la mange au petit-déjeuner avec du miel 🍯", 30.minutes),
+        ),
         "maya" to mutableListOf(
             msg("maya", myId, "Halo Maya! Apa kabar di Kanada?", 7.days),
             msg("maya", "maya", "Baik ! Il fait -15 °C ici 🥶", 6.days + 20.hours),
@@ -98,7 +110,16 @@ class DemoChatService : ChatService {
         ),
     )
     private val readByMe =
-        mutableMapOf("ayu" to 5, "sari" to 0, "putri" to 2, "budi" to 1, "nadia" to 2, "dewi" to 0, "maya" to 3)
+        mutableMapOf(
+            "ayu" to 5,
+            "sari" to 0,
+            "putri" to 2,
+            "budi" to 1,
+            "nadia" to 2,
+            "dewi" to 0,
+            "maya" to 3,
+            "fatima" to 2,
+        )
 
     private fun nadiaMessages(): MutableList<ChatMessage> {
         val mine = msg("nadia", myId, "Saya sudah tinggal di Lyon sejak lima tahun.", 2.hours + 5.minutes)
@@ -130,10 +151,11 @@ class DemoChatService : ChatService {
         ago: Duration,
         streak: Int = 0,
         tz: String = Jakarta.id,
+        native: String = "id",
     ) = Conversation(
         id = id, status = status, requestedByMe = requestedByMe, partnerId = id, partnerName = name,
         partnerVerified = verified, partnerLastSeen = if (id == "ayu") now else now - 2.hours,
-        partnerTimeZone = tz, partnerNativeLanguage = "id",
+        partnerTimeZone = tz, partnerNativeLanguage = native,
         lastMessage = null, lastMessageMine = false, lastActivity = now - ago, unread = 0, streak = streak,
     )
 
@@ -142,6 +164,16 @@ class DemoChatService : ChatService {
 
     override suspend fun conversations(): List<Conversation> {
         delay(250)
+        // Un salut envoyé depuis Partenaires devient une demande, avec son message.
+        DemoGreetings.sent.forEach { (p, text) ->
+            if (conversations.none { it.id == p.id }) {
+                conversations +=
+                    demo(p.id, p.firstName, ConversationStatus.Requested, requestedByMe = true, verified = p.verified,
+                        ago = Duration.ZERO, tz = p.timeZone, native = p.nativeLanguage)
+                messages[p.id] = mutableListOf(msg(p.id, myId, text, Duration.ZERO))
+                readByMe[p.id] = 1
+            }
+        }
         val today = Clock.System.now().toLocalDateTime(TimeZone.UTC).date
         return conversations.map { c ->
             val list = messages[c.id].orEmpty()

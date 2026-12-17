@@ -53,7 +53,9 @@ import app.kiko.data.FeedService
 import app.kiko.data.GREETING_LIMIT_MESSAGE
 import app.kiko.data.GreetingQuota
 import app.kiko.data.Partner
+import app.kiko.data.parseHandle
 import app.kiko.data.PartnerService
+import app.kiko.data.Post
 import app.kiko.data.ProfileService
 import app.kiko.data.describe
 import app.kiko.feed.ProfileActivity
@@ -67,15 +69,7 @@ import app.kiko.resources.common_send
 import app.kiko.resources.common_sending
 import app.kiko.resources.counter
 import app.kiko.resources.err_unknown_short
-import app.kiko.resources.greet_back_to_ideas
-import app.kiko.resources.greet_other_idea
-import app.kiko.resources.greet_own_label
-import app.kiko.resources.greet_sent_toast
-import app.kiko.resources.greet_their_language
-import app.kiko.resources.greet_tip
-import app.kiko.resources.greet_tip_common
 import app.kiko.resources.greet_title
-import app.kiko.resources.greet_write_own
 import app.kiko.resources.interest_in_common
 import app.kiko.resources.name_age
 import app.kiko.resources.native_lower
@@ -83,14 +77,10 @@ import app.kiko.resources.no_call_before_partners
 import app.kiko.resources.no_results_message
 import app.kiko.resources.no_results_title
 import app.kiko.resources.online_lower
-import app.kiko.resources.partners_all_countries
-import app.kiko.resources.partners_available_chip
 import app.kiko.resources.partners_available_now
-import app.kiko.resources.partners_countries_count
 import app.kiko.resources.partners_empty_message
 import app.kiko.resources.partners_empty_title
 import app.kiko.resources.partners_filter
-import app.kiko.resources.partners_filter_active
 import app.kiko.resources.partners_later
 import app.kiko.resources.partners_load_failed
 import app.kiko.resources.partners_loading
@@ -98,6 +88,7 @@ import app.kiko.resources.partners_search
 import app.kiko.resources.tab_partners
 import app.kiko.resources.time_at_with_moment
 import app.kiko.ui.components.KikoAvatar
+import app.kiko.ui.components.KikoBackHandler
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
 import app.kiko.ui.components.KikoButtonStyle
@@ -105,6 +96,9 @@ import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoEmptyState
 import app.kiko.ui.components.KikoFilterChips
 import app.kiko.ui.components.KikoFlag
+import app.kiko.ui.components.KikoFullScreen
+import app.kiko.ui.components.KikoChip
+import app.kiko.chats.SheetOverlay
 import app.kiko.ui.components.KikoIconButton
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLevelBadge
@@ -152,15 +146,21 @@ fun PartnersTab(
     opened: Partner?,
     onOpen: (Partner?) -> Unit,
     contentPadding: PaddingValues,
-    onGreeted: () -> Unit = {},
+    /** Le salut est parti : [partnerId] pour ouvrir la discussion. */
+    onGreeted: (partnerId: String) -> Unit = {},
     /** La limite de saluts gratuits est atteinte (maquette 11). */
     onGreetingLimit: () -> Unit = {},
     bottomBar: @Composable () -> Unit = {},
     /** Publications et avis montrés sur la fiche (maquette 12) ; sans eux, la fiche s'arrête aux intérêts. */
     feed: FeedService? = null,
     profile: ProfileService? = null,
+    /** Ouvrir une publication de la fiche, avec ses commentaires. */
+    onOpenPost: ((Post) -> Unit)? = null,
+    /** La langue que j'apprends : le premier onglet. */
+    learning: String = "id",
 ) {
     val scope = rememberCoroutineScope()
+    var addingLanguage by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     var load by remember { mutableStateOf<PartnersLoad>(PartnersLoad.Loading) }
     var greeting by remember { mutableStateOf<Partner?>(null) }
@@ -190,9 +190,18 @@ fun PartnersTab(
 
     Box(Modifier.fillMaxSize()) {
         if (opened != null) {
+            // Le retour du téléphone ferme la fiche, comme la flèche.
+            KikoBackHandler { onOpen(null) }
             PartnerProfile(opened, onBack = { onOpen(null) }, onGreet = { greeting = opened }) {
                 if (feed != null && profile != null) {
-                    ProfileActivity(feed, profile, opened.id, opened.firstName, Modifier.padding(top = 8.dp))
+                    ProfileActivity(
+                        feed,
+                        profile,
+                        opened.id,
+                        opened.firstName,
+                        Modifier.padding(top = 8.dp),
+                        onOpenPost = onOpenPost,
+                    )
                 }
             }
         } else {
@@ -203,9 +212,11 @@ fun PartnersTab(
                 onOpen = { onOpen(it) },
                 onGreet = { greeting = it },
                 sheet = sheetFilter,
-                onSheetChange = { sheetFilter = it },
                 onOpenFilters = { filtersOpen = true },
                 quota = quota,
+                learning = learning,
+                onAddLanguage = { addingLanguage = true },
+                findByTag = service::findByTag,
             )
         }
 
@@ -215,7 +226,11 @@ fun PartnersTab(
         // Le panneau couvre la liste : on ne peut pas ouvrir une fiche tant qu'il est là.
         PartnerFilterHost(
             open = filtersOpen,
-            partners = (load as? PartnersLoad.Ready)?.partners,
+            // Le panneau compte parmi les personnes de l'onglet de langue choisi.
+            partners =
+                (load as? PartnersLoad.Ready)?.partners?.filter {
+                    it.nativeLanguage == LearningTabs.selected(learning)
+                },
             current = sheetFilter,
             onApply = {
                 sheetFilter = it
@@ -224,38 +239,42 @@ fun PartnersTab(
             onDismiss = { filtersOpen = false },
         )
 
+        if (addingLanguage) {
+            SheetOverlay(onDismiss = { addingLanguage = false }) {
+                LearningTabsSheet(learning) { addingLanguage = false }
+            }
+        }
+
         toast?.let {
             KikoToast(it, Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 12.dp))
         }
 
         greeting?.let { partner ->
-            GreetSheet(
-                partner = partner,
-                onDismiss = { greeting = null },
-                onSend = send@{ text ->
-                    try {
-                        service.greet(partner.id, text)
-                    } catch (e: AccountException) {
-                        if ((e as? AccountException)?.text != GREETING_LIMIT_MESSAGE) throw e
-                        greeting = null
-                        onGreetingLimit()
-                        return@send
-                    }
-                    onGreeted()
-                    greetedCount++
-                    greeting = null
-                    onOpen(null)
-                    toast = getString(Res.string.greet_sent_toast, partner.firstName)
-                    val current = load
-                    if (current is PartnersLoad.Ready) {
-                        load =
-                            PartnersLoad.Ready(
-                                current.partners.filterNot { it.id == partner.id },
-                            )
-                    }
-                },
-                scopeLaunch = { block -> scope.launch { block() } },
-            )
+            // Saluer : un écran de discussion encore vide, par-dessus la liste et la fiche.
+            KikoFullScreen {
+                GreetChat(
+                    partner = partner,
+                    onBack = { greeting = null },
+                    onSend = send@{ text ->
+                        try {
+                            service.greet(partner.id, text)
+                        } catch (e: AccountException) {
+                            if (e.text != GREETING_LIMIT_MESSAGE) throw e
+                            greeting = null
+                            onGreetingLimit()
+                            return@send
+                        }
+                        greetedCount++
+                        val current = load
+                        if (current is PartnersLoad.Ready) {
+                            load = PartnersLoad.Ready(current.partners.filterNot { it.id == partner.id })
+                        }
+                        // La discussion s'ouvre dans Discussions dès qu'elle existe.
+                        onGreeted(partner.id)
+                    },
+                    scopeLaunch = { block -> scope.launch { block() } },
+                )
+            }
         }
     }
 }
@@ -268,11 +287,14 @@ private fun PartnerList(
     onOpen: (Partner) -> Unit,
     onGreet: (Partner) -> Unit,
     sheet: PartnerSheetFilter,
-    onSheetChange: (PartnerSheetFilter) -> Unit,
     onOpenFilters: () -> Unit,
     quota: GreetingQuota?,
+    learning: String,
+    onAddLanguage: () -> Unit,
+    findByTag: suspend (String, Int) -> Partner?,
 ) {
     var query by remember { mutableStateOf("") }
+    val handle = parseHandle(query)
     val now = Clock.System.now()
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
@@ -302,7 +324,12 @@ private fun PartnerList(
             Modifier.fillMaxWidth(),
             placeholder = stringResource(Res.string.partners_search),
         )
-        PartnerChips(load, sheet, onSheetChange, onOpenFilters)
+        PartnerChips(learning, onAddLanguage)
+        // « Putri#1234 » : on cherche cette personne précise, parmi tout Ziko.
+        if (handle != null) {
+            HandleResult(handle, findByTag, contentPadding, now, onOpen, onGreet)
+            return@Column
+        }
         when (load) {
             PartnersLoad.Loading ->
                 Box(
@@ -319,7 +346,10 @@ private fun PartnerList(
                     onAction = onRetry,
                 )
             is PartnersLoad.Ready -> {
-                val shown = load.partners.filtered(PartnerFilter.All, query, now, sheet)
+                // L'onglet choisi : ceux dont c'est la langue natale.
+                val tab = LearningTabs.selected(learning)
+                val shown =
+                    load.partners.filter { it.nativeLanguage == tab }.filtered(PartnerFilter.All, query, now, sheet)
                 if (shown.isEmpty()) {
                     if (load.partners.isEmpty()) {
                         KikoEmptyState(
@@ -362,62 +392,13 @@ private fun PartnerList(
 }
 
 /**
- * Les trois pastilles de la maquette 10 : la langue et les pays ouvrent le panneau Filtrer,
- * « Dispo à mes heures » garde ceux qui sont réveillés pendant mes soirées.
+ * En haut de la liste : un onglet par langue que j'apprends (« + » en ajoute).
+ * Les pays, les langues parlées et « Dispo à mes heures » sont dans le panneau Filtrer.
  */
 @Composable
-private fun PartnerChips(
-    load: PartnersLoad,
-    sheet: PartnerSheetFilter,
-    onSheetChange: (PartnerSheetFilter) -> Unit,
-    onOpenFilters: () -> Unit,
-) {
-    // Plusieurs langues choisies : « Filtres · 2 », sans drapeau.
-    val languageCode =
-        if (sheet.languages.size > 1) {
-            null
-        } else {
-            sheet.languages.singleOrNull() ?: (load as? PartnersLoad.Ready)?.partners?.firstOrNull()?.nativeLanguage
-        }
-    val languageLabel = languageChipLabel(languageCode, sheet.languages.size)
-    val countryLabel = countryChipLabel(sheet.countries)
-    val availableLabel = stringResource(Res.string.partners_available_chip)
-    val evenings = Availability.Evenings in sheet.availability
-    KikoFilterChips(
-        options = listOf(languageLabel, countryLabel, availableLabel),
-        selected = languageLabel,
-        onSelect = { label ->
-            if (label == availableLabel) {
-                onSheetChange(sheet.copy(availability = sheet.availability.toggle(Availability.Evenings)))
-            } else {
-                onOpenFilters()
-            }
-        },
-        dropdowns = setOf(languageLabel, countryLabel),
-        alsoSelected = buildSet {
-            if (sheet.countries.isNotEmpty()) add(countryLabel)
-            if (evenings) add(availableLabel)
-        },
-        flags = listOfNotNull(languageCode?.let { languageLabel to it }).toMap(),
-        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-    )
+private fun PartnerChips(learning: String, onAddLanguage: () -> Unit) {
+    LearningLanguageTabs(learning, onAddLanguage, Modifier.padding(top = 12.dp, bottom = 4.dp))
 }
-
-@Composable
-private fun languageChipLabel(code: String?, chosen: Int): String =
-    when {
-        chosen > 1 -> stringResource(Res.string.partners_filter_active, chosen)
-        code != null -> Languages.byCode(code)?.displayName() ?: code.uppercase()
-        else -> stringResource(PartnerFilter.All.label)
-    }
-
-@Composable
-private fun countryChipLabel(countries: Set<String>): String =
-    when (countries.size) {
-        0 -> stringResource(Res.string.partners_all_countries)
-        1 -> countryName(countries.single())
-        else -> stringResource(Res.string.partners_countries_count, countries.size)
-    }
 
 /** La nuit (ou un fuseau inconnu, peint en nuit) : étoiles et lune par-dessus le fond. */
 private fun skyDecor(moment: KikoTimeOfDay?, sky: Color): Modifier =
@@ -608,142 +589,3 @@ private fun LanguagePill(
     }
 }
 
-/** Feuille « Saluer » : Lézo propose une idée dans la langue du partenaire, ou on écrit soi-même. */
-@Composable
-private fun GreetSheet(
-    partner: Partner,
-    onDismiss: () -> Unit,
-    onSend: suspend (String) -> Unit,
-    scopeLaunch: (suspend () -> Unit) -> Unit,
-) {
-    val ideas = remember(partner.id) { icebreakersFor(partner.commonInterests) }
-    var index by remember(partner.id) { mutableIntStateOf(0) }
-    var custom by remember(partner.id) { mutableStateOf<String?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val idea = ideas[index % ideas.size]
-    val message = custom ?: idea.textIn(partner.nativeLanguage)
-
-    fun send() {
-        if (busy || message.isBlank()) return
-        busy = true
-        error = null
-        scopeLaunch {
-            try {
-                onSend(message)
-            } catch (e: AccountException) {
-                error = e.describe()
-            } finally {
-                busy = false
-            }
-        }
-    }
-
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.45f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { if (!busy) onDismiss() },
-        )
-        KikoSheet(
-            stringResource(Res.string.greet_title, partner.firstName),
-            counter =
-                if (custom == null) {
-                    stringResource(
-                        Res.string.counter,
-                        index % ideas.size + 1,
-                        ideas.size,
-                    )
-                } else {
-                    null
-                },
-            modifier =
-                Modifier
-                    .align(
-                        Alignment.BottomCenter,
-                    ).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
-        ) {
-            if (custom == null) {
-                val topic = idea.topic
-                KikoTip(
-                    if (topic != null) {
-                        stringResource(Res.string.greet_tip_common, interestLabel(topic).lowercase())
-                    } else {
-                        stringResource(Res.string.greet_tip)
-                    },
-                )
-                KikoCard(Modifier.fillMaxWidth()) {
-                    if (topic != null) {
-                        KikoTag(
-                            stringResource(Res.string.interest_in_common, interestLabel(topic)),
-                            style = KikoTagStyle.Ok,
-                        )
-                    }
-                    Text(
-                        idea.textIn(partner.nativeLanguage),
-                        style = Kiko.type.name.copy(fontWeight = FontWeight.ExtraBold),
-                        color = Kiko.colors.ink,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                    if (partner.learningLanguage != partner.nativeLanguage) {
-                        Text(
-                            idea.textIn(partner.learningLanguage),
-                            style = Kiko.type.caption,
-                            color = Kiko.colors.mid,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    KikoButton(
-                        stringResource(Res.string.greet_other_idea),
-                        { index++ },
-                        Modifier.weight(1f),
-                        style = KikoButtonStyle.White,
-                        enabled = !busy,
-                    )
-                    KikoButton(
-                        stringResource(if (busy) Res.string.common_sending else Res.string.common_send),
-                        ::send,
-                        Modifier.weight(1f),
-                        enabled = !busy,
-                    )
-                }
-                KikoLinkButton(
-                    stringResource(Res.string.greet_write_own),
-                    { custom = idea.textIn(partner.nativeLanguage) },
-                    Modifier.align(Alignment.CenterHorizontally),
-                )
-            } else {
-                val language =
-                    Languages
-                        .byCode(
-                            partner.nativeLanguage,
-                        )?.inSentence() ?: stringResource(Res.string.greet_their_language)
-                KikoTextField(
-                    value = custom.orEmpty(),
-                    onValueChange = { custom = it.take(500) },
-                    label = stringResource(Res.string.greet_own_label, language),
-                    singleLine = false,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                KikoButton(
-                    stringResource(if (busy) Res.string.common_sending else Res.string.common_send),
-                    ::send,
-                    Modifier.fillMaxWidth(),
-                    enabled = !busy && message.isNotBlank(),
-                )
-                KikoLinkButton(
-                    stringResource(Res.string.greet_back_to_ideas),
-                    { custom = null },
-                    Modifier.align(Alignment.CenterHorizontally),
-                )
-            }
-            error?.let { Text(it, style = Kiko.type.captionStrong, color = Kiko.colors.error) }
-        }
-    }
-}

@@ -40,14 +40,16 @@ import app.kiko.resources.partners_filter_available
 import app.kiko.resources.partners_filter_country
 import app.kiko.resources.partners_filter_country_hint
 import app.kiko.resources.partners_filter_country_search
-import app.kiko.resources.partners_filter_evenings
+import app.kiko.resources.partners_available_chip
 import app.kiko.resources.partners_filter_language
 import app.kiko.resources.partners_filter_near
 import app.kiko.resources.partners_filter_reset
 import app.kiko.resources.partners_filter_show
 import app.kiko.resources.partners_filter_weekend
 import app.kiko.resources.partners_filter_your_time
+import app.kiko.ui.components.CheckItem
 import app.kiko.ui.components.KikoButton
+import app.kiko.ui.components.KikoCheckList
 import app.kiko.ui.components.KikoChip
 import app.kiko.ui.components.KikoDivider
 import app.kiko.ui.components.KikoFlag
@@ -77,7 +79,17 @@ internal fun PartnerFilterSheet(
     var draft by remember(current) { mutableStateOf(current) }
     var countryQuery by remember { mutableStateOf("") }
     val now = Clock.System.now()
-    val languages = partners.map { it.nativeLanguage }.distinct()
+    // Les langues parlées : natale ou apprise, avec le nombre de personnes qui la parlent.
+    val languageCounts =
+        partners
+            .flatMap { listOfNotNull(it.nativeLanguage, it.learningLanguage).distinct() }
+            .groupingBy { it }
+            .eachCount()
+    val languages =
+        languageCounts.keys.sortedWith(
+            compareByDescending<String> { languageCounts.getValue(it) }
+                .thenBy { Languages.byCode(it)?.displayName() ?: it },
+        )
     val countryCounts = partners.mapNotNull { it.countryCode?.uppercase() }.groupingBy { it }.eachCount()
     val countries =
         countryCounts.keys.sortedWith(compareByDescending<String> { countryCounts.getValue(it) }.thenBy(::countryName))
@@ -102,16 +114,15 @@ internal fun PartnerFilterSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             KikoSectionLabel(stringResource(Res.string.partners_filter_language))
-            FlowRow(horizontalArrangement = ChipGap, verticalArrangement = ChipGap) {
-                languages.forEach { code ->
-                    KikoChip(
-                        Languages.byCode(code)?.displayName() ?: code.uppercase(),
-                        selected = code in draft.languages,
-                        onClick = { draft = draft.copy(languages = draft.languages.toggle(code)) },
-                        flag = code,
-                    )
-                }
-            }
+            KikoCheckList(
+                items =
+                    languages.map { code ->
+                        CheckItem(code, Languages.byCode(code)?.displayName() ?: code.uppercase(), flag = code,
+                            count = languageCounts[code])
+                    },
+                selected = draft.languages,
+                onToggle = { code -> draft = draft.copy(languages = draft.languages.toggle(code)) },
+            )
             SectionHeader(Res.string.partners_filter_available, Res.string.partners_filter_your_time)
             FlowRow(horizontalArrangement = ChipGap, verticalArrangement = ChipGap) {
                 Availability.entries.forEach { slot ->
@@ -132,11 +143,14 @@ internal fun PartnerFilterSheet(
                         placeholder = stringResource(Res.string.partners_filter_country_search),
                     )
                 }
-                CountryList(
-                    countries.filter { countryName(it).contains(countryQuery.trim(), ignoreCase = true) },
-                    countryCounts,
-                    draft.countries,
-                ) { code -> draft = draft.copy(countries = draft.countries.toggle(code)) }
+                KikoCheckList(
+                    items =
+                        countries.filter { countryName(it).contains(countryQuery.trim(), ignoreCase = true) }.map {
+                            CheckItem(it, countryName(it), flag = it, count = countryCounts[it])
+                        },
+                    selected = draft.countries,
+                    onToggle = { code -> draft = draft.copy(countries = draft.countries.toggle(code)) },
+                )
             }
         }
         KikoButton(
@@ -149,7 +163,7 @@ internal fun PartnerFilterSheet(
 
 private val Availability.label: StringResource
     get() = when (this) {
-        Availability.Evenings -> Res.string.partners_filter_evenings
+        Availability.Evenings -> Res.string.partners_available_chip
         Availability.Weekend -> Res.string.partners_filter_weekend
         Availability.NearZone -> Res.string.partners_filter_near
     }
@@ -160,43 +174,6 @@ private fun SectionHeader(title: StringResource, hint: StringResource) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         KikoSectionLabel(stringResource(title), Modifier.weight(1f))
         Text(stringResource(hint), style = Kiko.type.micro, color = Kiko.colors.mid)
-    }
-}
-
-@Composable
-private fun CountryList(
-    countries: List<String>,
-    counts: Map<String, Int>,
-    selected: Set<String>,
-    onToggle: (String) -> Unit,
-) {
-    val c = Kiko.colors
-    countries.forEach { code ->
-        val on = code in selected
-        Column {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .toggleable(value = on, role = Role.Checkbox, onValueChange = { onToggle(code) }),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                KikoFlag(code.lowercase(), width = 26.dp)
-                Text(countryName(code), style = Kiko.type.bodyStrong, color = c.ink, modifier = Modifier.weight(1f))
-                Text(counts[code]?.toString().orEmpty(), style = Kiko.type.caption, color = c.soft)
-                Box(
-                    Modifier
-                        .size(26.dp)
-                        .background(if (on) c.primaryFill else c.surface, RoundedCornerShape(8.dp))
-                        .border(2.dp, if (on) c.primary else c.hair, RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (on) Icon(KikoIcons.Check, null, tint = c.onPrimary, modifier = Modifier.size(16.dp))
-                }
-            }
-            KikoDivider()
-        }
     }
 }
 

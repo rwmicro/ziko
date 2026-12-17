@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -27,9 +30,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.kiko.Languages
 import app.kiko.data.ComposeTranslateSettings
-import app.kiko.data.WritingLanguages
+import app.kiko.matches
 import app.kiko.data.WritingTone
 import app.kiko.resources.Res
 import app.kiko.resources.compose_tr_casual
@@ -41,10 +46,14 @@ import app.kiko.resources.compose_tr_language
 import app.kiko.resources.compose_tr_save
 import app.kiko.resources.compose_tr_title
 import app.kiko.resources.compose_tr_tone
+import app.kiko.resources.onb_language_search
+import app.kiko.ui.components.CheckItem
 import app.kiko.ui.components.KikoButton
+import app.kiko.ui.components.KikoCheckList
 import app.kiko.ui.components.KikoChip
 import app.kiko.ui.components.KikoFlag
 import app.kiko.ui.components.KikoIcons
+import app.kiko.ui.components.KikoSearchField
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.KikoSheet
 import app.kiko.ui.components.KikoToggleRow
@@ -84,7 +93,7 @@ internal fun ComposeTranslateSheet(
 
         val settingsAlpha = if (on) 1f else DISABLED_ALPHA
         KikoSectionLabel(stringResource(Res.string.compose_tr_language), Modifier.alpha(settingsAlpha))
-        LanguageDropdown(language, enabled = on, onSelect = { language = it })
+        LanguageSelectList(language, enabled = on, onSelect = { language = it })
 
         KikoSectionLabel(stringResource(Res.string.compose_tr_tone), Modifier.alpha(settingsAlpha))
         FlowRow(
@@ -105,50 +114,33 @@ internal fun ComposeTranslateSheet(
     }
 }
 
-/** La liste déroulante des langues : drapeau, nom dans la langue elle-même. */
+/**
+ * Les langues et dialectes en liste à sélectionner : une recherche, puis une ligne par langue
+ * (drapeau, nom natif, nom dans la langue de l'appareil). La langue choisie reste en tête.
+ */
 @Composable
-private fun LanguageDropdown(selected: String, enabled: Boolean, onSelect: (String) -> Unit) {
-    val c = Kiko.colors
-    var open by remember { mutableStateOf(false) }
-    val current = WritingLanguages.byCode(selected)
-    val shape = RoundedCornerShape(16.dp)
-    Box(Modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .background(c.surface, shape)
-                .border(2.dp, c.hair, shape)
-                .clickable(enabled = enabled, role = Role.DropdownList) { open = true }
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            KikoFlag(selected)
-            Text(current?.native ?: selected, style = Kiko.type.body, color = c.ink, modifier = Modifier.weight(1f))
-            Icon(KikoIcons.Chevron, null, tint = c.mid, modifier = Modifier.size(20.dp).rotate(90f))
-        }
-        DropdownMenu(
-            expanded = open,
-            onDismissRequest = { open = false },
-            modifier = Modifier.heightIn(max = 360.dp).background(c.surface),
-        ) {
-            WritingLanguages.all.forEach { l ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            l.native,
-                            style = if (l.code == selected) Kiko.type.bodyStrong else Kiko.type.body,
-                            color = c.ink,
-                        )
+private fun LanguageSelectList(selected: String, enabled: Boolean, onSelect: (String) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    val all = Languages.sorted()
+    val current = all.filter { it.code == selected }
+    val shown = (current + all.filter { it.code != selected }).filter { it.matches(query) }
+    Column(Modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA)) {
+        KikoSearchField(
+            query,
+            { if (enabled) query = it },
+            Modifier.fillMaxWidth(),
+            placeholder = stringResource(Res.string.onb_language_search),
+        )
+        Column(Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
+            KikoCheckList(
+                items =
+                    shown.map {
+                        CheckItem(it.code, it.nativeName, it.displayName().takeIf { n -> n != it.nativeName }, it.code)
                     },
-                    leadingIcon = { KikoFlag(l.code) },
-                    onClick = {
-                        onSelect(l.code)
-                        open = false
-                    },
-                )
-            }
+                selected = setOf(selected),
+                onToggle = { if (enabled) onSelect(it) },
+                single = true,
+            )
         }
     }
 }

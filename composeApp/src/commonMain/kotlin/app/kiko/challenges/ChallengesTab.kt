@@ -70,10 +70,12 @@ import app.kiko.ui.components.KikoAvatarPair
 import app.kiko.ui.components.KikoEmptyState
 import app.kiko.ui.components.KikoErrorText
 import app.kiko.ui.components.KikoIcons
+import app.kiko.ui.components.KikoQuestionOfDay
 import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.components.KikoReadingWidth
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.guarded
+import app.kiko.feed.DailyQuestions
 import app.kiko.ui.theme.Kiko
 import org.jetbrains.compose.resources.stringResource
 
@@ -90,8 +92,13 @@ internal fun ChallengesTab(
     bottomPadding: Dp,
     onOpenConversation: (String) -> Unit,
     onFindPartners: () -> Unit,
+    /** La langue apprise : la question du jour est posée dans cette langue. */
+    learningLanguage: String,
+    /** Répondre à la question du jour : ouvre une publication avec la question. */
+    onAnswerQuestion: (String) -> Unit,
 ) {
     val c = Kiko.colors
+    val question = remember(learningLanguage) { DailyQuestions.of(learningLanguage) }
     var duo by remember { mutableStateOf<DuoView?>(null) }
     var error by remember { mutableStateOf<UiText?>(null) }
     LaunchedEffect(refreshKey) { duo = guarded({ error = it }) { profile.duo() } ?: duo }
@@ -116,6 +123,7 @@ internal fun ChallengesTab(
                 style = Kiko.type.title.copy(fontSize = 34.sp, lineHeight = 38.sp),
                 color = c.ink,
             )
+            question?.let { q -> KikoQuestionOfDay(q, onAnswer = { onAnswerQuestion(q) }) }
             error?.let { KikoErrorText(it.text()) }
             val d = duo
             val main = d?.main

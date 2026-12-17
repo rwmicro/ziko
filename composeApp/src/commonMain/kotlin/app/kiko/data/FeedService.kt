@@ -5,6 +5,8 @@ package app.kiko.data
 import app.kiko.i18n.UiText
 import app.kiko.i18n.ui
 import app.kiko.resources.Res
+import app.kiko.resources.err_comment_not_found
+import app.kiko.resources.err_comment_too_many
 import app.kiko.resources.err_feed_migration
 import app.kiko.resources.err_own_post
 import app.kiko.resources.err_post_language
@@ -81,6 +83,22 @@ data class Post(
     val corrections: Int,
     val lastCorrection: PostCorrectionPreview?,
     val mine: Boolean,
+    /** Commentaires visibles pour moi (sans ceux des personnes bloquées). */
+    val comments: Int = 0,
+)
+
+/** Un commentaire sous une publication. */
+data class PostComment(
+    val id: String,
+    val authorId: String,
+    val authorName: String,
+    val authorAvatarPath: String?,
+    val authorVerified: Boolean,
+    val body: String,
+    val createdAt: Instant,
+    val mine: Boolean,
+    /** Le mien, ou n'importe lequel sous ma publication. */
+    val canDelete: Boolean,
 )
 
 data class PostCorrection(
@@ -121,6 +139,7 @@ enum class PostReportReason(
 }
 
 /** Le Fil public, côté serveur. */
+@Suppress("TooManyFunctions") // une méthode par fonction serveur du Fil (publications, corrections, commentaires)
 interface FeedService {
     /** [before] : pour la page suivante, la date de la dernière publication affichée. */
     suspend fun feed(
@@ -150,6 +169,24 @@ interface FeedService {
 
     suspend fun corrections(postId: String): List<PostCorrection>
 
+    /** Les commentaires d'une publication, du plus ancien au plus récent. */
+    suspend fun comments(postId: String): List<PostComment>
+
+    /** Renvoie le commentaire publié. */
+    suspend fun comment(
+        postId: String,
+        body: String,
+    ): PostComment
+
+    suspend fun deleteComment(commentId: String)
+
+    suspend fun reportComment(
+        commentId: String,
+        reason: PostReportReason,
+        details: String?,
+        block: Boolean,
+    )
+
     suspend fun report(
         postId: String,
         reason: PostReportReason,
@@ -160,6 +197,7 @@ interface FeedService {
     suspend fun media(path: String): ByteArray
 }
 
+@Suppress("TooManyFunctions") // une méthode par fonction serveur du Fil (publications, corrections, commentaires)
 class SupabaseFeedService(
     private val client: SupabaseClient,
 ) : FeedService {
@@ -284,6 +322,56 @@ class SupabaseFeedService(
                 }
         }
 
+    override suspend fun comments(postId: String): List<PostComment> =
+        guard {
+            client.postgrest
+                .rpc("post_comments_of", buildJsonObject { put("p_post", postId) })
+                .decodeList<PostCommentRow>()
+                .map { it.toComment() }
+        }
+
+    override suspend fun comment(
+        postId: String,
+        body: String,
+    ): PostComment =
+        guard {
+            val id =
+                client.postgrest
+                    .rpc(
+                        "comment_post",
+                        buildJsonObject {
+                            put("p_post", postId)
+                            put("p_body", body.trim())
+                        },
+                    ).decodeAs<String>()
+            // Relire la liste donne le prénom et la photo tels que le serveur les montre.
+            comments(postId).firstOrNull { it.id == id }
+                ?: throw AccountException(Res.string.err_comment_not_found.ui())
+        }
+
+    override suspend fun deleteComment(commentId: String): Unit =
+        guard {
+            client.postgrest.rpc("delete_post_comment", buildJsonObject { put("p_comment", commentId) })
+        }
+
+    override suspend fun reportComment(
+        commentId: String,
+        reason: PostReportReason,
+        details: String?,
+        block: Boolean,
+    ): Unit =
+        guard {
+            client.postgrest.rpc(
+                "report_post_comment",
+                buildJsonObject {
+                    put("p_comment", commentId)
+                    put("p_reason", reason.wire)
+                    details?.takeIf { it.isNotBlank() }?.let { put("p_details", it) }
+                    put("p_block", block)
+                },
+            )
+        }
+
     override suspend fun report(
         postId: String,
         reason: PostReportReason,
@@ -332,6 +420,8 @@ internal fun feedMessage(e: Throwable): UiText {
         "too many posts" in raw -> Res.string.err_too_many_posts.ui()
         "invalid language" in raw -> Res.string.err_post_language.ui()
         "own post" in raw -> Res.string.err_own_post.ui()
+        "too many comments" in raw -> Res.string.err_comment_too_many.ui()
+        "comment not found" in raw -> Res.string.err_comment_not_found.ui()
         "post not found" in raw || "invalid report" in raw -> Res.string.err_post_not_found.ui()
         "could not find the function" in raw || "pgrst202" in raw -> Res.string.err_feed_migration.ui()
         else -> friendlyMessage(e)
@@ -367,6 +457,7 @@ private data class PostRow(
     val corrections: Int = 0,
     @SerialName("last_correction") val lastCorrection: CorrectionPreviewRow? = null,
     val mine: Boolean = false,
+    val comments: Int = 0,
 ) {
     fun toPost() =
         Post(
@@ -397,6 +488,33 @@ private data class PostRow(
                     )
                 },
             mine = mine,
+            comments = comments,
+        )
+}
+
+@Serializable
+private data class PostCommentRow(
+    val id: String,
+    @SerialName("author_id") val authorId: String,
+    @SerialName("first_name") val firstName: String,
+    @SerialName("avatar_path") val avatarPath: String? = null,
+    @SerialName("is_verified") val isVerified: Boolean = false,
+    val body: String,
+    @SerialName("created_at") val createdAt: String,
+    val mine: Boolean = false,
+    @SerialName("can_delete") val canDelete: Boolean = false,
+) {
+    fun toComment() =
+        PostComment(
+            id = id,
+            authorId = authorId,
+            authorName = firstName,
+            authorAvatarPath = avatarPath,
+            authorVerified = isVerified,
+            body = body,
+            createdAt = parseTimestamp(createdAt) ?: Clock.System.now(),
+            mine = mine,
+            canDelete = canDelete,
         )
 }
 
@@ -412,8 +530,58 @@ private data class PostCorrectionRow(
 )
 
 /** Le Fil de la démo : des partenaires indonésiens et une personne francophone qui apprend l'indonésien. */
+@Suppress("TooManyFunctions") // une méthode par fonction serveur du Fil (publications, corrections, commentaires)
 class DemoFeedService : FeedService {
     private val now = Clock.System.now()
+
+    // Les commentaires d'abord : les publications en tirent leur compteur.
+    private val demoComments =
+        mutableMapOf(
+            "d1" to
+                mutableListOf(
+                    demoComment("dc1", "Camille", "Commence par le Marais à pied, c'est magique !", 90.minutes),
+                    demoComment("dc2", "Budi", "Aku juga mau ke Paris tahun depan 😄", 40.minutes),
+                    demoComment(
+                        "dc3",
+                        "Martin",
+                        "Prends un pass Navigo pour la semaine, et évite les restaurants autour de la tour Eiffel. " +
+                            "Si tu passes par Lyon après, je te fais visiter le Vieux-Lyon !",
+                        25.minutes,
+                        mine = true,
+                    ),
+                    demoComment("dc4", "Fatima", "Le musée d'Orsay le jeudi soir, il y a moins de monde.", 10.minutes),
+                ),
+            "d2" to
+                mutableListOf(
+                    demoComment("dc5", "Nadia", "« Amélie » ! Filmnya lucu dan Parisnya cantik sekali.", 2.hours),
+                    demoComment("dc6", "Martin", "Coba « Intouchables », saya suka sekali.", 1.hours, mine = true),
+                ),
+            "d3" to
+                mutableListOf(
+                    demoComment("dc7", "Camille", "Petite astuce : « je suis allée », avec un e 😉", 4.hours),
+                ),
+            "d5" to
+                mutableListOf(
+                    demoComment("dc8", "Lukas", "Le Thalys est super pratique, je le prends souvent.", 6.hours),
+                    demoComment("dc9", "Ayu", "Wah, cepat sekali! Di Indonesia butuh lebih lama 😅", 5.hours),
+                ),
+            "f1" to
+                mutableListOf(
+                    demoComment("dc10", "Aminata", "Pareil au Sénégal, le thé à la menthe c'est sacré !", 50.minutes),
+                ),
+            // Sous mes publications : je peux supprimer ceux des autres.
+            "m1" to
+                mutableListOf(
+                    demoComment("dc11", "Ayu", "Mantap! Nasi goreng pakai telur mata sapi?", 18.hours),
+                    demoComment("dc12", "Putri", "Lain kali coba tambahkan kecap manis 😋", 16.hours),
+                    demoComment("dc13", "Budi", "Kirim fotonya dong!", 12.hours),
+                ),
+            "m2" to
+                mutableListOf(
+                    demoComment("dc14", "Sari", "Aku mau ke Lyon! Bouchon lyonnais itu apa?", 2.days),
+                ),
+        )
+
     private val posts =
         mutableListOf(
             demoPost(
@@ -489,6 +657,35 @@ class DemoFeedService : FeedService {
                 body = "Di Montréal sudah turun salju pertama. Kalian pernah lihat salju?",
                 likes = 12,
             ),
+            demoPost(
+                "f1",
+                "Fatima",
+                "Casablanca",
+                language = "fr",
+                ago = 90.minutes,
+                body = "Chez moi, on boit le thé à la menthe trois fois par jour. " +
+                    "Et vous, quelle boisson est sacrée chez vous ?",
+                likes = 27,
+                prompt = "Une habitude de chez toi",
+            ),
+            demoPost(
+                "f2",
+                "Hiro",
+                "Osaka",
+                language = "id",
+                ago = 9.hours,
+                body = "Saya baru mulai belajar bahasa Indonesia. Selamat pagi semuanya!",
+                likes = 15,
+                corrections = 1,
+                last =
+                    PostCorrectionPreview(
+                        "Rizky",
+                        "Denpasar",
+                        "Selamat pagi semuanya",
+                        "Selamat pagi, semuanya",
+                        "Une virgule avant ceux à qui l'on s'adresse.",
+                    ),
+            ),
             // Mes propres publications (onglet Moi > Mes publications, « Voir mon profil »).
             demoPost(
                 "m1",
@@ -539,7 +736,7 @@ class DemoFeedService : FeedService {
         return when (tab) {
             FeedTab.ForYou -> posts.sortedByDescending { it.createdAt }
             FeedTab.ToCorrect -> posts.filter { it.language == "fr" && !it.mine && it.allowCorrections }
-            FeedTab.Partners -> posts.filter { it.authorName in setOf("Ayu", "Budi", "Nadia") }
+            FeedTab.Partners -> posts.filter { it.authorName in setOf("Ayu", "Budi", "Nadia", "Putri", "Maya") }
         }
     }
 
@@ -627,6 +824,53 @@ class DemoFeedService : FeedService {
                 listOf(PostCorrection("c-$postId", it.author, it.city, it.original, it.corrected, it.note, at))
             }.orEmpty()
 
+    private fun demoComment(
+        id: String,
+        name: String,
+        body: String,
+        ago: kotlin.time.Duration,
+        mine: Boolean = false,
+    ) = PostComment(id, if (mine) "me" else name.lowercase(), name, null, name in Verified, body, now - ago, mine, mine)
+
+    override suspend fun comments(postId: String): List<PostComment> {
+        delay(200)
+        val post = posts.firstOrNull { it.id == postId }
+        return demoComments[postId].orEmpty().map { it.copy(canDelete = it.mine || post?.mine == true) }
+    }
+
+    override suspend fun comment(
+        postId: String,
+        body: String,
+    ): PostComment {
+        delay(300)
+        val at = Clock.System.now()
+        val c = PostComment("dc-${at.toEpochMilliseconds()}", "me", "Martin", null, false, body.trim(), at, true, true)
+        demoComments.getOrPut(postId) { mutableListOf() } += c
+        val i = posts.indexOfFirst { it.id == postId }
+        if (i >= 0) posts[i] = posts[i].copy(comments = posts[i].comments + 1)
+        return c
+    }
+
+    override suspend fun deleteComment(commentId: String) {
+        delay(200)
+        demoComments.forEach { (postId, list) ->
+            if (list.removeAll { it.id == commentId }) {
+                val i = posts.indexOfFirst { it.id == postId }
+                if (i >= 0) posts[i] = posts[i].copy(comments = (posts[i].comments - 1).coerceAtLeast(0))
+            }
+        }
+    }
+
+    override suspend fun reportComment(
+        commentId: String,
+        reason: PostReportReason,
+        details: String?,
+        block: Boolean,
+    ) {
+        delay(300)
+        demoComments.values.forEach { list -> list.removeAll { it.id == commentId } }
+    }
+
     override suspend fun report(
         postId: String,
         reason: PostReportReason,
@@ -639,6 +883,11 @@ class DemoFeedService : FeedService {
     }
 
     override suspend fun media(path: String): ByteArray = DemoPhotos.bytes(path) ?: ByteArray(0)
+
+    private companion object {
+        /** Les personnes vérifiées de la démo : le badge suit dans les commentaires. */
+        val Verified = setOf("Ayu", "Sari", "Nadia", "Maya", "Martin", "Fatima")
+    }
 
     @Suppress("LongParameterList") // une publication de démo, champ par champ
     private fun demoPost(
@@ -675,5 +924,6 @@ class DemoFeedService : FeedService {
         corrections = corrections,
         lastCorrection = last,
         mine = mine,
+        comments = demoComments[id]?.size ?: 0,
     )
 }
