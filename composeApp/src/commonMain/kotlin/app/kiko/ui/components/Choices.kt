@@ -80,12 +80,29 @@ fun KikoLevelBadge(level: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** Mention « Natif » à côté d'une langue (`.nat`). */
+/** Mention « Natif » à côté d'une langue (`.nat`). En mode [compact], la pastille s'aligne sur [KikoLevelBadge]. */
 @Composable
-fun KikoNativeBadge(modifier: Modifier = Modifier, text: String = stringResource(Res.string.badge_native)) {
+fun KikoNativeBadge(
+    modifier: Modifier = Modifier,
+    text: String = stringResource(Res.string.badge_native),
+    compact: Boolean = false,
+) {
     val c = Kiko.colors
-    Box(modifier.background(c.okLight, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
-        Text(text.uppercase(), style = Kiko.type.label.copy(fontSize = Kiko.type.micro.fontSize), color = c.ok)
+    val shape = RoundedCornerShape(if (compact) 8.dp else 10.dp)
+    Box(
+        modifier
+            .background(c.okLight, shape)
+            .padding(horizontal = if (compact) 8.dp else 10.dp, vertical = if (compact) 2.dp else 4.dp),
+    ) {
+        Text(
+            text.uppercase(),
+            style = if (compact) {
+                Kiko.type.micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+            } else {
+                Kiko.type.label.copy(fontSize = Kiko.type.micro.fontSize)
+            },
+            color = c.ok,
+        )
     }
 }
 

@@ -88,9 +88,11 @@ async def entrypoint(ctx: JobContext) -> None:
     ) -> None:
         if track.kind != rtc.TrackKind.KIND_AUDIO or publication.sid in tasks:
             return
-        tasks[publication.sid] = asyncio.create_task(
+        task = asyncio.create_task(
             transcribe(ctx.room, engine, track, publication.sid, participant.identity)
         )
+        tasks[publication.sid] = task
+        task.add_done_callback(lambda _: tasks.pop(publication.sid, None))
 
     @ctx.room.on("track_subscribed")
     def _on_subscribed(track, publication, participant) -> None:  # noqa: ANN001
@@ -101,6 +103,12 @@ async def entrypoint(ctx: JobContext) -> None:
         task = tasks.pop(publication.sid, None)
         if task:
             task.cancel()
+
+    @ctx.room.on("disconnected")
+    def _on_disconnected(*_args) -> None:  # noqa: ANN002
+        for task in list(tasks.values()):
+            task.cancel()
+        tasks.clear()
 
     for participant in ctx.room.remote_participants.values():
         for publication in participant.track_publications.values():
@@ -121,9 +129,15 @@ async def transcribe(
     stream = engine.stream()
 
     async def pump() -> None:
-        async for event in audio:
-            stream.push_frame(event.frame)
-        stream.end_input()
+        try:
+            async for event in audio:
+                stream.push_frame(event.frame)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("erreur flux audio appel pour %s", speaker)
+        finally:
+            stream.end_input()
 
     pusher = asyncio.create_task(pump())
     segment = uuid.uuid4().hex
@@ -152,6 +166,10 @@ async def transcribe(
             )
             if final:
                 segment = uuid.uuid4().hex
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        log.exception("erreur transcription appel pour %s", speaker)
     finally:
         pusher.cancel()
         await stream.aclose()

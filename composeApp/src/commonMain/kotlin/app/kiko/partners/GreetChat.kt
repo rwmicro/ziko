@@ -7,16 +7,24 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,32 +35,44 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.kiko.Languages
+import app.kiko.chats.ChatBackdrop
+import app.kiko.chats.SkyPeriod
 import app.kiko.data.AccountException
+import app.kiko.data.ChatBackground
 import app.kiko.data.Partner
 import app.kiko.data.describe
+import app.kiko.i18n.interestLabel
 import app.kiko.resources.Res
 import app.kiko.resources.greet_chat_hint
-import app.kiko.resources.greet_chat_status
 import app.kiko.resources.greet_sent_status
 import app.kiko.resources.greet_title
 import app.kiko.resources.greet_wave
+import app.kiko.resources.tab_chats
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoBackHandler
+import app.kiko.ui.components.KikoButton
+import app.kiko.ui.components.KikoButtonSize
 import app.kiko.ui.components.KikoChatHeader
 import app.kiko.ui.components.KikoChatInput
-import app.kiko.ui.components.avatarImage
+import app.kiko.ui.components.KikoIcons
+import app.kiko.ui.components.KikoMessageBubble
+import app.kiko.ui.components.KikoTag
+import app.kiko.ui.components.KikoTagStyle
+import app.kiko.ui.components.KikoVerifiedBadge
 import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.theme.Kiko
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Saluer quelqu'un, dans un écran de discussion encore vide : un coucou d'un toucher, des idées
- * de Lézo pour commencer (toucher une idée la met dans le champ), ou son propre message.
- * Une fois envoyé, le message reste affiché en attendant la réponse.
+ * Premier salut dans une discussion encore vide : fond Papier Ziko identique au chat réel,
+ * en-tête cliquable vers le profil, fiche synthétique de la personne, bouton tactile « Envoyer un coucou »
+ * et suggestions bilingues au-dessus du champ.
  */
 @Composable
 internal fun GreetChat(
@@ -60,6 +80,7 @@ internal fun GreetChat(
     onBack: () -> Unit,
     onSend: suspend (String) -> Unit,
     scopeLaunch: (suspend () -> Unit) -> Unit,
+    onProfile: (() -> Unit)? = null,
 ) {
     val c = Kiko.colors
     val ideas = remember(partner.id) { icebreakersFor(partner.commonInterests) }
@@ -86,132 +107,260 @@ internal fun GreetChat(
     }
 
     KikoBackHandler(onBack = onBack)
-    Column(Modifier.fillMaxSize().imePadding()) {
+    Column(Modifier.fillMaxSize().background(c.paper).imePadding()) {
         KikoChatHeader(
             name = partner.firstName,
-            status = stringResource(if (sent != null) Res.string.greet_sent_status else Res.string.greet_chat_status),
+            status = if (sent != null) stringResource(Res.string.greet_sent_status) else partner.metaLine(),
             verified = partner.verified,
+            avatarPath = partner.avatarPath,
             onBack = onBack,
+            onProfile = onProfile,
+            modifier = Modifier.statusBarsPadding(),
         )
-        HorizontalDivider(color = c.hair)
-        // Discussion vide : la carte de la personne en haut, le coucou au milieu, comme les messageries.
-        Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                ProfileIntro(partner)
+        HorizontalDivider(color = c.hair, thickness = 0.75.dp)
+
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            ChatBackdrop(ChatBackground.DoodleSand, SkyPeriod.Day, Modifier.matchParentSize())
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                ProfileIntro(partner, onProfile = onProfile)
                 val message = sent
                 if (message != null) {
-                    SentBubble(message, Modifier.padding(top = 24.dp))
+                    Spacer(Modifier.weight(1f, fill = false))
+                    SentBubble(message, onDone = onBack)
                 } else {
-                    WaveSticker(partner.firstName, enabled = !busy, modifier = Modifier.padding(top = 40.dp)) {
-                        send(WAVE)
-                    }
+                    WaveActionCard(
+                        partnerName = partner.firstName,
+                        enabled = !busy,
+                        onClick = { send(WAVE) },
+                    )
                 }
                 error?.let {
-                    Text(it, style = Kiko.type.captionStrong, color = c.error, modifier = Modifier.padding(top = 12.dp))
+                    Text(
+                        it,
+                        style = Kiko.type.captionStrong,
+                        color = c.error,
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }
+
         if (sent == null) {
-            // Suggestions au-dessus du champ, à faire défiler, comme les réponses rapides.
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ideas.forEach { idea ->
-                    IdeaChip(idea, partner) { draft = idea.textIn(partner.nativeLanguage) }
+            Column(Modifier.fillMaxWidth().background(c.paper).navigationBarsPadding()) {
+                HorizontalDivider(color = c.hair, thickness = 0.75.dp)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    ideas.forEach { idea ->
+                        IdeaChip(idea, partner) { draft = idea.textIn(partner.nativeLanguage) }
+                    }
                 }
+                KikoChatInput(
+                    value = draft,
+                    onValueChange = { draft = it.take(MAX_GREETING) },
+                    onSend = { send(draft) },
+                    grow = true,
+                )
             }
-            KikoChatInput(
-                value = draft,
-                onValueChange = { draft = it.take(MAX_GREETING) },
-                onSend = { send(draft) },
-                grow = true,
-            )
         }
     }
 }
 
-/** La carte de la personne en tête de discussion vide : photo, nom, puis l'indice. */
+/** Carte de présentation épurée (cliquable pour ouvrir le profil complet). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ProfileIntro(partner: Partner) {
+private fun ProfileIntro(
+    partner: Partner,
+    onProfile: (() -> Unit)?,
+) {
     val c = Kiko.colors
+    val nativeLang = Languages.byCode(partner.nativeLanguage)
+    val learnLang = Languages.byCode(partner.learningLanguage)
+    val nativeFlag = countryFlag(if (partner.nativeLanguage == "id") "ID" else partner.nativeLanguage.uppercase())
+    val learnFlag = countryFlag(if (partner.learningLanguage == "id") "ID" else partner.learningLanguage.uppercase())
+    val pairLabel =
+        "$nativeFlag ${nativeLang?.displayName() ?: partner.nativeLanguage}  ↔  " +
+            "$learnFlag ${learnLang?.displayName() ?: partner.learningLanguage}"
+    val shape = RoundedCornerShape(22.dp)
+
     Column(
-        Modifier.widthIn(max = 320.dp).background(c.surface, RoundedCornerShape(20.dp)).padding(16.dp),
+        Modifier
+            .widthIn(max = 360.dp)
+            .fillMaxWidth()
+            .clip(shape)
+            .background(c.surface.copy(alpha = 0.94f), shape)
+            .border(1.dp, c.hair, shape)
+            .then(if (onProfile != null) Modifier.clickable(role = Role.Button, onClick = onProfile) else Modifier)
+            .padding(horizontal = 20.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        KikoAvatar(partner.firstName, size = 56.dp, image = avatarImage(rememberPhoto(partner.avatarPath)))
-        Text(stringResource(Res.string.greet_title, partner.firstName), style = Kiko.type.bodyStrong, color = c.ink)
+        Box(
+            Modifier
+                .size(68.dp)
+                .background(c.primaryLight, CircleShape)
+                .padding(3.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            KikoAvatar(
+                partner.firstName,
+                size = 62.dp,
+                image = rememberPhoto(partner.avatarPath),
+                flagCode = partner.countryCode?.uppercase() ?: partner.nativeLanguage,
+            )
+        }
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
+                Text(partner.firstName, style = Kiko.type.name.copy(fontSize = 18.sp), color = c.ink)
+                if (partner.verified) KikoVerifiedBadge(size = 15.dp)
+            }
+            Text(
+                pairLabel,
+                style = Kiko.type.micro.copy(fontWeight = FontWeight.SemiBold),
+                color = c.mid,
+                modifier =
+                    Modifier
+                        .padding(top = 2.dp)
+                        .clip(CircleShape)
+                        .background(c.tint)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+
+        if (partner.commonInterests.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                partner.commonInterests.take(3).forEach { interest ->
+                    KikoTag(interestLabel(interest), style = KikoTagStyle.Ok)
+                }
+            }
+        }
+
         Text(
             stringResource(Res.string.greet_chat_hint, partner.firstName),
             style = Kiko.type.caption,
-            color = c.mid,
+            color = c.soft,
             textAlign = TextAlign.Center,
         )
     }
 }
 
-/** Le grand 👋 à toucher, sans cadre, comme un autocollant. */
+/** Bouton-carte chaleureux « Envoyer un coucou » en un seul geste. */
 @Composable
-private fun WaveSticker(name: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun WaveActionCard(
+    partnerName: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
     val c = Kiko.colors
-    Column(
-        modifier
-            .clip(RoundedCornerShape(20.dp))
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        Modifier
+            .widthIn(max = 360.dp)
+            .fillMaxWidth()
+            .clip(shape)
+            .background(c.primaryLight.copy(alpha = 0.96f))
+            .border(1.dp, c.primaryLightEdge, shape)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(WAVE, fontSize = 72.sp)
-        Text(stringResource(Res.string.greet_wave), style = Kiko.type.captionStrong, color = c.primaryDark)
-        Text(name, style = Kiko.type.caption, color = c.mid)
-    }
-}
-
-/** Mon message envoyé, à droite ; un 👋 seul s'affiche en grand, sans bulle. */
-@Composable
-private fun SentBubble(message: String, modifier: Modifier = Modifier) {
-    val c = Kiko.colors
-    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-        if (message == WAVE) {
-            Text(WAVE, fontSize = 64.sp)
-        } else {
-            Text(
-                message,
-                style = Kiko.type.body,
-                color = c.onPrimary,
-                modifier =
-                    Modifier
-                        .widthIn(max = 280.dp)
-                        .background(c.primaryFill, RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp))
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-            )
+        Box(
+            Modifier.size(44.dp).clip(CircleShape).background(c.surface),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(WAVE, fontSize = 22.sp)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(stringResource(Res.string.greet_wave), style = Kiko.type.bodyStrong, color = c.primaryDark)
+            Text(stringResource(Res.string.greet_title, partnerName), style = Kiko.type.micro, color = c.mid)
+        }
+        Box(
+            Modifier.size(34.dp).clip(CircleShape).background(c.primaryFill),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(KikoIcons.Send, contentDescription = null, tint = c.onPrimary, modifier = Modifier.size(16.dp))
         }
     }
 }
 
-/** Une idée de Lézo en pastille : dans la langue de la personne, et dessous dans celle qu'elle apprend. */
+/** Message envoyé avec bulle cohérente et bouton pour retourner aux discussions. */
+@Composable
+private fun SentBubble(
+    message: String,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = Kiko.colors
+    Column(
+        modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (message == WAVE) {
+            Text(WAVE, fontSize = 54.sp)
+        } else {
+            KikoMessageBubble(text = message, outgoing = true)
+        }
+        Text(stringResource(Res.string.greet_sent_status), style = Kiko.type.micro, color = c.mid)
+        KikoButton(
+            text = stringResource(Res.string.tab_chats),
+            onClick = onDone,
+            size = KikoButtonSize.Small,
+            keepCase = true,
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp),
+        )
+    }
+}
+
+/** Une idée bilingue en carte compacte : lisible sur 2 lignes sans coupure brutale. */
 @Composable
 private fun IdeaChip(idea: Icebreaker, partner: Partner, onPick: () -> Unit) {
     val c = Kiko.colors
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
         Modifier
-            .widthIn(max = 240.dp)
+            .widthIn(min = 180.dp, max = 250.dp)
             .clip(shape)
             .background(c.surface, shape)
             .border(1.dp, c.hair, shape)
             .clickable(role = Role.Button, onClick = onPick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Text(idea.textIn(partner.nativeLanguage), style = Kiko.type.captionStrong, color = c.ink, maxLines = 2)
+        Text(
+            idea.textIn(partner.nativeLanguage),
+            style = Kiko.type.captionStrong.copy(fontSize = 13.5.sp, lineHeight = 18.sp),
+            color = c.ink,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
         if (partner.learningLanguage != partner.nativeLanguage) {
-            Text(idea.textIn(partner.learningLanguage), style = Kiko.type.caption, color = c.mid, maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
+            Text(
+                idea.textIn(partner.learningLanguage),
+                style = Kiko.type.micro.copy(lineHeight = 16.sp),
+                color = c.mid,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

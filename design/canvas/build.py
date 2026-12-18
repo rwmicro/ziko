@@ -19,8 +19,10 @@ import hashlib
 import json
 import pathlib
 import re
+import subprocess
 
 HERE = pathlib.Path(__file__).resolve().parent
+REPO = HERE.parent.parent
 
 TEMPLATE = r"""<!doctype html>
 <html lang="fr">
@@ -2282,10 +2284,54 @@ def apply_edits(canvas: dict, edits: dict, annotations: dict) -> None:
             status.setdefault(st, []).append(eid)
 
 
+def enrich_status_from_repo(status: dict) -> dict:
+    """Enrichit status.json avec les vraies métriques mesurées dans le dépôt (zéro dérive manuelle)."""
+    enriched = copy.deepcopy(status)
+    migrations = len(list((REPO / "supabase" / "migrations").glob("*.sql")))
+    edge_fns = len(list((REPO / "supabase" / "functions").glob("*/index.ts")))
+    workflows = len(list((REPO / ".github" / "workflows").glob("*.yml")))
+    test_files = len(list((REPO / "composeApp" / "src").glob("*Test/**/*.kt")))
+
+    live_areas = {
+        "Migrations": {"label": "Migrations", "done": migrations, "total": migrations, "color": "#0E9594"},
+        "Fonctions Edge": {"label": "Fonctions Edge", "done": edge_fns, "total": edge_fns, "color": "#0E9594"},
+        "CI": {"label": "CI", "done": workflows, "total": workflows, "color": "#2F6F8F"},
+        "Suites de tests": {"label": "Suites de tests", "done": test_files, "total": test_files, "color": "#5B6FA8"},
+    }
+
+    areas = list(enriched.get("areas") or [])
+    seen = set()
+    updated_areas = []
+    for area in areas:
+        label = area.get("label")
+        if label in live_areas:
+            updated_areas.append(live_areas[label])
+            seen.add(label)
+        else:
+            updated_areas.append(area)
+    for label, entry in live_areas.items():
+        if label not in seen:
+            updated_areas.append(entry)
+    enriched["areas"] = updated_areas
+
+    try:
+        git_date = subprocess.check_output(
+            ["git", "-C", str(REPO), "log", "-1", "--format=%cs"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        if git_date and git_date > str(enriched.get("updated") or ""):
+            enriched["updated"] = git_date
+    except (OSError, subprocess.CalledProcessError):
+        pass
+
+    return enriched
+
+
 def main() -> None:
     canvas = load_json("canvas.json", {"title": "Canvas Ziko", "pages": [], "order": [], "elements": {}})
     layout = load_json("layout.json", {})
-    status = load_json("status.json", {})
+    status = enrich_status_from_repo(load_json("status.json", {}))
     annotations = load_json("annotations.json", {})
     overrides = load_json("overrides.json", {})
     apply_overrides(canvas, overrides)

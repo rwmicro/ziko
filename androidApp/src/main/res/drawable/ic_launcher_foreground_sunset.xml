@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône Ziko « Nuages en relief », variante Coucher de soleil (vermillon + Z soleil). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="1024" android:viewportHeight="1024">
+    <group android:translateX="143" android:translateY="143" android:scaleX="0.72" android:scaleY="0.72">
+        <path android:fillColor="#8E2A12" android:pathData="M210,170h80v40h-80z" />
+        <path android:fillColor="#8E2A12" android:pathData="M170,210h200v40h-200z" />
+        <path android:fillColor="#8E2A12" android:pathData="M130,250h280v40h-280z" />
+        <path android:fillColor="#FFF9EC" android:pathData="M210,150h80v40h-80z" />
+        <path android:fillColor="#FFF9EC" android:pathData="M170,190h200v40h-200z" />
+        <path android:fillColor="#FFF9EC" android:pathData="M130,230h280v40h-280z" />
+        <path android:fillColor="#8E2A12" android:pathData="M732,836h64v32h-64z" />
+        <path android:fillColor="#8E2A12" android:pathData="M700,868h160v32h-160z" />
+        <path android:fillColor="#8E2A12" android:pathData="M668,900h224v32h-224z" />
+        <path android:fillColor="#FFF9EC" android:pathData="M732,820h64v32h-64z" />
+        <path android:fillColor="#FFF9EC" android:pathData="M700,852h160v32h-160z" />
+        <path android:fillColor="#FFF9EC" android:pathData="M668,884h224v32h-224z" />
+        <group android:translateX="51" android:translateY="61" android:scaleX="0.9" android:scaleY="0.9">
+            <group android:translateX="0" android:translateY="70">
+                <path android:pathData="M318 336 H690 L340 708 H706" android:strokeColor="#C98A12" android:strokeWidth="150" android:strokeLineCap="round" android:strokeLineJoin="round" />
+            </group>
+            <path android:pathData="M318 336 H690 L340 708 H706" android:strokeColor="#F6B93B" android:strokeWidth="150" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        </group>
+    </group>
+</vector>

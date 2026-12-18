@@ -2,6 +2,7 @@
 
 package app.kiko.data
 
+import androidx.compose.runtime.Immutable
 import app.kiko.i18n.UiText
 import app.kiko.i18n.ui
 import app.kiko.resources.Res
@@ -81,23 +82,23 @@ enum class MessageKind(val wire: String) {
     }
 }
 
-/** Fond d'une discussion (maquette 17), choisi par l'un et vu par les deux. */
+/** Fond d'une discussion, choisi par l'un et vu par les deux. */
 enum class ChatBackground(val wire: String, val label: StringResource) {
-    Sky("sky", Res.string.bg_sky),
-    Beach("beach", Res.string.bg_beach),
-    Desert("desert", Res.string.bg_desert),
-    Forest("forest", Res.string.bg_forest),
-    Lagoon("lagoon", Res.string.bg_lagoon),
-    Sakura("sakura", Res.string.bg_sakura),
-    Savanna("savanna", Res.string.bg_savanna),
-    Aurora("aurora", Res.string.bg_aurora),
     DoodleSand("doodle_sand", Res.string.bg_doodle_sand),
     DoodleNight("doodle_night", Res.string.bg_doodle_night),
+    Sky("sky", Res.string.bg_sky),
+    Lagoon("lagoon", Res.string.bg_lagoon),
+    Beach("beach", Res.string.bg_beach),
+    Forest("forest", Res.string.bg_forest),
+    Sakura("sakura", Res.string.bg_sakura),
+    Desert("desert", Res.string.bg_desert),
+    Savanna("savanna", Res.string.bg_savanna),
+    Aurora("aurora", Res.string.bg_aurora),
     None("none", Res.string.bg_none),
     ;
 
     companion object {
-        fun of(wire: String?): ChatBackground = entries.firstOrNull { it.wire == wire } ?: Sky
+        fun of(wire: String?): ChatBackground = entries.firstOrNull { it.wire == wire } ?: DoodleSand
     }
 }
 
@@ -112,6 +113,7 @@ enum class ReportReason(val wire: String, val label: StringResource) {
 }
 
 /** Une ligne de l'onglet Discussions. */
+@Immutable
 data class Conversation(
     val id: String,
     val status: ConversationStatus,
@@ -130,7 +132,7 @@ data class Conversation(
     val lastMessageKind: MessageKind = MessageKind.Text,
     /** Jours d'affilée où chacun a écrit au moins une fois. */
     val streak: Int = 0,
-    val background: ChatBackground = ChatBackground.Sky,
+    val background: ChatBackground = ChatBackground.DoodleSand,
     /** Photo de profil de l'autre (bucket des médias du fil) ; jamais gardée dans le cache local. */
     val partnerAvatarPath: String? = null,
     /** Les deux ont écrit aujourd'hui (jour UTC), ou le jour est gelé : la série ne risque rien. */
@@ -146,6 +148,7 @@ data class Conversation(
     val isOutgoingRequest: Boolean get() = status == ConversationStatus.Requested && requestedByMe
 }
 
+@Immutable
 data class ChatMessage(
     val id: String,
     val conversationId: String,

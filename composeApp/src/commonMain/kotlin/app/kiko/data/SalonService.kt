@@ -2,6 +2,7 @@
 
 package app.kiko.data
 
+import androidx.compose.runtime.Immutable
 import app.kiko.i18n.UiText
 import app.kiko.i18n.ui
 import app.kiko.resources.Res
@@ -58,9 +59,11 @@ enum class SalonRole(val wire: String) {
     }
 }
 
+@Immutable
 data class SalonFace(val id: String, val name: String, val avatarPath: String? = null)
 
 /** Un salon de la liste : en direct, ou prévu dans les 14 jours. */
+@Immutable
 data class SalonSummary(
     val id: String,
     val kind: SalonKind,
@@ -78,6 +81,7 @@ data class SalonSummary(
     val mine: Boolean,
 )
 
+@Immutable
 data class SalonMember(
     val id: String,
     val name: String,
@@ -88,8 +92,10 @@ data class SalonMember(
     val invited: Boolean,
 )
 
+@Immutable
 data class SalonPin(val id: Long, val term: String, val meaning: String?)
 
+@Immutable
 data class SalonInfo(
     val id: String,
     val kind: SalonKind,
@@ -103,6 +109,7 @@ data class SalonInfo(
 )
 
 /** La salle telle que la voit la personne connectée, relue toutes les 2 à 3 secondes. */
+@Immutable
 data class SalonRoom(
     val info: SalonInfo,
     /** L'identifiant du compte connecté (pour se reconnaître sur scène). */

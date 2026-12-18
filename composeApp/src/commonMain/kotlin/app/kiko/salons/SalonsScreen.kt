@@ -55,6 +55,7 @@ import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoEmptyState
 import app.kiko.ui.components.KikoFab
 import app.kiko.ui.components.KikoFilterChips
+import app.kiko.ui.components.KikoFlag
 import app.kiko.ui.components.KikoFullScreen
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoReadingWidth
@@ -182,6 +183,7 @@ private fun LiveRow(s: SalonSummary, onListen: () -> Unit) {
     KikoCard(Modifier.fillMaxWidth().widthIn(max = KikoReadingWidth), onClick = onListen, color = s.kind.look().face) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OnAirBadge()
+            KikoFlag(s.language, width = 18.dp)
             KindLabel(s.kind, s.level)
         }
         Text(
@@ -192,20 +194,28 @@ private fun LiveRow(s: SalonSummary, onListen: () -> Unit) {
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        Text(stringResource(Res.string.salon_with_host, s.host.name), style = Kiko.type.caption, color = c.mid)
+        Row(
+            Modifier.padding(top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            SalonAvatar(s.host.name, s.host.avatarPath, size = 20.dp)
+            Text(stringResource(Res.string.salon_with_host, s.host.name), style = Kiko.type.caption, color = c.mid)
+        }
         Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            FaceStack(s.faces, 28.dp)
+            FaceStack(s.faces.take(4), 28.dp)
             Text(
                 pluralStringResource(Res.plurals.salon_listeners, s.listeners, s.listeners),
                 style = Kiko.type.micro,
                 color = c.mid,
-                modifier = Modifier.weight(1f).padding(start = 4.dp),
+                modifier = Modifier.weight(1f).padding(start = 6.dp),
             )
             KikoButton(
                 stringResource(Res.string.salon_listen),
                 onListen,
                 size = KikoButtonSize.Small,
                 style = KikoButtonStyle.Ink,
+                keepCase = true,
             )
         }
     }

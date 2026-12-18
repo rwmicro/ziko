@@ -1,9 +1,9 @@
 package app.kiko.salons
 
 /**
- * Le son d'un salon : LiveKit sur Android (androidApp/.../salons/LiveKitSalonMedia.kt).
- * Sans lui (iPhone pour l'instant, aperçu web), on voit la salle, la scène et les mots épinglés,
- * mais on n'entend rien. Un seul salon à la fois.
+ * Le son d'un salon : LiveKit sur Android (androidApp/.../salons/LiveKitSalonMedia.kt) et sur iPhone
+ * (iosApp/iosApp/KikoSalons.swift). Sans lui (aperçu web), on voit la salle, la scène et les mots
+ * épinglés, mais on n'entend rien. Un seul salon à la fois.
  */
 interface SalonMedia {
     /** Entre dans la salle, micro coupé. Les nouvelles arrivent par [listener]. */

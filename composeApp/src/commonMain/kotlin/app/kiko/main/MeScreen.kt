@@ -2,19 +2,24 @@ package app.kiko.main
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +30,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -37,8 +45,6 @@ import app.kiko.data.ProfilePhotoChanges
 import app.kiko.data.ProfileService
 import app.kiko.data.ProfileStats
 import app.kiko.data.WeekView
-import app.kiko.notifications.NotificationController
-import app.kiko.notifications.NotificationSettings
 import app.kiko.plus.PlusBadge
 import app.kiko.plus.PlusCardBand
 import app.kiko.plus.PlusController
@@ -48,9 +54,7 @@ import app.kiko.plus.goldRing
 import app.kiko.plus.memberCard
 import app.kiko.partners.HandleTag
 import app.kiko.resources.Res
-import app.kiko.resources.common_back
 import app.kiko.resources.me_city_time
-import app.kiko.resources.me_delete_account
 import app.kiko.resources.me_edit_profile
 import app.kiko.resources.me_notebook_due
 import app.kiko.resources.me_notebook_empty
@@ -59,10 +63,11 @@ import app.kiko.resources.me_notebook_title
 import app.kiko.resources.me_notebook_up_to_date
 import app.kiko.resources.me_notebook_words
 import app.kiko.resources.me_settings
-import app.kiko.resources.me_sign_out
 import app.kiko.resources.me_stat_corrections
 import app.kiko.resources.me_stat_streaks
 import app.kiko.resources.me_stat_words
+import app.kiko.resources.me_tile_days
+import app.kiko.resources.me_tile_visits
 import app.kiko.resources.me_title
 import app.kiko.resources.me_view_profile
 import app.kiko.resources.plus_free_days
@@ -83,7 +88,6 @@ import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoMenuRow
 import app.kiko.ui.components.KikoSectionLabel
-import app.kiko.ui.components.avatarImage
 import app.kiko.ui.components.guarded
 import app.kiko.ui.components.relief
 import app.kiko.ui.components.rememberPhoto
@@ -115,7 +119,7 @@ internal fun MeTab(
     plus: PlusController,
     profile: PlusProfile,
     bottomPadding: Dp,
-    onSettings: () -> Unit,
+    onSettings: (SettingsSection) -> Unit,
     onPlus: (PlusRoute) -> Unit,
     onTravel: () -> Unit,
     onNotebook: () -> Unit,
@@ -149,7 +153,11 @@ internal fun MeTab(
     val withWords = stats?.let { summary.copy(words = it.words, wordsDueToday = it.wordsDue) } ?: summary
     MeColumn(bottomPadding) {
         MeHeader(stringResource(Res.string.me_title)) {
-            KikoIconButton(KikoIcons.Settings, stringResource(Res.string.me_settings), onSettings)
+            app.kiko.ui.components.KikoCircleButton(
+                KikoIcons.Settings,
+                stringResource(Res.string.me_settings),
+                { onSettings(SettingsSection.Hub) },
+            )
         }
         // Ordre de la maquette 31 : identité, deux boutons, langues, carnet, semaine, lignes.
         MeIdentity(firstName.trim(), withWords, streaks, member, stats?.avatarPath, myTag)
@@ -171,60 +179,26 @@ internal fun MeTab(
                 keepCase = true,
             )
         }
-        dailyStreak?.let { DailyStreakCard(it, onDailyStreak) }
-        MeLanguages(summary.nativeLanguage, summary.learningLanguage, summary.level, path, onPath)
+        MeHighlightsRow(
+            streakDays = dailyStreak?.days ?: streaks,
+            visits = plus.visits,
+            showVisits = app.kiko.FeatureFlags.PLUS_ENABLED,
+            onStreak = onDailyStreak,
+            onVisits = { onPlus(PlusRoute.Visits) },
+        )
+        if (member && app.kiko.FeatureFlags.PLUS_ENABLED) {
+            PlusCardBand(memberCard(profile, plus.status, today), onClick = { onPlus(PlusRoute.Card) })
+        }
+        MeLanguages(
+            summary.nativeLanguages.ifEmpty { listOfNotNull(summary.nativeLanguage) },
+            summary.allLearningLanguages,
+            path,
+            onPath,
+        )
         NotebookCard(withWords, onNotebook)
         week?.let { WeekCard(it) }
         MeProfileRows(stats, toReview, onMyProfile, onProposals, onSettings)
-        // La carte Plus n'est pas sur la maquette 31 : elle reste, après le contenu de la page.
-        if (member && app.kiko.FeatureFlags.PLUS_ENABLED) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                KikoSectionLabel(stringResource(Res.string.plus_my_card))
-                PlusCardBand(memberCard(profile, plus.status, today), onClick = { onPlus(PlusRoute.Card) })
-            }
-        }
         if (app.kiko.FeatureFlags.PLUS_ENABLED) MeLinks(plus, profile, onPlus, onTravel)
-    }
-}
-
-/** Réglages, ouverts par la roue de l'onglet Moi : notifications, déconnexion, suppression du compte. */
-@Composable
-internal fun MeSettingsScreen(
-    alerts: NotificationController,
-    onBack: () -> Unit,
-    onEnableAlerts: () -> Unit,
-    onSignOut: () -> Unit,
-    onDeleteAccount: () -> Unit,
-    profileService: ProfileService? = null,
-) {
-    LaunchedEffect(alerts) { alerts.refreshPermission() }
-    // L'écran garde ses touchers : rien ne passe à l'onglet Moi en dessous.
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Kiko.colors.paper)
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
-    ) {
-        MeColumn(bottomPadding = 24.dp) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                KikoIconButton(KikoIcons.Back, stringResource(Res.string.common_back), onBack)
-                Text(stringResource(Res.string.me_settings), style = Kiko.type.titleSmall, color = Kiko.colors.ink)
-            }
-            profileService?.let { SettingsExtras(it) }
-            NotificationSettings(alerts, onEnable = onEnableAlerts)
-            KikoButton(
-                stringResource(Res.string.me_sign_out),
-                onSignOut,
-                Modifier.fillMaxWidth(),
-                style = KikoButtonStyle.White,
-            )
-            KikoButton(
-                stringResource(Res.string.me_delete_account),
-                onDeleteAccount,
-                Modifier.fillMaxWidth(),
-                style = KikoButtonStyle.Soft,
-            )
-        }
     }
 }
 
@@ -256,7 +230,7 @@ private fun MeHeader(
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             title,
-            style = Kiko.type.title.copy(fontSize = 34.sp, lineHeight = 38.sp),
+            style = Kiko.type.title.copy(fontSize = 30.sp, lineHeight = 34.sp),
             color = Kiko.colors.ink,
             modifier = Modifier.weight(1f),
         )
@@ -264,7 +238,7 @@ private fun MeHeader(
     }
 }
 
-/** Photo (anneau doré pour les membres Plus), prénom, ville et heure, puis les trois compteurs. */
+/** Photo (anneau doré pour les membres Plus), prénom calibré, ville/heure, puis les 3 compteurs centrés sur la largeur. */
 @OptIn(ExperimentalTime::class)
 @Composable
 private fun MeIdentity(
@@ -288,34 +262,63 @@ private fun MeIdentity(
             delay(CLOCK_REFRESH_MS)
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        KikoAvatar(
-            firstName,
-            if (member) Modifier.goldRing(4.dp) else Modifier,
-            size = if (member) 104.dp else 96.dp,
-            image = avatarImage(rememberPhoto(avatarPath)),
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    firstName,
-                    style = Kiko.type.title,
-                    color = c.ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            KikoAvatar(
+                firstName,
+                if (member) Modifier.goldRing(3.dp) else Modifier,
+                size = if (member) 76.dp else 72.dp,
+                image = rememberPhoto(avatarPath),
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        firstName,
+                        style = Kiko.type.title.copy(fontSize = 23.sp, lineHeight = 27.sp),
+                        color = c.ink,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    tag?.let { HandleTag(firstName, it) }
+                    if (member) PlusBadge()
+                }
+                summary.city?.let {
+                    Text(
+                        stringResource(Res.string.me_city_time, it, clock),
+                        style = Kiko.type.caption.copy(fontSize = 13.5.sp),
+                        color = c.mid,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        app.kiko.ui.components.KikoCard(
+            Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(vertical = 12.dp, horizontal = 8.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                MeStat(
+                    summary.corrections,
+                    pluralStringResource(Res.plurals.me_stat_corrections, summary.corrections),
+                    Modifier.weight(1f),
                 )
-                tag?.let { HandleTag(firstName, it) }
-                if (member) PlusBadge()
-            }
-            // « 📍 Lyon · il est 22:41 » ; sans ville, l'heure seule n'apprend rien sur son propre profil.
-            summary.city?.let {
-                Text("📍 " + stringResource(Res.string.me_city_time, it, clock), style = Kiko.type.body, color = c.mid)
-            }
-            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                MeStat(summary.corrections, pluralStringResource(Res.plurals.me_stat_corrections, summary.corrections))
-                MeStat(summary.words, pluralStringResource(Res.plurals.me_stat_words, summary.words))
-                MeStat(streaks, pluralStringResource(Res.plurals.me_stat_streaks, streaks))
+                Box(Modifier.width(1.dp).height(26.dp).background(c.hair))
+                MeStat(
+                    summary.words,
+                    pluralStringResource(Res.plurals.me_stat_words, summary.words),
+                    Modifier.weight(1f),
+                )
+                Box(Modifier.width(1.dp).height(26.dp).background(c.hair))
+                MeStat(
+                    streaks,
+                    pluralStringResource(Res.plurals.me_stat_streaks, streaks),
+                    Modifier.weight(1f),
+                )
             }
         }
     }
@@ -325,10 +328,107 @@ private fun MeIdentity(
 private fun MeStat(
     value: Int,
     label: String,
+    modifier: Modifier = Modifier,
 ) {
-    Column {
-        Text(value.toString(), style = Kiko.type.name.copy(fontSize = 20.sp), color = Kiko.colors.ink)
-        Text(label, style = Kiko.type.body, color = Kiko.colors.mid)
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            value.toString(),
+            style = Kiko.type.name.copy(fontSize = 19.sp, fontWeight = FontWeight.ExtraBold),
+            color = Kiko.colors.ink,
+        )
+        Text(
+            label,
+            style = Kiko.type.micro.copy(fontSize = 12.sp),
+            color = Kiko.colors.mid,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/**
+ * Duo de tuiles compactes en haut de l'onglet Moi : série du jour à gauche, visites de profil à droite
+ * (avec aperçu flouté du dernier visiteur quand il y en a).
+ */
+@Composable
+private fun MeHighlightsRow(
+    streakDays: Int,
+    visits: List<app.kiko.plus.ProfileVisit>,
+    showVisits: Boolean,
+    onStreak: () -> Unit,
+    onVisits: () -> Unit,
+) {
+    val c = Kiko.colors
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        app.kiko.ui.components.KikoCard(
+            modifier = Modifier.weight(1f),
+            onClick = onStreak,
+            contentPadding = PaddingValues(14.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape).background(c.sunLight),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(KikoIcons.Flame, null, tint = c.sunInk, modifier = Modifier.size(18.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        streakDays.toString(),
+                        style = Kiko.type.name.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold),
+                        color = c.ink,
+                    )
+                    Text(
+                        pluralStringResource(Res.plurals.me_tile_days, streakDays),
+                        style = Kiko.type.micro,
+                        color = c.mid,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        if (showVisits) {
+            app.kiko.ui.components.KikoCard(
+                modifier = Modifier.weight(1f),
+                onClick = onVisits,
+                contentPadding = PaddingValues(14.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        Modifier.size(36.dp).clip(CircleShape).background(c.primaryLight),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(KikoIcons.Eye, null, tint = c.primaryDark, modifier = Modifier.size(18.dp))
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(
+                            visits.size.toString(),
+                            style = Kiko.type.name.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold),
+                            color = c.ink,
+                        )
+                        Text(
+                            stringResource(Res.string.me_tile_visits),
+                            style = Kiko.type.micro,
+                            color = c.mid,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    visits.firstOrNull()?.let { latest ->
+                        Box(Modifier.size(28.dp).clip(CircleShape)) {
+                            KikoAvatar(latest.name, Modifier.blur(4.dp), size = 28.dp)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

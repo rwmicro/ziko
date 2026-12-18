@@ -2,6 +2,7 @@
 
 package app.kiko.data
 
+import androidx.compose.runtime.Immutable
 import app.kiko.i18n.UiText
 import app.kiko.i18n.ui
 import app.kiko.resources.Res
@@ -26,6 +27,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** Une personne proposée sur l'écran Partenaires. */
+@Immutable
 data class Partner(
     val id: String,
     val firstName: String,
@@ -50,9 +52,22 @@ data class Partner(
     val coverPath: String? = null,
     /** Le numéro de « Prénom#1234 », quand on l'a cherché ; null sinon. */
     val tag: Int? = null,
-)
+    /** Toutes les langues natales déclarées (au moins [nativeLanguage]). */
+    val nativeLanguages: List<String> = listOf(nativeLanguage),
+    /** Toutes les langues en cours d'apprentissage et leur niveau (au moins [learningLanguage]). */
+    val learningLanguages: List<LearningLanguage> =
+        listOf(LearningLanguage(learningLanguage, learningLevel ?: "A1")),
+) {
+    /** Liste garantie non vide des langues natales de la personne. */
+    val allNativeLanguages: List<String> get() = nativeLanguages.ifEmpty { listOf(nativeLanguage) }
+
+    /** Liste garantie non vide des langues apprises de la personne. */
+    val allLearningLanguages: List<LearningLanguage>
+        get() = learningLanguages.ifEmpty { listOf(LearningLanguage(learningLanguage, learningLevel ?: "A1")) }
+}
 
 /** Saluts gratuits restants avant la remise à zéro de 8 h (maquette 11). */
+@Immutable
 data class GreetingQuota(val remaining: Int, val daily: Int)
 
 /** Partenaires, côté serveur. */
@@ -130,15 +145,41 @@ class SupabasePartnerService(private val client: SupabaseClient) : PartnerServic
                 .firstOrNull()
         }
 
-    /** Les photos ne passent pas par les fonctions de suggestion : on les lit dans les colonnes publiques. */
+    /** Les photos et l'ensemble des langues (natales et apprises) ne passent pas tous par les RPC : on les complète ici. */
     private suspend fun List<Partner>.withPhotos(): List<Partner> {
         if (isEmpty()) return this
+        val ids = map { it.id }
         val photos =
             client.from("profiles")
-                .select(Columns.list("id", "avatar_path", "cover_path")) { filter { isIn("id", map { it.id }) } }
+                .select(Columns.list("id", "avatar_path", "cover_path")) { filter { isIn("id", ids) } }
                 .decodeList<PhotoRow>()
                 .associateBy { it.id }
-        return map { p -> photos[p.id]?.let { p.copy(avatarPath = it.avatarPath, coverPath = it.coverPath) } ?: p }
+        val langsByUser = runCatching {
+            client.from("user_languages")
+                .select(Columns.list("user_id", "language_code", "is_native", "level")) {
+                    filter { isIn("user_id", ids) }
+                }
+                .decodeList<UserLanguageRow>()
+                .groupBy { it.userId }
+        }.getOrDefault(emptyMap())
+        return map { p ->
+            val photo = photos[p.id]
+            val userLangs = langsByUser[p.id].orEmpty()
+            val natives = userLangs.filter { it.isNative }.map { it.code }.distinct()
+            val learnings = userLangs.filter { !it.isNative }
+                .distinctBy { it.code }
+                .map { LearningLanguage(it.code, it.level ?: "A1") }
+            p.copy(
+                avatarPath = photo?.avatarPath ?: p.avatarPath,
+                coverPath = photo?.coverPath ?: p.coverPath,
+                nativeLanguages = if (natives.isNotEmpty()) natives else listOf(p.nativeLanguage),
+                learningLanguages = if (learnings.isNotEmpty()) {
+                    learnings
+                } else {
+                    listOf(LearningLanguage(p.learningLanguage, p.learningLevel ?: "A1"))
+                },
+            )
+        }
     }
 
     override suspend fun greet(partnerId: String, message: String): Unit = guard {
@@ -241,6 +282,14 @@ private data class PhotoRow(
     val id: String,
     @SerialName("avatar_path") val avatarPath: String? = null,
     @SerialName("cover_path") val coverPath: String? = null,
+)
+
+@Serializable
+private data class UserLanguageRow(
+    @SerialName("user_id") val userId: String,
+    @SerialName("language_code") val code: String,
+    @SerialName("is_native") val isNative: Boolean = false,
+    val level: String? = null,
 )
 
 @Serializable

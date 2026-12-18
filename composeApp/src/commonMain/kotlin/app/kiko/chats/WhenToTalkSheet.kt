@@ -221,26 +221,18 @@ internal fun WhenToTalkSheet(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .clickable(onClick = onCancel),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    KikoIcons.Back,
-                    contentDescription = stringResource(Res.string.common_back),
-                    tint = c.ink,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+            app.kiko.ui.components.KikoCircleButton(
+                icon = KikoIcons.Back,
+                contentDescription = stringResource(Res.string.common_back),
+                onClick = onCancel,
+            )
             Text(
                 stringResource(Res.string.when_to_talk_title),
                 style = Kiko.type.title,
                 color = c.ink,
-                modifier = Modifier.weight(1f).padding(start = 4.dp),
+                modifier = Modifier.weight(1f),
             )
             if (onEditAvailability != null) {
                 Text(

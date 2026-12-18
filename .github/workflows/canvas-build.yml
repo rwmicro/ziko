@@ -1,0 +1,36 @@
+name: Canvas Ziko
+
+on:
+  push:
+    paths:
+      - 'design/canvas/**'
+      - 'supabase/migrations/**'
+      - 'supabase/functions/**'
+      - '.github/workflows/**'
+  pull_request:
+    paths:
+      - 'design/canvas/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Générer le canvas interactif
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Générer design/canvas/index.html
+        run: python3 design/canvas/build.py
+      - name: Publier l'artefact HTML
+        uses: actions/upload-artifact@v4
+        with:
+          name: ziko-canvas
+          path: design/canvas/index.html
+          retention-days: 30

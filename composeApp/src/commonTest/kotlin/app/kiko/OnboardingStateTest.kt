@@ -57,9 +57,27 @@ class OnboardingStateTest {
 
     @Test
     fun targetLanguageDefaultsToTheOtherBetaLanguage() {
-        val state = OnboardingState(step = OnboardingStep.NativeLanguage, nativeLanguage = "id").next()
+        val state = OnboardingState(step = OnboardingStep.NativeLanguage, nativeLanguages = setOf("id")).next()
         assertEquals(OnboardingStep.TargetLanguage, state.step)
         assertEquals("fr", state.targetLanguage)
+    }
+
+    @Test
+    fun multipleNativeLanguagesAreSupported() {
+        val state = OnboardingState(
+            step = OnboardingStep.NativeLanguage,
+            nativeLanguages = setOf("fr", "id"),
+        )
+        assertTrue(state.canContinue(today))
+        assertEquals("fr", state.nativeLanguage)
+        assertEquals(setOf("fr", "id"), state.nativeLanguages)
+
+        // En choisissant la langue cible, les deux langues natales sont exclues
+        val next = state.copy(step = OnboardingStep.TargetLanguage, targetLanguage = "fr")
+        assertFalse(next.canContinue(today)) // "fr" est déjà une langue natale
+
+        val validNext = state.copy(step = OnboardingStep.TargetLanguage, targetLanguage = "es")
+        assertTrue(validNext.canContinue(today))
     }
 
     @Test
@@ -103,7 +121,7 @@ class OnboardingStateTest {
 
     @Test
     fun finishedSignUpBecomesAProfile() {
-        val done = valid.copy(nativeLanguage = "fr", targetLanguage = "id", city = " Lyon ", interests = setOf("Voyage", "Cuisine", "Art"))
+        val done = valid.copy(nativeLanguages = setOf("fr"), targetLanguage = "id", city = " Lyon ", interests = setOf("Voyage", "Cuisine", "Art"))
         val profile = done.toNewProfile("Europe/Paris")!!
         assertEquals("Lyon", profile.city)
         assertEquals("major_only", profile.correction)

@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
 
-    /** Une notification ou un widget touché : la discussion à ouvrir, ou l'appel qui sonne. */
+    /** Une notification, un lien ou un widget touché : la discussion à ouvrir, ou l'appel qui sonne. */
     private fun handle(intent: Intent?) {
         when (intent?.action) {
             ActionAnswerCall, ActionShowCall -> {
@@ -52,8 +52,16 @@ class MainActivity : ComponentActivity() {
                 return
             }
         }
-        val conversation = intent?.getStringExtra(ExtraConversation) ?: return
-        DeepLinks.open(conversation, intent.getStringExtra(ExtraOutbox), intent.getStringExtra(ExtraType))
+        val uri = intent?.data
+        val fromUri = if (uri?.scheme == "ziko" && uri.host == "chat") {
+            uri.lastPathSegment?.takeUnless { it == "home" }
+        } else null
+
+        val conversation = intent?.getStringExtra(ExtraConversation) ?: fromUri
+        if (conversation != null || (uri?.scheme == "ziko" && uri.host == "chat")) {
+            val type = intent?.getStringExtra(ExtraType) ?: if (fromUri != null) "uri" else null
+            DeepLinks.open(conversation, intent?.getStringExtra(ExtraOutbox), type)
+        }
     }
 
     private fun showOverLockScreen(on: Boolean) {

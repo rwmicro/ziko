@@ -77,6 +77,8 @@ import app.kiko.ui.components.KikoTag
 import app.kiko.ui.components.KikoTagData
 import app.kiko.ui.components.KikoTagStyle
 import app.kiko.ui.components.KikoTextField
+import app.kiko.ui.components.KikoCountrySelectField
+import app.kiko.ui.components.KikoLanguageSelectField
 import app.kiko.ui.components.KikoTip
 import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.KikoToggleRow
@@ -208,8 +210,12 @@ private fun FieldsSection() = Section("Champs") {
     var search by remember { mutableStateOf("") }
     var terms by remember { mutableStateOf(true) }
     var notif by remember { mutableStateOf(true) }
+    var selectedLang by remember { mutableStateOf<String?>("fr") }
+    var selectedCountry by remember { mutableStateOf<String?>("FR") }
     KikoTextField(name, { name = it }, label = "Prénom", placeholder = "Ton prénom", helper = "Visible sur ton profil")
     KikoTextField(mail, { mail = it }, label = "E-mail", error = "Cette adresse n'est pas complète")
+    KikoLanguageSelectField(selectedLang, { selectedLang = it }, label = "Langue")
+    KikoCountrySelectField(selectedCountry, { selectedCountry = it }, label = "Pays")
     KikoSearchField(search, { search = it }, Modifier.fillMaxWidth(), placeholder = "Rechercher une langue")
     KikoCheckRow(terms, { terms = it }, "J'accepte les conditions d'utilisation")
     KikoToggleRow("Notifications", notif, { notif = it }, detail = "Nouveaux messages et corrections")

@@ -1,5 +1,7 @@
 package app.kiko.ui.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -15,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -134,6 +138,37 @@ fun KikoIconButton(
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(20.dp))
+    }
+}
+
+/**
+ * Bouton d'en-tête circulaire détaché (retour, nouvelle discussion, appel, menu).
+ * Fond léger légèrement translucide avec bordure fine, ou voile doux sur un ciel sombre ([onDark]).
+ */
+@Composable
+fun KikoCircleButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onDark: Boolean = false,
+    tint: Color? = null,
+    size: androidx.compose.ui.unit.Dp = 40.dp,
+) {
+    val c = Kiko.colors
+    val bg = if (onDark) Color.Black.copy(alpha = 0.24f) else c.surface.copy(alpha = 0.90f)
+    val border = if (onDark) Color.White.copy(alpha = 0.22f) else c.hair.copy(alpha = 0.85f)
+    val iconColor = tint ?: if (onDark) Color.White else c.ink
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(bg, CircleShape)
+            .border(1.dp, border, CircleShape)
+            .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(icon, contentDescription = contentDescription, tint = iconColor, modifier = Modifier.size(20.dp))
     }
 }
 

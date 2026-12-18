@@ -76,14 +76,17 @@ data class OnboardingState(
      * on les demande à l'étape Identity.
      */
     val asksIdentity: Boolean = false,
-    val nativeLanguage: String? = null,
+    val nativeLanguages: Set<String> = emptySet(),
     val targetLanguage: String? = null,
     val level: CefrLevel = CefrLevel.A2,
     val correction: CorrectionPreference = CorrectionPreference.MajorOnly,
     val city: String = "",
     val showCity: Boolean = true,
     val interests: Set<String> = emptySet(),
-)
+) {
+    /** Rétrocompatibilité : première langue natale. */
+    val nativeLanguage: String? get() = nativeLanguages.firstOrNull()
+}
 
 /** Date de naissance saisie, ou null si elle est incomplète ou n'existe pas (31 février…). */
 fun OnboardingState.birthDate(): LocalDate? {
@@ -136,8 +139,8 @@ fun OnboardingState.canContinue(today: LocalDate): Boolean = when (step) {
     OnboardingStep.EmailCode -> codeIsComplete()
     OnboardingStep.Identity -> identityProblem(today) == null
     OnboardingStep.Selfie -> true
-    OnboardingStep.NativeLanguage -> nativeLanguage != null
-    OnboardingStep.TargetLanguage -> targetLanguage != null && targetLanguage != nativeLanguage
+    OnboardingStep.NativeLanguage -> nativeLanguages.isNotEmpty()
+    OnboardingStep.TargetLanguage -> targetLanguage != null && targetLanguage !in nativeLanguages
     OnboardingStep.Level -> true
     OnboardingStep.City -> city.isNotBlank()
     OnboardingStep.Interests -> interests.size >= MinInterests
@@ -151,7 +154,7 @@ fun OnboardingState.next(): OnboardingState {
     val nextStep = if (following == OnboardingStep.Identity && !asksIdentity) OnboardingStep.Selfie else following
     // En bêta, une seule paire : la langue à apprendre est l'autre langue de la paire.
     val withTarget = if (nextStep == OnboardingStep.TargetLanguage && targetLanguage == null) {
-        copy(targetLanguage = Languages.beta.firstOrNull { it.code != nativeLanguage }?.code)
+        copy(targetLanguage = Languages.beta.firstOrNull { it.code !in nativeLanguages }?.code)
     } else this
     return withTarget.copy(step = nextStep)
 }
@@ -167,7 +170,7 @@ fun OnboardingState.back(): OnboardingState {
 /** Ce que l'inscription enregistre, ou null s'il manque encore une réponse. */
 fun OnboardingState.toNewProfile(timeZone: String): app.kiko.data.NewProfile? {
     val birth = birthDate() ?: return null
-    val native = nativeLanguage ?: return null
+    if (nativeLanguages.isEmpty()) return null
     val target = targetLanguage ?: return null
     return app.kiko.data.NewProfile(
         firstName = firstName.trim(),
@@ -176,7 +179,7 @@ fun OnboardingState.toNewProfile(timeZone: String): app.kiko.data.NewProfile? {
         showCity = showCity,
         timeZone = timeZone,
         correction = correction.sqlValue,
-        nativeLanguage = native,
+        nativeLanguages = nativeLanguages,
         targetLanguage = target,
         level = level.name,
         interests = interests.sorted(),

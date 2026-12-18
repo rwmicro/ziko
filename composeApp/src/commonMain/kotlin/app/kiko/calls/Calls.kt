@@ -2,6 +2,7 @@
 
 package app.kiko.calls
 
+import androidx.compose.runtime.Immutable
 import app.kiko.data.uiText
 import app.kiko.i18n.UiText
 import app.kiko.i18n.ui
@@ -82,6 +83,7 @@ enum class CallPhase {
     Ended,
 }
 
+@Immutable
 data class CallState(
     val phase: CallPhase = CallPhase.Idle,
     val callId: String? = null,

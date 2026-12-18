@@ -2,4 +2,9 @@
 <resources>
     <!-- Fond de l'icône Ziko, mode clair (soleil). -->
     <color name="ic_launcher_background">#F6B93B</color>
+    <!-- Variantes alternatives (Ziko Plus). -->
+    <color name="ic_launcher_background_sunset">#C8381A</color>
+    <color name="ic_launcher_background_lagoon">#0E9594</color>
+    <color name="ic_launcher_background_paper">#FFF9EC</color>
+    <color name="ic_launcher_background_night">#232A5C</color>
 </resources>

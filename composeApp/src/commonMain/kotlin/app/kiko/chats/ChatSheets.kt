@@ -230,18 +230,14 @@ internal fun BackgroundSheet(
                                 .background(c.paper)
                                 .border(if (selected) 3.dp else 2.dp, if (selected) c.primary else c.hair, shape),
                         ) {
-                            bg.image(period)?.let {
-                                Image(
-                                    imageResource(it),
-                                    contentDescription = null,
-                                    modifier = Modifier.fillMaxSize().padding(
-                                        if (selected) 3.dp else 2.dp,
-                                    ).clip(RoundedCornerShape(11.dp)),
-                                    contentScale = ContentScale.Crop,
-                                    alignment = Alignment.BottomCenter,
-                                    filterQuality = FilterQuality.None,
-                                )
-                            }
+                            ChatBackdrop(
+                                background = bg,
+                                period = period,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(if (selected) 3.dp else 2.dp)
+                                    .clip(RoundedCornerShape(11.dp)),
+                            )
                             if (bg == ChatBackground.Sky) {
                                 Text(
                                     stringResource(Res.string.bg_auto),

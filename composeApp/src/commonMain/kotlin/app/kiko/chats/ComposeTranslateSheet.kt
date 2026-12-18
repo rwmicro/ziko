@@ -5,20 +5,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,13 +18,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.kiko.Languages
 import app.kiko.data.ComposeTranslateSettings
-import app.kiko.matches
 import app.kiko.data.WritingTone
 import app.kiko.resources.Res
 import app.kiko.resources.compose_tr_casual
@@ -47,13 +36,8 @@ import app.kiko.resources.compose_tr_save
 import app.kiko.resources.compose_tr_title
 import app.kiko.resources.compose_tr_tone
 import app.kiko.resources.onb_language_search
-import app.kiko.ui.components.CheckItem
 import app.kiko.ui.components.KikoButton
-import app.kiko.ui.components.KikoCheckList
-import app.kiko.ui.components.KikoChip
-import app.kiko.ui.components.KikoFlag
-import app.kiko.ui.components.KikoIcons
-import app.kiko.ui.components.KikoSearchField
+import app.kiko.ui.components.KikoLanguageSelectField
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.KikoSheet
 import app.kiko.ui.components.KikoToggleRow
@@ -69,19 +53,24 @@ internal val WritingTone.label: StringResource
     }
 
 /**
- * Le réglage de traduction de mes messages pour cette discussion : activé ou non, la langue,
- * le ton, et Sauvegarder. Une fois activé, un toucher sur le logo traduit le brouillon.
+ * Le réglage de traduction de mes messages pour cette discussion : activé ou non,
+ * sélecteur de langue (avec les langues de la discussion épinglées en tête de liste),
+ * barre segmentée des 3 registres, et Sauvegarder.
  */
 @Composable
 internal fun ComposeTranslateSheet(
     initial: ComposeTranslateSettings,
     enabled: Boolean,
+    suggestedLanguages: List<String> = emptyList(),
     /** null : désactivé pour cette discussion. */
     onSave: (ComposeTranslateSettings?) -> Unit,
 ) {
     var on by remember { mutableStateOf(enabled) }
     var language by remember { mutableStateOf(initial.language) }
     var tone by remember { mutableStateOf(initial.tone) }
+    val pinned = remember(suggestedLanguages, initial.language) {
+        (listOf(initial.language) + suggestedLanguages).distinct()
+    }
 
     KikoSheet(stringResource(Res.string.compose_tr_title)) {
         KikoToggleRow(
@@ -93,18 +82,23 @@ internal fun ComposeTranslateSheet(
 
         val settingsAlpha = if (on) 1f else DISABLED_ALPHA
         KikoSectionLabel(stringResource(Res.string.compose_tr_language), Modifier.alpha(settingsAlpha))
-        LanguageSelectList(language, enabled = on, onSelect = { language = it })
+        KikoLanguageSelectField(
+            selectedCode = language,
+            onSelect = { language = it },
+            placeholder = stringResource(Res.string.onb_language_search),
+            sheetTitle = stringResource(Res.string.compose_tr_language),
+            pinnedCodes = pinned,
+            enabled = on,
+            modifier = Modifier.alpha(settingsAlpha),
+        )
 
         KikoSectionLabel(stringResource(Res.string.compose_tr_tone), Modifier.alpha(settingsAlpha))
-        FlowRow(
-            Modifier.alpha(settingsAlpha),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            WritingTone.entries.forEach { t ->
-                KikoChip(stringResource(t.label), selected = tone == t, onClick = { if (on) tone = t })
-            }
-        }
+        ToneSegmentedControl(
+            selected = tone,
+            enabled = on,
+            onSelect = { tone = it },
+            modifier = Modifier.alpha(settingsAlpha),
+        )
 
         KikoButton(
             stringResource(Res.string.compose_tr_save),
@@ -114,35 +108,58 @@ internal fun ComposeTranslateSheet(
     }
 }
 
-/**
- * Les langues et dialectes en liste à sélectionner : une recherche, puis une ligne par langue
- * (drapeau, nom natif, nom dans la langue de l'appareil). La langue choisie reste en tête.
- */
+/** Barre segmentée pleine largeur pour choisir le registre (Familier · Courant · Soutenu). */
 @Composable
-private fun LanguageSelectList(selected: String, enabled: Boolean, onSelect: (String) -> Unit) {
-    var query by remember { mutableStateOf("") }
-    val all = Languages.sorted()
-    val current = all.filter { it.code == selected }
-    val shown = (current + all.filter { it.code != selected }).filter { it.matches(query) }
-    Column(Modifier.fillMaxWidth().alpha(if (enabled) 1f else DISABLED_ALPHA)) {
-        KikoSearchField(
-            query,
-            { if (enabled) query = it },
-            Modifier.fillMaxWidth(),
-            placeholder = stringResource(Res.string.onb_language_search),
-        )
-        Column(Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
-            KikoCheckList(
-                items =
-                    shown.map {
-                        CheckItem(it.code, it.nativeName, it.displayName().takeIf { n -> n != it.nativeName }, it.code)
-                    },
-                selected = setOf(selected),
-                onToggle = { if (enabled) onSelect(it) },
-                single = true,
-            )
+private fun ToneSegmentedControl(
+    selected: WritingTone,
+    enabled: Boolean,
+    onSelect: (WritingTone) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = Kiko.colors
+    val outerShape = RoundedCornerShape(14.dp)
+    val itemShape = RoundedCornerShape(10.dp)
+    val order = listOf(WritingTone.Casual, WritingTone.Everyday, WritingTone.Formal)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(outerShape)
+            .background(c.tint, outerShape)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        order.forEach { item ->
+            val active = item == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(itemShape)
+                    .then(
+                        if (active) {
+                            Modifier
+                                .background(c.surface, itemShape)
+                                .border(1.dp, c.hair, itemShape)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .clickable(enabled = enabled, role = Role.RadioButton) { onSelect(item) }
+                    .padding(vertical = 10.dp, horizontal = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(item.label),
+                    style = Kiko.type.captionStrong.copy(
+                        fontWeight = if (active) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    ),
+                    color = if (active) c.primary else c.mid,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
 
-private const val DISABLED_ALPHA = 0.4f
+private const val DISABLED_ALPHA = 0.45f

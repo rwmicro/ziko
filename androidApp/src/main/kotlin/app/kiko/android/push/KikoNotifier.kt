@@ -4,8 +4,10 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import app.kiko.main.AppIconManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -411,9 +413,11 @@ object KikoNotifier {
     /** Une discussion devient un raccourci : Android 11+ la range dans « Conversations ». */
     private fun pushShortcut(context: Context, conv: String, name: String, person: Person) {
         runCatching {
+            val launcher = ComponentName(context.packageName, AppIconManager.current().androidAliasClass)
             ShortcutManagerCompat.pushDynamicShortcut(
                 context,
                 ShortcutInfoCompat.Builder(context, conv)
+                    .setActivity(launcher)
                     .setShortLabel(name)
                     .setLongLived(true)
                     .setPerson(person)

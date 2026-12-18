@@ -96,7 +96,15 @@ internal fun RouteHost(
     isPlus: Boolean,
 ) {
     when (route) {
-        is Route.NewPost -> NewPostScreen(feed, learning, route.prompt, actions.pop, actions.onPublished)
+        is Route.NewPost ->
+            NewPostScreen(
+                feed = feed,
+                language = learning,
+                prompt = route.prompt,
+                onClose = actions.pop,
+                onPublished = actions.onPublished,
+                authorName = firstName,
+            )
         is Route.Note ->
             NoteScreen(
                 learn,

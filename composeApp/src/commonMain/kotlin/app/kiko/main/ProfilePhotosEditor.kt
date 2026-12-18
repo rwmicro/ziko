@@ -47,14 +47,14 @@ import app.kiko.resources.edit_photo_remove_cover
 import app.kiko.resources.photo_invalid
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoIcons
-import app.kiko.ui.components.avatarImage
+import app.kiko.ui.components.KikoPhotoFill
+import app.kiko.ui.components.decodeBitmapAsync
 import app.kiko.ui.components.guarded
 import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.theme.Kiko
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -83,9 +83,9 @@ internal fun ProfilePhotosEditor(
     }
 
     fun save(kind: ProfilePhotoKind, photo: MediaFile?) {
-        val preview = photo?.bytes?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() }
         busy = kind
         scope.launch {
+            val preview = photo?.bytes?.let { decodeBitmapAsync(it) }
             val done = guarded(onError) { profile.setProfilePhoto(kind, photo) }
             if (done != null) {
                 if (kind == ProfilePhotoKind.Avatar) {
@@ -202,7 +202,7 @@ private fun AvatarBox(
             firstName.ifBlank { "?" },
             Modifier.border(4.dp, Kiko.colors.paper, CircleShape),
             size = 88.dp,
-            image = avatarImage(avatar),
+            image = avatar,
         )
         EditBadge(Modifier.align(Alignment.BottomEnd))
     }

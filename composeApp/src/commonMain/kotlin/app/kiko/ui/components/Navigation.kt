@@ -111,7 +111,7 @@ val KikoMainTabs = listOf(
     KikoTab(Res.string.tab_me, KikoIcons.Me),
 )
 
-private val BarPillHeight = 65.dp
+private val BarPillHeight = 62.dp
 private val BarMargin = 14.dp
 
 /**
@@ -121,33 +121,42 @@ private val BarMargin = 14.dp
 val KikoBottomBarHeight: Dp = BarPillHeight + BarMargin * 2
 
 /**
- * Barre d'onglets flottante (`.app .tabbar`, version « verre ») : pilule posée au-dessus
- * du contenu, onglet actif sur fond légèrement teinté, compteur abricot.
+ * Barre d'onglets flottante légère et translucide (style verre) : pilule posée au-dessus
+ * du contenu, onglet actif sur fond teinté, photo de profil sur l'onglet « Moi » quand [meAvatarName] est fourni.
  */
 @Composable
-fun KikoBottomBar(tabs: List<KikoTab>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun KikoBottomBar(
+    tabs: List<KikoTab>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    meAvatarName: String? = null,
+    meAvatarPath: String? = null,
+) {
     val c = Kiko.colors
-    val shape = RoundedCornerShape(33.dp)
+    val shape = RoundedCornerShape(32.dp)
+    val myPhoto = if (meAvatarName != null) rememberPhoto(meAvatarPath) else null
     Row(
         modifier
             .fillMaxWidth()
-            .padding(horizontal = 17.dp, vertical = BarMargin)
-            .shadow(14.dp, shape, ambientColor = Color(0x553C1E0A), spotColor = Color(0x553C1E0A))
-            .background(c.glass, shape)
-            .border(1.dp, c.hair, shape)
+            .padding(horizontal = 16.dp, vertical = BarMargin)
+            .shadow(10.dp, shape, ambientColor = Color(0x333C1E0A), spotColor = Color(0x333C1E0A))
+            .background(c.surface.copy(alpha = 0.84f), shape)
+            .border(0.75.dp, c.hair.copy(alpha = 0.72f), shape)
             .height(BarPillHeight)
-            .padding(horizontal = 5.5.dp),
+            .padding(horizontal = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         tabs.forEachIndexed { index, tab ->
             val on = index == selected
+            val avatarName = meAvatarName.takeIf { tab.label == Res.string.tab_me }
             Box(
                 Modifier
                     .weight(1f)
-                    .height(54.dp)
+                    .height(52.dp)
                     .background(
-                        if (on) c.primaryLight.copy(alpha = 0.85f) else Color.Transparent,
-                        RoundedCornerShape(28.dp),
+                        if (on) c.primaryLight.copy(alpha = 0.72f) else Color.Transparent,
+                        RoundedCornerShape(26.dp),
                     )
                     .selectable(selected = on, role = Role.Tab, onClick = { onSelect(index) }),
                 contentAlignment = Alignment.Center,
@@ -156,12 +165,33 @@ fun KikoBottomBar(tabs: List<KikoTab>, selected: Int, onSelect: (Int) -> Unit, m
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Icon(
-                        tab.icon,
-                        contentDescription = null,
-                        tint = if (on) c.primary else c.soft,
-                        modifier = Modifier.size(25.dp),
-                    )
+                    if (avatarName != null) {
+                        Box(
+                            Modifier
+                                .size(26.dp)
+                                .then(
+                                    if (on) {
+                                        Modifier.border(1.75.dp, c.primary, CircleShape).padding(1.5.dp)
+                                    } else {
+                                        Modifier.border(1.dp, c.hair, CircleShape)
+                                    },
+                                ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            KikoAvatar(
+                                name = avatarName,
+                                size = if (on) 23.dp else 25.dp,
+                                image = myPhoto,
+                            )
+                        }
+                    } else {
+                        Icon(
+                            tab.icon,
+                            contentDescription = null,
+                            tint = if (on) c.primary else c.soft,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
                     Text(
                         stringResource(tab.label),
                         style = Kiko.type.micro.copy(
@@ -172,7 +202,7 @@ fun KikoBottomBar(tabs: List<KikoTab>, selected: Int, onSelect: (Int) -> Unit, m
                         color = if (on) c.primary else c.soft,
                         maxLines = 1,
                         softWrap = false,
-                        overflow = TextOverflow.Clip,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
                 if (tab.badge > 0) KikoCountBadge(
@@ -211,19 +241,13 @@ fun KikoStepHeader(
     Row(
         modifier.fillMaxWidth().height(48.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            Modifier.size(36.dp).clickable(role = Role.Button, onClick = onBack),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Icon(
-                KikoIcons.Back,
-                contentDescription = stringResource(Res.string.common_back),
-                tint = c.ink,
-                modifier = Modifier.size(24.dp),
-            )
-        }
+        KikoCircleButton(
+            icon = KikoIcons.Back,
+            contentDescription = stringResource(Res.string.common_back),
+            onClick = onBack,
+        )
         if (current != null) {
             KikoStepProgress(current, total, Modifier.weight(1f))
             Text("$current / $total", style = Kiko.type.label.copy(letterSpacing = 0.02.em), color = c.soft)

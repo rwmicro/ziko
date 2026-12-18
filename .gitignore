@@ -14,3 +14,6 @@ DerivedData/
 iosApp/Configuration/Secrets.xcconfig
 secrets.properties
 supabase/.temp/
+design/canvas/index.html
+__pycache__/
+androidApp/release/

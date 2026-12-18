@@ -80,6 +80,13 @@ object LearningTabs {
         if (code in extra) extra.remove(code) else extra.add(code)
         runCatching { LocalStore.set(KEY, extra.joinToString(",").ifEmpty { null }) }
     }
+
+    /** Réinitialise les onglets mémorisés (déconnexion ou changement de compte). */
+    fun reset() {
+        extra.clear()
+        chosen = null
+        runCatching { LocalStore.set(KEY, null) }
+    }
 }
 
 /**

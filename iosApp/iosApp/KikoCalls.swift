@@ -25,6 +25,9 @@ final class KikoCalls: NSObject, CallSystem {
     /// Appels que CallKit connaît déjà : les signaler deux fois ferait sonner deux fois.
     private var known = Set<UUID>()
 
+    /// Vrai tant qu'un appel CallKit est en cours ou sonne (utilisé par KikoSalons pour partager l'audio).
+    var hasActiveCall: Bool { !known.isEmpty }
+
     override init() {
         let configuration = CXProviderConfiguration()
         configuration.supportsVideo = false
@@ -220,10 +223,12 @@ extension KikoCalls: CXProviderDelegate {
 
 // MARK: - LiveKit
 
-/// Le son : une salle LiveKit par appel, micro seulement.
-final class KikoCallMedia: NSObject, CallMedia, RoomDelegate, @unchecked Sendable {
+/// Le son : une salle LiveKit par appel, micro seulement, plus le canal de synchro du minuteur
+/// moitié-moitié (« kiko-halves »).
+final class KikoCallMedia: NSObject, CallMedia, CallPlanChannel, RoomDelegate, @unchecked Sendable {
     private var room: Room?
     private var listener: CallMediaListener?
+    private var planListener: ((KotlinByteArray) -> Void)?
 
     func connect(url: String, token: String, listener: CallMediaListener) {
         disconnect()
@@ -251,10 +256,22 @@ final class KikoCallMedia: NSObject, CallMedia, RoomDelegate, @unchecked Sendabl
         try? AVAudioSession.sharedInstance().overrideOutputAudioPort(on ? .speaker : .none)
     }
 
+    func sendPlan(payload: KotlinByteArray) {
+        guard let room else { return }
+        let data = payload.toData()
+        let options = DataPublishOptions(topic: Self.planTopic, reliable: true)
+        Task { try? await room.localParticipant.publish(data: data, options: options) }
+    }
+
+    func setPlanListener(listener: ((KotlinByteArray) -> Void)?) {
+        planListener = listener
+    }
+
     func disconnect() {
         let old = room
         room = nil
         listener = nil
+        planListener = nil
         guard let old else { return }
         Task { await old.disconnect() }
     }
@@ -263,6 +280,16 @@ final class KikoCallMedia: NSObject, CallMedia, RoomDelegate, @unchecked Sendabl
         DispatchQueue.main.async { [weak self] in
             guard let self, self.room === room, let listener = self.listener else { return }
             block(listener)
+        }
+    }
+
+    func room(_ room: Room, participant: RemoteParticipant?, didReceiveData data: Data,
+              forTopic topic: String, encryptionType: EncryptionType) {
+        guard topic == Self.planTopic else { return }
+        let payload = data.toKotlinByteArray()
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.room === room else { return }
+            self.planListener?(payload)
         }
     }
 
@@ -285,5 +312,29 @@ final class KikoCallMedia: NSObject, CallMedia, RoomDelegate, @unchecked Sendabl
     func room(_ room: Room, didDisconnectWithError error: LiveKitError?) {
         guard let error else { return }
         tell(room) { $0.onFailed(message: error.localizedDescription) }
+    }
+
+    private static let planTopic = "kiko-halves"
+}
+
+private extension KotlinByteArray {
+    func toData() -> Data {
+        let count = Int(size)
+        guard count > 0 else { return Data() }
+        var bytes = [UInt8](repeating: 0, count: count)
+        for i in 0..<count {
+            bytes[i] = UInt8(bitPattern: get(index: Int32(i)))
+        }
+        return Data(bytes)
+    }
+}
+
+private extension Data {
+    func toKotlinByteArray() -> KotlinByteArray {
+        let array = KotlinByteArray(size: Int32(count))
+        for (i, byte) in enumerated() {
+            array.set(index: Int32(i), value: Int8(bitPattern: byte))
+        }
+        return array
     }
 }

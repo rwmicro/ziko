@@ -41,6 +41,7 @@ import app.kiko.resources.salon_strip_empty
 import app.kiko.resources.salons_live
 import app.kiko.resources.salons_see_all
 import app.kiko.ui.components.KikoCard
+import app.kiko.ui.components.KikoFlag
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.theme.Kiko
 import kotlin.time.Duration.Companion.seconds
@@ -97,7 +98,7 @@ internal fun SalonStrip(
     }
 }
 
-/** Une carte de 72 dp : badge, sorte et auditoire sur une ligne, le titre dessous, et le bouton lecture. */
+/** Une carte de salon en direct : drapeau, badge Direct, titre, pile d'avatars superposés et bouton lecture. */
 @Composable
 private fun LiveCard(s: SalonSummary, onListen: () -> Unit, modifier: Modifier = Modifier) {
     val c = Kiko.colors
@@ -107,15 +108,16 @@ private fun LiveCard(s: SalonSummary, onListen: () -> Unit, modifier: Modifier =
         modifier.height(LiveCardHeight),
         onClick = onListen,
         color = look.face,
-        contentPadding = PaddingValues(start = 14.dp, end = 10.dp),
+        contentPadding = PaddingValues(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
     ) {
         Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     OnAirBadge()
+                    KikoFlag(s.language, width = 18.dp)
                     Text(
                         listOfNotNull(
                             s.level,
@@ -134,6 +136,21 @@ private fun LiveCard(s: SalonSummary, onListen: () -> Unit, modifier: Modifier =
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (s.faces.isNotEmpty()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        FaceStack(s.faces.take(3), size = 22.dp)
+                        Text(
+                            s.host.name,
+                            style = Kiko.type.micro,
+                            color = c.mid,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
             Spacer(Modifier.width(8.dp))
             Box(
@@ -150,7 +167,7 @@ private fun LiveCard(s: SalonSummary, onListen: () -> Unit, modifier: Modifier =
     }
 }
 
-private val LiveCardHeight = 72.dp
+private val LiveCardHeight = 96.dp
 private val PlaySize = 44.dp
 
 /** Avec plusieurs salons, la carte suivante dépasse au bord : on devine qu'on peut faire défiler. */
