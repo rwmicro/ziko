@@ -153,12 +153,9 @@ internal class FeedViewModel(
         }
     }
 
-    suspend fun loadVoiceBytes(path: String): ByteArray? {
-        _uiState.value.media[path]?.let { return it }
-        val bytes = guarded({ showToast(it) }) { feed.media(path) } ?: return null
-        cacheMedia(path, bytes)
-        return bytes
-    }
+    suspend fun loadVoiceBytes(path: String): ByteArray? =
+        _uiState.value.media[path]
+            ?: guarded({ showToast(it) }) { feed.media(path) }?.also { cacheMedia(path, it) }
 
     fun openPost(post: Post) {
         _uiState.update { it.copy(opened = post) }

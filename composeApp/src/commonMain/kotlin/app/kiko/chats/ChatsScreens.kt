@@ -485,7 +485,7 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                                         null
                                     }
                                     // Mon message traduit : le double toucher montre ce que j'avais écrit.
-                                    // Le sien : seulement la mention « Traduit », le double toucher traduit comme d'habitude.
+                                    // Le sien : mention « Traduit », double toucher traduit comme d'habitude.
                                     val original = translatedFrom?.takeIf { m.senderId == store.myId }
                                     MessageItem(
                                         store = store,
@@ -496,7 +496,14 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                                         now = now,
                                         readUpTo = readUpTo,
                                         playing = playing == m.id,
-                                        onPlay = { if (playing == m.id) { player.stop(); playing = null } else play(m) },
+                                        onPlay = {
+                                            if (playing == m.id) {
+                                                player.stop()
+                                                playing = null
+                                            } else {
+                                                play(m)
+                                            }
+                                        },
                                         onLongPress = {
                                             when {
                                                 m.kind == MessageKind.Voice -> {
@@ -790,8 +797,10 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                             onCancel = { sheet = null },
                         )
                         ChatSheet.WriteHelp -> if (toneService != null) {
+                            val initialSettings =
+                                composeSettings ?: ComposeTranslateSettings(theirLanguage, WritingTone.Everyday)
                             ComposeTranslateSheet(
-                                initial = composeSettings ?: ComposeTranslateSettings(theirLanguage, WritingTone.Everyday),
+                                initial = initialSettings,
                                 enabled = composeSettings != null,
                                 suggestedLanguages = listOf(theirLanguage, myLanguage),
                                 onSave = { settings ->

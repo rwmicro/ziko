@@ -238,7 +238,7 @@ private fun MeHeader(
     }
 }
 
-/** Photo (anneau doré pour les membres Plus), prénom calibré, ville/heure, puis les 3 compteurs centrés sur la largeur. */
+/** Photo (anneau doré pour Plus), prénom calibré, ville/heure, puis les 3 compteurs centrés. */
 @OptIn(ExperimentalTime::class)
 @Composable
 private fun MeIdentity(
@@ -330,7 +330,11 @@ private fun MeStat(
     label: String,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(
+        modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         Text(
             value.toString(),
             style = Kiko.type.name.copy(fontSize = 19.sp, fontWeight = FontWeight.ExtraBold),

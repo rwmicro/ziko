@@ -88,26 +88,39 @@ fun ChatBackdrop(background: ChatBackground, period: SkyPeriod, modifier: Modifi
     }
 
     Canvas(modifier) {
-        when (background) {
-            ChatBackground.DoodleSand -> drawZikoPaper(
-                base = if (darkTheme) Color(0xFF191411) else Color(0xFFF4EBDC),
-                motif = if (darkTheme) Color(0xFFF6EEE2).copy(alpha = 0.065f) else Color(0xFF7B5D44).copy(alpha = 0.085f),
-            )
-            ChatBackground.DoodleNight -> drawNightDoodle()
-            ChatBackground.Sky -> drawAtmosphericSky(period)
-            ChatBackground.Lagoon -> drawLagoon()
-            ChatBackground.Beach -> drawBeach()
-            ChatBackground.Forest -> drawForest()
-            ChatBackground.Sakura -> drawSakura()
-            ChatBackground.Desert -> drawDesert()
-            ChatBackground.Savanna -> drawSavanna()
-            ChatBackground.Aurora -> drawAurora()
-            ChatBackground.None -> drawRect(c.paper)
-        }
+        drawChatBackdrop(background, period, darkTheme, c.paper)
     }
 }
 
-/** Motif vectoriel discret « Papier Ziko » (façon WhatsApp) : mini bulles, nuages Ziko, étoiles, cœurs et vagues. */
+private fun DrawScope.drawChatBackdrop(
+    background: ChatBackground,
+    period: SkyPeriod,
+    darkTheme: Boolean,
+    fallback: Color,
+) {
+    when (background) {
+        ChatBackground.DoodleSand -> drawZikoPaper(
+            base = if (darkTheme) Color(0xFF191411) else Color(0xFFF4EBDC),
+            motif = if (darkTheme) {
+                Color(0xFFF6EEE2).copy(alpha = 0.065f)
+            } else {
+                Color(0xFF7B5D44).copy(alpha = 0.085f)
+            },
+        )
+        ChatBackground.DoodleNight -> drawNightDoodle()
+        ChatBackground.Sky -> drawAtmosphericSky(period)
+        ChatBackground.Lagoon -> drawLagoon()
+        ChatBackground.Beach -> drawBeach()
+        ChatBackground.Forest -> drawForest()
+        ChatBackground.Sakura -> drawSakura()
+        ChatBackground.Desert -> drawDesert()
+        ChatBackground.Savanna -> drawSavanna()
+        ChatBackground.Aurora -> drawAurora()
+        ChatBackground.None -> drawRect(fallback)
+    }
+}
+
+/** Motif vectoriel discret « Papier Ziko » : mini bulles, nuages Ziko, étoiles et vagues. */
 private fun DrawScope.drawZikoPaper(base: Color, motif: Color) {
     drawRect(base)
     val tile = 112.dp.toPx()
@@ -118,56 +131,78 @@ private fun DrawScope.drawZikoPaper(base: Color, motif: Color) {
     for (r in 0..rows) {
         val rowShift = if (r % 2 == 1) tile * 0.5f else 0f
         for (col in -1..cols) {
-            val ox = col * tile + rowShift
-            val oy = r * tile
-            when ((r * 3 + col).mod(4)) {
-                0 -> {
-                    // Mini bulle de discussion + 4-point sparkle
-                    drawRoundRect(
-                        color = motif,
-                        topLeft = Offset(ox + tile * 0.14f, oy + tile * 0.16f),
-                        size = Size(tile * 0.28f, tile * 0.20f),
-                        cornerRadius = CornerRadius(tile * 0.08f, tile * 0.08f),
-                        style = stroke,
-                    )
-                    drawSparkle(Offset(ox + tile * 0.72f, oy + tile * 0.68f), tile * 0.09f, motif)
-                }
-                1 -> {
-                    // Petit nuage Ziko en escalier doux + croissant
-                    val cx = ox + tile * 0.18f
-                    val cy = oy + tile * 0.30f
-                    drawRoundRect(motif, Offset(cx, cy), Size(tile * 0.30f, tile * 0.11f), CornerRadius(6f, 6f))
-                    drawRoundRect(
-                        motif,
-                        Offset(cx + tile * 0.06f, cy - tile * 0.07f),
-                        Size(tile * 0.16f, tile * 0.09f),
-                        CornerRadius(5f, 5f),
-                    )
-                    drawCircle(motif, radius = tile * 0.06f, center = Offset(ox + tile * 0.74f, oy + tile * 0.74f), style = stroke)
-                }
-                2 -> {
-                    // Petite vague + bulle ronde
-                    val wx = ox + tile * 0.16f
-                    val wy = oy + tile * 0.28f
-                    val wave = Path().apply {
-                        moveTo(wx, wy)
-                        quadraticTo(wx + tile * 0.08f, wy - tile * 0.07f, wx + tile * 0.16f, wy)
-                        quadraticTo(wx + tile * 0.24f, wy + tile * 0.07f, wx + tile * 0.32f, wy)
-                    }
-                    drawPath(wave, motif, style = stroke)
-                    drawCircle(motif, radius = tile * 0.09f, center = Offset(ox + tile * 0.72f, oy + tile * 0.66f), style = stroke)
-                }
-                else -> {
-                    // Petite feuille / losange doux + trio de points
-                    drawSparkle(Offset(ox + tile * 0.26f, oy + tile * 0.26f), tile * 0.08f, motif)
-                    repeat(3) { i ->
-                        drawCircle(
-                            motif,
-                            radius = 2.dp.toPx(),
-                            center = Offset(ox + tile * 0.64f + i * 7.dp.toPx(), oy + tile * 0.72f),
-                        )
-                    }
-                }
+            drawZikoTile(
+                origin = Offset(col * tile + rowShift, r * tile),
+                tile = tile,
+                variant = (r * 3 + col).mod(4),
+                motif = motif,
+                stroke = stroke,
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawZikoTile(
+    origin: Offset,
+    tile: Float,
+    variant: Int,
+    motif: Color,
+    stroke: Stroke,
+) {
+    val ox = origin.x
+    val oy = origin.y
+    when (variant) {
+        0 -> {
+            drawRoundRect(
+                color = motif,
+                topLeft = Offset(ox + tile * 0.14f, oy + tile * 0.16f),
+                size = Size(tile * 0.28f, tile * 0.20f),
+                cornerRadius = CornerRadius(tile * 0.08f, tile * 0.08f),
+                style = stroke,
+            )
+            drawSparkle(Offset(ox + tile * 0.72f, oy + tile * 0.68f), tile * 0.09f, motif)
+        }
+        1 -> {
+            val cx = ox + tile * 0.18f
+            val cy = oy + tile * 0.30f
+            drawRoundRect(motif, Offset(cx, cy), Size(tile * 0.30f, tile * 0.11f), CornerRadius(6f, 6f))
+            drawRoundRect(
+                motif,
+                Offset(cx + tile * 0.06f, cy - tile * 0.07f),
+                Size(tile * 0.16f, tile * 0.09f),
+                CornerRadius(5f, 5f),
+            )
+            drawCircle(
+                motif,
+                radius = tile * 0.06f,
+                center = Offset(ox + tile * 0.74f, oy + tile * 0.74f),
+                style = stroke,
+            )
+        }
+        2 -> {
+            val wx = ox + tile * 0.16f
+            val wy = oy + tile * 0.28f
+            val wave = Path().apply {
+                moveTo(wx, wy)
+                quadraticTo(wx + tile * 0.08f, wy - tile * 0.07f, wx + tile * 0.16f, wy)
+                quadraticTo(wx + tile * 0.24f, wy + tile * 0.07f, wx + tile * 0.32f, wy)
+            }
+            drawPath(wave, motif, style = stroke)
+            drawCircle(
+                motif,
+                radius = tile * 0.09f,
+                center = Offset(ox + tile * 0.72f, oy + tile * 0.66f),
+                style = stroke,
+            )
+        }
+        else -> {
+            drawSparkle(Offset(ox + tile * 0.26f, oy + tile * 0.26f), tile * 0.08f, motif)
+            repeat(3) { i ->
+                drawCircle(
+                    motif,
+                    radius = 2.dp.toPx(),
+                    center = Offset(ox + tile * 0.64f + i * 7.dp.toPx(), oy + tile * 0.72f),
+                )
             }
         }
     }
@@ -236,13 +271,24 @@ private fun DrawScope.drawAtmosphericSky(period: SkyPeriod) {
         // Halo solaire doux
         val sunColor = if (period == SkyPeriod.Day) Color.White else Color(0xFFFFE4A8)
         val sunCenter = Offset(size.width * 0.78f, size.height * 0.18f)
-        drawCircle(
-            Brush.radialGradient(listOf(sunColor.copy(alpha = 0.45f), Color.Transparent), center = sunCenter, radius = size.width * 0.45f),
-            radius = size.width * 0.45f,
-            center = sunCenter,
+        val sunRadius = size.width * 0.45f
+        val sunBrush =
+            Brush.radialGradient(
+                listOf(sunColor.copy(alpha = 0.45f), Color.Transparent),
+                center = sunCenter,
+                radius = sunRadius,
+            )
+        drawCircle(sunBrush, radius = sunRadius, center = sunCenter)
+        drawSoftCloud(
+            Offset(size.width * 0.22f, size.height * 0.24f),
+            size.width * 0.26f,
+            Color.White.copy(alpha = 0.35f),
         )
-        drawSoftCloud(Offset(size.width * 0.22f, size.height * 0.24f), size.width * 0.26f, Color.White.copy(alpha = 0.35f))
-        drawSoftCloud(Offset(size.width * 0.74f, size.height * 0.46f), size.width * 0.22f, Color.White.copy(alpha = 0.26f))
+        drawSoftCloud(
+            Offset(size.width * 0.74f, size.height * 0.46f),
+            size.width * 0.22f,
+            Color.White.copy(alpha = 0.26f),
+        )
         val hillTint = if (period == SkyPeriod.Day) Color(0xFF8CC5E3) else Color(0xFFD68D6A)
         drawHill(0.86f, 0.05f, hillTint.copy(alpha = 0.22f))
         drawHill(0.92f, 0.04f, hillTint.copy(alpha = 0.32f))
@@ -294,11 +340,14 @@ private fun DrawScope.drawDesert() {
 private fun DrawScope.drawSavanna() {
     drawRect(Brush.verticalGradient(listOf(Color(0xFFFFF3D6), Color(0xFFFBD99A))))
     val sun = Offset(size.width * 0.50f, size.height * 0.72f)
-    drawCircle(
-        Brush.radialGradient(listOf(Color(0xFFF6B93B).copy(alpha = 0.38f), Color.Transparent), center = sun, radius = size.width * 0.42f),
-        radius = size.width * 0.42f,
-        center = sun,
-    )
+    val sunRadius = size.width * 0.42f
+    val sunBrush =
+        Brush.radialGradient(
+            listOf(Color(0xFFF6B93B).copy(alpha = 0.38f), Color.Transparent),
+            center = sun,
+            radius = sunRadius,
+        )
+    drawCircle(sunBrush, radius = sunRadius, center = sun)
     drawHill(0.85f, 0.035f, Color(0xFFD99838).copy(alpha = 0.30f))
     drawHill(0.92f, 0.03f, Color(0xFFA96920).copy(alpha = 0.32f))
 }

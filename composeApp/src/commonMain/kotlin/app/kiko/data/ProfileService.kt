@@ -176,7 +176,7 @@ data class LearningLanguage(
     val level: String = "A1",
 )
 
-/** Ce que « Modifier le profil » change : prénom, ville, centres d'intérêt, langues natales et langues apprises avec leur niveau. */
+/** Ce que « Modifier le profil » change : prénom, ville, intérêts, langues natales et apprises. */
 data class EditableProfile(
     val firstName: String = "",
     val city: String = "",
@@ -709,12 +709,6 @@ private data class EditableRow(
 private data class UserLangRow(
     @SerialName("language_code") val code: String,
     @SerialName("is_native") val isNative: Boolean = false,
-    val level: String? = null,
-)
-
-@Serializable
-private data class LearningRow(
-    @SerialName("language_code") val code: String,
     val level: String? = null,
 )
 

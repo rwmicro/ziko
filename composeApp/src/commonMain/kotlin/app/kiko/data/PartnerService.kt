@@ -145,7 +145,7 @@ class SupabasePartnerService(private val client: SupabaseClient) : PartnerServic
                 .firstOrNull()
         }
 
-    /** Les photos et l'ensemble des langues (natales et apprises) ne passent pas tous par les RPC : on les complète ici. */
+    /** Photos et langues complètes ne passent pas toutes par les RPC : on les complète ici. */
     private suspend fun List<Partner>.withPhotos(): List<Partner> {
         if (isEmpty()) return this
         val ids = map { it.id }

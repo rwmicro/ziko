@@ -194,7 +194,9 @@ private fun PhotoTileBox(
     Box(
         modifier
             .background(c.tint)
-            .then(if (tile.onClick != null) Modifier.clickable(role = Role.Button, onClick = tile.onClick) else Modifier),
+            .then(
+                if (tile.onClick != null) Modifier.clickable(role = Role.Button, onClick = tile.onClick) else Modifier,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (tile.image != null) {

@@ -465,7 +465,8 @@ private fun EmailChangeSection(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             )
             Text(
-                "Un lien de confirmation sera envoyé à ta nouvelle adresse. Le changement prendra effet dès que tu l'auras validé.",
+                "Un lien de confirmation sera envoyé à ta nouvelle adresse. " +
+                    "Le changement prendra effet dès que tu l'auras validé.",
                 style = Kiko.type.micro,
                 color = c.mid,
             )
@@ -550,7 +551,8 @@ private fun PasswordChangeSection(
         if (!editing) {
             Text(
                 if (needsCurrent) {
-                    "Choisis un mot de passe robuste d'au moins $MinPasswordLength caractères avec des lettres et des chiffres."
+                    "Choisis un mot de passe robuste d'au moins $MinPasswordLength caractères " +
+                        "avec des lettres et des chiffres."
                 } else {
                     "Ton compte utilise une connexion rapide. Tu peux aussi définir un mot de passe de secours."
                 },
@@ -590,7 +592,8 @@ private fun PasswordChangeSection(
                             scope.launch {
                                 val ok = guarded({ error = it }) { profile.sendPasswordResetEmail() }
                                 if (ok != null) {
-                                    successNote = "Lien de réinitialisation envoyé à ${info?.email ?: "ton adresse e-mail"}."
+                                    val dest = info?.email ?: "ton adresse e-mail"
+                                    successNote = "Lien de réinitialisation envoyé à $dest."
                                 }
                                 resetBusy = false
                             }

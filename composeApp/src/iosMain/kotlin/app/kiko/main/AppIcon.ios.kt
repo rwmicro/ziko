@@ -1,20 +1,34 @@
 package app.kiko.main
 
 import app.kiko.notifications.LocalStore
-import platform.UIKit.UIApplication
 
-private const val AppIconPrefKey = "app_icon_variant"
+private const val APP_ICON_PREF_KEY = "app_icon_variant"
+
+/** Pont natif iOS installé par KikoBridge.swift pour basculer l'icône d'application (UIKit). */
+interface IosAppIconBridge {
+    val supported: Boolean
+
+    fun activeIconName(): String?
+
+    fun setIconName(name: String?, completion: (Boolean) -> Unit)
+}
 
 actual object AppIconManager {
+    private var bridge: IosAppIconBridge? = null
+
+    fun install(bridge: IosAppIconBridge) {
+        this.bridge = bridge
+    }
+
     actual val supported: Boolean
-        get() = UIApplication.sharedApplication.supportsAlternateIcons
+        get() = bridge?.supported == true
 
     actual fun current(): AppIconVariant {
-        val activeName = UIApplication.sharedApplication.alternateIconName
+        val activeName = bridge?.activeIconName()
         return if (activeName != null) {
             AppIconVariant.fromIosName(activeName)
         } else {
-            AppIconVariant.fromKey(LocalStore.get(AppIconPrefKey))
+            AppIconVariant.fromKey(LocalStore.get(APP_ICON_PREF_KEY))
         }
     }
 
@@ -22,14 +36,13 @@ actual object AppIconManager {
         variant: AppIconVariant,
         onResult: (Boolean) -> Unit,
     ) {
-        val app = UIApplication.sharedApplication
-        if (!app.supportsAlternateIcons) {
+        val activeBridge = bridge
+        if (activeBridge == null || !activeBridge.supported) {
             onResult(false)
             return
         }
-        app.setAlternateIconName(variant.iosIconName) { error ->
-            val ok = error == null
-            if (ok) LocalStore.set(AppIconPrefKey, variant.key)
+        activeBridge.setIconName(variant.iosIconName) { ok ->
+            if (ok) LocalStore.set(APP_ICON_PREF_KEY, variant.key)
             onResult(ok)
         }
     }

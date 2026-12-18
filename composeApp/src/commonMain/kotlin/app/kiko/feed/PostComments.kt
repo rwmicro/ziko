@@ -163,7 +163,7 @@ internal fun PostThread(
     }
 }
 
-/** Un commentaire compact façon Twitter/X : avatar 36 dp, en-tête sur une ligne, texte lisible et action discrète à droite. */
+/** Un commentaire compact façon Twitter/X : avatar 36 dp, en-tête sur une ligne, texte et action à droite. */
 @Composable
 private fun CommentRow(
     comment: PostComment,

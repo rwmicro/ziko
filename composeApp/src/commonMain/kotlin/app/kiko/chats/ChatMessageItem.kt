@@ -291,7 +291,8 @@ internal fun PhotoGroupItem(
     val mine = last.senderId == store.myId
     val time = when {
         messages.any { it.failed } -> stringResource(Res.string.msg_failed)
-        messages.any { it.pending } -> stringResource(if (store.offline) Res.string.msg_queued else Res.string.common_sending)
+        messages.any { it.pending } ->
+            stringResource(if (store.offline) Res.string.msg_queued else Res.string.common_sending)
         else -> clockTime(last.createdAt, zone)
     }
     val read = mine && !last.pending && readUpTo != null && last.createdAt <= readUpTo

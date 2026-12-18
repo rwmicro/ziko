@@ -329,7 +329,7 @@ internal fun NewPostScreen(
                     }
                 }
 
-                // Carte principale d'écriture : avatar + pilule langue, texte spacieux, média et barre Photo/Vocal intégrée
+                // Carte principale d'écriture : avatar, langue, texte, média et barre Photo/Vocal intégrée.
                 KikoCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth()) {
                         Column(
@@ -381,7 +381,8 @@ internal fun NewPostScreen(
                                 BasicTextField(
                                     value = body,
                                     onValueChange = { body = it.take(MAX_BODY) },
-                                    textStyle = Kiko.type.body.copy(fontSize = 16.5.sp, lineHeight = 23.sp, color = c.ink),
+                                    textStyle =
+                                        Kiko.type.body.copy(fontSize = 16.5.sp, lineHeight = 23.sp, color = c.ink),
                                     cursorBrush = SolidColor(c.primary),
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp),
                                 )

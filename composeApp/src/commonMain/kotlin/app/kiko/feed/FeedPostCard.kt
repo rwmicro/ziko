@@ -107,7 +107,10 @@ internal fun FeedSkeletonPost() {
     }
 }
 
-/** Une publication affichée en fil éditorial façon Twitter/X : avatar à gauche, en-tête sur une ligne, corps, média, correction et barre d'actions équilibrée. */
+/**
+ * Une publication affichée en fil éditorial façon Twitter/X : avatar à gauche, en-tête sur une ligne,
+ * corps, média, correction et barre d'actions équilibrée.
+ */
 @Suppress("CyclomaticComplexMethod")
 @Composable
 internal fun FeedPost(

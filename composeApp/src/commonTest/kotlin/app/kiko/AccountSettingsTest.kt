@@ -59,8 +59,10 @@ class AccountSettingsTest {
     @Test
     fun groupChatItemsBundlesConsecutivePhotosFromSameSender() {
         val t0 = Instant.parse("2026-12-17T10:00:00Z")
-        fun msg(id: String, sender: String, kind: MessageKind, at: Instant) =
-            ChatMessage(id, "c1", sender, "", at, kind = kind, mediaPath = if (kind == MessageKind.Photo) "$id.jpg" else null)
+        fun msg(id: String, sender: String, kind: MessageKind, at: Instant): ChatMessage {
+            val mediaPath = if (kind == MessageKind.Photo) "$id.jpg" else null
+            return ChatMessage(id, "c1", sender, "", at, kind = kind, mediaPath = mediaPath)
+        }
 
         val items = groupChatItems(
             listOf(

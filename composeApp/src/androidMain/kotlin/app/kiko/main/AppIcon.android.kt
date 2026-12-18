@@ -5,7 +5,7 @@ import android.content.pm.PackageManager
 import app.kiko.notifications.KikoAndroid
 import app.kiko.notifications.LocalStore
 
-private const val AppIconPrefKey = "app_icon_variant"
+private const val APP_ICON_PREF_KEY = "app_icon_variant"
 
 actual object AppIconManager {
     actual val supported: Boolean = true
@@ -16,12 +16,12 @@ actual object AppIconManager {
             val pm = context.packageManager
             val active =
                 AppIconVariant.entries.firstOrNull { variant ->
-                    val state = pm.getComponentEnabledSetting(ComponentName(context.packageName, variant.androidAliasClass))
-                    state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                    val component = ComponentName(context.packageName, variant.androidAliasClass)
+                    pm.getComponentEnabledSetting(component) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                 }
             if (active != null) return active
         }
-        return AppIconVariant.fromKey(LocalStore.get(AppIconPrefKey))
+        return AppIconVariant.fromKey(LocalStore.get(APP_ICON_PREF_KEY))
     }
 
     actual fun apply(
@@ -50,7 +50,7 @@ actual object AppIconManager {
                         PackageManager.DONT_KILL_APP,
                     )
                 }
-                LocalStore.set(AppIconPrefKey, variant.key)
+                LocalStore.set(APP_ICON_PREF_KEY, variant.key)
             }.isSuccess
         onResult(ok)
     }

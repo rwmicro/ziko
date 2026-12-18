@@ -32,7 +32,7 @@ class I18nParityTest {
         file.readText().substringAfter("<resources>")
 
     @Test
-    fun `values-id et values-in restent identiques et complets par rapport au francais`() {
+    fun indonesianResourcesMatchFrenchAndStaySynced() {
         val root = resourcesRoot()
         val fr = File(root, "values/strings.xml")
         val id = File(root, "values-id/strings.xml")
@@ -50,7 +50,7 @@ class I18nParityTest {
     }
 
     @Test
-    fun `aucune chaine utilisateur ne mentionne encore Lezo`() {
+    fun noUserFacingStringMentionsLegacyBrand() {
         val root = resourcesRoot()
         val forbidden = Regex("""\bL[ée]zo\b""", RegexOption.IGNORE_CASE)
         listOf("values/strings.xml", "values-id/strings.xml", "values-in/strings.xml").forEach { rel ->

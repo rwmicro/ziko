@@ -110,7 +110,13 @@ fun KikoPartnerRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         if (flag != null) KikoFlag(flag)
-                        Text(meta, style = Kiko.type.caption, color = c.mid, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            meta,
+                            style = Kiko.type.caption,
+                            color = c.mid,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
                 if (tags.isNotEmpty()) {

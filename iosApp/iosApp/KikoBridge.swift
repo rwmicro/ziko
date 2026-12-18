@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import WidgetKit
 import ComposeApp
 #if canImport(ActivityKit)
@@ -6,9 +7,9 @@ import ActivityKit
 #endif
 
 /// Le pont entre l'app Kotlin et ce qui n'existe qu'en Swift : WidgetKit (redessiner les widgets),
-/// ActivityKit (activités en direct, et leurs jetons pour les pousser depuis le serveur) et la
-/// traduction d'Apple (KikoTranslator).
-final class KikoBridge: NSObject, NativeWidgets {
+/// ActivityKit (activités en direct, et leurs jetons pour les pousser depuis le serveur), la
+/// traduction d'Apple (KikoTranslator) et les icônes alternatives UIKit (IosAppIconBridge).
+final class KikoBridge: NSObject, NativeWidgets, IosAppIconBridge {
     static let shared = KikoBridge()
 
     /// Une app lancée depuis Xcode reçoit ses notifications par le serveur APNs de développement.
@@ -23,8 +24,25 @@ final class KikoBridge: NSObject, NativeWidgets {
     func start() {
         IosHooks.shared.widgets = self
         IosTranslation.shared.native = KikoTranslator.shared
+        AppIconManager.shared.install(bridge: self)
         if #available(iOS 16.1, *) {
             LiveActivities.observe()
+        }
+    }
+
+    var supported: Bool {
+        UIApplication.shared.supportsAlternateIcons
+    }
+
+    func activeIconName() -> String? {
+        UIApplication.shared.alternateIconName
+    }
+
+    func setIconName(name: String?, completion: @escaping (KotlinBoolean) -> Void) {
+        DispatchQueue.main.async {
+            UIApplication.shared.setAlternateIconName(name) { error in
+                completion(KotlinBoolean(bool: error == nil))
+            }
         }
     }
 

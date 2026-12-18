@@ -179,7 +179,9 @@ fun App() {
                 Screen.Welcome ->
                     WelcomeScreen(
                         supabaseReady = account != null,
-                        onStart = { native -> screen = Screen.Onboarding(OnboardingState(nativeLanguages = setOf(native))) },
+                        onStart = { native ->
+                            screen = Screen.Onboarding(OnboardingState(nativeLanguages = setOf(native)))
+                        },
                         onSignIn = { screen = Screen.SignIn },
                         onCatalog = {
                             beforeCatalog = screen

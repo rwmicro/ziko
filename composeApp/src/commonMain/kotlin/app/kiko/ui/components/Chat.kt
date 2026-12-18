@@ -121,7 +121,13 @@ fun KikoChatHeader(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                     ) {
                         if (online) KikoOnlineDot()
-                        Text(status, style = Kiko.type.micro, color = mid, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            status,
+                            style = Kiko.type.micro,
+                            color = mid,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
             }
@@ -181,9 +187,11 @@ fun KikoMessageBubble(
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                val textStyle =
+                    if (outgoing) Kiko.type.bodyStrong.copy(fontWeight = FontWeight.SemiBold) else Kiko.type.body
                 Text(
                     text,
-                    style = if (outgoing) Kiko.type.bodyStrong.copy(fontWeight = FontWeight.SemiBold) else Kiko.type.body,
+                    style = textStyle,
                     color = if (outgoing) c.onPrimary else c.ink,
                     modifier = Modifier.weight(1f, fill = false),
                 )

@@ -252,34 +252,28 @@ fun groupChatItems(messages: List<ChatMessage>): List<ChatFeedItem> {
     val out = mutableListOf<ChatFeedItem>()
     var i = 0
     while (i < messages.size) {
-        val first = messages[i]
-        if (first.kind == MessageKind.Photo) {
-            val batch = mutableListOf(first)
-            var j = i + 1
-            while (j < messages.size) {
-                val next = messages[j]
-                val prev = batch.last()
-                val sameSender = next.senderId == prev.senderId
-                val closeInTime = (next.createdAt - prev.createdAt).absoluteValue <= 2.minutes
-                if (next.kind == MessageKind.Photo && sameSender && closeInTime) {
-                    batch += next
-                    j++
-                } else {
-                    break
-                }
-            }
-            if (batch.size > 1) {
-                out += ChatFeedItem.PhotoGroup(batch)
-            } else {
-                out += ChatFeedItem.Single(first)
-            }
-            i = j
-        } else {
-            out += ChatFeedItem.Single(first)
-            i++
-        }
+        val batch = collectPhotoBatch(messages, i)
+        out += if (batch.size > 1) ChatFeedItem.PhotoGroup(batch) else ChatFeedItem.Single(messages[i])
+        i += batch.size.coerceAtLeast(1)
     }
     return out
+}
+
+private fun collectPhotoBatch(messages: List<ChatMessage>, start: Int): List<ChatMessage> {
+    val first = messages[start]
+    if (first.kind != MessageKind.Photo) return emptyList()
+    val batch = mutableListOf(first)
+    var j = start + 1
+    while (j < messages.size) {
+        val next = messages[j]
+        val prev = batch.last()
+        val sameSender = next.senderId == prev.senderId
+        val closeInTime = (next.createdAt - prev.createdAt).absoluteValue <= 2.minutes
+        if (next.kind != MessageKind.Photo || !sameSender || !closeInTime) break
+        batch += next
+        j++
+    }
+    return batch
 }
 
 /**

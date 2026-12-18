@@ -121,7 +121,13 @@ class OnboardingStateTest {
 
     @Test
     fun finishedSignUpBecomesAProfile() {
-        val done = valid.copy(nativeLanguages = setOf("fr"), targetLanguage = "id", city = " Lyon ", interests = setOf("Voyage", "Cuisine", "Art"))
+        val done =
+            valid.copy(
+                nativeLanguages = setOf("fr"),
+                targetLanguage = "id",
+                city = " Lyon ",
+                interests = setOf("Voyage", "Cuisine", "Art"),
+            )
         val profile = done.toNewProfile("Europe/Paris")!!
         assertEquals("Lyon", profile.city)
         assertEquals("major_only", profile.correction)

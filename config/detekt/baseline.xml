@@ -3,7 +3,7 @@
   <ManuallySuppressedIssues/>
   <CurrentIssues>
     <ID>ComplexCondition:Chat.kt$onThanks != null || onSave != null || onThreeRegisters != null || footer != null</ID>
-    <ID>ComplexCondition:ChatsScreens.kt$!mine &amp;&amp; acceptance == null &amp;&amp; at &gt;= now &amp;&amp; !m.pending</ID>
+    <ID>ComplexCondition:ChatMessageItem.kt$!mine &amp;&amp; acceptance == null &amp;&amp; at &gt;= now &amp;&amp; !m.pending</ID>
     <ID>ComplexCondition:KikoMessagingService.kt$KikoMessagingService$AppVisibility.foreground &amp;&amp; conv != null &amp;&amp; conv == AppVisibility.openConversation &amp;&amp; data["type"] in setOf("message", "correction", "call", "call_accepted")</ID>
     <ID>CyclomaticComplexMethod:AccountService.kt$internal fun friendlyMessage(e: Throwable): UiText</ID>
     <ID>CyclomaticComplexMethod:App.kt$@OptIn(ExperimentalTime::class) @Composable fun App()</ID>
@@ -12,36 +12,48 @@
     <ID>CyclomaticComplexMethod:CallScreen.kt$@Composable fun CallScreen( state: CallState, onAnswer: () -&gt; Unit, onHangUp: () -&gt; Unit, onMute: () -&gt; Unit, onSpeaker: () -&gt; Unit, onNoteWord: ((String, String) -&gt; Unit)? = null, /** Le son de l'appel, s'il sait transcrire (Android) : sinon, pas de sous-titres réels. */ transcriptChannel: CallTranscriptChannel? = null, /** Langue apprise et langue natale, pour savoir dans quelle langue on parle (50/50). */ languages: Pair&lt;String, String&gt;? = null, /** Sous-titres et souffleur : réservés à Ziko Plus. */ assistAllowed: Boolean = true, /** Le minuteur moitié-moitié partagé ; sans lui, l'alternance toutes les 5 minutes. */ plan: HalfPlan? = null, /** À la fin : les secondes que j'ai parlées dans chaque langue, mesurées par la transcription. */ onSpokenSeconds: (callId: String, seconds: Map&lt;String, Int&gt;) -&gt; Unit = { _, _ -&gt; }, extra: @Composable () -&gt; Unit = {}, )</ID>
     <ID>CyclomaticComplexMethod:CallSubtitlesOverlay.kt$@Composable private fun TranscriptLineRow( line: CallTranscriptLine, partnerInitial: String, savedWords: Set&lt;String&gt;, onSaveWord: (SubtitleWord) -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:Chat.kt$@Composable fun KikoCorrectionCard( author: String, original: String, corrected: String, modifier: Modifier = Modifier, highlight: String? = null, changes: List&lt;IntRange&gt; = emptyList(), explanation: String? = null, important: Boolean = false, title: String = stringResource(Res.string.chat_corrected_you, author), alignEnd: Boolean = true, footer: String? = null, onThanks: (() -&gt; Unit)? = null, onSave: (() -&gt; Unit)? = null, onThreeRegisters: (() -&gt; Unit)? = null, )</ID>
+    <ID>CyclomaticComplexMethod:Chat.kt$@Composable fun KikoMessageBubble( text: String, outgoing: Boolean, modifier: Modifier = Modifier, time: String? = null, read: Boolean = false, /** Sous le texte, dans la bulle : la traduction du message. */ below: (@Composable () -&gt; Unit)? = null, )</ID>
     <ID>CyclomaticComplexMethod:ChatFormat.kt$fun changedRanges(original: String, corrected: String): List&lt;IntRange&gt;</ID>
+    <ID>CyclomaticComplexMethod:ChatListPane.kt$@Composable internal fun ChatList( store: ChatStore, contentPadding: PaddingValues, onFindPartners: () -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:ChatMessageItem.kt$@Composable internal fun MessageItem( store: ChatStore, conv: Conversation, m: ChatMessage, zone: TimeZone, partnerZone: TimeZone, now: Instant, readUpTo: Instant?, playing: Boolean, onPlay: () -&gt; Unit, onLongPress: () -&gt; Unit, translation: MessageTranslation?, /** Mon message traduit avant l'envoi : ce que j'avais écrit. */ translatedFrom: String?, onToggleTranslation: (() -&gt; Unit)?, onCallNow: (() -&gt; Unit)? = null, onThreeRegisters: ((phrase: String, correction: String?, anchorId: String) -&gt; Unit)? = null, )</ID>
+    <ID>CyclomaticComplexMethod:ChatMessageItem.kt$@Composable internal fun PhotoGroupItem( store: ChatStore, messages: List&lt;ChatMessage&gt;, zone: TimeZone, readUpTo: Instant?, )</ID>
     <ID>CyclomaticComplexMethod:ChatService.kt$internal fun chatMessage(e: Throwable): UiText</ID>
     <ID>CyclomaticComplexMethod:ChatSheets.kt$@Composable internal fun CallSheet( name: String, now: Instant, mine: TimeZone, theirs: TimeZone, onSend: (Instant, Int) -&gt; Unit, onCancel: () -&gt; Unit, onCallNow: (() -&gt; Unit)? = null, partnerId: String? = null, uiLanguage: String = "fr", goldenService: GoldenSlotService? = null, onEditAvailability: (() -&gt; Unit)? = null, )</ID>
     <ID>CyclomaticComplexMethod:ChatSheets.kt$@Composable internal fun CorrectSheet( message: ChatMessage, name: String, onSend: (String, String, List&lt;String&gt;) -&gt; Unit, onCancel: () -&gt; Unit, )</ID>
-    <ID>CyclomaticComplexMethod:ChatsScreens.kt$@Composable private fun ChatList(store: ChatStore, contentPadding: PaddingValues, onFindPartners: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:ChatsScreens.kt$@Composable private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation, onProfile: (() -&gt; Unit)? = null)</ID>
-    <ID>CyclomaticComplexMethod:ChatsScreens.kt$@Composable private fun MessageItem( store: ChatStore, conv: Conversation, m: ChatMessage, zone: TimeZone, partnerZone: TimeZone, now: Instant, readUpTo: Instant?, playing: Boolean, onPlay: () -&gt; Unit, onLongPress: () -&gt; Unit, translation: MessageTranslation?, /** Mon message traduit avant l'envoi : ce que j'avais écrit. */ translatedFrom: String?, onToggleTranslation: (() -&gt; Unit)?, onCallNow: (() -&gt; Unit)? = null, onThreeRegisters: ((phrase: String, correction: String?, anchorId: String) -&gt; Unit)? = null, )</ID>
     <ID>CyclomaticComplexMethod:Choices.kt$@Composable fun KikoOption( text: String, selected: Boolean, onClick: () -&gt; Unit, modifier: Modifier = Modifier, detail: String? = null, leading: String? = null, enabled: Boolean = true, large: Boolean = false, )</ID>
+    <ID>CyclomaticComplexMethod:EditProfileScreen.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun EditProfileScreen( profile: ProfileService, onBack: () -&gt; Unit, onSaved: (firstName: String) -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:FeedScreens.kt$@Composable internal fun FeedTabScreen( feed: FeedService, learn: LearnService, profile: ProfileService, firstName: String, learningLanguage: String, hasPartner: Boolean, refreshKey: Int, onNewPost: (prompt: String?) -&gt; Unit, onOpenNote: (String) -&gt; Unit, onFindPartners: () -&gt; Unit, /** Hauteur de la barre d'onglets sur téléphone : le bouton crayon flotte au-dessus. */ bottomPadding: Dp = 0.dp, bottomBar: @Composable () -&gt; Unit = {}, /** Les salons en direct, en haut de « Pour toi » (rien s'il n'y en a pas). */ salonStrip: @Composable () -&gt; Unit = {}, )</ID>
     <ID>CyclomaticComplexMethod:GoldenSlotService.kt$DemoGoldenSlotService$override suspend fun parseAvailability( phrase: String, timeZone: String, uiLanguage: String, ): ParsedAvailabilityResult</ID>
     <ID>CyclomaticComplexMethod:LiveKitMedia.kt$LiveKitMedia$override fun connect(url: String, token: String, listener: CallMediaListener)</ID>
     <ID>CyclomaticComplexMethod:LiveTranscription.kt$LiveTranscription$private suspend fun runSession(access: TranscriptionAccess, language: String)</ID>
     <ID>CyclomaticComplexMethod:MainScreen.kt$@OptIn(ExperimentalTime::class) @Composable fun MainScreen( firstName: String, partners: PartnerService, chats: ChatService, notifications: NotificationService, onSignOut: () -&gt; Unit, /** Supprime le compte côté serveur, avec la raison choisie ; une erreur est montrée dans la feuille. */ onDeleteAccount: suspend (exitReason: String?) -&gt; Unit, startOnPartners: Boolean = false, /** Ce que l'appareil garde des discussions ; la démo reste en mémoire. */ chatCache: ChatCache = remember { MemoryChatCache() }, /** Ziko Plus : le magasin de la plateforme quand il sera branché, la démo sinon. */ subscriptions: SubscriptionService = remember { StoreNotConnectedSubscriptionService() }, /** Gels de série et mode voyage, tenus par le serveur ; null : la démo, en mémoire. */ perks: PerksService? = null, nativeLanguage: String = "fr", learningLanguage: String = "id", /** Ville, heure et compteurs de l'onglet Moi ; la démo montre les chiffres de la maquette. */ me: MeService = remember { DemoMeService() }, /** Le Fil public, les notes et le parcours, les profils et défis ; la démo reste en mémoire. */ feed: FeedService = remember { DemoFeedService() }, learn: LearnService = remember { DemoLearnService() }, profile: ProfileService = remember { DemoProfileService() }, /** La série du jour (une flamme par jour d'ouverture) ; la démo montre le cadeau du 7ᵉ jour. */ dailyStreak: DailyStreakService = remember { DemoDailyStreakService() }, /** Les salons vocaux ; la démo joue une salle scénarisée, avec sous-titres. */ salons: SalonService = remember { DemoSalonService() }, /** Le son des salons (LiveKit sur Android) ; null : la salle sans le son. */ salonMedia: SalonMedia? = remember { DemoSalonMedia() }, )</ID>
-    <ID>CyclomaticComplexMethod:PartnersScreens.kt$@Composable private fun GreetSheet( partner: Partner, onDismiss: () -&gt; Unit, onSend: suspend (String) -&gt; Unit, scopeLaunch: (suspend () -&gt; Unit) -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:PartnersScreens.kt$@Composable internal fun PartnerProfile( partner: Partner, onBack: () -&gt; Unit, onGreet: (() -&gt; Unit)?, activity: @Composable () -&gt; Unit = {}, )</ID>
+    <ID>CyclomaticComplexMethod:SettingsScreens.kt$@Composable internal fun MeSettingsScreen( initialSection: SettingsSection = SettingsSection.Hub, alerts: NotificationController, onBack: () -&gt; Unit, onEnableAlerts: () -&gt; Unit, onSignOut: () -&gt; Unit, onDeleteAccount: () -&gt; Unit, profileService: ProfileService? = null, isPlus: Boolean = false, onOpenPlus: () -&gt; Unit = {}, )</ID>
+    <ID>CyclomaticComplexMethod:SettingsScreens.kt$@Composable private fun EmailChangeSection( profile: ProfileService, info: AccountSecurityInfo?, onEmailUpdated: (String) -&gt; Unit, )</ID>
+    <ID>CyclomaticComplexMethod:SettingsScreens.kt$@Composable private fun PasswordChangeSection( profile: ProfileService, info: AccountSecurityInfo?, )</ID>
     <ID>CyclomaticComplexMethod:ThreeRegistersService.kt$DemoThreeRegistersService$override suspend fun explain(request: ThreeRegistersRequest): ThreeRegistersResult</ID>
     <ID>CyclomaticComplexMethod:WhenToTalkSheet.kt$@Composable internal fun WhenToTalkSheet( name: String, now: Instant, mine: TimeZone, theirs: TimeZone, onSend: (Instant, Int) -&gt; Unit, onCancel: () -&gt; Unit, onCallNow: (() -&gt; Unit)? = null, partnerId: String? = null, uiLanguage: String = "fr", goldenService: GoldenSlotService? = null, onEditAvailability: (() -&gt; Unit)? = null, )</ID>
+    <ID>LongMethod:ProfileService.kt$SupabaseProfileService$override suspend fun saveEditableProfile(profile: EditableProfile): Unit</ID>
     <ID>LongMethod:ThreeRegistersService.kt$DemoThreeRegistersService$override suspend fun explain(request: ThreeRegistersRequest): ThreeRegistersResult</ID>
     <ID>LongParameterList:ActionReceiver.kt$ActionReceiver.Companion$(context: Context, action: String, conv: String, notificationId: Int, mutable: Boolean = false, extra: String? = null)</ID>
+    <ID>LongParameterList:AppIcon.kt$AppIconVariant$( val key: String, val iosIconName: String?, val androidAliasClass: String, val plusOnly: Boolean, val bg: Color, val zColor: Color, val zEdge: Color, val cloud: Color, val cloudEdge: Color, )</ID>
     <ID>LongParameterList:ChatsTest.kt$ChatsTest$( name: String, status: ConversationStatus = ConversationStatus.Accepted, byMe: Boolean = true, last: String? = "Halo", mine: Boolean = false, unread: Int = 0, kind: MessageKind = MessageKind.Text, )</ID>
     <ID>LongParameterList:DemoChatService.kt$DemoChatService$(conv: String, sender: String, text: String, ago: Duration, kind: MessageKind = MessageKind.Text, replyTo: String? = null)</ID>
+    <ID>LongParameterList:MainServices.kt$MainServices$( val partners: PartnerService, val chats: ChatService, val notifications: NotificationService, val chatCache: ChatCache = MemoryChatCache(), val subscriptions: SubscriptionService = StoreNotConnectedSubscriptionService(), val perks: PerksService? = null, val me: MeService = DemoMeService(), val feed: FeedService = DemoFeedService(), val learn: LearnService = DemoLearnService(), val profile: ProfileService = DemoProfileService(), val dailyStreak: DailyStreakService = DemoDailyStreakService(), val salons: SalonService = DemoSalonService(), val salonMedia: SalonMedia? = DemoSalonMedia(), )</ID>
     <ID>LongParameterList:Relief.kt$( shape: Shape, face: Color, edge: Color, depth: Dp, pressed: Boolean = false, borderColor: Color? = null, borderWidth: Dp = 2.75.dp, )</ID>
     <ID>LoopWithTooManyJumpStatements:Calls.kt$CallController$while</ID>
     <ID>LoopWithTooManyJumpStatements:ChatsScreens.kt$while</ID>
     <ID>LoopWithTooManyJumpStatements:LiveTranscription.kt$LiveTranscription$for</ID>
     <ID>MatchingDeclarationName:ChatSheets.kt$ChatSheet</ID>
     <ID>MatchingDeclarationName:ChatSky.kt$SkyPeriod</ID>
+    <ID>MatchingDeclarationName:FeedSheets.kt$FeedSheet</ID>
     <ID>MatchingDeclarationName:Icebreakers.kt$Icebreaker</ID>
     <ID>MatchingDeclarationName:Identity.kt$KikoAvatarShape</ID>
     <ID>MatchingDeclarationName:KikoColors.kt$KikoPalette</ID>
     <ID>MatchingDeclarationName:KikoType.kt$KikoTypography</ID>
     <ID>MatchingDeclarationName:NotificationScreens.kt$NotificationController</ID>
+    <ID>MatchingDeclarationName:SettingsScreens.kt$SettingsSection</ID>
     <ID>MatchingDeclarationName:main.kt$JsJodaTimeZoneModule : JsAny</ID>
     <ID>MaxLineLength:AccountService.kt$"token has expired" in raw || "otp_expired" in raw || "invalid otp" in raw || "token" in raw &amp;&amp; "invalid" in raw</ID>
     <ID>MaxLineLength:AccountService.kt$SupabaseAccountService$override suspend</ID>
@@ -120,7 +132,6 @@
     <ID>MaxLineLength:KikoIcons.kt$KikoIcons$.</ID>
     <ID>MaxLineLength:KikoIcons.kt$KikoIcons$b.addPath(addPathNodes(it), fill = null, stroke = SolidColor(Color.Black), strokeLineWidth = width, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)</ID>
     <ID>MaxLineLength:KikoIcons.kt$KikoIcons$line("palette", "M 12 3 a 9 9 0 1 0 0 18 c 1.4 0 2 -1 1.4 -2.2 c -0.7 -1.3 0.2 -2.8 1.7 -2.8 H 17 a 4 4 0 0 0 4 -4 C 21 6.6 17 3 12 3 Z", "M 7.5 11 h .01 M 10 7.5 h .01 M 14.5 7.5 h .01", width = 1.9f)</ID>
-    <ID>MaxLineLength:KikoIcons.kt$KikoIcons$line("photo", "M 4 6 h 16 v 13 H 4 Z", "M 8.5 10.5 a 1.5 1.5 0 1 0 0.01 0", "M 4 17 l 5 -4.5 4 3.5 3 -2.5 4 3.5")</ID>
     <ID>MaxLineLength:KikoIcons.kt$KikoIcons$val</ID>
     <ID>MaxLineLength:KikoIcons.kt$KikoIcons$val Play: ImageVector by lazy { solid("play", "M 8 5.5 v 13 a 1 1 0 0 0 1.5 .9 l 10 -6.5 a 1 1 0 0 0 0 -1.7 l -10 -6.5 A 1 1 0 0 0 8 5.5 Z") }</ID>
     <ID>MaxLineLength:KikoNotifier.kt$KikoNotifier$"request", "call", "call_accepted" -&gt; simple(context, data, if (data["type"] == "request") ChannelMessages else ChannelCalls, chatId(data))</ID>
@@ -157,7 +168,6 @@
     <ID>MaxLineLength:Notifications.android.kt$PushPlatform$context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED &amp;&amp; enabled</ID>
     <ID>MaxLineLength:Notifications.android.kt$WidgetBridge$WidgetSnapshot.decode(context.getSharedPreferences(Prefs, Context.MODE_PRIVATE).getString(WidgetSnapshot.Slot, null))</ID>
     <ID>MaxLineLength:Notifications.android.kt$WidgetBridge$context.getSharedPreferences(Prefs, Context.MODE_PRIVATE).edit().putString(WidgetSnapshot.Slot, snapshot.encode()).apply()</ID>
-    <ID>MaxLineLength:OnboardingStateTest.kt$OnboardingStateTest$val done = valid.copy(nativeLanguage = "fr", targetLanguage = "id", city = " Lyon ", interests = setOf("Voyage", "Cuisine", "Art"))</ID>
     <ID>MaxLineLength:OngoingCallService.kt$OngoingCallService$// Démarré depuis l'arrière-plan (décroché depuis la voiture, par exemple) : l'appel continue tant que l'app vit.</ID>
     <ID>MaxLineLength:PartnersScreens.kt$.</ID>
     <ID>MaxLineLength:Push.kt$DeviceToken$data</ID>
@@ -182,7 +192,6 @@
     <ID>ReturnCount:KikoMessagingService.kt$KikoMessagingService$override fun onMessageReceived(message: RemoteMessage)</ID>
     <ID>ReturnCount:KikoNotifier.kt$KikoNotifier$private fun updateWidgets(context: Context, data: Map&lt;String, String&gt;)</ID>
     <ID>ReturnCount:LiveTranscription.kt$LiveTranscription$private fun countSpoken(msg: JsonObject, language: String)</ID>
-    <ID>ReturnCount:MainActivity.kt$MainActivity$private fun handle(intent: Intent?)</ID>
     <ID>ReturnCount:Media.android.kt$AndroidVoiceRecorder$override suspend fun stop(): MediaFile?</ID>
     <ID>ReturnCount:Media.ios.kt$IosVoiceRecorder$override suspend fun start(): Boolean</ID>
     <ID>ReturnCount:Media.ios.kt$IosVoiceRecorder$override suspend fun stop(): MediaFile?</ID>
@@ -216,10 +225,12 @@
     <ID>TooManyFunctions:ChatFormat.kt$app.kiko.chats.ChatFormat.kt</ID>
     <ID>TooManyFunctions:ChatService.kt$ChatService</ID>
     <ID>TooManyFunctions:ChatService.kt$SupabaseChatService : ChatService</ID>
+    <ID>TooManyFunctions:ChatSky.kt$app.kiko.chats.ChatSky.kt</ID>
     <ID>TooManyFunctions:ChatStore.kt$ChatStore</ID>
     <ID>TooManyFunctions:Choices.kt$app.kiko.ui.components.Choices.kt</ID>
     <ID>TooManyFunctions:DemoChatService.kt$DemoChatService : ChatService</ID>
     <ID>TooManyFunctions:DesignCatalog.kt$app.kiko.ui.catalog.DesignCatalog.kt</ID>
+    <ID>TooManyFunctions:FeedViewModel.kt$FeedViewModel : ViewModel</ID>
     <ID>TooManyFunctions:KikoNotifier.kt$KikoNotifier</ID>
     <ID>TooManyFunctions:KikoWidgets.kt$app.kiko.android.widgets.KikoWidgets.kt</ID>
     <ID>TooManyFunctions:LiveTranscription.kt$LiveTranscription</ID>

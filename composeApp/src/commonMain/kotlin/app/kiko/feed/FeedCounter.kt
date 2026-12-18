@@ -21,8 +21,8 @@ import androidx.compose.ui.unit.dp
 import app.kiko.ui.theme.Kiko
 
 /**
- * Un compteur d'action sous une publication façon Twitter/X : pictogramme + compteur (masqué à 0 si [showZero] est faux)
- * ou libellé optionnel, zone tactile arrondie.
+ * Un compteur d'action sous une publication façon Twitter/X : pictogramme + compteur
+ * (masqué à 0 si [showZero] est faux) ou libellé optionnel, zone tactile arrondie.
  */
 @Composable
 internal fun FeedCounter(
