@@ -17,7 +17,7 @@ final class KikoSalons: NSObject, SalonMedia, RoomDelegate, @unchecked Sendable 
         Salons.shared.install(media: self)
     }
 
-    func connect(url: String, token: String, listener: SalonMediaListener) {
+    func connect(url: String, token: String, listener_ listener: SalonMediaListener) {
         disconnect()
         let room = Room(delegate: self)
         self.room = room
