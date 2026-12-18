@@ -22,7 +22,7 @@ import kotlinx.coroutines.test.runTest
 
 class FeedViewModelTest {
     @Test
-    fun `charge le fil, bascule d onglet, gere le like optimiste et la suppression`() = runTest {
+    fun loadsFeedSwitchesTabsAndHandlesOptimisticLikeAndDelete() = runTest {
         val feed = DemoFeedService()
         val vm = FeedViewModel(feed, DemoLearnService(), DemoProfileService(), this)
         advanceUntilIdle()
@@ -59,7 +59,7 @@ class FeedViewModelTest {
     }
 
     @Test
-    fun `le like optimiste est annule si le serveur refuse et le cache media reste borne`() = runTest {
+    fun revertsOptimisticLikeOnServerFailureAndBoundsMediaCache() = runTest {
         val delegate = DemoFeedService()
         val flakyFeed =
             object : FeedService by delegate {

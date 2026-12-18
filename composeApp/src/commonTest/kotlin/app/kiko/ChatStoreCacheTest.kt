@@ -17,7 +17,7 @@ import kotlinx.coroutines.test.runTest
 
 class ChatStoreCacheTest {
     @Test
-    fun `le cache media est borne en nombre d entrees et vide sur forgetDevice`() = runTest {
+    fun mediaCacheIsBoundedAndClearedOnForgetDevice() = runTest {
         val delegate = DemoChatService()
         val service =
             object : ChatService by delegate {
