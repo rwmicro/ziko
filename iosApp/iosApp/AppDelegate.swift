@@ -21,6 +21,8 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         KikoBridge.shared.start()
         // PushKit doit être prêt dès le lancement : un appel peut être ce qui a réveillé l'app.
         KikoCalls.shared.start()
+        // Salons audio en direct (LiveKit).
+        KikoSalons.shared.start()
         // Ziko Plus : StoreKit 2, et les achats qui arrivent seuls (renouvellement, accord parental).
         KikoStore.shared.start()
         return true
@@ -76,7 +78,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         case Action.bravo:
             guard let conv else { break }
             let days = (info["streak"] as? NSNumber)?.stringValue ?? ""
-            NotificationActions.shared.reply(conversationId: conv, text: "🎉 Bravo pour nos \(days) jours !") { _, _ in completionHandler() }
+            let template = NSLocalizedString("notif_bravo_message", value: "🎉 Bravo pour nos %@ jours !", comment: "")
+            let text = String(format: template, days)
+            NotificationActions.shared.reply(conversationId: conv, text: text) { _, _ in completionHandler() }
             return
         case UNNotificationDismissActionIdentifier:
             break
@@ -97,12 +101,33 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
 
     /// Les catégories reprennent celles de supabase/functions/_shared/payloads.ts.
     static var categories: Set<UNNotificationCategory> {
-        let reply = UNTextInputNotificationAction(identifier: Action.reply, title: "Répondre", options: [],
-                                                  textInputButtonTitle: "Envoyer", textInputPlaceholder: "Ta réponse…")
-        let markRead = UNNotificationAction(identifier: Action.markRead, title: "Marquer comme lu", options: [])
-        let thank = UNNotificationAction(identifier: Action.thank, title: "Merci 🙏", options: [])
-        let bravo = UNNotificationAction(identifier: Action.bravo, title: "Envoyer un bravo", options: [])
-        let join = UNNotificationAction(identifier: Action.join, title: "Rejoindre", options: [.foreground])
+        let reply = UNTextInputNotificationAction(
+            identifier: Action.reply,
+            title: NSLocalizedString("notif_reply", value: "Répondre", comment: ""),
+            options: [],
+            textInputButtonTitle: NSLocalizedString("notif_send", value: "Envoyer", comment: ""),
+            textInputPlaceholder: NSLocalizedString("notif_reply_placeholder", value: "Ta réponse…", comment: "")
+        )
+        let markRead = UNNotificationAction(
+            identifier: Action.markRead,
+            title: NSLocalizedString("notif_mark_read", value: "Marquer comme lu", comment: ""),
+            options: []
+        )
+        let thank = UNNotificationAction(
+            identifier: Action.thank,
+            title: NSLocalizedString("notif_thank", value: "Merci 🙏", comment: ""),
+            options: []
+        )
+        let bravo = UNNotificationAction(
+            identifier: Action.bravo,
+            title: NSLocalizedString("notif_bravo", value: "Envoyer un bravo", comment: ""),
+            options: []
+        )
+        let join = UNNotificationAction(
+            identifier: Action.join,
+            title: NSLocalizedString("notif_join", value: "Rejoindre", comment: ""),
+            options: [.foreground]
+        )
         return [
             UNNotificationCategory(identifier: "MESSAGE", actions: [reply, markRead], intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: "CORRECTION", actions: [thank, reply], intentIdentifiers: [], options: []),

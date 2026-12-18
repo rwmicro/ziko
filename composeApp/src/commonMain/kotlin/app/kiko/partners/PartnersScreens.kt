@@ -28,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -114,7 +116,6 @@ import app.kiko.ui.components.KikoTimeOfDay
 import app.kiko.ui.components.KikoTip
 import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.KikoVerifiedBadge
-import app.kiko.ui.components.avatarImage
 import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.theme.Kiko
 import kotlin.time.Clock
@@ -123,18 +124,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-
-private sealed interface PartnersLoad {
-    data object Loading : PartnersLoad
-
-    data class Failed(
-        val message: String,
-    ) : PartnersLoad
-
-    data class Ready(
-        val partners: List<Partner>,
-    ) : PartnersLoad
-}
 
 /**
  * Onglet Partenaires : la liste, la fiche d'un partenaire et la feuille « Saluer ».
@@ -158,33 +147,15 @@ fun PartnersTab(
     onOpenPost: ((Post) -> Unit)? = null,
     /** La langue que j'apprends : le premier onglet. */
     learning: String = "id",
+    viewModel: PartnersViewModel = viewModel { PartnersViewModel(service) },
 ) {
     val scope = rememberCoroutineScope()
-    var addingLanguage by remember { mutableStateOf(false) }
-    var reload by remember { mutableIntStateOf(0) }
-    var load by remember { mutableStateOf<PartnersLoad>(PartnersLoad.Loading) }
-    var greeting by remember { mutableStateOf<Partner?>(null) }
-    var toast by remember { mutableStateOf<String?>(null) }
-    var sheetFilter by remember { mutableStateOf(PartnerSheetFilter()) }
-    var filtersOpen by remember { mutableStateOf(false) }
-    var quota by remember { mutableStateOf<GreetingQuota?>(null) }
-    var greetedCount by remember { mutableIntStateOf(0) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(reload, greetedCount) { quota = service.greetingQuota() }
-
-    LaunchedEffect(reload) {
-        load = PartnersLoad.Loading
-        load =
-            try {
-                PartnersLoad.Ready(service.suggestions())
-            } catch (e: AccountException) {
-                PartnersLoad.Failed(e.describe() ?: getString(Res.string.err_unknown_short))
-            }
-    }
-    LaunchedEffect(toast) {
-        if (toast != null) {
+    LaunchedEffect(state.toastMessage) {
+        if (state.toastMessage != null) {
             delay(3000)
-            toast = null
+            viewModel.dismissToast()
         }
     }
 
@@ -192,7 +163,7 @@ fun PartnersTab(
         if (opened != null) {
             // Le retour du téléphone ferme la fiche, comme la flèche.
             KikoBackHandler { onOpen(null) }
-            PartnerProfile(opened, onBack = { onOpen(null) }, onGreet = { greeting = opened }) {
+            PartnerProfile(opened, onBack = { onOpen(null) }, onGreet = { viewModel.startGreeting(opened) }) {
                 if (feed != null && profile != null) {
                     ProfileActivity(
                         feed,
@@ -206,16 +177,16 @@ fun PartnersTab(
             }
         } else {
             PartnerList(
-                load = load,
+                load = state.load,
                 contentPadding = contentPadding,
-                onRetry = { reload++ },
+                onRetry = viewModel::loadSuggestions,
                 onOpen = { onOpen(it) },
-                onGreet = { greeting = it },
-                sheet = sheetFilter,
-                onOpenFilters = { filtersOpen = true },
-                quota = quota,
+                onGreet = { viewModel.startGreeting(it) },
+                sheet = state.filter,
+                onOpenFilters = viewModel::openFilters,
+                quota = state.quota,
                 learning = learning,
-                onAddLanguage = { addingLanguage = true },
+                onAddLanguage = { viewModel.setAddingLanguage(true) },
                 findByTag = service::findByTag,
             )
         }
@@ -225,50 +196,47 @@ fun PartnersTab(
 
         // Le panneau couvre la liste : on ne peut pas ouvrir une fiche tant qu'il est là.
         PartnerFilterHost(
-            open = filtersOpen,
+            open = state.isFilterOpen,
             // Le panneau compte parmi les personnes de l'onglet de langue choisi.
             partners =
-                (load as? PartnersLoad.Ready)?.partners?.filter {
+                (state.load as? PartnersLoad.Ready)?.partners?.filter {
                     it.nativeLanguage == LearningTabs.selected(learning)
                 },
-            current = sheetFilter,
-            onApply = {
-                sheetFilter = it
-                filtersOpen = false
-            },
-            onDismiss = { filtersOpen = false },
+            current = state.filter,
+            onApply = viewModel::applyFilter,
+            onDismiss = viewModel::closeFilters,
         )
 
-        if (addingLanguage) {
-            SheetOverlay(onDismiss = { addingLanguage = false }) {
-                LearningTabsSheet(learning) { addingLanguage = false }
+        if (state.isAddingLanguage) {
+            SheetOverlay(onDismiss = { viewModel.setAddingLanguage(false) }) {
+                LearningTabsSheet(learning) { viewModel.setAddingLanguage(false) }
             }
         }
 
-        toast?.let {
+        state.toastMessage?.let {
             KikoToast(it, Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 12.dp))
         }
 
-        greeting?.let { partner ->
+        state.greetingPartner?.let { partner ->
             // Saluer : un écran de discussion encore vide, par-dessus la liste et la fiche.
             KikoFullScreen {
                 GreetChat(
                     partner = partner,
-                    onBack = { greeting = null },
+                    onBack = { viewModel.startGreeting(null) },
+                    onProfile = {
+                        viewModel.startGreeting(null)
+                        onOpen(partner)
+                    },
                     onSend = send@{ text ->
                         try {
                             service.greet(partner.id, text)
                         } catch (e: AccountException) {
                             if (e.text != GREETING_LIMIT_MESSAGE) throw e
-                            greeting = null
+                            viewModel.startGreeting(null)
                             onGreetingLimit()
                             return@send
                         }
-                        greetedCount++
-                        val current = load
-                        if (current is PartnersLoad.Ready) {
-                            load = PartnersLoad.Ready(current.partners.filterNot { it.id == partner.id })
-                        }
+                        viewModel.onGreetedSuccess(partner.id)
                         // La discussion s'ouvre dans Discussions dès qu'elle existe.
                         onGreeted(partner.id)
                     },
@@ -451,7 +419,12 @@ internal fun PartnerProfile(
         Box(Modifier.fillMaxWidth().background(sky).then(skyDecor(clock?.moment, sky))) {
             cover?.let { Image(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
             Box(Modifier.fillMaxWidth().safeDrawingPadding().height(110.dp).padding(12.dp)) {
-                KikoIconButton(KikoIcons.Back, stringResource(Res.string.common_back), onBack)
+                app.kiko.ui.components.KikoCircleButton(
+                    icon = KikoIcons.Back,
+                    contentDescription = stringResource(Res.string.common_back),
+                    onClick = onBack,
+                    onDark = cover != null || clock?.moment == KikoTimeOfDay.Night,
+                )
             }
         }
         Column(
@@ -464,7 +437,7 @@ internal fun PartnerProfile(
                     size = 92.dp,
                     online = partner.isOnline(now),
                     ring = true,
-                    image = avatarImage(rememberPhoto(partner.avatarPath)),
+                    image = rememberPhoto(partner.avatarPath),
                 )
                 Spacer(Modifier.weight(1f))
                 if (onGreet != null) {
@@ -493,7 +466,7 @@ internal fun PartnerProfile(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    KikoFlag(partner.nativeLanguage)
+                    partner.allNativeLanguages.forEach { code -> KikoFlag(code) }
                     val place =
                         listOfNotNull(
                             partner.city,
@@ -537,10 +510,14 @@ internal fun PartnerProfile(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                LanguagePill(
-                    partner.nativeLanguage,
-                ) { Text(stringResource(Res.string.native_lower), style = Kiko.type.captionStrong, color = c.ink) }
-                LanguagePill(partner.learningLanguage) { partner.learningLevel?.let { KikoLevelBadge(it) } }
+                partner.allNativeLanguages.forEach { code ->
+                    LanguagePill(code) {
+                        app.kiko.ui.components.KikoNativeBadge(compact = true)
+                    }
+                }
+                partner.allLearningLanguages.forEach { entry ->
+                    LanguagePill(entry.code) { KikoLevelBadge(entry.level) }
+                }
             }
             partner.correctionLine()?.let { line ->
                 Row(

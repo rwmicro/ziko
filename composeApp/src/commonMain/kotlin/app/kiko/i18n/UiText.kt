@@ -1,6 +1,9 @@
 package app.kiko.i18n
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.intl.Locale
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -35,11 +38,23 @@ suspend fun UiText.load(): String = when (this) {
     is UiText.Plain -> text
 }
 
+private var manualUiLanguage by mutableStateOf(
+    runCatching { app.kiko.notifications.LocalStore.get("ui_language") }.getOrNull(),
+)
+
+/** Langue d'interface forcée manuellement (« fr » ou « id »), ou null si on suit l'appareil. */
+fun manualUiLanguage(): String? = manualUiLanguage
+
+fun setUiLanguage(lang: String?) {
+    manualUiLanguage = lang
+    app.kiko.notifications.LocalStore.set("ui_language", lang)
+}
+
 /**
- * Langue de l'interface : « id » si l'appareil est réglé en indonésien, sinon « fr ».
+ * Langue de l'interface : réglée manuellement, sinon « id » si l'appareil est réglé en indonésien, sinon « fr ».
  * Sert aux formats écrits en Kotlin (dates) et à dire au serveur dans quelle langue envoyer les notifications.
  */
-fun uiLanguage(): String = when (Locale.current.language) {
+fun uiLanguage(): String = manualUiLanguage ?: when (Locale.current.language) {
     "id", "in" -> "id"
     else -> "fr"
 }

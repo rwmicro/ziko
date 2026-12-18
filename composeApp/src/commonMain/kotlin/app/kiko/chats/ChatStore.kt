@@ -24,11 +24,13 @@ import app.kiko.data.encode
 import app.kiko.data.isTemporaryFailure
 import app.kiko.data.mediaPath
 import app.kiko.data.newMessageId
+import app.kiko.partners.LearningTabs
 import app.kiko.resources.Res
 import app.kiko.resources.err_not_saved_on_device
 import app.kiko.resources.report_thanks
 import app.kiko.resources.report_thanks_blocked
 import app.kiko.resources.thanks_for_correction
+import app.kiko.ui.components.clearPhotoCache
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -98,7 +100,7 @@ class ChatStore(
     var notice by mutableStateOf<String?>(null)
         private set
 
-    /** Photos et vocaux déjà chargés, par chemin. */
+    /** Photos et vocaux déjà chargés, par chemin (cache LRU borné en nombre et en octets). */
     val media = mutableStateMapOf<String, ByteArray>()
 
     /** Chemins dont le chargement a échoué : un toucher relance. */
@@ -107,12 +109,30 @@ class ChatStore(
     /** Corrections déjà remerciées pendant cette session. */
     val thanked = mutableStateListOf<String>()
 
+    private val mediaOrder = ArrayDeque<String>()
+    private var mediaTotalBytes: Long = 0L
     private val mediaLoading = mutableSetOf<String>()
     private val pendingUploads = mutableMapOf<String, MediaFile>()
     private val outboxWake = Channel<Unit>(Channel.CONFLATED)
     private var typingJob: Job? = null
     private var typingReset: Job? = null
+    private var startJob: Job? = null
     private var lastTypingSent = Instant.DISTANT_PAST
+
+    /** Enregistre un média en mémoire tout en bornant la RAM (éviction LRU des plus anciens). */
+    private fun putMedia(path: String, bytes: ByteArray) {
+        media[path]?.let { old ->
+            mediaTotalBytes -= old.size
+            mediaOrder.remove(path)
+        }
+        media[path] = bytes
+        mediaOrder.addLast(path)
+        mediaTotalBytes += bytes.size
+        while (mediaOrder.size > 1 && (mediaOrder.size > MAX_MEDIA_ENTRIES || mediaTotalBytes > MAX_MEDIA_BYTES)) {
+            val oldest = mediaOrder.removeFirst()
+            media.remove(oldest)?.let { mediaTotalBytes -= it.size }
+        }
+    }
 
     val myId: String? get() = service.myId
     val open: Conversation? get() = conversations.firstOrNull { it.id == openId }
@@ -120,10 +140,11 @@ class ChatStore(
 
     /**
      * Montre la liste gardée sur l'appareil, la recharge, écoute les nouveaux messages et
-     * vide la file d'envoi. Se reconnecte si le temps réel tombe.
+     * vide la file d'envoi. Se reconnecte si le temps réel tombe. Idempotent : sans effet si déjà démarré.
      */
     fun start() {
-        scope.launch {
+        if (startJob?.isActive == true) return
+        startJob = scope.launch {
             myId?.let { me -> local(Unit) { open(me) } }
             val saved = local(emptyList()) { conversations() }
             if (saved.isNotEmpty() && conversations.isEmpty()) {
@@ -168,8 +189,26 @@ class ChatStore(
         outboxWake.trySend(Unit)
     }
 
-    /** Déconnexion ou suppression du compte : l'appareil oublie les discussions. */
+    /** Déconnexion ou suppression du compte : l'appareil oublie les discussions et libère la RAM. */
     suspend fun forgetDevice() {
+        startJob?.cancel()
+        startJob = null
+        typingJob?.cancel()
+        typingJob = null
+        typingReset?.cancel()
+        typingReset = null
+        openId = null
+        conversations = emptyList()
+        messages = emptyList()
+        media.clear()
+        mediaOrder.clear()
+        mediaTotalBytes = 0L
+        mediaErrors.clear()
+        mediaLoading.clear()
+        pendingUploads.clear()
+        thanked.clear()
+        LearningTabs.reset()
+        clearPhotoCache()
         local(Unit) { clear() }
     }
 
@@ -266,7 +305,7 @@ class ChatStore(
         val conv = openId ?: return
         val id = newMessageId()
         val path = mediaPath(conv, id, file.extension)
-        media[path] = file.bytes
+        putMedia(path, file.bytes)
         pendingUploads[id] = file
         post(kind, body, attached = Attached(id, path, file))
     }
@@ -318,7 +357,7 @@ class ChatStore(
         mediaErrors.remove(path)
         scope.launch {
             try {
-                media[path] = service.media(path)
+                putMedia(path, service.media(path))
             } catch (_: AccountException) {
                 mediaErrors += path
             } finally {
@@ -332,7 +371,7 @@ class ChatStore(
         list.filter { (it.pending || it.failed) && it.mediaPath != null }.forEach { m ->
             val path = m.mediaPath ?: return@forEach
             if (media.containsKey(path)) return@forEach
-            local(null) { queuedMedia(m.id) }?.let { media[path] = it.bytes }
+            local(null) { queuedMedia(m.id) }?.let { putMedia(path, it.bytes) }
         }
     }
 
@@ -553,3 +592,6 @@ internal fun mergeMessages(server: List<ChatMessage>, current: List<ChatMessage>
 /** 2 s, 5 s, 10 s, 30 s, puis une fois par minute. */
 internal fun outboxRetryDelay(attempt: Int): Duration =
     listOf(2, 5, 10, 30, 60)[attempt.coerceIn(0, 4)].seconds
+
+private const val MAX_MEDIA_ENTRIES = 48
+private const val MAX_MEDIA_BYTES = 24L * 1024L * 1024L

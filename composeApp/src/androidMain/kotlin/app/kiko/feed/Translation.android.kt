@@ -8,6 +8,8 @@ import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.TranslatorOptions
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -19,27 +21,34 @@ actual fun rememberLocalTranslator(): Translator? = remember { MlKitTranslator }
  * télécharge à la première traduction, puis reste sur l'appareil.
  */
 private object MlKitTranslator : Translator {
+    private val lock = Mutex()
+    private var activePair: Pair<String, String>? = null
+    private var activeClient: com.google.mlkit.nl.translate.Translator? = null
+
     override suspend fun translate(
         text: String,
         from: String,
         to: String,
-    ): String {
+    ): String = lock.withLock {
         val source = requireNotNull(TranslateLanguage.fromLanguageTag(from)) { "langue non prise en charge : $from" }
         val target = requireNotNull(TranslateLanguage.fromLanguageTag(to)) { "langue non prise en charge : $to" }
-        val client =
-            Translation.getClient(
+
+        var client = activeClient
+        if (client == null || activePair != (source to target)) {
+            client?.close()
+            client = Translation.getClient(
                 TranslatorOptions
                     .Builder()
                     .setSourceLanguage(source)
                     .setTargetLanguage(target)
                     .build(),
             )
-        return try {
-            client.downloadModelIfNeeded(DownloadConditions.Builder().build()).await()
-            client.translate(text).await()
-        } finally {
-            client.close()
+            activeClient = client
+            activePair = source to target
         }
+
+        client.downloadModelIfNeeded(DownloadConditions.Builder().build()).await()
+        client.translate(text).await()
     }
 }
 

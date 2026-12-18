@@ -2,6 +2,7 @@
 
 package app.kiko.chats
 
+import androidx.compose.runtime.Immutable
 import app.kiko.data.ChatMessage
 import app.kiko.data.Conversation
 import app.kiko.data.ConversationStatus
@@ -225,6 +226,60 @@ fun slotTitle(at: Instant, now: Instant, zone: TimeZone): String {
         else -> "${t.date.day} ${w.month(t.date.month)}"
     }
     return "$day · ${clockTime(at, zone)}"
+}
+
+/** Un élément affiché dans un jour de discussion : un message isolé ou une mosaïque de photos consécutives. */
+@Immutable
+sealed interface ChatFeedItem {
+    val key: String
+
+    @Immutable
+    data class Single(val message: ChatMessage) : ChatFeedItem {
+        override val key: String get() = message.id
+    }
+
+    @Immutable
+    data class PhotoGroup(val messages: List<ChatMessage>) : ChatFeedItem {
+        override val key: String get() = "photos-${messages.first().id}"
+    }
+}
+
+/**
+ * Regroupe les photos consécutives envoyées par la même personne à moins de 2 minutes d'écart
+ * pour les afficher dans une grille/mosaïque arrondie.
+ */
+fun groupChatItems(messages: List<ChatMessage>): List<ChatFeedItem> {
+    val out = mutableListOf<ChatFeedItem>()
+    var i = 0
+    while (i < messages.size) {
+        val first = messages[i]
+        if (first.kind == MessageKind.Photo) {
+            val batch = mutableListOf(first)
+            var j = i + 1
+            while (j < messages.size) {
+                val next = messages[j]
+                val prev = batch.last()
+                val sameSender = next.senderId == prev.senderId
+                val closeInTime = (next.createdAt - prev.createdAt).absoluteValue <= 2.minutes
+                if (next.kind == MessageKind.Photo && sameSender && closeInTime) {
+                    batch += next
+                    j++
+                } else {
+                    break
+                }
+            }
+            if (batch.size > 1) {
+                out += ChatFeedItem.PhotoGroup(batch)
+            } else {
+                out += ChatFeedItem.Single(first)
+            }
+            i = j
+        } else {
+            out += ChatFeedItem.Single(first)
+            i++
+        }
+    }
+    return out
 }
 
 /**

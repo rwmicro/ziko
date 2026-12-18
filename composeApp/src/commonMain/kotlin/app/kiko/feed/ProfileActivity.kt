@@ -151,18 +151,8 @@ internal fun ProfileActivity(
                     playing = playing == VOICE_KEY,
                     onToggle = { play(VOICE_KEY, voicePath) },
                 )
-                if (userId == null) {
-                    KikoLinkButton(stringResource(Res.string.profile_voice_delete), {
-                        player.stop()
-                        scope.launch {
-                            guarded({ error = it }) { profile.clearVoiceIntro() }
-                            reloadStats()
-                        }
-                    })
-                }
             }
         }
-        if (userId == null) MyVoiceRecorder(profile, onSaved = ::reloadStats, onError = { error = it })
 
         val labels =
             listOf(

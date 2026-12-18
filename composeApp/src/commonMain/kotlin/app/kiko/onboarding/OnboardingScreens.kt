@@ -313,8 +313,18 @@ fun OnboardingFlow(
             title = stringResource(Res.string.onb_native_title),
             subtitle = stringResource(Res.string.onb_native_subtitle),
         ) {
-            LanguageChoices(selected = state.nativeLanguage, disabled = null) {
-                onChange(state.copy(nativeLanguage = it, targetLanguage = null))
+            MultiLanguageChoices(selected = state.nativeLanguages) { code ->
+                val nextSet = if (code in state.nativeLanguages) {
+                    state.nativeLanguages - code
+                } else {
+                    state.nativeLanguages + code
+                }
+                onChange(
+                    state.copy(
+                        nativeLanguages = nextSet,
+                        targetLanguage = state.targetLanguage?.takeUnless { it in nextSet },
+                    ),
+                )
             }
         }
 
@@ -323,7 +333,7 @@ fun OnboardingFlow(
             title = stringResource(Res.string.onb_target_title),
             subtitle = stringResource(Res.string.onb_target_subtitle),
         ) {
-            LanguageChoices(selected = state.targetLanguage, disabled = state.nativeLanguage) {
+            LanguageChoices(selected = state.targetLanguage, disabled = state.nativeLanguages) {
                 onChange(state.copy(targetLanguage = it))
             }
         }
@@ -571,7 +581,7 @@ private fun SelfieExplainer(gesture: String, taken: Boolean, hasCamera: Boolean)
 }
 
 @Composable
-private fun LanguageChoices(selected: String?, disabled: String?, onSelect: (String) -> Unit) {
+private fun LanguageChoices(selected: String?, disabled: Set<String>, onSelect: (String) -> Unit) {
     var query by remember { mutableStateOf("") }
     KikoSearchField(
         query,
@@ -583,7 +593,7 @@ private fun LanguageChoices(selected: String?, disabled: String?, onSelect: (Str
     val shown = Languages.sorted().filter { it.matches(query) }
     Column {
         shown.forEach { language ->
-            val isDisabled = language.code == disabled
+            val isDisabled = language.code in disabled
             KikoSelectRow(
                 text = language.displayName(),
                 detail = if (isDisabled) stringResource(Res.string.onb_your_native) else language.nativeName,
@@ -591,6 +601,29 @@ private fun LanguageChoices(selected: String?, disabled: String?, onSelect: (Str
                 selected = language.code == selected,
                 enabled = !isDisabled,
                 onClick = { onSelect(language.code) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MultiLanguageChoices(selected: Set<String>, onToggle: (String) -> Unit) {
+    var query by remember { mutableStateOf("") }
+    KikoSearchField(
+        query,
+        { query = it },
+        Modifier.fillMaxWidth(),
+        placeholder = stringResource(Res.string.onb_language_search),
+    )
+    val shown = Languages.sorted().filter { it.matches(query) }
+    Column {
+        shown.forEach { language ->
+            KikoSelectRow(
+                text = language.displayName(),
+                detail = language.nativeName,
+                flag = language.code,
+                selected = language.code in selected,
+                onClick = { onToggle(language.code) },
             )
         }
     }

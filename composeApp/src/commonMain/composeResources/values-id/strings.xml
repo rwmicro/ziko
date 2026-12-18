@@ -7,11 +7,11 @@
     <string name="bg_auto">Otomatis</string>
     <string name="bg_beach">Pantai</string>
     <string name="bg_desert">Gurun</string>
-    <string name="bg_doodle_night">Doodle malam</string>
-    <string name="bg_doodle_sand">Doodle pasir</string>
+    <string name="bg_doodle_night">Malam Ziko</string>
+    <string name="bg_doodle_sand">Kertas Ziko</string>
     <string name="bg_forest">Hutan</string>
     <string name="bg_lagoon">Laguna</string>
-    <string name="bg_none">Tidak ada</string>
+    <string name="bg_none">Polos</string>
     <string name="bg_sakura">Sakura</string>
     <string name="bg_same_for_both">%1$s akan melihat latar yang sama denganmu.</string>
     <string name="bg_savanna">Savana</string>
@@ -362,7 +362,11 @@
     <plurals name="me_stat_words">
         <item quantity="other">kata</item>
     </plurals>
-    <string name="me_title">Saya</string>
+    <string name="me_title">Aku</string>
+    <string name="me_tile_visits">Kunjungan</string>
+    <plurals name="me_tile_days">
+        <item quantity="other">hari</item>
+    </plurals>
     <string name="media_discard_voice">Buang pesan suara</string>
     <string name="media_pause">Jeda</string>
     <string name="media_recording">Merekam · %1$s</string>
@@ -417,9 +421,9 @@
     <string name="onb_have_account">Aku sudah punya akun</string>
     <string name="onb_identity_subtitle">Nama depan dan usiamu akan terlihat, tapi tanggal lahirmu tidak pernah. Kami tidak mengambil data lain dari akunmu.</string>
     <string name="onb_identity_title">Ayo berkenalan</string>
-    <string name="onb_interests_done">%1$d dipilih. Lézo memakainya untuk menyarankan partner dan topik untuk memulai obrolan.</string>
+    <string name="onb_interests_done">%1$d dipilih. Ziko memakainya untuk menyarankan partner dan topik untuk memulai obrolan.</string>
     <plurals name="onb_interests_left">
-        <item quantity="other">%1$d dipilih, kurang %2$d lagi. Lézo memakainya untuk menyarankan partner dan topik untuk memulai obrolan.</item>
+        <item quantity="other">%1$d dipilih, kurang %2$d lagi. Ziko memakainya untuk menyarankan partner dan topik untuk memulai obrolan.</item>
     </plurals>
     <string name="onb_interests_subtitle">Pilih paling sedikit %1$d topik. Topik ini dipakai untuk menyarankan partner dan ide untuk memulai obrolan.</string>
     <string name="onb_interests_title">Apa yang kamu sukai?</string>
@@ -456,7 +460,7 @@
     <string name="partners_empty_message">Penutur asli bahasa yang kamu pelajari, yang sedang belajar bahasamu, akan muncul di sini. Beta baru saja dibuka: ajak teman yang bicara bahasa lainnya!</string>
     <string name="partners_empty_title">Belum ada siapa-siapa</string>
     <string name="partners_load_failed">Gagal memuat partner</string>
-    <string name="partners_loading">Lézo sedang mencari partnermu…</string>
+    <string name="partners_loading">Ziko sedang mencari partnermu…</string>
     <string name="partners_search">Bahasa, kota, atau Nama#1234</string>
     <string name="per_month">per bulan</string>
     <string name="photo_invalid">Foto ini tidak bisa dikirim: pilih gambar JPEG, PNG, atau WebP di bawah 10 MB.</string>
@@ -536,7 +540,7 @@
     <string name="streak_write_to">Kirim pesan ke %1$s</string>
     <string name="tab_challenges">Tantangan</string>
     <string name="tab_chats">Obrolan</string>
-    <string name="tab_feed">Linimasa</string>
+    <string name="tab_feed">Komunitas</string>
     <string name="tab_me">Saya</string>
     <string name="tab_partners">Partner</string>
     <string name="tag_grammar">Tata bahasa</string>
@@ -599,8 +603,8 @@
     <string name="ago_now">baru saja</string>
     <string name="ago_minutes">%1$d mnt lalu</string>
     <string name="ago_hours">%1$d jam lalu</string>
-    <string name="ago_days">%1$d hari lalu</string>
-    <string name="feed_title">Linimasa</string>
+    <string name="ago_days">%1$d h lalu</string>
+    <string name="feed_title">Komunitas</string>
     <string name="feed_welcome">Selamat datang, %1$s</string>
     <string name="feed_tab_for_you">Untukmu</string>
     <string name="feed_tab_notes">Catatan</string>
@@ -672,7 +676,7 @@
     <string name="post_show_on_profile">Tampilkan di profilku</string>
     <string name="post_show_on_profile_detail">Unggahanmu tetap tersusun di grid profilmu</string>
     <string name="post_allow_corrections">Izinkan koreksi</string>
-    <string name="post_allow_corrections_detail">Semua orang bisa mengoreksimu</string>
+    <string name="post_allow_corrections_detail">Siapa saja bisa mengoreksimu</string>
     <string name="post_partners_only">Hanya terlihat oleh partnerku</string>
     <string name="note_by">%1$s · penutur asli</string>
     <string name="note_reviewed">✓ Diperiksa %1$d penutur asli · %2$d kontributor · %3$d mnt</string>
@@ -851,6 +855,15 @@
     <string name="me_notifications">Notifikasi</string>
     <string name="me_notifications_value">Pesan, pengingat</string>
     <string name="me_app_language">Bahasa aplikasi</string>
+    <string name="me_app_icon">Ikon aplikasi</string>
+    <string name="app_icon_sun">Matahari</string>
+    <string name="app_icon_sunset">Senja</string>
+    <string name="app_icon_lagoon">Laguna</string>
+    <string name="app_icon_paper">Kertas</string>
+    <string name="app_icon_night">Malam</string>
+    <string name="app_icon_sun_auto">Menyesuaikan otomatis dengan mode terang dan gelap ponselmu.</string>
+    <string name="app_icon_hint">Pilih ikon Ziko untuk layar berandamu.</string>
+    <string name="app_icon_applied">Ikon « %1$s » diterapkan di layar berandamu.</string>
     <string name="me_security">Keamanan</string>
     <string name="me_security_value">Siapa yang bisa menghubungi, diblokir</string>
     <string name="me_account">Akun</string>

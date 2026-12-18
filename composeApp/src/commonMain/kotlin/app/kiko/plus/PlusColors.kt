@@ -133,30 +133,14 @@ internal fun PlusScaffold(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(
-                    Modifier
-                        .size(
-                            44.dp,
-                        ).clip(
-                            CircleShape,
-                        ).clickable(
-                            role = Role.Button,
-                            onClickLabel = stringResource(
-                                if (back) Res.string.common_back else Res.string.common_close,
-                            ),
-                            onClick = onClose,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        if (back) KikoIcons.Back else KikoIcons.Close,
-                        contentDescription = stringResource(
-                            if (back) Res.string.common_back else Res.string.common_close,
-                        ),
-                        tint = PlusColors.text,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
+                app.kiko.ui.components.KikoCircleButton(
+                    icon = if (back) KikoIcons.Back else KikoIcons.Close,
+                    contentDescription = stringResource(
+                        if (back) Res.string.common_back else Res.string.common_close,
+                    ),
+                    onClick = onClose,
+                    onDark = true,
+                )
                 if (title != null) {
                     Text(title, style = Kiko.type.title, color = PlusColors.text, modifier = Modifier.weight(1f))
                 } else {

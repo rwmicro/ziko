@@ -59,6 +59,9 @@ fun KikoPartnerRow(
     online: Boolean = false,
     tags: List<KikoTagData> = emptyList(),
     flag: String? = null,
+    nativeLanguage: String? = null,
+    learningLanguage: String? = null,
+    learningLevel: String? = null,
     localTime: String? = null,
     timeOfDay: KikoTimeOfDay = KikoTimeOfDay.Night,
     onClick: () -> Unit = {},
@@ -68,12 +71,12 @@ fun KikoPartnerRow(
     val c = Kiko.colors
     Column(modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 7.dp),
+            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            KikoAvatar(name, size = 54.dp, online = online, image = avatarImage(rememberPhoto(avatarPath)))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            KikoAvatar(name, size = 54.dp, online = online, image = rememberPhoto(avatarPath), flagCode = flag)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { NameLine(name + (age?.let { ", $it" } ?: ""), verified) }
                     if (localTime != null) {
@@ -85,12 +88,30 @@ fun KikoPartnerRow(
                         )
                     }
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    if (flag != null) KikoFlag(flag)
-                    Text(meta, style = Kiko.type.caption, color = c.mid, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (nativeLanguage != null && learningLanguage != null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        KikoLanguageBar(nativeLanguage, learningLanguage, learningLevel)
+                        if (meta.isNotBlank()) {
+                            Text(
+                                "· $meta",
+                                style = Kiko.type.micro,
+                                color = c.mid,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        if (flag != null) KikoFlag(flag)
+                        Text(meta, style = Kiko.type.caption, color = c.mid, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
                 if (tags.isNotEmpty()) {
                     Row(
@@ -142,55 +163,109 @@ fun KikoConversationRow(
     streak: Int = 0,
     streakWarning: String? = null,
     avatarPath: String? = null,
+    flagCode: String? = null,
+    previewIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    sentByMe: Boolean = false,
     onClick: () -> Unit = {},
 ) {
     val c = Kiko.colors
     Column(modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp),
+            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            KikoAvatar(name, size = 52.dp, online = online, image = avatarImage(rememberPhoto(avatarPath)))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            KikoAvatar(name, size = 56.dp, online = online, image = rememberPhoto(avatarPath), flagCode = flagCode)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(
+                    Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    NameLine(name, verified)
-                    if (streak > 0) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                KikoIcons.Flame,
-                                contentDescription = null,
-                                tint = if (streakWarning != null) c.primary else c.apricot,
-                                modifier = Modifier.size(15.dp),
-                            )
-                            Text(
-                                "$streak" + (streakWarning?.let { " · $it" } ?: ""),
-                                style = Kiko.type.micro.copy(
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                ),
-                                color = if (streakWarning != null) c.primary else c.apricotDark,
-                                maxLines = 1,
-                            )
+                    Row(
+                        Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        NameLine(name, verified)
+                        if (streak > 0) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    KikoIcons.Flame,
+                                    contentDescription = null,
+                                    tint = if (streakWarning != null) c.primary else c.apricot,
+                                    modifier = Modifier.size(14.dp),
+                                )
+                                Text(
+                                    "$streak" + (streakWarning?.let { " · $it" } ?: ""),
+                                    style = Kiko.type.micro.copy(
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                    ),
+                                    color = if (streakWarning != null) c.primary else c.apricotDark,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
+                    Text(
+                        time,
+                        style = Kiko.type.micro.copy(
+                            fontWeight = if (unread > 0) {
+                                androidx.compose.ui.text.font.FontWeight.Bold
+                            } else {
+                                androidx.compose.ui.text.font.FontWeight.Normal
+                            },
+                        ),
+                        color = if (unread > 0) c.primary else c.soft,
+                    )
                 }
-                Text(
-                    preview,
-                    style = if (unread > 0) Kiko.type.captionStrong else Kiko.type.caption,
-                    color = if (unread > 0) c.ink else c.mid,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(time, style = Kiko.type.micro, color = if (unread > 0) c.primary else c.soft)
-                if (unread > 0) KikoCountBadge(unread, color = c.primary)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(
+                        Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        if (sentByMe) {
+                            Icon(
+                                KikoIcons.Check,
+                                contentDescription = null,
+                                tint = c.soft,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                        if (previewIcon != null) {
+                            Icon(
+                                previewIcon,
+                                contentDescription = null,
+                                tint = if (unread > 0) c.ink else c.mid,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
+                        Text(
+                            preview,
+                            style = if (unread > 0) Kiko.type.captionStrong else Kiko.type.caption,
+                            color = if (unread > 0) c.ink else c.mid,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (unread > 0) KikoCountBadge(unread, color = c.primary)
+                }
             }
         }
-        KikoDivider()
+        // Séparateur fin aligné sur le début du texte (56 dp d'avatar + 14 dp d'espacement), jamais sous la photo.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 70.dp)
+                .height(0.5.dp)
+                .background(c.hair.copy(alpha = 0.75f)),
+        )
     }
 }
 

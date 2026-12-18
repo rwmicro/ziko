@@ -3,8 +3,14 @@
 package app.kiko.data
 
 import app.kiko.chats.MediaFile
+import app.kiko.i18n.ui
+import app.kiko.onboarding.passwordProblem
+import app.kiko.resources.Res
+import app.kiko.resources.common_session_expired
+import app.kiko.resources.err_email
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
@@ -154,17 +160,43 @@ data class MySettings(
     val contact: ContactPolicy = ContactPolicy.Everyone,
 )
 
-/** Ce que « Modifier le profil » change : prénom, ville, centres d'intérêt et niveau dans la langue apprise. */
+/** Informations de sécurité du compte (e-mail actuel et fournisseurs liés). */
+data class AccountSecurityInfo(
+    val email: String? = null,
+    val providers: List<String> = emptyList(),
+) {
+    /** Vrai si le compte possède un identifiant par e-mail et mot de passe. */
+    val hasEmailPassword: Boolean get() = providers.isEmpty() || "email" in providers
+}
+
+/** Une langue en cours d'apprentissage et son niveau CECR (A1..C2). */
+@androidx.compose.runtime.Immutable
+data class LearningLanguage(
+    val code: String,
+    val level: String = "A1",
+)
+
+/** Ce que « Modifier le profil » change : prénom, ville, centres d'intérêt, langues natales et langues apprises avec leur niveau. */
 data class EditableProfile(
     val firstName: String = "",
     val city: String = "",
     val showCity: Boolean = true,
     val interests: List<String> = emptyList(),
-    /** Langue apprise (code ISO) ; null si le profil n'en a pas encore. */
+    val nativeLanguages: Set<String> = emptySet(),
+    /** Langue apprise principale (rétrocompatibilité) ; null si le profil n'en a pas encore. */
     val learning: String? = null,
-    /** Niveau CECR dans la langue apprise, « A2 ». */
+    /** Niveau CECR dans la langue apprise principale, « A2 ». */
     val level: String? = null,
-)
+    /** Toutes les langues en cours d'apprentissage avec leur niveau CECR respectif. */
+    val learningLanguages: List<LearningLanguage> =
+        listOfNotNull(learning?.let { LearningLanguage(it, level ?: "A1") }),
+) {
+    /** Liste garantie à jour des langues apprises (avec repli sur [learning]/[level]). */
+    val allLearningLanguages: List<LearningLanguage>
+        get() = learningLanguages.ifEmpty {
+            listOfNotNull(learning?.let { LearningLanguage(it, level ?: "A1") })
+        }
+}
 
 /** Profils, avis, séries, semaine, résumés d'appel et réglages, côté serveur. */
 @Suppress("TooManyFunctions") // une fonction par appel serveur
@@ -195,6 +227,21 @@ interface ProfileService {
     suspend fun setCorrection(preference: CorrectionPreference)
 
     suspend fun setContact(policy: ContactPolicy)
+
+    /** Met à jour la langue d'interface côté serveur (pour les notifications et e-mails). */
+    suspend fun setUiLanguage(language: String) = Unit
+
+    /** Informations de sécurité du compte connecté (e-mail actuel, fournisseurs). */
+    suspend fun accountSecurityInfo(): AccountSecurityInfo = AccountSecurityInfo()
+
+    /** Demande le changement d'adresse e-mail (un lien de confirmation est envoyé à la nouvelle adresse). */
+    suspend fun updateEmail(newEmail: String) = Unit
+
+    /** Vérifie le mot de passe actuel (si fourni) puis enregistre le nouveau mot de passe. */
+    suspend fun updatePassword(currentPassword: String?, newPassword: String) = Unit
+
+    /** Envoie un e-mail de réinitialisation de mot de passe à l'adresse actuelle du compte. */
+    suspend fun sendPasswordResetEmail() = Unit
 
     /** Demande l'export RGPD : l'équipe prépare l'archive et l'envoie par e-mail. */
     suspend fun requestDataExport()
@@ -372,23 +419,24 @@ class SupabaseProfileService(
             val id = me ?: return@guard EditableProfile()
             // my_profile : ma ligne, ville cachée comprise (la colonne n'est pas lisible directement).
             val row = client.postgrest.rpc("my_profile").decodeAs<EditableRow?>() ?: return@guard EditableProfile()
-            val learning =
+            val userLangs =
                 client
                     .from("user_languages")
-                    .select(Columns.list("language_code", "level")) {
-                        filter {
-                            eq("user_id", id)
-                            eq("is_native", false)
-                        }
-                    }.decodeList<LearningRow>()
-                    .firstOrNull()
+                    .select(Columns.list("language_code", "is_native", "level")) {
+                        filter { eq("user_id", id) }
+                    }.decodeList<UserLangRow>()
+            val nativeLangs = userLangs.filter { it.isNative }.map { it.code }.toSet()
+            val learnings = userLangs.filter { !it.isNative }.map { LearningLanguage(it.code, it.level ?: "A1") }
+            val primaryLearning = learnings.firstOrNull()
             EditableProfile(
                 firstName = row.firstName,
                 city = row.city.orEmpty(),
                 showCity = row.showCity,
                 interests = row.interests,
-                learning = learning?.code,
-                level = learning?.level,
+                nativeLanguages = nativeLangs,
+                learning = primaryLearning?.code,
+                level = primaryLearning?.level,
+                learningLanguages = learnings,
             )
         }
 
@@ -402,15 +450,67 @@ class SupabaseProfileService(
                 set("show_city", profile.showCity)
                 set("interests", profile.interests)
             }) { filter { eq("id", id) } }
-            val learning = profile.learning
-            val level = profile.level
-            if (learning != null && level != null) {
-                client.from("user_languages").update({ set("level", level) }) {
-                    filter {
-                        eq("user_id", id)
-                        eq("language_code", learning)
+
+            if (profile.nativeLanguages.isNotEmpty()) {
+                val existing = client.from("user_languages")
+                    .select(Columns.list("language_code", "is_native")) {
+                        filter {
+                            eq("user_id", id)
+                            eq("is_native", true)
+                        }
+                    }.decodeList<UserLangRow>().map { it.code }.toSet()
+                val toRemove = existing - profile.nativeLanguages
+                if (toRemove.isNotEmpty()) {
+                    client.from("user_languages").delete {
+                        filter {
+                            eq("user_id", id)
+                            eq("is_native", true)
+                            isIn("language_code", toRemove.toList())
+                        }
                     }
                 }
+                val toAdd = profile.nativeLanguages - existing
+                if (toAdd.isNotEmpty()) {
+                    val rows = toAdd.map { code ->
+                        buildJsonObject {
+                            put("user_id", id)
+                            put("language_code", code)
+                            put("is_native", true)
+                        }
+                    }
+                    client.from("user_languages").upsert(rows)
+                }
+            }
+
+            val targetLearnings = profile.allLearningLanguages
+            if (targetLearnings.isNotEmpty()) {
+                val existingLearning = client.from("user_languages")
+                    .select(Columns.list("language_code", "is_native")) {
+                        filter {
+                            eq("user_id", id)
+                            eq("is_native", false)
+                        }
+                    }.decodeList<UserLangRow>().map { it.code }.toSet()
+                val desiredCodes = targetLearnings.map { it.code }.toSet()
+                val toRemoveLearning = existingLearning - desiredCodes
+                if (toRemoveLearning.isNotEmpty()) {
+                    client.from("user_languages").delete {
+                        filter {
+                            eq("user_id", id)
+                            eq("is_native", false)
+                            isIn("language_code", toRemoveLearning.toList())
+                        }
+                    }
+                }
+                val rows = targetLearnings.map { entry ->
+                    buildJsonObject {
+                        put("user_id", id)
+                        put("language_code", entry.code)
+                        put("is_native", false)
+                        put("level", entry.level)
+                    }
+                }
+                client.from("user_languages").upsert(rows)
             }
         }
 
@@ -438,6 +538,61 @@ class SupabaseProfileService(
         guard {
             val id = me ?: return@guard
             client.from("profiles").update({ set("contact_policy", policy.wire) }) { filter { eq("id", id) } }
+        }
+
+    override suspend fun setUiLanguage(language: String): Unit =
+        guard {
+            val id = me ?: return@guard
+            client.from("profiles").update({ set("ui_language", language) }) { filter { eq("id", id) } }
+        }
+
+    override suspend fun accountSecurityInfo(): AccountSecurityInfo =
+        guard {
+            val user = client.auth.currentUserOrNull()
+            AccountSecurityInfo(
+                email = user?.email,
+                providers = user?.identities?.mapNotNull { it.provider }.orEmpty(),
+            )
+        }
+
+    override suspend fun updateEmail(newEmail: String): Unit =
+        guard {
+            val trimmed = newEmail.trim()
+            if (!ACCOUNT_EMAIL_PATTERN.matches(trimmed)) throw AccountException(Res.string.err_email)
+            val current = client.auth.currentUserOrNull() ?: throw AccountException(Res.string.common_session_expired)
+            if (current.email.equals(trimmed, ignoreCase = true)) {
+                throw AccountException("C'est déjà ton adresse e-mail actuelle.")
+            }
+            client.auth.updateUser {
+                this.email = trimmed
+            }
+        }
+
+    override suspend fun updatePassword(currentPassword: String?, newPassword: String): Unit =
+        guard {
+            passwordProblem(newPassword)?.let { throw AccountException(it) }
+            val user = client.auth.currentUserOrNull() ?: throw AccountException(Res.string.common_session_expired)
+            val email = user.email
+            if (!currentPassword.isNullOrEmpty() && !email.isNullOrBlank()) {
+                if (currentPassword == newPassword) {
+                    throw AccountException("Le nouveau mot de passe doit être différent de l'actuel.")
+                }
+                // Re-authentification préalable pour prouver la connaissance du mot de passe actuel.
+                client.auth.signInWith(Email) {
+                    this.email = email
+                    this.password = currentPassword
+                }
+            }
+            client.auth.updateUser {
+                this.password = newPassword
+            }
+        }
+
+    override suspend fun sendPasswordResetEmail(): Unit =
+        guard {
+            val email = client.auth.currentUserOrNull()?.email
+                ?: throw AccountException(Res.string.common_session_expired)
+            client.auth.resetPasswordForEmail(email)
         }
 
     override suspend fun requestDataExport(): Unit =
@@ -551,6 +706,13 @@ private data class EditableRow(
 )
 
 @Serializable
+private data class UserLangRow(
+    @SerialName("language_code") val code: String,
+    @SerialName("is_native") val isNative: Boolean = false,
+    val level: String? = null,
+)
+
+@Serializable
 private data class LearningRow(
     @SerialName("language_code") val code: String,
     val level: String? = null,
@@ -649,6 +811,35 @@ class DemoProfileService : ProfileService {
         settings = settings.copy(contact = policy)
     }
 
+    private var demoEmail = "martin@exemple.fr"
+
+    override suspend fun setUiLanguage(language: String) = Unit
+
+    override suspend fun accountSecurityInfo(): AccountSecurityInfo =
+        AccountSecurityInfo(email = demoEmail, providers = listOf("email"))
+
+    override suspend fun updateEmail(newEmail: String) {
+        val trimmed = newEmail.trim()
+        if (!ACCOUNT_EMAIL_PATTERN.matches(trimmed)) throw AccountException(Res.string.err_email)
+        if (demoEmail.equals(trimmed, ignoreCase = true)) {
+            throw AccountException("C'est déjà ton adresse e-mail actuelle.")
+        }
+        delay(300)
+        demoEmail = trimmed
+    }
+
+    override suspend fun updatePassword(currentPassword: String?, newPassword: String) {
+        passwordProblem(newPassword)?.let { throw AccountException(it) }
+        if (!currentPassword.isNullOrEmpty() && currentPassword == newPassword) {
+            throw AccountException("Le nouveau mot de passe doit être différent de l'actuel.")
+        }
+        delay(300)
+    }
+
+    override suspend fun sendPasswordResetEmail() {
+        delay(300)
+    }
+
     override suspend fun requestDataExport() {
         delay(400)
     }
@@ -674,16 +865,14 @@ class DemoProfileService : ProfileService {
         DemoPhotos.set(kind, photo?.bytes)
     }
 
-    private var editable =
-        EditableProfile("Martin", "Lyon", showCity = true, listOf("Cuisine", "Voyage", "Musique"), "id", "A2")
-
-    override suspend fun editableProfile(): EditableProfile = editable
+    override suspend fun editableProfile(): EditableProfile = DemoProfileStore.profile
 
     override suspend fun saveEditableProfile(profile: EditableProfile) {
         delay(300)
-        editable = profile
+        DemoProfileStore.profile = profile
     }
 }
 
 /** La voix du profil est rangée avec les médias du fil (même bucket, mêmes règles de dossier). */
 private const val VOICE_BUCKET = "post-media"
+private val ACCOUNT_EMAIL_PATTERN = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$")

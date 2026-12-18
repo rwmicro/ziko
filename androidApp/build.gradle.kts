@@ -70,7 +70,6 @@ dependencies {
     implementation(projects.composeApp)
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.ui)
-    implementation(libs.koin.android)
     implementation(libs.androidx.core)
     implementation(libs.kotlinx.coroutines.android)
     // Notifications : FCM ; widgets de l'écran d'accueil : Glance.

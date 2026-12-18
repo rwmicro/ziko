@@ -42,14 +42,15 @@ const val AUTH_CALLBACK_URL = "$AUTH_CALLBACK_SCHEME://$AUTH_CALLBACK_HOST"
 internal expect fun AuthConfig.platformAuthDefaults()
 
 object SupabaseProvider {
-    private var shared: SupabaseClient? = null
+    private val defaultClient: SupabaseClient by lazy { create(SupabaseConfig.Default) }
 
     /**
      * Le client de l'app, un seul par processus : l'interface, les actions des notifications
      * (répondre depuis l'écran verrouillé) et le retour d'une connexion faite dans le navigateur
      * (lien ziko://login) partagent la même session et le même renouvellement.
+     * Garanti thread-safe par initialisation paresseuse synchronisée.
      */
-    fun shared(): SupabaseClient = shared ?: create(SupabaseConfig.Default).also { shared = it }
+    fun shared(): SupabaseClient = defaultClient
 
     fun create(config: SupabaseConfig): SupabaseClient {
         require(config.isConfigured) { "Supabase n'est pas configuré : renseigne l'URL et la clé anon." }

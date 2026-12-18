@@ -59,12 +59,14 @@ data class NewProfile(
     val timeZone: String,
     /** Valeur de l'enum SQL `correction_preference` : all, major_only ou none. */
     val correction: String,
-    val nativeLanguage: String,
+    val nativeLanguages: Set<String>,
     val targetLanguage: String,
     /** Niveau CECR dans la langue apprise : A1 à C2. */
     val level: String,
     val interests: List<String>,
-)
+) {
+    val nativeLanguage: String get() = nativeLanguages.firstOrNull().orEmpty()
+}
 
 /** Le compte connecté : son identifiant, et son prénom s'il a déjà un profil. */
 data class SignedInUser(
@@ -201,12 +203,12 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
             val raw = e.message.orEmpty()
             if ("23505" !in raw && "duplicate key" !in raw) throw e
         }
-        client.from("user_languages").upsert(
-            listOf(
-                LanguageRow(id, profile.nativeLanguage, isNative = true, level = null),
-                LanguageRow(id, profile.targetLanguage, isNative = false, level = profile.level),
-            ),
+        val languageRows = profile.nativeLanguages.map { lang ->
+            LanguageRow(id, lang, isNative = true, level = null)
+        } + listOf(
+            LanguageRow(id, profile.targetLanguage, isNative = false, level = profile.level),
         )
+        client.from("user_languages").upsert(languageRows)
         syncUiLanguage(id)
     }
 

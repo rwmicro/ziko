@@ -95,10 +95,21 @@ class ChatTranslations(private val translator: Translator?, private val scope: C
                 states[messageId] = MessageTranslation.Loading
                 scope.launch {
                     val fail: (UiText) -> Unit = { states[messageId] = MessageTranslation.Failed(it) }
+
+                    val cacheKey = "msg-translation:$messageId:$from:$to:$orReverse"
+                    val cached = runCatching { app.kiko.notifications.LocalStore.get(cacheKey) }.getOrNull()
+
+                    if (cached != null) {
+                        states[messageId] = MessageTranslation.Shown(cached, sameText(cached, text))
+                        return@launch
+                    }
+
                     var out = guarded(fail) { t.translate(text, from, to) } ?: return@launch
                     if (orReverse && sameText(out, text)) {
                         out = guarded(fail) { t.translate(text, to, from) } ?: return@launch
                     }
+
+                    runCatching { app.kiko.notifications.LocalStore.set(cacheKey, out) }
                     states[messageId] = MessageTranslation.Shown(out, sameText(out, text))
                 }
             }

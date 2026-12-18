@@ -116,21 +116,15 @@ fun KikoBackHeader(
 ) {
     val c = Kiko.colors
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            Modifier.size(44.dp).clickable(onClick = onBack),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                if (close) KikoIcons.Close else KikoIcons.Back,
-                contentDescription = stringResource(if (close) Res.string.common_close else Res.string.common_back),
-                tint = c.ink,
-                modifier = Modifier.size(24.dp),
-            )
-        }
+        KikoCircleButton(
+            icon = if (close) KikoIcons.Close else KikoIcons.Back,
+            contentDescription = stringResource(if (close) Res.string.common_close else Res.string.common_back),
+            onClick = onBack,
+        )
         Column(Modifier.weight(1f)) {
             if (title != null) {
                 Text(

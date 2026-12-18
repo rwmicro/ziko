@@ -64,6 +64,7 @@ import app.kiko.data.SupabaseThreeRegistersService
 import app.kiko.data.SupabaseTranslator
 import app.kiko.feed.LocalRemoteTranslator
 import app.kiko.main.MainScreen
+import app.kiko.main.MainServices
 import app.kiko.notifications.DemoNotificationService
 import app.kiko.notifications.NotificationService
 import app.kiko.notifications.SupabaseNotificationService
@@ -178,7 +179,7 @@ fun App() {
                 Screen.Welcome ->
                     WelcomeScreen(
                         supabaseReady = account != null,
-                        onStart = { native -> screen = Screen.Onboarding(OnboardingState(nativeLanguage = native)) },
+                        onStart = { native -> screen = Screen.Onboarding(OnboardingState(nativeLanguages = setOf(native))) },
                         onSignIn = { screen = Screen.SignIn },
                         onCatalog = {
                             beforeCatalog = screen
@@ -232,17 +233,11 @@ fun App() {
                         LocalToneTranslate provides remember { DemoToneTranslateService() },
                     ) {
                         MainScreen(
+                            services = remember { MainServices.demo() },
                             firstName = "Martin",
-                            partners = remember { DemoPartnerService() },
-                            chats = remember { DemoChatService() },
-                            notifications = remember { DemoNotificationService() },
                             onSignOut = { screen = Screen.Welcome },
                             onDeleteAccount = {},
                             startOnPartners = true,
-                            subscriptions = remember { DemoSubscriptionService() },
-                            feed = remember { DemoFeedService() },
-                            learn = remember { DemoLearnService() },
-                            profile = remember { DemoProfileService() },
                         )
                     }
                 is Screen.Home ->
@@ -254,6 +249,37 @@ fun App() {
                         val callAssist = remember(client) { client?.let(::SupabaseCallAssistService) }
                         val balance = remember(client) { client?.let(::SupabaseBalanceService) }
                         val tone = remember(client) { client?.let(::SupabaseToneTranslateService) }
+                        val chatCache = rememberChatCache()
+                        val homeServices =
+                            remember(
+                                partners,
+                                chats,
+                                notifications,
+                                subscriptions,
+                                perks,
+                                me,
+                                feed,
+                                learn,
+                                profile,
+                                dailyStreak,
+                                salons,
+                            ) {
+                                MainServices(
+                                    partners = partners,
+                                    chats = chats,
+                                    notifications = notifications,
+                                    chatCache = chatCache,
+                                    subscriptions = subscriptions,
+                                    perks = perks,
+                                    me = me,
+                                    feed = feed,
+                                    learn = learn,
+                                    profile = profile,
+                                    dailyStreak = dailyStreak,
+                                    salons = salons,
+                                    salonMedia = Salons.media,
+                                )
+                            }
                         CompositionLocalProvider(
                             LocalRemoteTranslator provides remoteTranslator,
                             LocalThreeRegisters provides threeRegisters,
@@ -263,10 +289,8 @@ fun App() {
                             LocalToneTranslate provides tone,
                         ) {
                             MainScreen(
+                                services = homeServices,
                                 firstName = current.firstName,
-                                partners = partners,
-                                chats = chats,
-                                notifications = notifications,
                                 onSignOut = {
                                     screen = Screen.Welcome
                                     account?.let { a -> scope.launch { runCatching { a.signOut() } } }
@@ -275,17 +299,6 @@ fun App() {
                                     account?.deleteAccount(reason)
                                         ?: throw AccountException(Res.string.err_server_unreachable)
                                 },
-                                chatCache = rememberChatCache(),
-                                subscriptions = subscriptions,
-                                perks = perks,
-                                me = me,
-                                feed = feed,
-                                learn = learn,
-                                profile = profile,
-                                dailyStreak = dailyStreak,
-                                salons = salons,
-                                // Le son réel des salons : LiveKit sur Android, pas encore sur iPhone ni sur le web.
-                                salonMedia = Salons.media,
                             )
                         }
                     }

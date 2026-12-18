@@ -5,9 +5,13 @@ package app.kiko
 import app.kiko.data.Partner
 import app.kiko.data.partnerMessage
 import app.kiko.i18n.ui
+import app.kiko.data.DemoPartnerService
 import app.kiko.partners.Availability
 import app.kiko.partners.PartnerFilter
 import app.kiko.partners.PartnerSheetFilter
+import app.kiko.partners.PartnersLoad
+import app.kiko.partners.PartnersViewModel
+import kotlinx.coroutines.test.runTest
 import app.kiko.partners.clockAt
 import app.kiko.partners.filtered
 import app.kiko.partners.icebreakersFor
@@ -131,5 +135,39 @@ class PartnersTest {
         assertFalse(partner("Ayu", lastSeen = now - 90.minutes).isAvailableNow(now))
         val night = Instant.parse("2026-11-18T03:00:00Z")
         assertFalse(partner("Ayu", lastSeen = night).isAvailableNow(night))
+    }
+
+    @Test
+    fun partnersViewModelManagesStateAndRemovesGreetedPartner() = runTest {
+        val vm = PartnersViewModel(DemoPartnerService(), this)
+        testScheduler.advanceUntilIdle()
+        val loadState = vm.uiState.value.load
+        assertTrue(loadState is PartnersLoad.Ready)
+        val initialCount = loadState.partners.size
+        assertTrue(initialCount > 0)
+
+        // Filters management
+        assertFalse(vm.uiState.value.isFilterOpen)
+        vm.openFilters()
+        assertTrue(vm.uiState.value.isFilterOpen)
+        vm.closeFilters()
+        assertFalse(vm.uiState.value.isFilterOpen)
+
+        // Greeting lifecycle and removal
+        val firstPartner = loadState.partners.first()
+        vm.startGreeting(firstPartner)
+        assertEquals(firstPartner, vm.uiState.value.greetingPartner)
+
+        vm.onGreetedSuccess(firstPartner.id)
+        assertEquals(null, vm.uiState.value.greetingPartner)
+        val afterGreetState = vm.uiState.value.load as PartnersLoad.Ready
+        assertEquals(initialCount - 1, afterGreetState.partners.size)
+        assertFalse(afterGreetState.partners.any { it.id == firstPartner.id })
+
+        // Toast management
+        vm.showToast("Test toast")
+        assertEquals("Test toast", vm.uiState.value.toastMessage)
+        vm.dismissToast()
+        assertEquals(null, vm.uiState.value.toastMessage)
     }
 }

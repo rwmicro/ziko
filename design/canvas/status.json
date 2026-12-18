@@ -1,23 +1,22 @@
 {
-  "_comment": "Couche vivante du tableau de bord. canvas.json reste la photo exportée ; ce fichier porte l'état actuel, les blocages et le journal. Modifier librement, puis relancer build.py.",
-  "updated": "2026-12-11",
+  "_comment": "Couche vivante du tableau de bord : jalon, blocages, prochaines actions et journal des décisions. Les compteurs techniques (Migrations, Fonctions Edge, CI, Suites de tests) sont mesurés automatiquement par build.py.",
+  "updated": "2026-12-18",
   "snapshot": "2026-12-04",
   "milestone": {
     "name": "Bêta fermée",
     "detail": "Comptes Play et Apple, puis première bêta",
-    "progress": 0.68,
+    "progress": 0.85,
     "due": "2027-01-15",
     "color": "#C8381A"
   },
   "blockers": [
     "Secrets App Store et Google Play non posés",
-    "Site vitrine non commencé",
     "Dashboard admin sans CI ni tests avant déploiement"
   ],
   "next": [
-    "Poser les secrets Play et Apple",
-    "Brancher les visites de profil côté serveur",
-    "Démarrer le site vitrine et sa CI"
+    "Poser les secrets Play et Apple pour publier la bêta fermée",
+    "Publier ziko-website sur Cloudflare Pages",
+    "Valider le build release AAB/IPA sur vrai téléphone (appels, salons, icônes)"
   ],
   "areas": [
     {
@@ -33,20 +32,8 @@
       "color": "#B9822A"
     },
     {
-      "label": "CI",
-      "done": 10,
-      "total": 10,
-      "color": "#2F6F8F"
-    },
-    {
-      "label": "Migrations",
-      "done": 13,
-      "total": 13,
-      "color": "#0E9594"
-    },
-    {
       "label": "Bêta",
-      "done": 3,
+      "done": 5,
       "total": 6,
       "color": "#C8381A"
     }
@@ -78,6 +65,18 @@
     }
   ],
   "journal": [
+    {
+      "date": "2026-12-18",
+      "text": "Site vitrine Ziko terminé (6 langues FR/ID/EN/ES/DE/JA, clair/sombre, pages légales Nebula & support, prêt pour Cloudflare Pages)."
+    },
+    {
+      "date": "2026-12-18",
+      "text": "Audit & Sprints 1–3 : caches médias LRU + décodage bitmap hors Main Thread, parité iOS Salons (KikoSalons.swift) & minuteur moitié-moitié (CallPlanChannel), FeedViewModel + 138 tests KMP au vert."
+    },
+    {
+      "date": "2026-12-18",
+      "text": "UI & Identité : 5 icônes d'app sélectionnables Android/iOS (Soleil, Coucher de soleil, Lagon, Papier, Nuit), fil Communauté façon Twitter, compositeur structuré, écran Moi calibré et boutons retour unifiés."
+    },
     {
       "date": "2026-12-11",
       "text": "Canvas : mode édition complet (déplacer, redimensionner, ajouter texte, forme, lien, image ou note, dupliquer, ordre, statut, undo/redo). Export edits.json fusionné par build.py, images extraites dans canvas/images/edits/."

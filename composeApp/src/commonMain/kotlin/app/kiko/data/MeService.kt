@@ -15,33 +15,47 @@ data class MeSummary(
     val city: String? = null,
     /** Fuseau du profil, « Europe/Paris » ; null : celui du téléphone. */
     val timeZone: String? = null,
-    val nativeLanguage: String? = null,
+    val nativeLanguages: List<String> = emptyList(),
     val learningLanguage: String? = null,
     /** Niveau CECR dans la langue apprise, « A2 ». */
     val level: String? = null,
+    /** Toutes les langues apprises et leur niveau CECR respectif. */
+    val learningLanguages: List<LearningLanguage> =
+        listOfNotNull(learningLanguage?.let { LearningLanguage(it, level ?: "A1") }),
     /** Corrections reçues de ses partenaires, toutes discussions confondues. */
     val corrections: Int = 0,
     /** Mots gardés dans le carnet : rempli par l'onglet Moi depuis ProfileService.stats(). */
     val words: Int = 0,
     /** Mots du carnet à revoir aujourd'hui. */
     val wordsDueToday: Int = 0,
-)
+) {
+    val nativeLanguage: String? get() = nativeLanguages.firstOrNull()
+
+    val allLearningLanguages: List<LearningLanguage>
+        get() = learningLanguages.ifEmpty {
+            listOfNotNull(learningLanguage?.let { LearningLanguage(it, level ?: "A1") })
+        }
+}
 
 /** Le profil de la personne connectée et ses compteurs. */
 fun interface MeService {
     suspend fun summary(): MeSummary
 }
 
-/** La démo : les chiffres de la maquette. */
+/** La démo : les chiffres de la maquette, synchronisés avec « Modifier le profil ». */
 class DemoMeService : MeService {
-    override suspend fun summary() =
-        MeSummary(
-            city = "Lyon",
-            nativeLanguage = "fr",
-            learningLanguage = "id",
-            level = "A2",
+    override suspend fun summary(): MeSummary {
+        val p = DemoProfileStore.profile
+        val learnings = p.allLearningLanguages.ifEmpty { listOf(LearningLanguage("id", "A2")) }
+        return MeSummary(
+            city = p.city.takeIf { it.isNotBlank() && p.showCity },
+            nativeLanguages = p.nativeLanguages.toList().ifEmpty { listOf("fr") },
+            learningLanguage = learnings.first().code,
+            level = learnings.first().level,
+            learningLanguages = learnings,
             corrections = 58,
         )
+    }
 }
 
 /**
@@ -80,13 +94,16 @@ class SupabaseMeService(
                     }.countOrNull()
                     ?.toInt()
             } ?: 0
-        val learning = languages.firstOrNull { !it.isNative }
+        val learnings = languages.filter { !it.isNative }.map { LearningLanguage(it.code, it.level ?: "A1") }
+        val learning = learnings.firstOrNull()
+        val nativeLangs = languages.filter { it.isNative }.map { it.code }
         return MeSummary(
             city = profile?.city?.takeIf { it.isNotBlank() },
             timeZone = profile?.timeZone,
-            nativeLanguage = languages.firstOrNull { it.isNative }?.code,
+            nativeLanguages = nativeLangs,
             learningLanguage = learning?.code,
             level = learning?.level,
+            learningLanguages = learnings,
             corrections = corrections,
         )
     }

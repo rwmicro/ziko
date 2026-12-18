@@ -40,7 +40,6 @@ import app.kiko.resources.salon_on_air
 import app.kiko.resources.salon_today_at
 import app.kiko.resources.salon_tomorrow_at
 import app.kiko.ui.components.KikoAvatar
-import app.kiko.ui.components.avatarImage
 import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.theme.Kiko
 import kotlin.time.Clock
@@ -101,7 +100,7 @@ internal fun OnAirBadge(modifier: Modifier = Modifier, suffix: String? = null) {
 @Composable
 internal fun SalonAvatar(name: String, path: String?, size: Dp, modifier: Modifier = Modifier) {
     val photo = rememberPhoto(path)
-    KikoAvatar(name, modifier, size = size, image = avatarImage(photo))
+    KikoAvatar(name, modifier, size = size, image = photo)
 }
 
 /** Des visages qui se chevauchent, bordés de blanc. */

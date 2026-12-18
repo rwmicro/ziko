@@ -19,6 +19,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import time
 import uuid
 
@@ -46,12 +47,14 @@ def language_of(metadata: str | None) -> str:
 
 async def entrypoint(ctx: JobContext) -> None:
     language = language_of(ctx.job.metadata)
+    eu_base_url = os.getenv("DEEPGRAM_EU_BASE_URL", "https://api.eu.deepgram.com/v1/listen")
     engine = deepgram.STT(
         model="nova-2-general" if language != "multi" else "nova-3",
         language=language,
         interim_results=True,
         punctuate=True,
         smart_format=True,
+        base_url=eu_base_url,
     )
     await ctx.connect(auto_subscribe=AutoSubscribe.AUDIO_ONLY)
     tasks: dict[str, asyncio.Task[None]] = {}
@@ -59,9 +62,11 @@ async def entrypoint(ctx: JobContext) -> None:
     def start(track: rtc.Track, publication: rtc.RemoteTrackPublication, participant: rtc.RemoteParticipant) -> None:
         if track.kind != rtc.TrackKind.KIND_AUDIO or publication.sid in tasks:
             return
-        tasks[publication.sid] = asyncio.create_task(
+        task = asyncio.create_task(
             transcribe(ctx.room, engine, track, publication.sid, participant.identity)
         )
+        tasks[publication.sid] = task
+        task.add_done_callback(lambda _: tasks.pop(publication.sid, None))
 
     @ctx.room.on("track_subscribed")
     def _on_subscribed(track, publication, participant) -> None:  # noqa: ANN001
@@ -72,6 +77,12 @@ async def entrypoint(ctx: JobContext) -> None:
         task = tasks.pop(publication.sid, None)
         if task:
             task.cancel()
+
+    @ctx.room.on("disconnected")
+    def _on_disconnected(*_args) -> None:  # noqa: ANN002
+        for task in list(tasks.values()):
+            task.cancel()
+        tasks.clear()
 
     # Les personnes déjà sur scène quand l'agent arrive.
     for participant in ctx.room.remote_participants.values():
@@ -87,9 +98,15 @@ async def transcribe(room: rtc.Room, engine: stt.STT, track: rtc.Track, track_si
     stream = engine.stream()
 
     async def pump() -> None:
-        async for event in audio:
-            stream.push_frame(event.frame)
-        stream.end_input()
+        try:
+            async for event in audio:
+                stream.push_frame(event.frame)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.exception("erreur flux audio pour %s", speaker)
+        finally:
+            stream.end_input()
 
     pusher = asyncio.create_task(pump())
     segment = uuid.uuid4().hex
@@ -118,6 +135,10 @@ async def transcribe(room: rtc.Room, engine: stt.STT, track: rtc.Track, track_si
             )
             if final:
                 segment = uuid.uuid4().hex
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        log.exception("erreur transcription salon pour %s", speaker)
     finally:
         pusher.cancel()
         await stream.aclose()

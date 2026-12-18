@@ -1,5 +1,6 @@
 package app.kiko
 
+import androidx.compose.runtime.Immutable
 import app.kiko.i18n.uiLanguage
 
 /** Niveaux du Cadre européen commun de référence, utilisés pour les langues apprises. */
@@ -9,6 +10,7 @@ enum class CefrLevel { A1, A2, B1, B2, C1, C2 }
  * Langue ou dialecte, identifié par son code ISO 639-1 (« fr ») ou 639-3 (« jv », « ary »).
  * [flag] : le pays dont on montre le drapeau (« FR », « GB-SCT ») ; vide s'il n'y en a pas.
  */
+@Immutable
 data class Language(
     val code: String,
     val nameFr: String,
@@ -34,17 +36,30 @@ object Languages {
     /** La paire de départ de Ziko : français ↔ indonésien (accueil, salons). */
     val beta: List<Language> = listOf(French, Indonesian)
 
+    private val sortedFr: List<Language> by lazy {
+        val betaSet = beta.toSet()
+        beta + all.filterNot { it in betaSet }.sortedBy { it.nameFr.lowercase() }
+    }
+
+    private val sortedId: List<Language> by lazy {
+        val betaSet = beta.toSet()
+        beta + all.filterNot { it in betaSet }.sortedBy { it.nameId.lowercase() }
+    }
+
     fun byCode(code: String): Language? = byCodes[code]
 
-    /** Pour une liste à choisir : français et indonésien d'abord, puis les autres par nom. */
-    fun sorted(): List<Language> = beta + (all - beta.toSet()).sortedBy { it.displayName().lowercase() }
+    /** Pour une liste à choisir : français et indonésien d'abord, puis les autres par nom (mis en cache). */
+    fun sorted(): List<Language> = if (uiLanguage() == "id") sortedId else sortedFr
 }
 
 /** La langue correspond-elle à la recherche (code, nom en français, en indonésien ou natif) ? */
 fun Language.matches(query: String): Boolean {
     val q = query.trim()
-    return q.isEmpty() || code.equals(q, ignoreCase = true) ||
-        listOf(nameFr, nameId, nativeName).any { it.contains(q, ignoreCase = true) }
+    return q.isEmpty() ||
+        code.equals(q, ignoreCase = true) ||
+        nameFr.contains(q, ignoreCase = true) ||
+        nameId.contains(q, ignoreCase = true) ||
+        nativeName.contains(q, ignoreCase = true)
 }
 
 /**

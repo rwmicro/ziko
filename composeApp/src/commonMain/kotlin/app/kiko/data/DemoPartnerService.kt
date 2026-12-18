@@ -73,16 +73,31 @@ class DemoPartnerService : PartnerService {
         return partners.toList()
     }
 
-    /** Martin, la personne de la démo, vu par les autres. */
+    /** Martin, la personne de la démo, vu par les autres (synchronisé avec « Modifier le profil »). */
     override suspend fun myCard(): Partner {
         delay(200)
+        val p = DemoProfileStore.profile
+        val natives = p.nativeLanguages.toList().ifEmpty { listOf("fr") }
+        val learnings = p.allLearningLanguages.ifEmpty { listOf(LearningLanguage("id", "A2")) }
         return Partner(
-            id = "me", firstName = "Martin", age = 29, city = "Lyon", countryCode = "FR", timeZone = "Europe/Paris",
-            verified = true, lastSeen = Clock.System.now(), nativeLanguage = "fr", learningLanguage = "id",
-            learningLevel = "A2", correction = "major_only", interests = listOf("Cinéma", "Cuisine", "Voyage"),
+            id = "me",
+            firstName = p.firstName.ifBlank { "Martin" },
+            age = 29,
+            city = p.city.takeIf { it.isNotBlank() && p.showCity },
+            countryCode = "FR",
+            timeZone = "Europe/Paris",
+            verified = true,
+            lastSeen = Clock.System.now(),
+            nativeLanguage = natives.first(),
+            learningLanguage = learnings.first().code,
+            learningLevel = learnings.first().level,
+            correction = "major_only",
+            interests = p.interests,
             commonInterests = emptyList(),
             avatarPath = DemoPhotos.avatarPath,
             coverPath = DemoPhotos.coverPath,
+            nativeLanguages = natives,
+            learningLanguages = learnings,
         )
     }
 

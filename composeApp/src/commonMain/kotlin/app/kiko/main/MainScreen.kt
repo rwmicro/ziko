@@ -103,6 +103,43 @@ private const val TabMe = 4
 /** Hauteur réservée sous le contenu pour la barre d'onglets flottante. */
 private val BarSpace = 100.dp
 
+/**
+ * L'app une fois connecté : cinq onglets, en commençant par le Fil et ses premiers pas.
+ * Surcharge simplifiée regroupant les services dans [MainServices].
+ */
+@Composable
+fun MainScreen(
+    services: MainServices,
+    firstName: String,
+    onSignOut: () -> Unit,
+    onDeleteAccount: suspend (exitReason: String?) -> Unit,
+    startOnPartners: Boolean = false,
+    nativeLanguage: String = "fr",
+    learningLanguage: String = "id",
+) {
+    MainScreen(
+        firstName = firstName,
+        partners = services.partners,
+        chats = services.chats,
+        notifications = services.notifications,
+        onSignOut = onSignOut,
+        onDeleteAccount = onDeleteAccount,
+        startOnPartners = startOnPartners,
+        chatCache = services.chatCache,
+        subscriptions = services.subscriptions,
+        perks = services.perks,
+        nativeLanguage = nativeLanguage,
+        learningLanguage = learningLanguage,
+        me = services.me,
+        feed = services.feed,
+        learn = services.learn,
+        profile = services.profile,
+        dailyStreak = services.dailyStreak,
+        salons = services.salons,
+        salonMedia = services.salonMedia,
+    )
+}
+
 /** L'app une fois connecté : cinq onglets, en commençant par le Fil et ses premiers pas. */
 @OptIn(ExperimentalTime::class)
 @Composable
@@ -164,7 +201,7 @@ fun MainScreen(
         }
     val plusPerks = remember(perks) { perks ?: DemoPerksService { plus.isMember } }
     var summary by remember { mutableStateOf(MeSummary()) }
-    var settingsOpen by remember { mutableStateOf(false) }
+    var settingsSection by remember { mutableStateOf<SettingsSection?>(null) }
     val plusProfile =
         plusProfileOf(
             name,
@@ -239,17 +276,22 @@ fun MainScreen(
     val selectTab: (Int) -> Unit = {
         tab = it
         openedPartner = null
-        settingsOpen = false
+        settingsSection = null
         routes.clear()
     }
-    // Mon identifiant « Prénom#1234 », montré dans Moi pour qu'on me retrouve.
+    // Mon identifiant « Prénom#1234 » et ma photo de profil (pour le bouton « Moi » de la barre).
     var myTag by remember(partners) { mutableStateOf<Int?>(null) }
+    var myAvatarPath by remember(profile) { mutableStateOf<String?>(null) }
+    val photoChanges by app.kiko.data.ProfilePhotoChanges.count.collectAsState()
     LaunchedEffect(partners) { myTag = partners.myTag() }
+    LaunchedEffect(profile, photoChanges, meRefresh) {
+        myAvatarPath = runCatching { profile.stats().avatarPath }.getOrNull()
+    }
     val learning = summary.learningLanguage ?: learningLanguage
     val native = summary.nativeLanguage ?: nativeLanguage
     val openConversation: (String) -> Unit = { conv ->
         routes.clear()
-        settingsOpen = false
+        settingsSection = null
         tab = TabChats
         openedPartner = null
         chatStore.openConversation(conv)
@@ -306,7 +348,7 @@ fun MainScreen(
                             }
                         },
                         onGreetingLimit = { plusUi.greetingLimit = true },
-                        bottomBar = { Box(Modifier.fillMaxSize()) { Bar(tabs, tab, selectTab) } },
+                        bottomBar = { Box(Modifier.fillMaxSize()) { Bar(tabs, tab, selectTab, name, myAvatarPath) } },
                         feed = feed,
                         profile = profile,
                         onOpenPost = { routes.add(Route.Post(it)) },
@@ -318,7 +360,7 @@ fun MainScreen(
                         learn = learn,
                         contentPadding = PaddingValues(bottom = BarSpace),
                         onFindPartners = { tab = TabPartners },
-                        bottomBar = { Box(Modifier.fillMaxSize()) { Bar(tabs, tab, selectTab) } },
+                        bottomBar = { Box(Modifier.fillMaxSize()) { Bar(tabs, tab, selectTab, name, myAvatarPath) } },
                         partners = partners,
                         feed = feed,
                         profile = profile,
@@ -337,7 +379,7 @@ fun MainScreen(
                         onNewPost = { routes.add(Route.NewPost(it)) },
                         onOpenNote = { routes.add(Route.Note(it)) },
                         onFindPartners = { selectTab(TabPartners) },
-                        bottomBar = { Box(Modifier.fillMaxSize()) { Bar(tabs, tab, selectTab) } },
+                        bottomBar = { Box(Modifier.fillMaxSize()) { Bar(tabs, tab, selectTab, name, myAvatarPath) } },
                         salonStrip = {
                             SalonStrip(
                                 salons,
@@ -367,7 +409,7 @@ fun MainScreen(
                         plus = plus,
                         profile = plusProfile,
                         bottomPadding = BarSpace,
-                        onSettings = { settingsOpen = true },
+                        onSettings = { settingsSection = it },
                         onPlus = { plusUi.route = it },
                         onTravel = { plusUi.travel = true },
                         onNotebook = { routes.add(Route.Notebook) },
@@ -383,13 +425,15 @@ fun MainScreen(
             }
 
             // Partenaires, Discussions et Fil dessinent la barre eux-mêmes, sous leurs feuilles.
-            if (tab != TabPartners && tab != TabChats && tab != TabFeed) Bar(tabs, tab, selectTab)
+            if (tab != TabPartners && tab != TabChats && tab != TabFeed) Bar(tabs, tab, selectTab, name, myAvatarPath)
 
             // Les réglages couvrent l'onglet Moi et sa barre ; la suppression du compte reste à deux touchers.
-            if (settingsOpen && tab == TabMe) {
+            val currentSettings = settingsSection
+            if (currentSettings != null && tab == TabMe) {
                 MeSettingsScreen(
+                    initialSection = currentSettings,
                     alerts = alerts,
-                    onBack = { settingsOpen = false },
+                    onBack = { settingsSection = null },
                     onEnableAlerts = askSystem,
                     onSignOut = {
                         scope.launch {
@@ -404,6 +448,11 @@ fun MainScreen(
                         deleting = true
                     },
                     profileService = profile,
+                    isPlus = plus.isMember,
+                    onOpenPlus = {
+                        settingsSection = null
+                        plusUi.route = PlusRoute.Paywall
+                    },
                 )
             }
 
@@ -526,12 +575,16 @@ private fun androidx.compose.foundation.layout.BoxScope.Bar(
     tabs: List<KikoTab>,
     selected: Int,
     onSelect: (Int) -> Unit,
+    meAvatarName: String? = null,
+    meAvatarPath: String? = null,
 ) {
     KikoBottomBar(
         tabs = tabs,
         selected = selected,
         onSelect = onSelect,
         modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars),
+        meAvatarName = meAvatarName,
+        meAvatarPath = meAvatarPath,
     )
 }
 

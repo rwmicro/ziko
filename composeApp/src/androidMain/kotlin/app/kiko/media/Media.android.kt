@@ -17,7 +17,11 @@ import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.compressImage
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -112,31 +116,42 @@ private class AndroidVoiceRecorder(private val context: Context) : VoiceRecorder
 private class AndroidVoicePlayer(private val context: Context) : VoicePlayer {
     private var player: MediaPlayer? = null
     private var file: File? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun play(bytes: ByteArray, contentType: String, onEnd: () -> Unit) {
         stop()
         val extension = if (contentType.contains("webm")) ".webm" else ".m4a"
-        val out = File.createTempFile("ecoute", extension, context.cacheDir)
-        val p = MediaPlayer()
-        try {
-            out.writeBytes(bytes)
-            p.setDataSource(out.absolutePath)
-            p.setOnCompletionListener {
-                stop()
+        scope.launch {
+            val p = MediaPlayer()
+            var tempFile: File? = null
+            try {
+                val out = withContext(Dispatchers.IO) {
+                    File.createTempFile("ecoute", extension, context.cacheDir).apply {
+                        writeBytes(bytes)
+                    }
+                }
+                tempFile = out
+                p.setDataSource(out.absolutePath)
+                p.setOnCompletionListener {
+                    stop()
+                    onEnd()
+                }
+                withContext(Dispatchers.IO) {
+                    p.prepare()
+                }
+                p.start()
+                player = p
+                file = out
+            } catch (_: Exception) {
+                p.release()
+                tempFile?.delete()
                 onEnd()
             }
-            p.prepare()
-            p.start()
-            player = p
-            file = out
-        } catch (_: Exception) {
-            p.release()
-            out.delete()
-            onEnd()
         }
     }
 
     override fun stop() {
+        scope.coroutineContext.cancelChildren()
         player?.let {
             runCatching { it.stop() }
             it.release()

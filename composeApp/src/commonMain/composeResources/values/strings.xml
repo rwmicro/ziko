@@ -7,11 +7,11 @@
     <string name="bg_auto">Auto</string>
     <string name="bg_beach">Plage</string>
     <string name="bg_desert">Désert</string>
-    <string name="bg_doodle_night">Doodle nuit</string>
-    <string name="bg_doodle_sand">Doodle sable</string>
+    <string name="bg_doodle_night">Nuit Ziko</string>
+    <string name="bg_doodle_sand">Papier Ziko</string>
     <string name="bg_forest">Forêt</string>
     <string name="bg_lagoon">Lagon</string>
-    <string name="bg_none">Aucun</string>
+    <string name="bg_none">Uni</string>
     <string name="bg_sakura">Sakura</string>
     <string name="bg_same_for_both">%1$s verra le même fond que toi.</string>
     <string name="bg_savanna">Savane</string>
@@ -372,6 +372,11 @@
         <item quantity="other">mots</item>
     </plurals>
     <string name="me_title">Moi</string>
+    <string name="me_tile_visits">Visites</string>
+    <plurals name="me_tile_days">
+        <item quantity="one">jour</item>
+        <item quantity="other">jours</item>
+    </plurals>
     <string name="media_discard_voice">Jeter le vocal</string>
     <string name="media_pause">Pause</string>
     <string name="media_recording">Enregistrement · %1$s</string>
@@ -426,10 +431,10 @@
     <string name="onb_have_account">J'ai déjà un compte</string>
     <string name="onb_identity_subtitle">Ton prénom et ton âge seront visibles, jamais ta date de naissance. On ne récupère rien d'autre de ton compte.</string>
     <string name="onb_identity_title">Faisons connaissance</string>
-    <string name="onb_interests_done">%1$d choisis. Lézo s'en sert pour te proposer des partenaires et des sujets pour briser la glace.</string>
+    <string name="onb_interests_done">%1$d choisis. Ziko s'en sert pour te proposer des partenaires et des sujets pour briser la glace.</string>
     <plurals name="onb_interests_left">
-        <item quantity="one">%1$d choisi, encore %2$d. Lézo s'en sert pour te proposer des partenaires et des sujets pour briser la glace.</item>
-        <item quantity="other">%1$d choisis, encore %2$d. Lézo s'en sert pour te proposer des partenaires et des sujets pour briser la glace.</item>
+        <item quantity="one">%1$d choisi, encore %2$d. Ziko s'en sert pour te proposer des partenaires et des sujets pour briser la glace.</item>
+        <item quantity="other">%1$d choisis, encore %2$d. Ziko s'en sert pour te proposer des partenaires et des sujets pour briser la glace.</item>
     </plurals>
     <string name="onb_interests_subtitle">Choisis au moins %1$d sujets. Ils servent à te proposer des partenaires et des idées pour briser la glace.</string>
     <string name="onb_interests_title">Qu'est-ce qui te passionne ?</string>
@@ -466,7 +471,7 @@
     <string name="partners_empty_message">Les natifs de la langue que tu apprends, qui apprennent la tienne, apparaîtront ici. La bêta vient d'ouvrir : invite un ami de l'autre langue !</string>
     <string name="partners_empty_title">Personne pour l'instant</string>
     <string name="partners_load_failed">Impossible de charger les partenaires</string>
-    <string name="partners_loading">Lézo cherche tes partenaires…</string>
+    <string name="partners_loading">Ziko cherche tes partenaires…</string>
     <string name="partners_search">Langue, ville ou Prénom#1234</string>
     <string name="per_month">par mois</string>
     <string name="photo_invalid">Cette photo n'a pas pu être envoyée : choisis une image JPEG, PNG ou WebP de moins de 10 Mo.</string>
@@ -547,7 +552,7 @@
     <string name="streak_write_to">Écrire à %1$s</string>
     <string name="tab_challenges">Défis</string>
     <string name="tab_chats">Discussions</string>
-    <string name="tab_feed">Fil</string>
+    <string name="tab_feed">Communautés</string>
     <string name="tab_me">Moi</string>
     <string name="tab_partners">Partenaires</string>
     <string name="tag_grammar">Grammaire</string>
@@ -613,7 +618,7 @@
     <string name="ago_minutes">il y a %1$d min</string>
     <string name="ago_hours">il y a %1$d h</string>
     <string name="ago_days">il y a %1$d j</string>
-    <string name="feed_title">Fil</string>
+    <string name="feed_title">Communautés</string>
     <string name="feed_welcome">Bienvenue, %1$s</string>
     <string name="feed_tab_for_you">Pour toi</string>
     <string name="feed_tab_notes">Notes</string>
@@ -868,6 +873,15 @@
     <string name="me_notifications">Notifications</string>
     <string name="me_notifications_value">Messages, rappels</string>
     <string name="me_app_language">Langue de l'app</string>
+    <string name="me_app_icon">Icône de l'app</string>
+    <string name="app_icon_sun">Soleil</string>
+    <string name="app_icon_sunset">Coucher de soleil</string>
+    <string name="app_icon_lagoon">Lagon</string>
+    <string name="app_icon_paper">Papier</string>
+    <string name="app_icon_night">Nuit</string>
+    <string name="app_icon_sun_auto">S'adapte automatiquement au mode clair et sombre du téléphone.</string>
+    <string name="app_icon_hint">Choisis l'icône Ziko sur ton écran d'accueil.</string>
+    <string name="app_icon_applied">Icône « %1$s » appliquée sur ton écran d'accueil.</string>
     <string name="me_security">Sécurité</string>
     <string name="me_security_value">Qui peut m'écrire, bloqués</string>
     <string name="me_account">Compte</string>

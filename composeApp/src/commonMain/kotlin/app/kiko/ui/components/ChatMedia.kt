@@ -49,7 +49,7 @@ private fun bubbleShape(outgoing: Boolean) = if (outgoing) {
 }
 
 /**
- * Photo dans le fil (maquette 16) : l'image dans un cadre blanc, l'heure dessous.
+ * Photo dans le fil (maquette 16) : l'image dans un cadre arrondi, heure + coches en bas à droite.
  * Sans [image], un emplacement indique le chargement ou l'échec ([status]).
  */
 @Composable
@@ -58,24 +58,24 @@ fun KikoPhotoBubble(
     outgoing: Boolean,
     modifier: Modifier = Modifier,
     time: String? = null,
+    read: Boolean = false,
     status: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val c = Kiko.colors
     val shape = bubbleShape(outgoing)
     Box(modifier.fillMaxWidth(), contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart) {
-        Column(
+        Box(
             Modifier
-                .width(230.dp)
+                .width(236.dp)
                 .background(c.surface, shape)
                 .border(KikoDepth.border, c.hair, shape)
                 .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
                 .padding(4.dp),
-            horizontalAlignment = Alignment.End,
         ) {
             val inner = RoundedCornerShape(14.dp)
             if (image != null) {
-                val ratio = (image.width.toFloat() / image.height.coerceAtLeast(1)).coerceIn(0.6f, 1.8f)
+                val ratio = (image.width.toFloat() / image.height.coerceAtLeast(1)).coerceIn(0.65f, 1.75f)
                 Image(
                     image,
                     contentDescription = stringResource(Res.string.common_photo),
@@ -97,13 +97,154 @@ fun KikoPhotoBubble(
                 }
             }
             if (time != null) {
-                Text(
-                    time,
-                    style = Kiko.type.micro,
-                    color = c.soft,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                PhotoTimePill(
+                    time = time,
+                    outgoing = outgoing,
+                    read = read,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
                 )
             }
+        }
+    }
+}
+
+/** Une tuile dans une mosaïque de photos. */
+data class KikoPhotoTile(
+    val image: ImageBitmap?,
+    val status: String? = null,
+    val onClick: (() -> Unit)? = null,
+)
+
+/**
+ * Regroupement de plusieurs photos envoyées à la suite en grille/mosaïque à coins arrondis
+ * (2 côte à côte, 3 en 1 large + 2 en bas à la WhatsApp, 4+ en 2×2 avec compteur « +N »).
+ */
+@Composable
+fun KikoPhotoGridBubble(
+    tiles: List<KikoPhotoTile>,
+    outgoing: Boolean,
+    modifier: Modifier = Modifier,
+    time: String? = null,
+    read: Boolean = false,
+) {
+    if (tiles.isEmpty()) return
+    val c = Kiko.colors
+    val shape = bubbleShape(outgoing)
+    val gap = 3.dp
+    Box(modifier.fillMaxWidth(), contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart) {
+        Box(
+            Modifier
+                .width(248.dp)
+                .background(c.surface, shape)
+                .border(KikoDepth.border, c.hair, shape)
+                .padding(4.dp),
+        ) {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)),
+                verticalArrangement = Arrangement.spacedBy(gap),
+            ) {
+                when (tiles.size) {
+                    1 -> PhotoTileBox(tiles[0], Modifier.fillMaxWidth().height(180.dp))
+                    2 -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                        PhotoTileBox(tiles[0], Modifier.weight(1f).height(145.dp))
+                        PhotoTileBox(tiles[1], Modifier.weight(1f).height(145.dp))
+                    }
+                    3 -> {
+                        PhotoTileBox(tiles[0], Modifier.fillMaxWidth().height(132.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            PhotoTileBox(tiles[1], Modifier.weight(1f).height(112.dp))
+                            PhotoTileBox(tiles[2], Modifier.weight(1f).height(112.dp))
+                        }
+                    }
+                    else -> {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            PhotoTileBox(tiles[0], Modifier.weight(1f).height(116.dp))
+                            PhotoTileBox(tiles[1], Modifier.weight(1f).height(116.dp))
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                            PhotoTileBox(tiles[2], Modifier.weight(1f).height(116.dp))
+                            PhotoTileBox(
+                                tiles[3],
+                                Modifier.weight(1f).height(116.dp),
+                                extraCount = (tiles.size - 4).takeIf { it > 0 },
+                            )
+                        }
+                    }
+                }
+            }
+            if (time != null) {
+                PhotoTimePill(
+                    time = time,
+                    outgoing = outgoing,
+                    read = read,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhotoTileBox(
+    tile: KikoPhotoTile,
+    modifier: Modifier,
+    extraCount: Int? = null,
+) {
+    val c = Kiko.colors
+    Box(
+        modifier
+            .background(c.tint)
+            .then(if (tile.onClick != null) Modifier.clickable(role = Role.Button, onClick = tile.onClick) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (tile.image != null) {
+            Image(
+                tile.image,
+                contentDescription = stringResource(Res.string.common_photo),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize(),
+            )
+        } else {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(KikoIcons.Photo, contentDescription = null, tint = c.soft, modifier = Modifier.size(24.dp))
+                tile.status?.let { Text(it, style = Kiko.type.micro, color = c.mid) }
+            }
+        }
+        if (extraCount != null) {
+            Box(
+                Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.48f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    "+$extraCount",
+                    style = Kiko.type.titleSmall,
+                    color = Color.White,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhotoTimePill(
+    time: String,
+    outgoing: Boolean,
+    read: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier
+            .background(Color.Black.copy(alpha = 0.52f), CircleShape)
+            .padding(horizontal = 7.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text(time, style = Kiko.type.micro, color = Color.White)
+        if (outgoing && read) {
+            Icon(KikoIcons.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp))
         }
     }
 }

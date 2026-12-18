@@ -1,5 +1,11 @@
 package app.kiko.ui.components
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,14 +27,20 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import kotlin.math.PI
+import kotlin.math.sin
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -75,6 +87,7 @@ fun KikoChatHeader(
     onDark: Boolean = false,
     /** Toucher l'avatar ou le prénom : la fiche de la personne. */
     onProfile: (() -> Unit)? = null,
+    avatarPath: String? = null,
 ) {
     val c = Kiko.colors
     val ink = if (onDark) Color.White else c.ink
@@ -82,21 +95,17 @@ fun KikoChatHeader(
     // Le fond passe sous la barre d'état : le [modifier] de l'appelant (marges système) s'applique dedans.
     Column(Modifier.fillMaxWidth().then(if (sky != null) Modifier.background(sky) else Modifier).then(modifier)) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
-                Modifier.size(32.dp).clickable(role = Role.Button, onClick = onBack),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    KikoIcons.Back,
-                    contentDescription = stringResource(Res.string.common_back),
-                    tint = ink,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+            KikoCircleButton(
+                icon = KikoIcons.Back,
+                contentDescription = stringResource(Res.string.common_back),
+                onClick = onBack,
+                onDark = onDark,
+                size = 38.dp,
+            )
             Row(
                 Modifier.weight(1f).then(
                     if (onProfile != null) Modifier.clickable(role = Role.Button, onClick = onProfile) else Modifier,
@@ -104,43 +113,35 @@ fun KikoChatHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-            KikoAvatar(name, size = 40.dp)
-            Column(Modifier.weight(1f)) {
-                NameLine(name, verified, color = ink)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    if (online) KikoOnlineDot()
-                    Text(status, style = Kiko.type.micro, color = mid, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                KikoAvatar(name, size = 40.dp, image = rememberPhoto(avatarPath))
+                Column(Modifier.weight(1f)) {
+                    NameLine(name, verified, color = ink)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        if (online) KikoOnlineDot()
+                        Text(status, style = Kiko.type.micro, color = mid, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
-            }
             }
             if (onCall != null) {
-                Box(
-                    Modifier.size(36.dp).clickable(role = Role.Button, onClick = onCall),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        KikoIcons.Phone,
-                        contentDescription = stringResource(Res.string.chat_propose_call),
-                        tint = ink,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
+                KikoCircleButton(
+                    icon = KikoIcons.Phone,
+                    contentDescription = stringResource(Res.string.chat_propose_call),
+                    onClick = onCall,
+                    onDark = onDark,
+                    size = 38.dp,
+                )
             }
             if (onMore != null) {
-                Box(
-                    Modifier.size(36.dp).clickable(role = Role.Button, onClick = onMore),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        KikoIcons.More,
-                        contentDescription = stringResource(Res.string.common_more),
-                        tint = mid,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
+                KikoCircleButton(
+                    icon = KikoIcons.More,
+                    contentDescription = stringResource(Res.string.common_more),
+                    onClick = onMore,
+                    onDark = onDark,
+                    size = 38.dp,
+                )
             }
         }
         if (sky == null) KikoDivider()
@@ -171,29 +172,51 @@ fun KikoMessageBubble(
         val face = if (outgoing) {
             Modifier.relief(shape, c.primaryFill, c.primaryEdge, KikoDepth.small)
         } else {
-            Modifier.background(c.surface, shape).border(KikoDepth.border, c.hair, shape)
+            Modifier.background(c.surface, shape).border(1.dp, c.hair, shape)
         }
         Column(
-            Modifier.widthIn(max = 290.dp).then(face).padding(start = 12.5.dp, end = 11.dp, top = 7.dp, bottom = 7.dp),
-            horizontalAlignment = Alignment.End,
+            Modifier.widthIn(max = 290.dp).then(face).padding(start = 13.dp, end = 11.dp, top = 9.dp, bottom = 9.dp),
         ) {
-            Text(
-                text,
-                style = if (outgoing) Kiko.type.bodyStrong.copy(fontWeight = FontWeight.SemiBold) else Kiko.type.body,
-                color = if (outgoing) c.onPrimary else c.ink,
-            )
-            below?.invoke()
-            if (time != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Text(
-                        time,
-                        style = Kiko.type.micro,
-                        color = if (outgoing) c.onPrimary.copy(alpha = 0.78f) else c.soft,
-                    )
-                    if (outgoing && read) DoubleCheck(c.onPrimary.copy(alpha = 0.9f))
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text,
+                    style = if (outgoing) Kiko.type.bodyStrong.copy(fontWeight = FontWeight.SemiBold) else Kiko.type.body,
+                    color = if (outgoing) c.onPrimary else c.ink,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (time != null && below == null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        modifier = Modifier.padding(bottom = 1.dp),
+                    ) {
+                        Text(
+                            time,
+                            style = Kiko.type.micro.copy(fontSize = 11.sp),
+                            color = if (outgoing) c.onPrimary.copy(alpha = 0.78f) else c.soft,
+                        )
+                        if (outgoing && read) DoubleCheck(c.onPrimary.copy(alpha = 0.9f))
+                    }
+                }
+            }
+            if (below != null) {
+                below()
+                if (time != null) {
+                    Row(
+                        modifier = Modifier.align(Alignment.End).padding(top = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        Text(
+                            time,
+                            style = Kiko.type.micro.copy(fontSize = 11.sp),
+                            color = if (outgoing) c.onPrimary.copy(alpha = 0.78f) else c.soft,
+                        )
+                        if (outgoing && read) DoubleCheck(c.onPrimary.copy(alpha = 0.9f))
+                    }
                 }
             }
         }
@@ -213,38 +236,59 @@ internal fun DoubleCheck(color: Color) {
     }
 }
 
-/** Séparateur de jour dans le fil (`.day`). */
+/** Pilule de date flottante dans le fil (ex. « mer. 9 déc. »). */
 @Composable
 fun KikoDayLabel(text: String, modifier: Modifier = Modifier) {
+    val c = Kiko.colors
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Text(
             text,
-            style = Kiko.type.micro,
-            color = Kiko.colors.mid,
-            modifier = Modifier.background(
-                Kiko.colors.surface.copy(alpha = 0.92f),
-                RoundedCornerShape(10.dp),
-            ).padding(horizontal = 10.dp, vertical = 3.dp),
+            style = Kiko.type.micro.copy(fontWeight = FontWeight.SemiBold),
+            color = c.ink.copy(alpha = 0.78f),
+            modifier = Modifier
+                .background(c.surface.copy(alpha = 0.94f), CircleShape)
+                .border(0.75.dp, c.hair.copy(alpha = 0.8f), CircleShape)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
         )
     }
 }
 
-/** « Ayu écrit… » (`.typing`) : petit avatar et trois points. */
+/** Bulle entrante « en train d'écrire » façon WhatsApp : 3 points animés en vague douce. */
 @Composable
 fun KikoTypingIndicator(name: String, modifier: Modifier = Modifier) {
     val c = Kiko.colors
+    val label = stringResource(Res.string.chat_typing, name)
+    val transition = rememberInfiniteTransition(label = "typing")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1050, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "typingPhase",
+    )
+    val shape = RoundedCornerShape(18.dp, 18.dp, 18.dp, 5.dp)
     Row(
-        modifier.background(
-            c.surface.copy(alpha = 0.92f),
-            RoundedCornerShape(14.dp),
-        ).padding(start = 4.dp, end = 11.dp, top = 3.dp, bottom = 3.dp),
+        modifier
+            .semantics { contentDescription = label }
+            .clip(shape)
+            .background(c.surface.copy(alpha = 0.96f), shape)
+            .border(1.dp, c.hair.copy(alpha = 0.85f), shape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        KikoAvatar(name, size = 21.dp)
-        Text(stringResource(Res.string.chat_typing, name), style = Kiko.type.micro, color = c.mid)
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            repeat(3) { Box(Modifier.size(5.dp).background(c.soft, CircleShape)) }
+        repeat(3) { index ->
+            val shifted = (phase - index * 0.18f + 1f) % 1f
+            val wave = if (shifted < 0.55f) sin((shifted / 0.55f) * PI).toFloat() else 0f
+            Box(
+                Modifier
+                    .offset(y = (-4.5f * wave).dp)
+                    .size(7.dp)
+                    .alpha(0.38f + 0.62f * wave)
+                    .background(c.mid, CircleShape),
+            )
         }
     }
 }
@@ -423,10 +467,24 @@ fun KikoChatInput(
     val c = Kiko.colors
     val fieldShape = RoundedCornerShape(24.dp)
     Row(
-        modifier.fillMaxWidth().background(c.paper).padding(start = 8.dp, end = 8.dp, top = 6.dp, bottom = 8.dp),
+        modifier.fillMaxWidth().background(c.paper).padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 8.dp),
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        if (onAttach != null) {
+            val photo = stringResource(Res.string.chat_send_photo)
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(c.surface)
+                    .border(1.dp, c.hair, CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = photo, onClick = onAttach),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(KikoIcons.Plus, contentDescription = photo, tint = c.primaryDark, modifier = Modifier.size(22.dp))
+            }
+        }
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -462,10 +520,6 @@ fun KikoChatInput(
                             onLongClick = onHelpLongPress,
                             onClick = onHelp,
                         )
-                    }
-                    if (onAttach != null) {
-                        val photo = stringResource(Res.string.chat_send_photo)
-                        FieldIcon(KikoIcons.Photo, photo, c.mid, onClick = onAttach)
                     }
                 }
             },
