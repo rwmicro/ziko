@@ -11,11 +11,20 @@ val firebase = Properties().apply {
     val file = project.file("firebase.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
-fun firebaseValue(key: String): String = "\"" + (firebase.getProperty(key) ?: System.getenv("FIREBASE_" + key.uppercase()) ?: "") + "\""
+// Les variables d'environnement FIREBASE_* (CI de publication) l'emportent sur le fichier ; vide = absent.
+fun firebaseValue(key: String): String {
+    val fromEnv = providers.environmentVariable("FIREBASE_" + key.uppercase()).orNull
+    val value = fromEnv?.takeIf(String::isNotBlank) ?: firebase.getProperty(key).orEmpty()
+    return "\"${value.trim()}\""
+}
 
 android {
     namespace = "app.kiko.android"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = "com.nirmata.ziko"
@@ -23,7 +32,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // La CI de publication passe -Pkiko.versionCode (numéro de run, toujours croissant) et -Pkiko.versionName (tag).
         versionCode = providers.gradleProperty("kiko.versionCode").map(String::toInt).getOrElse(1)
-        versionName = providers.gradleProperty("kiko.versionName").getOrElse("0.1.0")
+        versionName = providers.gradleProperty("kiko.versionName").getOrElse("0.2.0")
         buildConfigField("String", "FIREBASE_APP_ID", firebaseValue("app_id"))
         buildConfigField("String", "FIREBASE_API_KEY", firebaseValue("api_key"))
         buildConfigField("String", "FIREBASE_PROJECT_ID", firebaseValue("project_id"))
@@ -81,5 +90,7 @@ dependencies {
     implementation(libs.androidx.core.telecom)
     // Ziko Plus : Google Play Billing (le serveur vérifie chaque achat auprès de Google).
     implementation(libs.play.billing)
+    // Sous-titres d'appel transcrits sur le téléphone, quand il sait le faire (sinon : Speechmatics).
+    implementation(libs.mlkit.speech)
     debugImplementation(libs.compose.ui.tooling)
 }

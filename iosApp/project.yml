@@ -10,6 +10,11 @@ packages:
   LiveKit:
     url: https://github.com/livekit/client-sdk-swift
     exactVersion: "2.19.0"
+# Une seule version pour l'app et ses extensions (Apple l'exige). La CI de publication remplace les deux.
+settings:
+  base:
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "1"
 targets:
   iosApp:
     type: application
@@ -57,13 +62,14 @@ targets:
           - CFBundleURLName: app.ziko
             CFBundleURLSchemes:
               - ziko
-        CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CADisableMinimumFrameDurationOnPhone: true
         # Seul HTTPS est utilisé (chiffrement exempté) : évite la question d'export à chaque build TestFlight.
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         NSMicrophoneUsageDescription: "Ziko utilise le micro pour les appels avec tes partenaires et pour enregistrer les messages vocaux que tu leur envoies."
+        NSSpeechRecognitionUsageDescription: "Ziko transcrit ta voix pendant un appel pour afficher les sous-titres. Tout se passe sur ton iPhone."
         NSPhotoLibraryUsageDescription: "Ziko ouvre tes photos pour que tu choisisses celle à envoyer dans une discussion."
         NSCameraUsageDescription: "Ziko ouvre la caméra pour le selfie de vérification. Il sert seulement à vérifier ton profil et n'est jamais affiché."
         UIApplicationSupportsIndirectInputEvents: true
@@ -124,8 +130,8 @@ targets:
       path: KikoWidgets/Info.plist
       properties:
         CFBundleDisplayName: Ziko
-        CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
@@ -152,8 +158,8 @@ targets:
       path: KikoNotificationService/Info.plist
       properties:
         CFBundleDisplayName: Ziko
-        CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.usernotifications.service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService

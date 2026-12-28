@@ -100,16 +100,16 @@ class AccountSettingsTest {
     fun updatePasswordValidatesRulesAndDifferentFromCurrent() = runTest {
         val service = DemoProfileService()
 
-        // Trop court ou sans mélange lettres + chiffres
+        // Trop court ou sans minuscule, majuscule et chiffre
         assertFailsWith<AccountException> { service.updatePassword("ancien123", "court1") }
-        assertFailsWith<AccountException> { service.updatePassword("ancien123", "sanschiffres") }
-        assertFailsWith<AccountException> { service.updatePassword("ancien123", "12345678") }
+        assertFailsWith<AccountException> { service.updatePassword("ancien123", "SansChiffres") }
+        assertFailsWith<AccountException> { service.updatePassword("ancien123", "1234567890") }
 
         // Identique au mot de passe actuel
-        assertFailsWith<AccountException> { service.updatePassword("secret123", "secret123") }
+        assertFailsWith<AccountException> { service.updatePassword("Secret12345", "Secret12345") }
 
         // Valide
-        service.updatePassword("ancien123", "nouveau456")
+        service.updatePassword("ancien123", "Nouveau4567")
         service.sendPasswordResetEmail()
     }
 }

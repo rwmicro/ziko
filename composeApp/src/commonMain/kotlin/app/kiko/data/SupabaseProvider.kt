@@ -39,7 +39,7 @@ const val AUTH_CALLBACK_HOST = "login"
 const val AUTH_CALLBACK_URL = "$AUTH_CALLBACK_SCHEME://$AUTH_CALLBACK_HOST"
 
 /** Réglages d'authentification propres à la plateforme (onglet personnalisé sur Android…). */
-internal expect fun AuthConfig.platformAuthDefaults()
+internal expect fun AuthConfig.platformAuthDefaults(config: SupabaseConfig)
 
 object SupabaseProvider {
     private val defaultClient: SupabaseClient by lazy { create(SupabaseConfig.Default) }
@@ -60,7 +60,7 @@ object SupabaseProvider {
                 flowType = FlowType.PKCE
                 scheme = AUTH_CALLBACK_SCHEME
                 host = AUTH_CALLBACK_HOST
-                platformAuthDefaults()
+                platformAuthDefaults(config)
             }
             install(Postgrest)
             install(Realtime)

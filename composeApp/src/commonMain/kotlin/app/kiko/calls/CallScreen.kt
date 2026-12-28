@@ -387,7 +387,7 @@ fun CallScreen(
     onMute: () -> Unit,
     onSpeaker: () -> Unit,
     onNoteWord: ((String, String) -> Unit)? = null,
-    /** Le son de l'appel, s'il sait transcrire (Android) : sinon, pas de sous-titres réels. */
+    /** Le son de l'appel, s'il sait transcrire : sinon, pas de sous-titres réels. */
     transcriptChannel: CallTranscriptChannel? = null,
     /** Langue apprise et langue natale, pour savoir dans quelle langue on parle (50/50). */
     languages: Pair<String, String>? = null,
@@ -400,7 +400,8 @@ fun CallScreen(
     extra: @Composable () -> Unit = {},
 ) {
     val c = Kiko.colors
-    val callAssist = LocalCallAssist.current.takeIf { assistAllowed }
+    val service = LocalCallAssist.current
+    val callAssist = service.takeIf { assistAllowed }
     val scope = rememberCoroutineScope()
     var now by remember { mutableStateOf(Clock.System.now()) }
     var subtitlesOn by remember(state.callId) { mutableStateOf(false) }
@@ -426,15 +427,16 @@ fun CallScreen(
         }
     }
 
-    // Transcription réelle : mon micro vers Speechmatics, lignes échangées avec l'autre.
+    // Transcription réelle, lignes échangées avec l'autre. Elle existe même sans Ziko Plus : c'est
+    // l'autre qui peut l'avoir, et me demander mon accord.
     val callId = state.callId
-    val live = remember(callId, transcriptChannel, callAssist) {
-        if (callId == null || transcriptChannel == null || callAssist == null) {
+    val live = remember(callId, transcriptChannel, service) {
+        if (callId == null || transcriptChannel == null || service == null) {
             null
         } else {
             LiveTranscription(
                 channel = transcriptChannel,
-                access = { callAssist.transcriptionAccess(callId)?.also { people = it } },
+                access = { local -> service.transcriptionAccess(callId, local)?.also { people = it } },
                 partnerName = state.partnerName,
                 meName = me.firstName.ifBlank { "Moi" },
                 scope = scope,
@@ -450,14 +452,18 @@ fun CallScreen(
         }
     }
     LaunchedEffect(live, halfLanguage) {
-        if (live != null && halfLanguage != null) {
-            live.setInitialLanguage(halfLanguage)
-            live.languageChanged(halfLanguage)
-        }
+        if (halfLanguage != null) live?.setLanguage(halfLanguage)
     }
     LaunchedEffect(live, subtitlesOn) {
-        if (live != null && subtitlesOn) halfLanguage?.let(live::want)
+        if (subtitlesOn) live?.want()
     }
+    val turnSubtitlesOff = {
+        subtitlesOn = false
+        live?.leave()
+        Unit
+    }
+    val subtitles = live?.status?.collectAsState()?.value ?: SubtitlesStatus()
+    val sharingUnseen = subtitles.sharing && !subtitlesOn
     LaunchedEffect(live) {
         live ?: return@LaunchedEffect
         live.lines.collect { incoming ->
@@ -615,16 +621,18 @@ fun CallScreen(
                         modifier = Modifier
                             .clip(RoundedCornerShape(18.dp))
                             .background(Color.White.copy(alpha = if (subtitlesOn) 0.22f else 0.12f))
-                            .clickable { subtitlesOn = !subtitlesOn }
+                            .clickable { if (subtitlesOn) turnSubtitlesOff() else subtitlesOn = true }
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                     )
                 }
 
+                if (sharingUnseen) SharingVoicePill(turnSubtitlesOff, Modifier.align(Alignment.CenterHorizontally))
                 SubtitlesTranscriptList(
                     lines = transcriptLines,
                     partnerName = state.partnerName,
                     onNoteWord = onNoteWord,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
+                    answer = subtitles.partner,
                 )
 
                 if (prompterOpen) {
@@ -710,6 +718,7 @@ fun CallScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.semantics { contentDescription = a11y },
                 )
+                if (sharingUnseen) SharingVoicePill(turnSubtitlesOff, Modifier.padding(top = 14.dp))
                 extra()
                 Spacer(Modifier.weight(1f))
                 when (state.phase) {
@@ -772,6 +781,15 @@ fun CallScreen(
                         }
                 }
             }
+        }
+        if (subtitles.asked) {
+            SubtitlesRequestCard(
+                partnerName = state.partnerName,
+                onAccept = { live?.accept() },
+                onRefuse = { live?.refuse() },
+                modifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding()
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+            )
         }
     }
 }

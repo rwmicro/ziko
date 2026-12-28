@@ -34,7 +34,7 @@ class OnboardingStateTest {
     private val today = LocalDate(2026, 11, 17)
     private val valid = OnboardingState(
         firstName = "Martin", birthDay = "14", birthMonth = "03", birthYear = "1999",
-        email = "toi@exemple.fr", password = "kiko2026", acceptedTerms = true,
+        email = "toi@exemple.fr", password = "Ziko202612", acceptedTerms = true,
     )
 
     @Test
@@ -90,13 +90,16 @@ class OnboardingStateTest {
     }
 
     @Test
-    fun passwordNeedsEightCharactersWithLettersAndDigits() {
+    fun passwordFollowsTheServerRules() {
         assertTrue(passwordProblem("court1") != null)
         assertTrue(passwordProblem("seulementdeslettres") != null)
-        assertTrue(passwordProblem("12345678") != null)
-        assertNull(passwordProblem("kiko2026"))
+        assertTrue(passwordProblem("1234567890") != null)
+        assertTrue(passwordProblem("sansmajuscule1") != null)
+        assertTrue(passwordProblem("SANSMINUSCULE1") != null)
+        assertTrue(passwordProblem("Éé12345678") != null, "le serveur ne compte pas les lettres accentuées")
+        assertNull(passwordProblem("Ziko202612"))
         assertEquals(
-            Res.string.err_password_length.ui(8),
+            Res.string.err_password_length.ui(10),
             valid.copy(password = "abc1").accountProblem(today),
         )
     }

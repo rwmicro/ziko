@@ -33,10 +33,18 @@ import app.kiko.i18n.text
 import app.kiko.i18n.uiLanguage
 import app.kiko.notifications.NotificationController
 import app.kiko.notifications.NotificationSettings
-import app.kiko.onboarding.MinPasswordLength
+import app.kiko.onboarding.MAX_CODE_LENGTH
+import app.kiko.onboarding.MIN_CODE_LENGTH
+import app.kiko.onboarding.MIN_PASSWORD_LENGTH
+import app.kiko.onboarding.PasswordRule
+import app.kiko.onboarding.PasswordRules
 import app.kiko.onboarding.passwordProblem
 import app.kiko.partners.countryFlag
 import app.kiko.resources.Res
+import app.kiko.resources.common_cancel
+import app.kiko.resources.common_loading
+import app.kiko.resources.err_email
+import app.kiko.resources.err_email_same
 import app.kiko.resources.me_account
 import app.kiko.resources.me_account_value
 import app.kiko.resources.me_app_icon
@@ -61,6 +69,44 @@ import app.kiko.resources.me_security_value
 import app.kiko.resources.me_settings
 import app.kiko.resources.me_sign_out
 import app.kiko.resources.me_unblock
+import app.kiko.resources.onb_code_label
+import app.kiko.resources.onb_password
+import app.kiko.resources.onb_password_placeholder
+import app.kiko.resources.pw_confirm
+import app.kiko.resources.pw_confirm_placeholder
+import app.kiko.resources.pw_forgot_send_code
+import app.kiko.resources.pw_mismatch
+import app.kiko.resources.pw_new
+import app.kiko.resources.pw_reset_sent
+import app.kiko.resources.pw_rule_different
+import app.kiko.resources.set_confirm
+import app.kiko.resources.set_data_section
+import app.kiko.resources.set_email_change
+import app.kiko.resources.set_email_current
+import app.kiko.resources.set_email_new
+import app.kiko.resources.set_email_new_placeholder
+import app.kiko.resources.set_email_note
+import app.kiko.resources.set_email_provider
+import app.kiko.resources.set_email_section
+import app.kiko.resources.set_email_sent
+import app.kiko.resources.set_language_follow
+import app.kiko.resources.set_language_follow_detail
+import app.kiko.resources.set_language_fr_detail
+import app.kiko.resources.set_language_id_detail
+import app.kiko.resources.set_language_phone
+import app.kiko.resources.set_language_saved
+import app.kiko.resources.set_language_scope
+import app.kiko.resources.set_language_section
+import app.kiko.resources.set_password_change
+import app.kiko.resources.set_password_current
+import app.kiko.resources.set_password_current_placeholder
+import app.kiko.resources.set_password_define
+import app.kiko.resources.set_password_intro
+import app.kiko.resources.set_password_intro_social
+import app.kiko.resources.set_password_updated
+import app.kiko.resources.set_sending
+import app.kiko.resources.set_update
+import app.kiko.resources.set_updating
 import app.kiko.ui.components.KikoBackHandler
 import app.kiko.ui.components.KikoBackHeader
 import app.kiko.ui.components.KikoButton
@@ -221,12 +267,12 @@ private fun SettingsHubContent(
 private fun AppLanguageSettingsContent(profileService: ProfileService?) {
     val scope = rememberCoroutineScope()
     val manual = manualUiLanguage()
-    var savedNote by remember { mutableStateOf<String?>(null) }
+    var saved by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<UiText?>(null) }
 
-    fun applyChoice(code: String?, label: String) {
+    fun applyChoice(code: String?) {
         setUiLanguage(code)
-        savedNote = "Langue réglée sur : $label"
+        saved = true
         val effective = uiLanguage()
         profileService?.let { svc ->
             scope.launch {
@@ -235,31 +281,38 @@ private fun AppLanguageSettingsContent(profileService: ProfileService?) {
         }
     }
 
-    KikoSectionLabel("Langue d'affichage et des notifications")
+    KikoSectionLabel(stringResource(Res.string.set_language_section))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         KikoRadioOption(
-            text = "Suivre la langue du téléphone",
-            detail = "Automatique selon les réglages de ton appareil",
+            text = stringResource(Res.string.set_language_follow),
+            detail = stringResource(Res.string.set_language_follow_detail),
             selected = manual == null,
-            onClick = { applyChoice(null, "Langue du téléphone") },
+            onClick = { applyChoice(null) },
         )
         KikoRadioOption(
-            text = "${countryFlag("FR")} Français",
-            detail = "Français",
+            text = "${countryFlag("FR")} $FRENCH",
+            detail = stringResource(Res.string.set_language_fr_detail),
             selected = manual == "fr",
-            onClick = { applyChoice("fr", "Français") },
+            onClick = { applyChoice("fr") },
         )
         KikoRadioOption(
-            text = "${countryFlag("ID")} Bahasa Indonesia",
-            detail = "Indonésien",
+            text = "${countryFlag("ID")} $INDONESIAN",
+            detail = stringResource(Res.string.set_language_id_detail),
             selected = manual == "id",
-            onClick = { applyChoice("id", "Bahasa Indonesia") },
+            onClick = { applyChoice("id") },
         )
     }
     error?.let { KikoErrorText(it.text()) }
-    savedNote?.let { KikoTip(it) }
+    if (saved) {
+        val label = when (manual) {
+            "fr" -> FRENCH
+            "id" -> INDONESIAN
+            else -> stringResource(Res.string.set_language_phone)
+        }
+        KikoTip(stringResource(Res.string.set_language_saved, label))
+    }
     Text(
-        "Ce réglage s'applique aux dates, aux traductions, aux notifications et aux messages de l'équipe.",
+        stringResource(Res.string.set_language_scope),
         style = Kiko.type.caption,
         color = Kiko.colors.mid,
     )
@@ -364,7 +417,7 @@ private fun AccountSettingsContent(
         PasswordChangeSection(profile = profile, info = info)
     }
 
-    KikoSectionLabel("Données et session")
+    KikoSectionLabel(stringResource(Res.string.set_data_section))
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (profile != null) {
             KikoMenuRow(
@@ -415,23 +468,27 @@ private fun EmailChangeSection(
     val formatValid = SettingsEmailPattern.matches(trimmed)
     val inlineError = when {
         trimmed.isEmpty() -> null
-        sameAsCurrent -> "C'est déjà ton adresse e-mail actuelle."
-        !formatValid -> "Cette adresse e-mail ne semble pas valide."
+        sameAsCurrent -> stringResource(Res.string.err_email_same)
+        !formatValid -> stringResource(Res.string.err_email)
         else -> null
     }
 
-    KikoSectionLabel("Adresse e-mail")
+    KikoSectionLabel(stringResource(Res.string.set_email_section))
     KikoCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Adresse actuelle", style = Kiko.type.micro, color = c.mid)
-                Text(info?.email ?: "Chargement…", style = Kiko.type.bodyStrong, color = c.ink)
+                Text(stringResource(Res.string.set_email_current), style = Kiko.type.micro, color = c.mid)
+                Text(
+                    info?.email ?: stringResource(Res.string.common_loading),
+                    style = Kiko.type.bodyStrong,
+                    color = c.ink,
+                )
             }
             info?.providers.orEmpty().distinct().forEach { provider ->
                 val label = when (provider.lowercase()) {
                     "google" -> "Google"
                     "apple" -> "Apple"
-                    "email" -> "E-mail"
+                    "email" -> stringResource(Res.string.set_email_provider)
                     else -> provider
                 }
                 KikoTag(label, style = KikoTagStyle.Neutral)
@@ -440,7 +497,7 @@ private fun EmailChangeSection(
 
         if (!editing) {
             KikoButton(
-                text = "Changer d'adresse e-mail",
+                text = stringResource(Res.string.set_email_change),
                 onClick = {
                     editing = true
                     error = null
@@ -459,21 +516,20 @@ private fun EmailChangeSection(
                     error = null
                     sentTo = null
                 },
-                label = "Nouvelle adresse e-mail",
-                placeholder = "nouvelle.adresse@exemple.com",
+                label = stringResource(Res.string.set_email_new),
+                placeholder = stringResource(Res.string.set_email_new_placeholder),
                 error = inlineError,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
             )
             Text(
-                "Un lien de confirmation sera envoyé à ta nouvelle adresse. " +
-                    "Le changement prendra effet dès que tu l'auras validé.",
+                stringResource(Res.string.set_email_note),
                 style = Kiko.type.micro,
                 color = c.mid,
             )
             error?.let { KikoErrorText(it.text()) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 KikoButton(
-                    text = "Annuler",
+                    text = stringResource(Res.string.common_cancel),
                     onClick = {
                         editing = false
                         newEmail = ""
@@ -486,7 +542,7 @@ private fun EmailChangeSection(
                     keepCase = true,
                 )
                 KikoButton(
-                    text = if (busy) "Envoi…" else "Confirmer",
+                    text = stringResource(if (busy) Res.string.set_sending else Res.string.set_confirm),
                     onClick = {
                         busy = true
                         error = null
@@ -509,11 +565,15 @@ private fun EmailChangeSection(
             }
         }
         sentTo?.let { target ->
-            KikoTip("Un lien de confirmation a été envoyé à $target. Pense à vérifier tes courriers indésirables.")
+            KikoTip(stringResource(Res.string.set_email_sent, target))
         }
     }
 }
 
+/**
+ * Changer de mot de passe : avec l'actuel, ou avec un code reçu par e-mail si on l'a oublié.
+ * Un compte Apple ou Google peut en définir un, sans mot de passe actuel.
+ */
 @Composable
 private fun PasswordChangeSection(
     profile: ProfileService,
@@ -522,49 +582,45 @@ private fun PasswordChangeSection(
     val c = Kiko.colors
     val scope = rememberCoroutineScope()
     var editing by remember { mutableStateOf(false) }
-    var currentPassword by remember { mutableStateOf("") }
-    var newPassword by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
+    var form by remember { mutableStateOf(PasswordForm()) }
     var busy by remember { mutableStateOf(false) }
-    var resetBusy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<UiText?>(null) }
-    var successNote by remember { mutableStateOf<String?>(null) }
-
+    var updated by remember { mutableStateOf(false) }
     val needsCurrent = info?.hasEmailPassword != false
-    val hasMinLength = newPassword.length >= MinPasswordLength
-    val hasMix = newPassword.any { it.isLetter() } && newPassword.any { it.isDigit() }
-    val differsFromCurrent = !needsCurrent || currentPassword.isEmpty() || newPassword != currentPassword
-    val confirmMatches = confirmPassword.isNotEmpty() && confirmPassword == newPassword
-    val confirmError = if (confirmPassword.isNotEmpty() && confirmPassword != newPassword) {
-        "Les deux mots de passe ne correspondent pas."
-    } else {
-        null
-    }
-    val canSubmit = !busy &&
-        (!needsCurrent || currentPassword.isNotEmpty()) &&
-        passwordProblem(newPassword) == null &&
-        differsFromCurrent &&
-        confirmMatches
 
-    KikoSectionLabel("Mot de passe")
+    fun run(block: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                guarded({ error = it }) { block() }
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    KikoSectionLabel(stringResource(Res.string.onb_password))
     KikoCard(Modifier.fillMaxWidth()) {
         if (!editing) {
             Text(
                 if (needsCurrent) {
-                    "Choisis un mot de passe robuste d'au moins $MinPasswordLength caractères " +
-                        "avec des lettres et des chiffres."
+                    stringResource(Res.string.set_password_intro, MIN_PASSWORD_LENGTH)
                 } else {
-                    "Ton compte utilise une connexion rapide. Tu peux aussi définir un mot de passe de secours."
+                    stringResource(Res.string.set_password_intro_social)
                 },
                 style = Kiko.type.caption,
                 color = c.mid,
             )
             KikoButton(
-                text = if (needsCurrent) "Changer de mot de passe" else "Définir un mot de passe",
+                text = stringResource(
+                    if (needsCurrent) Res.string.set_password_change else Res.string.set_password_define,
+                ),
                 onClick = {
                     editing = true
                     error = null
-                    successNote = null
+                    updated = false
                 },
                 modifier = Modifier.fillMaxWidth(),
                 style = KikoButtonStyle.White,
@@ -572,73 +628,28 @@ private fun PasswordChangeSection(
                 keepCase = true,
             )
         } else {
-            if (needsCurrent) {
-                KikoTextField(
-                    value = currentPassword,
-                    onValueChange = {
-                        currentPassword = it
-                        error = null
-                    },
-                    label = "Mot de passe actuel",
-                    placeholder = "Ton mot de passe actuel",
-                    password = true,
-                )
-                KikoLinkButton(
-                    text = if (resetBusy) "Envoi du lien…" else "Mot de passe oublié ? Recevoir un lien par e-mail",
-                    onClick = {
-                        if (!resetBusy) {
-                            resetBusy = true
-                            error = null
-                            scope.launch {
-                                val ok = guarded({ error = it }) { profile.sendPasswordResetEmail() }
-                                if (ok != null) {
-                                    val dest = info?.email ?: "ton adresse e-mail"
-                                    successNote = "Lien de réinitialisation envoyé à $dest."
-                                }
-                                resetBusy = false
-                            }
-                        }
-                    },
-                )
-            }
-            KikoTextField(
-                value = newPassword,
-                onValueChange = {
-                    newPassword = it
+            PasswordFields(
+                form = form,
+                needsCurrent = needsCurrent,
+                email = info?.email.orEmpty(),
+                onChange = {
+                    form = it
                     error = null
                 },
-                label = "Nouveau mot de passe",
-                placeholder = "$MinPasswordLength caractères, lettres et chiffres",
-                password = true,
-            )
-            // Règles en direct pour guider la saisie.
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                PasswordRule("Au moins $MinPasswordLength caractères", hasMinLength)
-                PasswordRule("Contient des lettres et des chiffres", hasMix)
-                if (needsCurrent && currentPassword.isNotEmpty() && newPassword.isNotEmpty()) {
-                    PasswordRule("Différent du mot de passe actuel", differsFromCurrent)
-                }
-            }
-            KikoTextField(
-                value = confirmPassword,
-                onValueChange = {
-                    confirmPassword = it
-                    error = null
+                onForgot = {
+                    run {
+                        profile.sendPasswordResetEmail()
+                        form = form.copy(byCode = true, current = "")
+                    }
                 },
-                label = "Confirmer le nouveau mot de passe",
-                placeholder = "Saisis à nouveau le mot de passe",
-                error = confirmError,
-                password = true,
             )
             error?.let { KikoErrorText(it.text()) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 KikoButton(
-                    text = "Annuler",
+                    text = stringResource(Res.string.common_cancel),
                     onClick = {
                         editing = false
-                        currentPassword = ""
-                        newPassword = ""
-                        confirmPassword = ""
+                        form = PasswordForm()
                         error = null
                     },
                     modifier = Modifier.weight(1f),
@@ -648,46 +659,112 @@ private fun PasswordChangeSection(
                     keepCase = true,
                 )
                 KikoButton(
-                    text = if (busy) "Mise à jour…" else "Mettre à jour",
+                    text = stringResource(if (busy) Res.string.set_updating else Res.string.set_update),
                     onClick = {
-                        busy = true
-                        error = null
-                        scope.launch {
-                            val ok = guarded({ error = it }) {
-                                profile.updatePassword(
-                                    currentPassword = currentPassword.takeIf { needsCurrent },
-                                    newPassword = newPassword,
-                                )
+                        run {
+                            if (form.byCode && !form.codeAccepted) {
+                                profile.confirmPasswordResetCode(form.code)
+                                form = form.copy(codeAccepted = true)
                             }
-                            if (ok != null) {
-                                currentPassword = ""
-                                newPassword = ""
-                                confirmPassword = ""
-                                editing = false
-                                successNote = "Ton mot de passe a bien été mis à jour."
-                            }
-                            busy = false
+                            profile.updatePassword(
+                                currentPassword = form.current.takeIf { needsCurrent && !form.byCode },
+                                newPassword = form.new,
+                            )
+                            form = PasswordForm()
+                            editing = false
+                            updated = true
                         }
                     },
                     modifier = Modifier.weight(1f),
                     size = KikoButtonSize.Small,
-                    enabled = canSubmit,
+                    enabled = !busy && form.isReady(needsCurrent),
                     keepCase = true,
                 )
             }
         }
-        successNote?.let { KikoTip(it) }
+        if (updated) KikoTip(stringResource(Res.string.set_password_updated))
+    }
+}
+
+/** La saisie en cours ; [byCode] : le mot de passe actuel est oublié, un code reçu par e-mail le remplace. */
+private data class PasswordForm(
+    val current: String = "",
+    val new: String = "",
+    val confirm: String = "",
+    val byCode: Boolean = false,
+    val code: String = "",
+    /** Un code ne sert qu'une fois : on ne le revérifie pas si seul le mot de passe a échoué. */
+    val codeAccepted: Boolean = false,
+) {
+    val differs: Boolean get() = current.isEmpty() || new != current
+
+    fun isReady(needsCurrent: Boolean): Boolean {
+        val proven = when {
+            !needsCurrent || codeAccepted -> true
+            byCode -> code.length >= MIN_CODE_LENGTH
+            else -> current.isNotEmpty()
+        }
+        return proven && passwordProblem(new) == null && differs && confirm == new
     }
 }
 
 @Composable
-private fun PasswordRule(label: String, satisfied: Boolean) {
-    val c = Kiko.colors
-    Text(
-        text = (if (satisfied) "✓ " else "• ") + label,
-        style = Kiko.type.micro,
-        color = if (satisfied) c.ok else c.mid,
+private fun PasswordFields(
+    form: PasswordForm,
+    needsCurrent: Boolean,
+    email: String,
+    onChange: (PasswordForm) -> Unit,
+    onForgot: () -> Unit,
+) {
+    when {
+        !needsCurrent || form.codeAccepted -> Unit
+        form.byCode -> {
+            Text(stringResource(Res.string.pw_reset_sent, email), style = Kiko.type.caption, color = Kiko.colors.mid)
+            KikoTextField(
+                value = form.code,
+                onValueChange = { onChange(form.copy(code = it.filter(Char::isDigit).take(MAX_CODE_LENGTH))) },
+                label = stringResource(Res.string.onb_code_label),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        }
+        else -> {
+            KikoTextField(
+                value = form.current,
+                onValueChange = { onChange(form.copy(current = it)) },
+                label = stringResource(Res.string.set_password_current),
+                placeholder = stringResource(Res.string.set_password_current_placeholder),
+                password = true,
+            )
+            KikoLinkButton(text = stringResource(Res.string.pw_forgot_send_code), onClick = onForgot)
+        }
+    }
+    KikoTextField(
+        value = form.new,
+        onValueChange = { onChange(form.copy(new = it)) },
+        label = stringResource(Res.string.pw_new),
+        placeholder = stringResource(Res.string.onb_password_placeholder),
+        password = true,
+    )
+    PasswordRules(form.new)
+    if (form.current.isNotEmpty() && form.new.isNotEmpty()) {
+        PasswordRule(stringResource(Res.string.pw_rule_different), form.differs)
+    }
+    KikoTextField(
+        value = form.confirm,
+        onValueChange = { onChange(form.copy(confirm = it)) },
+        label = stringResource(Res.string.pw_confirm),
+        placeholder = stringResource(Res.string.pw_confirm_placeholder),
+        error = if (form.confirm.isNotEmpty() && form.confirm != form.new) {
+            stringResource(Res.string.pw_mismatch)
+        } else {
+            null
+        },
+        password = true,
     )
 }
+
+/** Le nom des langues, écrit dans leur propre langue : ils ne se traduisent pas. */
+private const val FRENCH = "Français"
+private const val INDONESIAN = "Bahasa Indonesia"
 
 private val SettingsEmailPattern = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$")

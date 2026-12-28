@@ -106,6 +106,9 @@ class LiveKitMedia(context: Context) : CallMedia, CallTranscriptChannel, CallPla
         }
     }
 
+    /** Transcrit sur le téléphone quand ML Kit sait le faire (voir [MlKitTranscriber]). */
+    override val deviceTranscriber = MlKitTranscriber(app, scope, ::setMicListener)
+
     override fun setMicListener(listener: ((pcm: ByteArray, sampleRate: Int) -> Unit)?) {
         micListener = listener
     }
@@ -134,10 +137,8 @@ class LiveKitMedia(context: Context) : CallMedia, CallTranscriptChannel, CallPla
         scope.launch { close() }
     }
 
+    /** Ferme la salle seulement : les écouteurs sont posés par l'écran d'appel, avant [connect], et retirés par lui. */
     private fun close() {
-        micListener = null
-        transcriptListener = null
-        planListener = null
         job?.cancel()
         job = null
         room?.let {

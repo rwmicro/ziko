@@ -34,6 +34,7 @@ import platform.AuthenticationServices.ASWebAuthenticationPresentationContextPro
 import platform.AuthenticationServices.ASWebAuthenticationSession
 import platform.CoreCrypto.CC_SHA256
 import platform.CoreCrypto.CC_SHA256_DIGEST_LENGTH
+import platform.Foundation.NSData
 import platform.Foundation.NSError
 import platform.Foundation.NSString
 import platform.Foundation.NSURL
@@ -67,7 +68,26 @@ private class IosSocialSignIn(private val account: AccountService) : SocialSignI
     /** Fenêtre « Se connecter avec Apple » : seul l'e-mail est demandé, pas le nom. */
     private suspend fun apple(): SignedInUser? {
         val rawNonce = randomNonce()
-        val idToken = suspendCancellableCoroutine<String?> { cont ->
+        val credential = appleCredential(rawNonce) ?: return null
+        val idToken = credential.identityToken?.utf8() ?: throw AccountException(Res.string.err_no_id_token.ui("Apple"))
+        return account.signInWithIdToken(SocialProvider.Apple, idToken, rawNonce)
+    }
+
+    override suspend fun appleRevocation(): AppleRevocation = try {
+        val credential = appleCredential(randomNonce())
+        val code = credential?.authorizationCode?.utf8()
+        when {
+            credential == null -> AppleRevocation.Cancelled
+            code == null -> AppleRevocation.Unavailable
+            else -> AppleRevocation.Code(code)
+        }
+    } catch (@Suppress("SwallowedException") e: AccountException) {
+        AppleRevocation.Unavailable // Une panne chez Apple n'empêche pas de supprimer son compte.
+    }
+
+    /** La réponse d'Apple ; null si la personne a fermé la fenêtre. */
+    private suspend fun appleCredential(rawNonce: String): ASAuthorizationAppleIDCredential? =
+        suspendCancellableCoroutine { cont ->
             val request = ASAuthorizationAppleIDProvider().createRequest().apply {
                 requestedScopes = listOf(ASAuthorizationScopeEmail)
                 nonce = sha256Hex(rawNonce)
@@ -83,9 +103,7 @@ private class IosSocialSignIn(private val account: AccountService) : SocialSignI
             appleDelegate = delegate
             appleController = controller
             controller.performRequests()
-        } ?: return null
-        return account.signInWithIdToken(SocialProvider.Apple, idToken, rawNonce)
-    }
+        }
 
     /** Page de connexion du fournisseur dans une fenêtre intégrée, qui se ferme sur ziko://login?code=… */
     private suspend fun inAppBrowser(provider: SocialProvider): SignedInUser? {
@@ -125,7 +143,7 @@ private class IosSocialSignIn(private val account: AccountService) : SocialSignI
 private fun failed(provider: SocialProvider): UiText = Res.string.err_sign_in_with_failed.ui(provider.label)
 
 private class AppleDelegate(
-    private val onResult: (Result<String?>) -> Unit,
+    private val onResult: (Result<ASAuthorizationAppleIDCredential?>) -> Unit,
 ) : NSObject(),
     ASAuthorizationControllerDelegateProtocol,
     ASAuthorizationControllerPresentationContextProvidingProtocol {
@@ -135,10 +153,8 @@ private class AppleDelegate(
         didCompleteWithAuthorization: ASAuthorization,
     ) {
         val credential = didCompleteWithAuthorization.credential as? ASAuthorizationAppleIDCredential
-        val token = credential?.identityToken
-            ?.let { NSString.create(data = it, encoding = NSUTF8StringEncoding)?.toString() }
         onResult(
-            if (token != null) Result.success(token)
+            if (credential != null) Result.success(credential)
             else Result.failure(AccountException(Res.string.err_no_id_token.ui("Apple"))),
         )
     }
@@ -155,6 +171,8 @@ private class AppleDelegate(
         controller: ASAuthorizationController,
     ): ASPresentationAnchor = keyWindow()
 }
+
+private fun NSData.utf8(): String? = NSString.create(data = this, encoding = NSUTF8StringEncoding)?.toString()
 
 private class WebAnchor : NSObject(), ASWebAuthenticationPresentationContextProvidingProtocol {
     override fun presentationAnchorForWebAuthenticationSession(

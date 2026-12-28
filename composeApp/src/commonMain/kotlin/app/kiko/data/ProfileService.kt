@@ -8,7 +8,10 @@ import app.kiko.onboarding.passwordProblem
 import app.kiko.resources.Res
 import app.kiko.resources.common_session_expired
 import app.kiko.resources.err_email
+import app.kiko.resources.err_email_same
+import app.kiko.resources.err_password_same
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.postgrest.from
@@ -240,8 +243,11 @@ interface ProfileService {
     /** Vérifie le mot de passe actuel (si fourni) puis enregistre le nouveau mot de passe. */
     suspend fun updatePassword(currentPassword: String?, newPassword: String) = Unit
 
-    /** Envoie un e-mail de réinitialisation de mot de passe à l'adresse actuelle du compte. */
+    /** Mot de passe actuel oublié : envoie un code à l'adresse du compte. */
     suspend fun sendPasswordResetEmail() = Unit
+
+    /** Vérifie ce code ; [updatePassword] n'a alors plus besoin du mot de passe actuel. */
+    suspend fun confirmPasswordResetCode(code: String) = Unit
 
     /** Demande l'export RGPD : l'équipe prépare l'archive et l'envoie par e-mail. */
     suspend fun requestDataExport()
@@ -561,7 +567,7 @@ class SupabaseProfileService(
             if (!ACCOUNT_EMAIL_PATTERN.matches(trimmed)) throw AccountException(Res.string.err_email)
             val current = client.auth.currentUserOrNull() ?: throw AccountException(Res.string.common_session_expired)
             if (current.email.equals(trimmed, ignoreCase = true)) {
-                throw AccountException("C'est déjà ton adresse e-mail actuelle.")
+                throw AccountException(Res.string.err_email_same)
             }
             client.auth.updateUser {
                 this.email = trimmed
@@ -575,7 +581,7 @@ class SupabaseProfileService(
             val email = user.email
             if (!currentPassword.isNullOrEmpty() && !email.isNullOrBlank()) {
                 if (currentPassword == newPassword) {
-                    throw AccountException("Le nouveau mot de passe doit être différent de l'actuel.")
+                    throw AccountException(Res.string.err_password_same)
                 }
                 // Re-authentification préalable pour prouver la connaissance du mot de passe actuel.
                 client.auth.signInWith(Email) {
@@ -593,6 +599,13 @@ class SupabaseProfileService(
             val email = client.auth.currentUserOrNull()?.email
                 ?: throw AccountException(Res.string.common_session_expired)
             client.auth.resetPasswordForEmail(email)
+        }
+
+    override suspend fun confirmPasswordResetCode(code: String): Unit =
+        guard {
+            val email = client.auth.currentUserOrNull()?.email
+                ?: throw AccountException(Res.string.common_session_expired)
+            client.auth.verifyEmailOtp(type = OtpType.Email.RECOVERY, email = email, token = code.trim())
         }
 
     override suspend fun requestDataExport(): Unit =
@@ -816,7 +829,7 @@ class DemoProfileService : ProfileService {
         val trimmed = newEmail.trim()
         if (!ACCOUNT_EMAIL_PATTERN.matches(trimmed)) throw AccountException(Res.string.err_email)
         if (demoEmail.equals(trimmed, ignoreCase = true)) {
-            throw AccountException("C'est déjà ton adresse e-mail actuelle.")
+            throw AccountException(Res.string.err_email_same)
         }
         delay(300)
         demoEmail = trimmed
@@ -825,7 +838,7 @@ class DemoProfileService : ProfileService {
     override suspend fun updatePassword(currentPassword: String?, newPassword: String) {
         passwordProblem(newPassword)?.let { throw AccountException(it) }
         if (!currentPassword.isNullOrEmpty() && currentPassword == newPassword) {
-            throw AccountException("Le nouveau mot de passe doit être différent de l'actuel.")
+            throw AccountException(Res.string.err_password_same)
         }
         delay(300)
     }

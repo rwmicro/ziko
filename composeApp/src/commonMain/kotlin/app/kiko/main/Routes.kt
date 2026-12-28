@@ -2,13 +2,8 @@ package app.kiko.main
 
 import androidx.compose.runtime.Composable
 import app.kiko.calls.CallEndScreen
-import app.kiko.data.FeedService
-import app.kiko.data.LearnService
 import app.kiko.data.NoteDetail
-import app.kiko.data.PartnerService
 import app.kiko.data.PathPartner
-import app.kiko.data.ProfileService
-import app.kiko.data.SalonService
 import app.kiko.feed.NewPostScreen
 import app.kiko.feed.PostScreen
 import app.kiko.learn.ImproveNoteScreen
@@ -18,43 +13,58 @@ import app.kiko.learn.NotebookScreen
 import app.kiko.learn.PathScreen
 import app.kiko.learn.ProposalsScreen
 import app.kiko.salons.SalonsScreen
+import kotlinx.serialization.Serializable
 
 /** Les écrans plein écran ouverts par-dessus les onglets, empilés : le retour ferme le dernier. */
 internal sealed interface Route {
+    /** Se retrouve après la mort du processus : l'écran recharge tout à partir d'un identifiant. */
+    @Serializable
+    sealed interface Restorable : Route
+
+    @Serializable
     data class NewPost(
         val prompt: String?,
-    ) : Route
+    ) : Restorable
 
+    @Serializable
     data class Note(
         val id: String,
-    ) : Route
+    ) : Restorable
 
     data class ImproveNote(
         val note: NoteDetail,
     ) : Route
 
+    @Serializable
     data class Path(
         val language: String?,
         val level: String?,
-    ) : Route
+    ) : Restorable
 
+    @Serializable
     data class Mission(
         val id: String,
-    ) : Route
+    ) : Restorable
 
-    data object Notebook : Route
+    @Serializable
+    data object Notebook : Restorable
 
-    data object Proposals : Route
+    @Serializable
+    data object Proposals : Restorable
 
-    data object MyProfile : Route
+    @Serializable
+    data object MyProfile : Restorable
 
-    data object EditProfile : Route
+    @Serializable
+    data object EditProfile : Restorable
 
+    @Serializable
     data class CallEnd(
         val callId: String,
-    ) : Route
+    ) : Restorable
 
-    data object Salons : Route
+    @Serializable
+    data object Salons : Restorable
 
     /** Une publication ouverte depuis un profil, avec ses commentaires. */
     data class Post(
@@ -84,17 +94,17 @@ internal class RouteActions(
 internal fun RouteHost(
     route: Route,
     actions: RouteActions,
-    feed: FeedService,
-    learn: LearnService,
-    profile: ProfileService,
+    services: MainServices,
     firstName: String,
     learning: String,
     native: String,
+    /** Les personnes avec qui je discute, pour les missions du parcours. */
     partners: List<PathPartner>,
-    partnerService: PartnerService,
-    salons: SalonService,
     isPlus: Boolean,
 ) {
+    val feed = services.feed
+    val learn = services.learn
+    val profile = services.profile
     when (route) {
         is Route.NewPost ->
             NewPostScreen(
@@ -137,7 +147,7 @@ internal fun RouteHost(
         Route.Notebook -> NotebookScreen(learn, learning, actions.pop)
         Route.Proposals -> ProposalsScreen(learn, actions.pop)
         Route.MyProfile ->
-            MyProfileScreen(partnerService, feed, profile, firstName, actions.pop) { actions.push(Route.Post(it)) }
+            MyProfileScreen(services.partners, feed, profile, firstName, actions.pop) { actions.push(Route.Post(it)) }
         is Route.Post -> PostScreen(feed, route.post, actions.pop)
         Route.EditProfile -> EditProfileScreen(profile, actions.pop, actions.onProfileSaved)
         is Route.CallEnd ->
@@ -151,7 +161,7 @@ internal fun RouteHost(
             )
         Route.Salons ->
             SalonsScreen(
-                salons,
+                services.salons,
                 isPlus,
                 learning,
                 onBack = actions.pop,

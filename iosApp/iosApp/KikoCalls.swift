@@ -223,12 +223,15 @@ extension KikoCalls: CXProviderDelegate {
 
 // MARK: - LiveKit
 
-/// Le son : une salle LiveKit par appel, micro seulement, plus le canal de synchro du minuteur
-/// moitié-moitié (« kiko-halves »).
-final class KikoCallMedia: NSObject, CallMedia, CallPlanChannel, RoomDelegate, @unchecked Sendable {
+/// Le son : une salle LiveKit par appel, micro seulement, plus deux canaux de messages : le minuteur
+/// moitié-moitié (« kiko-halves ») et les sous-titres (« kiko-subtitles »).
+final class KikoCallMedia: NSObject, CallMedia, CallPlanChannel, CallTranscriptChannel, RoomDelegate, @unchecked Sendable {
     private var room: Room?
     private var listener: CallMediaListener?
     private var planListener: ((KotlinByteArray) -> Void)?
+    private var transcriptListener: ((KotlinByteArray) -> Void)?
+    private var micTap: KikoMicTap?
+    private let transcriber = KikoTranscriber()
 
     func connect(url: String, token: String, listener: CallMediaListener) {
         disconnect()
@@ -257,21 +260,43 @@ final class KikoCallMedia: NSObject, CallMedia, CallPlanChannel, RoomDelegate, @
     }
 
     func sendPlan(payload: KotlinByteArray) {
-        guard let room else { return }
-        let data = payload.toData()
-        let options = DataPublishOptions(topic: Self.planTopic, reliable: true)
-        Task { try? await room.localParticipant.publish(data: data, options: options) }
+        send(payload, topic: Self.planTopic)
     }
 
     func setPlanListener(listener: ((KotlinByteArray) -> Void)?) {
         planListener = listener
     }
 
+    var deviceTranscriber: DeviceTranscriber? { transcriber }
+
+    func setMicListener(listener: ((KotlinByteArray, KotlinInt) -> Void)?) {
+        if let micTap { AudioManager.shared.remove(localAudioRenderer: micTap) }
+        // LiveKit ne garde qu'une référence faible : c'est ici que l'écouteur vit.
+        micTap = listener.map { KikoMicTap(onPcm: $0) }
+        if let micTap { AudioManager.shared.add(localAudioRenderer: micTap) }
+    }
+
+    func sendTranscript(payload: KotlinByteArray) {
+        send(payload, topic: Self.transcriptTopic)
+    }
+
+    func setTranscriptListener(listener: ((KotlinByteArray) -> Void)?) {
+        transcriptListener = listener
+    }
+
+    private func send(_ payload: KotlinByteArray, topic: String) {
+        guard let room else { return }
+        let data = NativeBytes.shared.toData(bytes: payload)
+        let options = DataPublishOptions(topic: topic, reliable: true)
+        Task { try? await room.localParticipant.publish(data: data, options: options) }
+    }
+
+    /// Ferme la salle seulement : les écouteurs sont posés par l'écran d'appel, avant `connect`, et
+    /// retirés par lui.
     func disconnect() {
         let old = room
         room = nil
         listener = nil
-        planListener = nil
         guard let old else { return }
         Task { await old.disconnect() }
     }
@@ -285,11 +310,15 @@ final class KikoCallMedia: NSObject, CallMedia, CallPlanChannel, RoomDelegate, @
 
     func room(_ room: Room, participant: RemoteParticipant?, didReceiveData data: Data,
               forTopic topic: String, encryptionType: EncryptionType) {
-        guard topic == Self.planTopic else { return }
-        let payload = data.toKotlinByteArray()
+        guard topic == Self.planTopic || topic == Self.transcriptTopic else { return }
+        let payload = NativeBytes.shared.fromData(data: data)
         DispatchQueue.main.async { [weak self] in
             guard let self, self.room === room else { return }
-            self.planListener?(payload)
+            if topic == Self.planTopic {
+                self.planListener?(payload)
+            } else {
+                self.transcriptListener?(payload)
+            }
         }
     }
 
@@ -315,26 +344,5 @@ final class KikoCallMedia: NSObject, CallMedia, CallPlanChannel, RoomDelegate, @
     }
 
     private static let planTopic = "kiko-halves"
-}
-
-private extension KotlinByteArray {
-    func toData() -> Data {
-        let count = Int(size)
-        guard count > 0 else { return Data() }
-        var bytes = [UInt8](repeating: 0, count: count)
-        for i in 0..<count {
-            bytes[i] = UInt8(bitPattern: get(index: Int32(i)))
-        }
-        return Data(bytes)
-    }
-}
-
-private extension Data {
-    func toKotlinByteArray() -> KotlinByteArray {
-        let array = KotlinByteArray(size: Int32(count))
-        for (i, byte) in enumerated() {
-            array.set(index: Int32(i), value: Int8(bitPattern: byte))
-        }
-        return array
-    }
+    private static let transcriptTopic = "kiko-subtitles"
 }
