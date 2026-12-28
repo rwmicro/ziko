@@ -70,6 +70,7 @@ import app.kiko.ui.components.KikoFullScreen
 import app.kiko.ui.components.KikoIconButton
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoToast
+import app.kiko.ui.components.LocalKikoWindow
 import app.kiko.ui.theme.Kiko
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
@@ -334,8 +335,15 @@ private fun Audience(room: SalonRoom, isHost: Boolean, onHands: () -> Unit, onTa
 @Composable
 private fun Dock(state: SalonState, room: SalonRoom, controller: SalonController, onMic: (Boolean) -> Unit) {
     val c = Kiko.colors
+    // La salle est centrée sur grand écran : la barre flotte, au lieu de s'arrêter net au milieu.
+    val frame =
+        if (LocalKikoWindow.current.hasRail) {
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp).background(c.surface, RoundedCornerShape(28.dp))
+        } else {
+            Modifier.background(c.surface)
+        }
     Row(
-        Modifier.fillMaxWidth().background(c.surface).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().then(frame).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

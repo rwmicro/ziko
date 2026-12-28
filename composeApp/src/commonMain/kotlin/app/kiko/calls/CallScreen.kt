@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -47,6 +48,9 @@ import app.kiko.data.SubtitleTranslateRequest
 import app.kiko.data.CallPerson
 import app.kiko.data.TranscriptionAccess
 import androidx.compose.runtime.DisposableEffect
+import app.kiko.ui.components.LocalKikoWindow
+import app.kiko.ui.components.kikoCentered
+import app.kiko.ui.components.kikoFormFrame
 import kotlinx.coroutines.launch
 import app.kiko.data.CallTranscriptLine
 import app.kiko.data.DemoCallAssistService
@@ -559,6 +563,7 @@ fun CallScreen(
     } else {
         Brush.verticalGradient(listOf(c.primaryDark, c.primary))
     }
+    val tablet = LocalKikoWindow.current.isTablet
     val togglePrompter: () -> Unit = {
         val next = !prompterOpen
         prompterOpen = next
@@ -596,7 +601,11 @@ fun CallScreen(
     ) {
         if (showLiveAssist) {
             Column(
-                Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 16.dp),
+                Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .kikoCentered()
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(
@@ -688,7 +697,11 @@ fun CallScreen(
             }
         } else {
             Column(
-                Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 28.dp, vertical = 36.dp),
+                Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .kikoFormFrame()
+                    .padding(horizontal = 28.dp, vertical = 36.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (state.phase == CallPhase.Active && callAssist != null) {
@@ -707,7 +720,11 @@ fun CallScreen(
                 } else {
                     Spacer(Modifier.height(40.dp))
                 }
-                KikoAvatar(state.partnerName, size = 132.dp, ring = state.phase == CallPhase.Active)
+                KikoAvatar(
+                    state.partnerName,
+                    size = if (tablet) 176.dp else 132.dp,
+                    ring = state.phase == CallPhase.Active,
+                )
                 Spacer(Modifier.height(22.dp))
                 Text(state.partnerName, style = Kiko.type.title, color = Color.White, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(8.dp))
@@ -788,6 +805,7 @@ fun CallScreen(
                 onAccept = { live?.accept() },
                 onRefuse = { live?.refuse() },
                 modifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding()
+                    .widthIn(max = 560.dp)
                     .padding(horizontal = 20.dp, vertical = 16.dp),
             )
         }

@@ -1,8 +1,15 @@
 package app.kiko.main
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
@@ -12,7 +19,10 @@ import app.kiko.FeatureFlags
 import app.kiko.calls.CallOverlay
 import app.kiko.notifications.rememberPushPermissionRequest
 import app.kiko.salons.SalonLayer
+import app.kiko.ui.components.KikoSheetHost
 import app.kiko.ui.components.KikoToast
+import app.kiko.ui.components.LocalKikoSheetHost
+import app.kiko.ui.components.LocalKikoWindow
 import app.kiko.ui.components.LocalPhotoLoader
 
 /**
@@ -47,14 +57,32 @@ fun MainScreen(
     val loadPhoto: suspend (String) -> ByteArray =
         remember(services) { { path -> services.feed.media(path) } }
     CompositionLocalProvider(LocalPhotoLoader provides loadPhoto) {
+        val sheets = remember { KikoSheetHost() }
+        val rail = LocalKikoWindow.current.hasRail && nav.routes.lastOrNull()?.hidesRail != true
         Box(Modifier.fillMaxSize()) {
-            MainTabContent(session, nav, openConversation)
-            SettingsLayer(session, nav, askSystem, onSignOut, onDeleteAccount)
-            RouteLayer(session, nav, openConversation)
-            nav.toast?.let {
-                KikoToast(it, Modifier.align(Alignment.BottomCenter).padding(bottom = BarSpace))
+            Row(Modifier.fillMaxSize()) {
+                if (rail) MainRail(session, nav)
+                // Le rail a déjà pris la marge de gauche (encoche d'un téléphone couché).
+                val inset =
+                    if (rail) {
+                        Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+                    } else {
+                        Modifier
+                    }
+                Box(Modifier.weight(1f).fillMaxHeight().then(inset)) {
+                    CompositionLocalProvider(LocalKikoSheetHost provides sheets) {
+                        MainTabContent(session, nav, openConversation)
+                        SettingsLayer(session, nav, askSystem, onSignOut, onDeleteAccount)
+                        RouteLayer(session, nav, openConversation)
+                    }
+                    nav.toast?.let {
+                        KikoToast(it, Modifier.align(Alignment.BottomCenter).padding(bottom = barSpace()))
+                    }
+                }
             }
-            // Un salon en cours : sa salle, ou réduit au-dessus des onglets, puis son bilan.
+            // Les feuilles de l'onglet et de ses écrans, par-dessus le rail.
+            with(sheets) { Sheets() }
+            // Un salon en cours : sa salle, ou réduit au-dessus des onglets (ou de la saisie), puis son bilan.
             SalonLayer(session.salon, services.salons, BarSpace)
             NotificationPrimerLayer(session, askSystem)
             CrashReportLayer(session)

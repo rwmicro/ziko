@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,6 +53,7 @@ import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.KikoToggleRow
+import app.kiko.ui.components.kikoFormFrame
 import app.kiko.ui.theme.Kiko
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -130,7 +130,7 @@ fun NotificationPrimer(partnerName: String, onEnable: () -> Unit, onLater: () ->
     val c = Kiko.colors
     Box(modifier.fillMaxSize().background(c.paper).safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.fillMaxSize().widthIn(max = 440.dp).padding(horizontal = 24.dp, vertical = 16.dp),
+            Modifier.fillMaxSize().kikoFormFrame().padding(horizontal = 24.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(0.6f))

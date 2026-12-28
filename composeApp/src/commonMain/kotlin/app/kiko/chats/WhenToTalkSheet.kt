@@ -68,6 +68,7 @@ import app.kiko.ui.components.KikoButtonSize
 import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoMascotNote
+import app.kiko.ui.components.kikoCentered
 import app.kiko.ui.theme.Kiko
 import kotlin.math.roundToInt
 import kotlin.time.ExperimentalTime
@@ -214,6 +215,7 @@ internal fun WhenToTalkSheet(
             .fillMaxSize()
             .background(c.paper)
             .safeDrawingPadding()
+            .kikoCentered()
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

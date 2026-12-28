@@ -175,8 +175,10 @@ set role authenticated;
 select pg_temp.check((public.admin_community_stats() ->> 'nudged_week')::int = 1, 'relance comptée');
 
 \echo 'Statistiques, fidélisation, alertes et rapport du lundi'
-select pg_temp.check((public.admin_stats(current_date - 29, current_date) ->> 'conversations')::int >= 1, 'statistiques : conversations');
-select pg_temp.check((public.admin_stats(current_date - 29, current_date) -> 'funnel' ->> 'verified') is not null, 'statistiques : parcours');
+-- Les statistiques comptent en jours de Paris : après minuit là-bas, la date UTC est encore celle d'hier.
+select (now() at time zone 'Europe/Paris')::date as jour \gset
+select pg_temp.check((public.admin_stats(:'jour'::date - 29, :'jour') ->> 'conversations')::int >= 1, 'statistiques : conversations');
+select pg_temp.check((public.admin_stats(:'jour'::date - 29, :'jour') -> 'funnel' ->> 'verified') is not null, 'statistiques : parcours');
 select pg_temp.refused($$select public.admin_stats(current_date, current_date - 1)$$);
 select pg_temp.check((select count(*) >= 1 from public.admin_cohorts(8)), 'cohortes');
 select pg_temp.check((public.admin_retention() ->> 'live') is not null, 'fidélisation : conversations vivantes');

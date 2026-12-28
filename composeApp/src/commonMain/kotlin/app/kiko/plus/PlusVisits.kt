@@ -54,6 +54,7 @@ import app.kiko.ui.components.KikoEmptyState
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoTag
 import app.kiko.ui.components.KikoTagStyle
+import app.kiko.ui.components.kikoCentered
 import app.kiko.ui.theme.Kiko
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -79,7 +80,7 @@ internal fun ProfileVisitsScreen(
 
     KikoBackHandler(onBack = onBack)
 
-    Column(Modifier.fillMaxSize().background(c.paper).safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize().background(c.paper).safeDrawingPadding().kikoCentered()) {
         // En-tête moderne : bouton retour circulaire + compteur de vues discret
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),

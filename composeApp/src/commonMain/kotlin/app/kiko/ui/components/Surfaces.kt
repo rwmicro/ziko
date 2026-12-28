@@ -120,7 +120,7 @@ fun KikoEmptyState(
 ) {
     val c = Kiko.colors
     Column(
-        modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
+        modifier.kikoCentered(420.dp).padding(horizontal = 20.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -153,15 +153,26 @@ fun KikoSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = Kiko.colors
+    val dialog = LocalSheetIsDialog.current
+    val shape = if (dialog) RoundedCornerShape(32.dp) else RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     Column(
         modifier
             .fillMaxWidth()
-            .background(c.paper, RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
-            .border(1.dp, c.hair, RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
-            .padding(start = 22.dp, end = 22.dp, top = 10.dp, bottom = 28.dp),
+            .background(c.paper, shape)
+            .border(1.dp, c.hair, shape)
+            .padding(start = 22.dp, end = 22.dp, top = if (dialog) 24.dp else 10.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Box(Modifier.align(Alignment.CenterHorizontally).width(44.dp).padding(vertical = 2.dp).size(width = 44.dp, height = 5.dp).background(c.hair, CircleShape))
+        if (!dialog) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .width(44.dp)
+                    .padding(vertical = 2.dp)
+                    .size(width = 44.dp, height = 5.dp)
+                    .background(c.hair, CircleShape),
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = Kiko.type.title, color = c.ink, modifier = Modifier.weight(1f))
             if (counter != null) Text(counter, style = Kiko.type.micro, color = c.mid)

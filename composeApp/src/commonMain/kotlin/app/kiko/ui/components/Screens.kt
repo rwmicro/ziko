@@ -62,6 +62,7 @@ val KikoReadingWidth = 640.dp
 @Composable
 fun KikoFullScreen(
     modifier: Modifier = Modifier,
+    maxWidth: Dp = KikoReadingWidth,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
@@ -72,7 +73,7 @@ fun KikoFullScreen(
             .safeDrawingPadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Box(Modifier.widthIn(max = KikoReadingWidth).fillMaxSize(), content = content)
+        Box(Modifier.widthIn(max = maxWidth).fillMaxSize(), content = content)
     }
 }
 
@@ -108,7 +109,8 @@ fun KikoScrollColumn(
 @Composable
 fun KikoBackHeader(
     title: String?,
-    onBack: () -> Unit,
+    /** null : panneau de droite, il n'y a pas où revenir. */
+    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     close: Boolean = false,
     kicker: String? = null,
@@ -120,11 +122,13 @@ fun KikoBackHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        KikoCircleButton(
-            icon = if (close) KikoIcons.Close else KikoIcons.Back,
-            contentDescription = stringResource(if (close) Res.string.common_close else Res.string.common_back),
-            onClick = onBack,
-        )
+        if (onBack != null) {
+            KikoCircleButton(
+                icon = if (close) KikoIcons.Close else KikoIcons.Back,
+                contentDescription = stringResource(if (close) Res.string.common_close else Res.string.common_back),
+                onClick = onBack,
+            )
+        }
         Column(Modifier.weight(1f)) {
             if (title != null) {
                 Text(

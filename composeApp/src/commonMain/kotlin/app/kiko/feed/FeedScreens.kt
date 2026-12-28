@@ -5,21 +5,35 @@ package app.kiko.feed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,6 +66,7 @@ import app.kiko.resources.feed_empty_message
 import app.kiko.resources.feed_empty_title
 import app.kiko.resources.feed_new_post
 import app.kiko.resources.feed_notes_empty
+import app.kiko.resources.feed_pick_detail
 import app.kiko.resources.feed_tab_notes
 import app.kiko.resources.feed_title
 import app.kiko.resources.feed_welcome
@@ -64,10 +79,14 @@ import app.kiko.ui.components.KikoErrorText
 import app.kiko.ui.components.KikoFab
 import app.kiko.ui.components.KikoFullScreen
 import app.kiko.ui.components.KikoIcons
+import app.kiko.ui.components.KikoMascotNote
+import app.kiko.ui.components.KikoPaneDivider
 import app.kiko.ui.components.KikoPullToRefresh
 import app.kiko.ui.components.KikoReadingWidth
 import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.KikoTopTabs
+import app.kiko.ui.components.LocalKikoWindow
+import app.kiko.ui.components.kikoTabInsets
 import app.kiko.ui.theme.Kiko
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.delay
@@ -95,7 +114,7 @@ internal fun FeedTabScreen(
     bottomPadding: Dp = 0.dp,
     bottomBar: @Composable () -> Unit = {},
     /** Les salons en direct, en haut de « Pour toi » ; null : pas encore ouverts (première discussion). */
-    salonStrip: (@Composable () -> Unit)? = null,
+    salonStrip: (@Composable (stacked: Boolean) -> Unit)? = null,
 ) {
     val c = Kiko.colors
     val scope = rememberCoroutineScope()
@@ -154,184 +173,215 @@ internal fun FeedTabScreen(
         )
     }
 
+    val navigationBar =
+        if (LocalKikoWindow.current.hasRail) {
+            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        } else {
+            0.dp
+        }
     val fabBottom = (if (bottomPadding > 0.dp) KikoBottomBarHeight else 0.dp) + FabGap
-    Box(Modifier.fillMaxSize().background(c.paper)) {
-        KikoPullToRefresh(state.refreshing, vm::refresh, Modifier.fillMaxSize().safeDrawingPadding()) {
-            LazyColumn(
-                Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 8.dp, bottom = fabBottom + FabSize + FabGap),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                item(key = "header") {
-                    Column(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth()) {
-                        Column(
-                            Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Text(
-                                if (firstDay) {
-                                    stringResource(Res.string.feed_welcome, firstName.trim())
-                                } else {
-                                    stringResource(Res.string.feed_title)
-                                },
-                                style = Kiko.type.title.copy(fontSize = 32.sp, lineHeight = 36.sp),
-                                color = c.ink,
-                            )
-                            val labels = FilTab.entries.map { stringResource(it.label) }
-                            KikoTopTabs(
-                                tabs = labels,
-                                selected = labels[state.tab.ordinal],
-                                onSelect = { label ->
-                                    vm.selectTab(FilTab.entries[labels.indexOf(label).coerceAtLeast(0)])
-                                },
-                                sentenceCase = true,
-                            )
-                            if (state.tab == FilTab.ForYou || state.tab == FilTab.Partners) {
-                                LearningLanguageTabs(
-                                    learningLanguage,
-                                    onAdd = { vm.openSheet(FeedSheet.AddLanguage) },
-                                )
-                            }
-                        }
-                    }
-                }
-                state.error?.let { e ->
-                    item(key = "error") {
-                        Column(
-                            Modifier
-                                .widthIn(max = KikoReadingWidth)
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            KikoErrorText(e.text())
-                            KikoButton(
-                                stringResource(Res.string.common_retry),
-                                vm::reload,
-                                size = KikoButtonSize.Small,
-                                style = KikoButtonStyle.White,
-                            )
-                        }
-                    }
-                }
-                if (state.tab == FilTab.Notes) {
-                    val list = state.notes
-                    if (list != null && list.isEmpty()) {
-                        item(key = "notes-empty") {
-                            Box(Modifier.padding(16.dp)) {
-                                KikoEmptyState(
-                                    stringResource(Res.string.feed_tab_notes),
-                                    stringResource(Res.string.feed_notes_empty),
-                                )
-                            }
-                        }
-                    }
-                    items(list.orEmpty(), key = { it.id }) { note ->
-                        Box(
-                            Modifier
-                                .widthIn(max = KikoReadingWidth)
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 7.dp),
-                        ) {
-                            NoteCard(note, Modifier.fillMaxWidth()) { onOpenNote(note.id) }
-                        }
-                    }
-                } else {
-                    val language = LearningTabs.selected(learningLanguage)
-                    if (state.tab == FilTab.ForYou && salonStrip != null) {
-                        item(key = "salon-strip") {
-                            Box(
-                                Modifier
-                                    .widthIn(max = KikoReadingWidth)
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                            ) { salonStrip() }
-                        }
-                    }
-                    if (state.tab == FilTab.ForYou && firstDay) {
-                        item(key = "first-steps") {
-                            Box(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth().padding(16.dp)) {
-                                FirstSteps(
-                                    hasPartner = hasPartner,
-                                    posted = (state.stats?.posts ?: 0) > 0,
-                                    onGreet = onFindPartners,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
-                    }
-                    val list =
-                        if (state.tab == FilTab.ForYou || state.tab == FilTab.Partners) {
-                            state.posts?.filter { it.language == language }
-                        } else {
-                            state.posts
-                        }
-                    if (list == null && state.error == null) {
-                        items(3, key = { "skeleton-$it" }) {
+    @Composable
+    fun Thread(start: Post) {
+        val post = state.posts?.firstOrNull { it.id == start.id } ?: start
+        PostThread(
+            post = post,
+            feed = feed,
+            reloadKey = state.threadReload,
+            onBack = vm::closePost,
+            onCountChange = { n -> vm.updateCommentCount(post.id, n) },
+            onReport = { vm.openSheet(FeedSheet.ReportComment(post, it)) },
+        ) { PostCard(post, inThread = true) }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize().background(c.paper)) {
+        // Tablette couchée : le fil d'un côté, les commentaires (ou les salons en direct) de l'autre.
+        val wide = maxWidth >= SidePaneFrom
+        Row(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                KikoPullToRefresh(state.refreshing, vm::refresh, Modifier.fillMaxSize().kikoTabInsets()) {
+                    LazyColumn(
+                        Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            top = 8.dp,
+                            bottom = fabBottom + FabSize + FabGap + navigationBar,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        item(key = "header") {
                             Column(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth()) {
-                                FeedSkeletonPost()
-                                HorizontalDivider(color = c.hair, thickness = 0.75.dp)
+                                Column(
+                                    Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                                ) {
+                                    Text(
+                                        if (firstDay) {
+                                            stringResource(Res.string.feed_welcome, firstName.trim())
+                                        } else {
+                                            stringResource(Res.string.feed_title)
+                                        },
+                                        style = Kiko.type.title.copy(fontSize = 32.sp, lineHeight = 36.sp),
+                                        color = c.ink,
+                                    )
+                                    val labels = FilTab.entries.map { stringResource(it.label) }
+                                    KikoTopTabs(
+                                        tabs = labels,
+                                        selected = labels[state.tab.ordinal],
+                                        onSelect = { label ->
+                                            vm.selectTab(FilTab.entries[labels.indexOf(label).coerceAtLeast(0)])
+                                        },
+                                        sentenceCase = true,
+                                    )
+                                    if (state.tab == FilTab.ForYou || state.tab == FilTab.Partners) {
+                                        LearningLanguageTabs(
+                                            learningLanguage,
+                                            onAdd = { vm.openSheet(FeedSheet.AddLanguage) },
+                                        )
+                                    }
+                                }
                             }
                         }
-                    }
-                    val nothing = list?.isEmpty() == true && state.error == null
-                    if (nothing && !firstDay) {
-                        item(key = "feed-empty") {
-                            Box(Modifier.padding(24.dp)) {
-                                KikoEmptyState(
-                                    stringResource(Res.string.feed_empty_title),
-                                    stringResource(Res.string.feed_empty_message),
-                                    action = stringResource(Res.string.feed_new_post),
-                                    onAction = { onNewPost(null) },
-                                )
+                        state.error?.let { e ->
+                            item(key = "error") {
+                                Column(
+                                    Modifier
+                                        .widthIn(max = KikoReadingWidth)
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    KikoErrorText(e.text())
+                                    KikoButton(
+                                        stringResource(Res.string.common_retry),
+                                        vm::reload,
+                                        size = KikoButtonSize.Small,
+                                        style = KikoButtonStyle.White,
+                                    )
+                                }
                             }
                         }
-                    }
-                    items(list.orEmpty(), key = { it.id }) { post ->
-                        Column(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth()) {
-                            PostCard(post, inThread = false)
-                            HorizontalDivider(color = c.hair, thickness = 0.75.dp)
+                        if (state.tab == FilTab.Notes) {
+                            val list = state.notes
+                            if (list != null && list.isEmpty()) {
+                                item(key = "notes-empty") {
+                                    Box(Modifier.padding(16.dp)) {
+                                        KikoEmptyState(
+                                            stringResource(Res.string.feed_tab_notes),
+                                            stringResource(Res.string.feed_notes_empty),
+                                        )
+                                    }
+                                }
+                            }
+                            items(list.orEmpty(), key = { it.id }) { note ->
+                                Box(
+                                    Modifier
+                                        .widthIn(max = KikoReadingWidth)
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 7.dp),
+                                ) {
+                                    NoteCard(note, Modifier.fillMaxWidth()) { onOpenNote(note.id) }
+                                }
+                            }
+                        } else {
+                            val language = LearningTabs.selected(learningLanguage)
+                            if (state.tab == FilTab.ForYou && salonStrip != null && !wide) {
+                                item(key = "salon-strip") {
+                                    Box(
+                                        Modifier
+                                            .widthIn(max = KikoReadingWidth)
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    ) { salonStrip(false) }
+                                }
+                            }
+                            if (state.tab == FilTab.ForYou && firstDay) {
+                                item(key = "first-steps") {
+                                    Box(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth().padding(16.dp)) {
+                                        FirstSteps(
+                                            hasPartner = hasPartner,
+                                            posted = (state.stats?.posts ?: 0) > 0,
+                                            onGreet = onFindPartners,
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    }
+                                }
+                            }
+                            val list =
+                                if (state.tab == FilTab.ForYou || state.tab == FilTab.Partners) {
+                                    state.posts?.filter { it.language == language }
+                                } else {
+                                    state.posts
+                                }
+                            if (list == null && state.error == null) {
+                                items(3, key = { "skeleton-$it" }) {
+                                    Column(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth()) {
+                                        FeedSkeletonPost()
+                                        HorizontalDivider(color = c.hair, thickness = 0.75.dp)
+                                    }
+                                }
+                            }
+                            val nothing = list?.isEmpty() == true && state.error == null
+                            if (nothing && !firstDay) {
+                                item(key = "feed-empty") {
+                                    Box(Modifier.padding(24.dp)) {
+                                        KikoEmptyState(
+                                            stringResource(Res.string.feed_empty_title),
+                                            stringResource(Res.string.feed_empty_message),
+                                            action = stringResource(Res.string.feed_new_post),
+                                            onAction = { onNewPost(null) },
+                                        )
+                                    }
+                                }
+                            }
+                            items(list.orEmpty(), key = { it.id }) { post ->
+                                Column(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth()) {
+                                    PostCard(post, inThread = false)
+                                    HorizontalDivider(color = c.hair, thickness = 0.75.dp)
+                                }
+                            }
                         }
                     }
                 }
+
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .safeDrawingPadding()
+                        .padding(end = 20.dp, bottom = fabBottom),
+                ) {
+                    KikoFab(
+                        KikoIcons.Pencil,
+                        stringResource(Res.string.feed_new_post),
+                        { onNewPost(null) },
+                        Modifier.align(Alignment.BottomEnd),
+                        size = DpSize(FabSize, FabSize),
+                    )
+                }
+
+                bottomBar()
+
+                state.toast?.let {
+                    KikoToast(
+                        it.text(),
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = fabBottom + FabSize + 8.dp),
+                    )
+                }
+            }
+            if (wide) {
+                KikoPaneDivider()
+                Box(
+                    Modifier
+                        .width(SidePaneWidth)
+                        .fillMaxHeight()
+                        .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+                        .safeDrawingPadding(),
+                ) {
+                    val opened = state.opened
+                    if (opened != null) key(opened.id) { Thread(opened) } else FeedSide(salonStrip)
+                }
             }
         }
-
-        Box(
-            Modifier
-                .fillMaxSize()
-                .safeDrawingPadding()
-                .padding(end = 20.dp, bottom = fabBottom),
-        ) {
-            KikoFab(
-                KikoIcons.Pencil,
-                stringResource(Res.string.feed_new_post),
-                { onNewPost(null) },
-                Modifier.align(Alignment.BottomEnd),
-                size = DpSize(FabSize, FabSize),
-            )
-        }
-
-        bottomBar()
-
-        state.opened?.let { start ->
-            val post = state.posts?.firstOrNull { it.id == start.id } ?: start
-            KikoFullScreen {
-                PostThread(
-                    post = post,
-                    feed = feed,
-                    reloadKey = state.threadReload,
-                    onBack = vm::closePost,
-                    onCountChange = { n -> vm.updateCommentCount(post.id, n) },
-                    onReport = { vm.openSheet(FeedSheet.ReportComment(post, it)) },
-                ) { PostCard(post, inThread = true) }
-            }
-        }
-
-        state.toast?.let {
-            KikoToast(it.text(), Modifier.align(Alignment.BottomCenter).padding(bottom = fabBottom + FabSize + 8.dp))
-        }
+        if (!wide) state.opened?.let { KikoFullScreen { Thread(it) } }
 
         state.sheet?.let { open ->
             SheetOverlay(onDismiss = vm::closeSheet) {
@@ -380,6 +430,22 @@ internal fun FeedTabScreen(
         }
     }
 }
+
+/** Le panneau de droite tant qu'aucune publication n'est ouverte : les salons, et à quoi il sert. */
+@Composable
+private fun FeedSide(salonStrip: (@Composable (stacked: Boolean) -> Unit)?) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
+    ) {
+        salonStrip?.invoke(true)
+        KikoMascotNote(stringResource(Res.string.feed_pick_detail))
+    }
+}
+
+/** Fil de 640 dp au plus et panneau : en dessous, les deux seraient à l'étroit. */
+private val SidePaneFrom = 960.dp
+private val SidePaneWidth = 420.dp
 
 private val FabSize = 56.dp
 private val FabGap = 16.dp

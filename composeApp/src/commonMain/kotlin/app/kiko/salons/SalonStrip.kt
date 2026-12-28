@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,6 +59,8 @@ internal fun SalonStrip(
     modifier: Modifier = Modifier,
     /** La langue choisie dans les onglets du Fil : seuls ses salons s'affichent. */
     language: String? = null,
+    /** Les uns sous les autres, dans le panneau de la tablette ; sinon une rangée qui défile. */
+    stacked: Boolean = false,
 ) {
     var all by remember(service) { mutableStateOf<List<SalonSummary>>(emptyList()) }
     val live = if (language == null) all else all.filter { it.language == language }
@@ -87,6 +90,12 @@ internal fun SalonStrip(
             KikoCard(onClick = onSeeAll, contentPadding = PaddingValues(14.dp)) {
                 Text(stringResource(Res.string.salon_strip_empty), style = Kiko.type.caption, color = c.mid)
             }
+        } else if (stacked) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                live.take(MAX_STACKED).forEach { s ->
+                    key(s.id) { LiveCard(s, { onListen(s) }, titleLines = 2) }
+                }
+            }
         } else {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(live, key = { it.id }) { s ->
@@ -100,17 +109,21 @@ internal fun SalonStrip(
 
 /** Une carte de salon en direct : drapeau, badge Direct, titre, pile d'avatars superposés et bouton lecture. */
 @Composable
-private fun LiveCard(s: SalonSummary, onListen: () -> Unit, modifier: Modifier = Modifier) {
+private fun LiveCard(s: SalonSummary, onListen: () -> Unit, modifier: Modifier = Modifier, titleLines: Int = 1) {
     val c = Kiko.colors
     val look = s.kind.look()
     val listen = stringResource(Res.string.salon_listen)
     KikoCard(
-        modifier.height(LiveCardHeight),
+        // Sur deux lignes, le titre donne sa hauteur à la carte.
+        if (titleLines == 1) modifier.height(LiveCardHeight) else modifier,
         onClick = onListen,
         color = look.face,
         contentPadding = PaddingValues(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),
     ) {
-        Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            if (titleLines == 1) Modifier.fillMaxHeight() else Modifier,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -133,7 +146,7 @@ private fun LiveCard(s: SalonSummary, onListen: () -> Unit, modifier: Modifier =
                     s.title,
                     style = Kiko.type.bodyStrong,
                     color = c.ink,
-                    maxLines = 1,
+                    maxLines = titleLines,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (s.faces.isNotEmpty()) {
@@ -167,6 +180,8 @@ private fun LiveCard(s: SalonSummary, onListen: () -> Unit, modifier: Modifier =
     }
 }
 
+/** Au-delà, « Tout voir ». */
+private const val MAX_STACKED = 4
 private val LiveCardHeight = 96.dp
 private val PlaySize = 44.dp
 

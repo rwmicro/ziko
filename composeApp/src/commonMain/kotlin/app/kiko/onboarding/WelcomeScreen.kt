@@ -17,13 +17,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,12 +34,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -59,6 +61,10 @@ import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoFlag
 import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoMascot
+import app.kiko.ui.components.KikoTwoColumnsMax
+import app.kiko.ui.components.LocalKikoWindow
+import app.kiko.ui.components.kikoCentered
+import app.kiko.ui.components.kikoFormFrame
 import app.kiko.ui.components.relief
 import app.kiko.ui.components.breathing
 import app.kiko.ui.theme.Kiko
@@ -89,53 +95,47 @@ fun WelcomeScreen(
     val pair = Languages.beta.take(2).let { if (swapped) it.reversed() else it }
     val greeting = if (swapped) "Halo ! Salut !" else "Salut ! Halo !"
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .padding(horizontal = 22.dp)
-            .padding(top = 14.dp, bottom = 22.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Column(
-            Modifier.weight(1f).widthIn(max = 440.dp).verticalScroll(rememberScrollState()),
+    @Composable
+    fun Logo() {
+        Text(
+            "ZIKO",
+            style = Kiko.type.button.copy(fontSize = 18.sp, letterSpacing = 0.14.em, fontWeight = FontWeight.Black),
+            color = c.primary,
+            modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { devTools = !devTools }),
+        )
+    }
+
+    @Composable
+    fun Words() {
+        Text(
+            buildAnnotatedString {
+                append(stringResource(Res.string.welcome_headline_start))
+                withStyle(SpanStyle(color = c.primary)) { append(stringResource(Res.string.welcome_headline_end)) }
+            },
+            style = Kiko.type.display.copy(fontSize = 31.sp),
+            color = c.ink,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Text(
+            stringResource(Res.string.welcome_lead),
+            style = Kiko.type.body,
+            color = c.mid,
+            modifier = Modifier.padding(top = 10.dp),
+        )
+        Row(
+            Modifier.padding(top = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                "ZIKO",
-                style = Kiko.type.button.copy(fontSize = 18.sp, letterSpacing = 0.14.em, fontWeight = FontWeight.Black),
-                color = c.primary,
-                modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { devTools = !devTools }),
-            )
-            WelcomeHero(greeting, Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp, bottom = 6.dp))
-            Text(
-                buildAnnotatedString {
-                    append(stringResource(Res.string.welcome_headline_start))
-                    withStyle(SpanStyle(color = c.primary)) { append(stringResource(Res.string.welcome_headline_end)) }
-                },
-                style = Kiko.type.display.copy(fontSize = 31.sp),
-                color = c.ink,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            Text(
-                stringResource(Res.string.welcome_lead),
-                style = Kiko.type.body,
-                color = c.mid,
-                modifier = Modifier.padding(top = 10.dp),
-            )
-            Row(
-                Modifier.padding(top = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                LanguageChip(pair[0])
-                SwapButton(swapped) { swapped = !swapped }
-                LanguageChip(pair[1])
-            }
+            LanguageChip(pair[0])
+            SwapButton(swapped) { swapped = !swapped }
+            LanguageChip(pair[1])
         }
-        Column(
-            Modifier.fillMaxWidth().widthIn(max = 440.dp).padding(top = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+    }
+
+    @Composable
+    fun Actions(modifier: Modifier) {
+        Column(modifier.padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             KikoButton(
                 stringResource(Res.string.welcome_start),
                 { onStart(pair[0].code) },
@@ -162,6 +162,39 @@ fun WelcomeScreen(
             }
         }
     }
+
+    val screen = Modifier.fillMaxSize().safeDrawingPadding()
+    if (LocalKikoWindow.current.isLandscapeTablet) {
+        // Tablette couchée : la mascotte d'un côté, le texte et les boutons de l'autre.
+        Row(
+            screen.kikoCentered(KikoTwoColumnsMax).padding(horizontal = 40.dp, vertical = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(48.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { WelcomeHero(greeting, scale = 1.9f) }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                Logo()
+                Words()
+                Actions(Modifier.fillMaxWidth().padding(top = 28.dp))
+            }
+        }
+    } else {
+        val tablet = LocalKikoWindow.current.isTablet
+        Column(
+            screen.kikoFormFrame().padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 22.dp),
+        ) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                Logo()
+                WelcomeHero(
+                    greeting,
+                    Modifier.align(Alignment.CenterHorizontally).padding(top = 26.dp, bottom = 6.dp),
+                    scale = if (tablet) 1.4f else 1f,
+                )
+                Words()
+            }
+            Actions(Modifier.fillMaxWidth())
+        }
+    }
 }
 
 /** La mascotte sur son soleil, qui se balance, avec sa bulle « Salut ! Halo ! ». */
@@ -169,10 +202,19 @@ fun WelcomeScreen(
 private fun WelcomeHero(
     greeting: String,
     modifier: Modifier = Modifier,
+    /** Agrandit tout le dessin d'un bloc, bulle comprise. */
+    scale: Float = 1f,
 ) {
+    val density = LocalDensity.current
+    val scaled = remember(density, scale) { Density(density.density * scale, density.fontScale) }
+    Box(modifier) { CompositionLocalProvider(LocalDensity provides scaled) { HeroDrawing(greeting) } }
+}
+
+@Composable
+private fun HeroDrawing(greeting: String) {
     val c = Kiko.colors
     val t by breathing(0f, 1f, 1500)
-    Box(modifier.size(width = 210.dp, height = 190.dp)) {
+    Box(Modifier.size(width = 210.dp, height = 190.dp)) {
         Box(
             Modifier
                 .offset(x = 15.dp, y = 10.dp)

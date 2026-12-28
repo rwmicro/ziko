@@ -39,6 +39,7 @@ import app.kiko.plus.StoreSubscriptionService
 import app.kiko.plus.SubscriptionService
 import app.kiko.ui.catalog.DesignCatalog
 import app.kiko.ui.components.KikoMascot
+import app.kiko.ui.components.ProvideKikoWindow
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoTheme
 import io.github.jan.supabase.SupabaseClient
@@ -48,6 +49,12 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+
+/** Le thème et la taille de la fenêtre, lus par tous les écrans. */
+@Composable
+private fun KikoApp(content: @Composable () -> Unit) {
+    KikoTheme { ProvideKikoWindow(content) }
+}
 
 @OptIn(ExperimentalTime::class)
 @Composable
@@ -81,7 +88,7 @@ fun App() {
         }
     }
 
-    KikoTheme {
+    KikoApp {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             when (val current = screen) {
                 Screen.Loading ->

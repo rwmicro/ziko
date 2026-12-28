@@ -28,6 +28,7 @@ import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.KikoTagData
 import app.kiko.ui.components.KikoTagStyle
 import app.kiko.ui.components.KikoTimeOfDay
+import app.kiko.ui.components.kikoSelectedRow
 import app.kiko.ui.theme.Kiko
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -36,7 +37,13 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Une ligne : le drapeau du pays, la ville et le niveau, puis les intérêts communs en vert. */
 @Composable
-internal fun PartnerItem(partner: Partner, now: Instant, onOpen: (Partner) -> Unit, onGreet: (Partner) -> Unit) {
+internal fun PartnerItem(
+    partner: Partner,
+    now: Instant,
+    onOpen: (Partner) -> Unit,
+    onGreet: (Partner) -> Unit,
+    selected: Boolean = false,
+) {
     val clock = localClock(partner.timeZone, now)
     KikoPartnerRow(
         name = partner.firstName,
@@ -54,6 +61,7 @@ internal fun PartnerItem(partner: Partner, now: Instant, onOpen: (Partner) -> Un
         onClick = { onOpen(partner) },
         onWave = { onGreet(partner) },
         avatarPath = partner.avatarPath,
+        modifier = kikoSelectedRow(selected),
     )
 }
 
