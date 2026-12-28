@@ -10,10 +10,12 @@ Le workflow `.github/workflows/release-mobile.yml` construit, signe et envoie le
 Le job de production attend ton approbation (environnement GitHub `production`, « Required reviewers »).
 Tant que les secrets d'un store manquent, son job est simplement sauté.
 
-> **Identifiant définitif : `app.ziko`** (dans `androidApp/build.gradle.kts` et `iosApp/project.yml`).
-> Il ne peut plus changer une fois l'app créée sur les stores. Les packages Kotlin gardent `app.kiko` :
+> **Identifiants définitifs : `com.nirmata.ziko` sur Android** (`androidApp/build.gradle.kts`) **et `app.ziko` sur iOS**
+> (`iosApp/project.yml`). Ils ne peuvent plus changer une fois l'app créée sur les stores. Les packages Kotlin gardent `app.kiko` :
 > c'est interne et invisible pour les stores. Lien de retour des connexions Apple et Google : `ziko://login`,
 > à ajouter dans Supabase (Authentication > URL Configuration > Redirect URLs).
+> Mot de passe oublié : l'app demande un code. Dans Authentication > Emails > **Reset password**, coller
+> `supabase/templates/recovery.html` (le modèle doit contenir `{{ .Token }}`, sinon l'e-mail n'a qu'un lien).
 
 ## Mise en place, une fois
 
@@ -28,7 +30,11 @@ Tant que les secrets d'un store manquent, son job est simplement sauté.
 5. Dans GitHub (Settings > Environments), pour `staging` **et** `production` :
    - secrets `ANDROID_UPLOAD_KEYSTORE_BASE64` (`base64 -i upload.jks`), `ANDROID_UPLOAD_KEYSTORE_PASSWORD`,
      `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD`, `PLAY_SERVICE_ACCOUNT_JSON` ;
-   - variable `ANDROID_PACKAGE_NAME` (l'identifiant de l'app).
+   - variable `ANDROID_PACKAGE_NAME` (l'identifiant de l'app) ;
+   - variables `FIREBASE_APP_ID`, `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_SENDER_ID`, sauf si
+     `androidApp/firebase.properties` est rempli. Sans Firebase, ni notifications ni sonnerie d'appel :
+     la publication en production est refusée ;
+   - variable `GOOGLE_WEB_CLIENT_ID` (facultative) : fenêtre Google native au lieu du navigateur.
 6. Ranger `upload.jks` et ses mots de passe dans un gestionnaire de mots de passe, puis l'effacer du poste.
    Perdue, la clé d'envoi se remplace via le support Play ; la clé finale reste chez Google.
 

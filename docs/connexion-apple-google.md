@@ -39,11 +39,11 @@ par le ménage de nuit (voir `20261121010000_privacy.sql`).
 
 ### Google Cloud (console.cloud.google.com > API et services > Identifiants)
 
-1. Écran de consentement OAuth : nom « Kiko », portées `openid` et `email` seulement.
+1. Écran de consentement OAuth : nom « Ziko », portées `openid` et `email` seulement.
 2. ID client **Application Web** : URI de redirection autorisée
    `https://<projet>.supabase.co/auth/v1/callback`. Son ID va dans `kiko.googleWebClientId`
-   (gradle.properties pour le test, `-Pkiko.googleWebClientId=…` en production). Ce n'est pas un secret.
-3. ID client **Android** : paquet `app.ziko`, empreinte SHA-1 de la clé de signature
+   (gradle.properties en local, variable `GOOGLE_WEB_CLIENT_ID` de chaque environnement GitHub pour la publication). Ce n'est pas un secret.
+3. ID client **Android** : paquet `com.nirmata.ziko`, empreinte SHA-1 de la clé de signature
    (debug : `./gradlew :androidApp:signingReport` ; production : celle de Google Play > Intégrité de l'app).
    Sans lui, la fenêtre native Google répond « aucun identifiant ».
 
@@ -64,7 +64,15 @@ L'app iOS déclare déjà la capacité (`com.apple.developer.applesignin` dans `
 - Une erreur « Cette méthode de connexion n'est pas encore activée » veut dire que le fournisseur
   n'est pas activé dans Supabase.
 
-## À faire ensuite
+## Suppression de compte et Apple
 
-- Suppression de compte : Apple demande de révoquer le jeton Apple quand la personne supprime son compte
-  (règle 5.1.1(v)). À ajouter dans la fonction Edge `delete-account`.
+Apple demande de révoquer son autorisation quand la personne supprime son compte (règle 5.1.1(v)). Sur iPhone, l'app
+rouvre la fenêtre d'Apple au moment de supprimer et envoie le code reçu à `delete-account`, qui l'échange puis révoque
+le jeton : rien n'est gardé dans la base. Si la fenêtre est fermée, un deuxième appui supprime sans révoquer.
+
+À poser dans les secrets des fonctions Edge : `APPLE_SIGNIN_KEY` (contenu du `.p8` de l'étape 3 ci-dessus),
+`APPLE_SIGNIN_KEY_ID` et `APNS_TEAM_ID`. Sans eux, le compte est supprimé mais l'accès reste listé chez Apple
+(message « apple token not revoked » dans les journaux).
+
+Limite : sur Android et sur le web, la révocation n'est pas faite. La personne peut retirer Ziko dans les réglages
+de son compte Apple.
