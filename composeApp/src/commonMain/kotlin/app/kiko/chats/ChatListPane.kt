@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
@@ -51,6 +50,7 @@ import app.kiko.ui.components.KikoSearchField
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.KikoSkeletonRows
 import app.kiko.ui.components.kikoSelectedRow
+import app.kiko.ui.components.kikoTabInsets
 import app.kiko.ui.theme.Kiko
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -86,7 +86,7 @@ internal fun ChatList(
         else -> names.getValue(f)
     }
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxSize().kikoTabInsets().padding(horizontal = 20.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,

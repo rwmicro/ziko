@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -27,9 +28,14 @@ import kotlinx.coroutines.launch
 /** Hauteur réservée sous le contenu pour la barre d'onglets flottante. */
 internal val BarSpace = 100.dp
 
-/** Avec le rail, rien ne flotte en bas : une simple marge suffit. */
+/** Avec le rail, rien ne flotte en bas : une simple marge suffit, plus la barre de gestes. */
 @Composable
-internal fun barSpace(): Dp = if (LocalKikoWindow.current.hasRail) 24.dp else BarSpace
+internal fun barSpace(): Dp =
+    if (LocalKikoWindow.current.hasRail) {
+        24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    } else {
+        BarSpace
+    }
 
 /** Le contenu de l'onglet choisi. Partenaires, Discussions et Fil dessinent la barre eux-mêmes, sous leurs feuilles. */
 @Composable
@@ -133,12 +139,13 @@ private fun FeedTab(session: MainSession, nav: MainNavigator, bar: @Composable (
         onFindPartners = { nav.selectTab(TAB_PARTNERS) },
         bottomBar = bar,
         salonStrip = if (session.unlocked) {
-            {
+            { stacked ->
                 SalonStrip(
                     services.salons,
                     onListen = { session.salon.join(it.id) },
                     onSeeAll = { nav.push(Route.Salons) },
                     language = LearningTabs.selected(session.learning),
+                    stacked = stacked,
                 )
             }
         } else {

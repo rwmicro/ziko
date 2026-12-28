@@ -1296,7 +1296,6 @@
     <string name="chats_pick_detail">Elle s'ouvrira ici.</string>
     <string name="partners_pick">Choisis une personne</string>
     <string name="partners_pick_detail">Sa fiche s'affiche ici, à côté de la liste.</string>
-    <string name="feed_pick">Lis les commentaires ici</string>
     <string name="feed_pick_detail">Touche une publication : ses commentaires s'ouvrent à côté du fil.</string>
     <string name="unlock_title">D'autres choses t'attendent</string>
     <string name="unlock_message">Les salons, les défis et ton parcours s'ouvrent dès ta première discussion.</string>

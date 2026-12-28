@@ -14,11 +14,15 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
@@ -69,6 +73,19 @@ fun ProvideKikoWindow(content: @Composable () -> Unit) {
 /** Colonne centrée, bornée à [max] : à poser après le fond, qui reste sur toute la largeur. */
 fun Modifier.kikoCentered(max: Dp = KikoReadingWidth): Modifier =
     fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = max).fillMaxWidth()
+
+/**
+ * Marges système d'un onglet qui défile. Avec le rail, rien ne flotte en bas : le contenu passe sous la
+ * barre de gestes au lieu de s'arrêter net au-dessus, et la liste ajoute la marge à sa fin.
+ */
+@Composable
+fun Modifier.kikoTabInsets(): Modifier =
+    if (LocalKikoWindow.current.hasRail) {
+        val sides = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+        windowInsetsPadding(sides.union(WindowInsets.ime))
+    } else {
+        safeDrawingPadding()
+    }
 
 /**
  * Cadre des écrans à étapes (connexion, inscription). Sur tablette, un bloc centré dans les deux sens :

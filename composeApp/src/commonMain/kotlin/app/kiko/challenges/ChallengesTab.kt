@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -80,6 +79,7 @@ import app.kiko.ui.components.KikoTwoColumnsWidth
 import app.kiko.ui.components.guarded
 import app.kiko.feed.DailyQuestions
 import app.kiko.ui.components.kikoCentered
+import app.kiko.ui.components.kikoTabInsets
 import app.kiko.ui.theme.Kiko
 import org.jetbrains.compose.resources.stringResource
 
@@ -107,7 +107,7 @@ internal fun ChallengesTab(
     var error by remember { mutableStateOf<UiText?>(null) }
     LaunchedEffect(refreshKey) { duo = guarded({ error = it }) { profile.duo() } ?: duo }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(c.paper).safeDrawingPadding()) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(c.paper).kikoTabInsets()) {
         val main = duo?.main
         // Sans série en cours, il n'y a de quoi remplir qu'une colonne.
         val wide = maxWidth >= KikoTwoColumnsWidth && main != null

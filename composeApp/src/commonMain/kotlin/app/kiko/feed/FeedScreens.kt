@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -64,7 +66,6 @@ import app.kiko.resources.feed_empty_message
 import app.kiko.resources.feed_empty_title
 import app.kiko.resources.feed_new_post
 import app.kiko.resources.feed_notes_empty
-import app.kiko.resources.feed_pick
 import app.kiko.resources.feed_pick_detail
 import app.kiko.resources.feed_tab_notes
 import app.kiko.resources.feed_title
@@ -78,11 +79,14 @@ import app.kiko.ui.components.KikoErrorText
 import app.kiko.ui.components.KikoFab
 import app.kiko.ui.components.KikoFullScreen
 import app.kiko.ui.components.KikoIcons
+import app.kiko.ui.components.KikoMascotNote
 import app.kiko.ui.components.KikoPaneDivider
 import app.kiko.ui.components.KikoPullToRefresh
 import app.kiko.ui.components.KikoReadingWidth
 import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.KikoTopTabs
+import app.kiko.ui.components.LocalKikoWindow
+import app.kiko.ui.components.kikoTabInsets
 import app.kiko.ui.theme.Kiko
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.delay
@@ -110,7 +114,7 @@ internal fun FeedTabScreen(
     bottomPadding: Dp = 0.dp,
     bottomBar: @Composable () -> Unit = {},
     /** Les salons en direct, en haut de « Pour toi » ; null : pas encore ouverts (première discussion). */
-    salonStrip: (@Composable () -> Unit)? = null,
+    salonStrip: (@Composable (stacked: Boolean) -> Unit)? = null,
 ) {
     val c = Kiko.colors
     val scope = rememberCoroutineScope()
@@ -169,6 +173,12 @@ internal fun FeedTabScreen(
         )
     }
 
+    val navigationBar =
+        if (LocalKikoWindow.current.hasRail) {
+            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        } else {
+            0.dp
+        }
     val fabBottom = (if (bottomPadding > 0.dp) KikoBottomBarHeight else 0.dp) + FabGap
     @Composable
     fun Thread(start: Post) {
@@ -188,10 +198,13 @@ internal fun FeedTabScreen(
         val wide = maxWidth >= SidePaneFrom
         Row(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                KikoPullToRefresh(state.refreshing, vm::refresh, Modifier.fillMaxSize().safeDrawingPadding()) {
+                KikoPullToRefresh(state.refreshing, vm::refresh, Modifier.fillMaxSize().kikoTabInsets()) {
                     LazyColumn(
                         Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(top = 8.dp, bottom = fabBottom + FabSize + FabGap),
+                        contentPadding = PaddingValues(
+                            top = 8.dp,
+                            bottom = fabBottom + FabSize + FabGap + navigationBar,
+                        ),
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -278,7 +291,7 @@ internal fun FeedTabScreen(
                                             .widthIn(max = KikoReadingWidth)
                                             .fillMaxWidth()
                                             .padding(horizontal = 16.dp, vertical = 6.dp),
-                                    ) { salonStrip() }
+                                    ) { salonStrip(false) }
                                 }
                             }
                             if (state.tab == FilTab.ForYou && firstDay) {
@@ -420,13 +433,13 @@ internal fun FeedTabScreen(
 
 /** Le panneau de droite tant qu'aucune publication n'est ouverte : les salons, et à quoi il sert. */
 @Composable
-private fun FeedSide(salonStrip: (@Composable () -> Unit)?) {
+private fun FeedSide(salonStrip: (@Composable (stacked: Boolean) -> Unit)?) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        salonStrip?.invoke()
-        KikoEmptyState(stringResource(Res.string.feed_pick), stringResource(Res.string.feed_pick_detail))
+        salonStrip?.invoke(true)
+        KikoMascotNote(stringResource(Res.string.feed_pick_detail))
     }
 }
 

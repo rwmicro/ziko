@@ -17,6 +17,7 @@ Une seule app pour téléphone et tablette. La mise en page suit la **place disp
 - Une page simple : `KikoFullScreen`, déjà centrée et bornée.
 - Un formulaire à étapes : `Modifier.kikoFormFrame()`.
 - Une liste et son détail : `KikoTwoPane`. Le détail reste au même endroit dans l'arbre : tourner l'appareil ne perd ni brouillon ni position. À deux panneaux, le détail n'a pas de bouton retour.
+- Un onglet qui défile : `Modifier.kikoTabInsets()` et `barSpace()` en bas, pour passer sous la barre de gestes.
 - Une feuille : `SheetOverlay`, qui choisit seule entre le bas et le centre.
 - Une saisie à ne pas perdre : ajouter sa route à `hidesRail` (`main/Routes.kt`), pour qu'un appui sur le rail ne la ferme pas.
 

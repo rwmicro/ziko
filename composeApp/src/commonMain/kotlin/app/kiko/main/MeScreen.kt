@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -90,6 +89,7 @@ import app.kiko.ui.components.KikoTwoColumnsMax
 import app.kiko.ui.components.KikoTwoColumnsWidth
 import app.kiko.ui.components.guarded
 import app.kiko.ui.components.kikoCentered
+import app.kiko.ui.components.kikoTabInsets
 import app.kiko.ui.components.relief
 import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.theme.Kiko
@@ -218,7 +218,7 @@ private fun MeColumn(
     bottomPadding: Dp,
     content: @Composable (wide: Boolean) -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+    BoxWithConstraints(Modifier.fillMaxSize().kikoTabInsets()) {
         val wide = maxWidth >= KikoTwoColumnsWidth
         Column(
             Modifier

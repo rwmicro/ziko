@@ -110,6 +110,7 @@ import app.kiko.ui.components.KikoTwoPane
 import app.kiko.ui.components.KikoTwoPaneWidth
 import app.kiko.ui.components.KikoVerifiedBadge
 import app.kiko.ui.components.kikoCentered
+import app.kiko.ui.components.kikoTabInsets
 import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.theme.Kiko
 import kotlin.time.Clock
@@ -300,7 +301,7 @@ private fun PartnerList(
     val handle = parseHandle(query)
     val now = Clock.System.now()
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp)) {
+    Column(Modifier.fillMaxSize().kikoTabInsets().padding(horizontal = 20.dp)) {
         // Maquette 10 : l'icône de filtre seule en haut à droite, au-dessus du titre.
         Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.CenterEnd) {
             Box(
