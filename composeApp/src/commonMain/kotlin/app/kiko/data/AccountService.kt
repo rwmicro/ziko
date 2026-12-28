@@ -18,9 +18,11 @@ import app.kiko.resources.err_rate_limit
 import app.kiko.resources.err_sign_in_failed
 import app.kiko.resources.err_sign_in_with_failed
 import app.kiko.resources.err_token_unverified
+import app.kiko.resources.err_too_many_exports
 import app.kiko.resources.err_unknown
 import app.kiko.resources.err_weak_password
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.SignOutScope
 import io.github.jan.supabase.auth.auth
@@ -36,7 +38,9 @@ import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.storage.storage
+import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpMethod
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -130,6 +134,9 @@ interface AccountService {
 
     /** Enregistre le nouveau mot de passe, une fois le code vérifié. */
     suspend fun setNewPassword(password: String): SignedInUser
+
+    /** Les connexions Apple et Google activées sur le serveur ; null si on n'a pas pu le savoir (hors ligne). */
+    suspend fun socialProviders(): Set<SocialProvider>?
 
     /** Connexion avec le jeton d'identité rendu par la fenêtre native d'Apple ou de Google. */
     suspend fun signInWithIdToken(provider: SocialProvider, idToken: String, rawNonce: String?): SignedInUser
@@ -259,6 +266,19 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
         currentUser() ?: throw AccountException(Res.string.err_sign_in_failed)
     }
 
+    private var knownProviders: Set<SocialProvider>? = null
+
+    @OptIn(SupabaseInternal::class)
+    @Suppress("TooGenericExceptionCaught") // réseau coupé ou réponse inattendue : même issue, on réessaiera
+    override suspend fun socialProviders(): Set<SocialProvider>? = knownProviders ?: try {
+        val answer = client.httpClient.request("${client.supabaseHttpUrl}/auth/v1/settings") { method = HttpMethod.Get }
+        enabledSocialProviders(answer.bodyAsText()).also { knownProviders = it }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
     override suspend fun signInWithIdToken(provider: SocialProvider, idToken: String, rawNonce: String?): SignedInUser = guard {
         client.auth.signInWith(IDToken) {
             this.provider = provider.toSupabase()
@@ -378,6 +398,7 @@ internal fun friendlyMessage(e: Throwable): UiText {
             Res.string.err_account_exists.ui()
         "invalid login credentials" in raw || "invalid_credentials" in raw ->
             Res.string.err_bad_credentials.ui()
+        "too many exports" in raw -> Res.string.err_too_many_exports.ui()
         "email not confirmed" in raw || "email_not_confirmed" in raw ->
             Res.string.err_email_not_confirmed.ui()
         "provider is not enabled" in raw || "unsupported provider" in raw || "provider_disabled" in raw ->

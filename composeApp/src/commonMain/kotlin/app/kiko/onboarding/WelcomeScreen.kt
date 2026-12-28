@@ -1,11 +1,6 @@
 package app.kiko.onboarding
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -65,6 +60,7 @@ import app.kiko.ui.components.KikoFlag
 import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.relief
+import app.kiko.ui.components.breathing
 import app.kiko.ui.theme.Kiko
 import org.jetbrains.compose.resources.stringResource
 
@@ -175,13 +171,7 @@ private fun WelcomeHero(
     modifier: Modifier = Modifier,
 ) {
     val c = Kiko.colors
-    val bob = rememberInfiniteTransition(label = "bob")
-    val t by bob.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1500, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "bob",
-    )
+    val t by breathing(0f, 1f, 1500)
     Box(modifier.size(width = 210.dp, height = 190.dp)) {
         Box(
             Modifier

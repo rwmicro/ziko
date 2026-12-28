@@ -57,13 +57,15 @@ class FakeModels:
         return self._session
 
 
-async def run(engine: stt.STT, pcm: bytes, rate: int = 16_000, pace: float = 0) -> list[tuple[str, str]]:
+async def run(engine: stt.STT, pcm: bytes, rate: int = 16_000, pace: float | None = 0) -> list[tuple[str, str]]:
+    """Envoie [pcm] au moteur. Sans [pace], tout arrive d'un coup, sans lui laisser le temps de suivre."""
     stream = engine.stream()
     step = rate // 50 * 2
     for i in range(0, len(pcm), step):
         data = pcm[i : i + step]
         stream.push_frame(rtc.AudioFrame(data, rate, 1, len(data) // 2))
-        await asyncio.sleep(pace)
+        if pace is not None:
+            await asyncio.sleep(pace)
     stream.end_input()
     heard = [(e.type.value, e.alternatives[0].text) async for e in stream if e.alternatives]
     await stream.aclose()
@@ -124,7 +126,7 @@ def test_falls_back_when_the_first_engine_fails() -> None:
 def test_a_machine_too_slow_gives_up() -> None:
     engine = tinyasr_stt.TinyAsrSTT(FakeModels(FakeSession([], [])), "fr")
     with pytest.raises((APIConnectionError, RuntimeError)):
-        asyncio.run(run(engine, bytes(16_000 * 2 * 30)))
+        asyncio.run(run(engine, bytes(16_000 * 2 * 30), pace=None))
 
 
 def test_a_failure_alone_is_reported() -> None:

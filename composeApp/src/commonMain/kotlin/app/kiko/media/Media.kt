@@ -18,8 +18,8 @@ interface VoiceRecorder {
 
 /** Lit un message vocal ; un seul à la fois. */
 interface VoicePlayer {
-    /** [onEnd] est appelé à la fin de la lecture, ou si elle échoue. */
-    fun play(bytes: ByteArray, contentType: String, onEnd: () -> Unit)
+    /** [onEnd] est appelé à la fin de la lecture, ou si elle échoue ; [speed] ne change pas la hauteur de la voix. */
+    fun play(bytes: ByteArray, contentType: String, speed: Float = 1f, onEnd: () -> Unit)
     fun stop()
 }
 

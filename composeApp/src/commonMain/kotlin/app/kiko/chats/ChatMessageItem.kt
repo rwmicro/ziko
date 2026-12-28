@@ -8,6 +8,7 @@ package app.kiko.chats
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,6 +38,8 @@ import app.kiko.resources.chat_thanks_sent
 import app.kiko.resources.chat_you_corrected
 import app.kiko.resources.common_loading
 import app.kiko.resources.common_sending
+import app.kiko.resources.msg_edit
+import app.kiko.resources.msg_edited
 import app.kiko.resources.msg_failed
 import app.kiko.resources.msg_queued
 import app.kiko.resources.msg_sheet_title
@@ -60,6 +63,7 @@ import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.stringResource
 
+@Suppress("CyclomaticComplexMethod", "LongParameterList") // une bulle par type de message
 @Composable
 internal fun MessageItem(
     store: ChatStore,
@@ -78,11 +82,15 @@ internal fun MessageItem(
     onToggleTranslation: (() -> Unit)?,
     onCallNow: (() -> Unit)? = null,
     onThreeRegisters: ((phrase: String, correction: String?, anchorId: String) -> Unit)? = null,
-) {
+    modifier: Modifier = Modifier,
+    canEdit: Boolean = false,
+    voice: VoiceTools? = null,
+) = Box(modifier) {
     val mine = m.senderId == store.myId
     val time = when {
         m.failed -> stringResource(Res.string.msg_failed)
         m.pending -> stringResource(if (store.offline) Res.string.msg_queued else Res.string.common_sending)
+        m.edited -> stringResource(Res.string.msg_edited, clockTime(m.createdAt, zone))
         else -> clockTime(m.createdAt, zone)
     }
     val read = mine && !m.pending && readUpTo != null && m.createdAt <= readUpTo
@@ -112,24 +120,28 @@ internal fun MessageItem(
                 },
             )
         }
-        MessageKind.Voice -> KikoVoiceBubble(
-            durationMs = m.voice().durationMs,
-            outgoing = mine,
-            playing = playing,
-            onToggle = onPlay,
-            time = time,
-            read = read,
-            // Appui long sur un vocal de l'autre : écouter et répéter.
-            modifier = if (!mine && !m.failed && m.mediaPath != null) {
-                Modifier.combinedClickable(
-                    onLongClickLabel = stringResource(Res.string.repeat_action),
-                    onLongClick = onLongPress,
-                    onClick = {},
-                )
-            } else {
-                retry
-            },
-        )
+        MessageKind.Voice -> Column {
+            KikoVoiceBubble(
+                durationMs = m.voice().durationMs,
+                outgoing = mine,
+                playing = playing,
+                onToggle = onPlay,
+                time = time,
+                read = read,
+                speed = if (voice?.slow == true) SLOW_SPEED else 1f,
+                // Appui long sur un vocal de l'autre : écouter et répéter.
+                modifier = if (!mine && !m.failed && m.mediaPath != null) {
+                    Modifier.combinedClickable(
+                        onLongClickLabel = stringResource(Res.string.repeat_action),
+                        onLongClick = onLongPress,
+                        onClick = {},
+                    )
+                } else {
+                    retry
+                },
+            )
+            if (!mine && m.mediaPath != null && voice != null) VoiceToolsRow(voice)
+        }
         MessageKind.Correction -> {
             val fix = m.correction()
             if (fix == null) {
@@ -233,10 +245,12 @@ internal fun MessageItem(
                         onDoubleClick = onToggleTranslation,
                         onClick = {},
                     )
-                } else if (onThreeRegisters != null) {
-                    // Appui long sur mon message : voir les trois registres.
+                } else if (canEdit || onThreeRegisters != null) {
+                    // Appui long sur mon message : le modifier, voir les trois registres.
                     Modifier.combinedClickable(
-                        onLongClickLabel = stringResource(Res.string.registers_action),
+                        onLongClickLabel = stringResource(
+                            if (canEdit) Res.string.msg_edit else Res.string.registers_action,
+                        ),
                         onLongClick = onLongPress,
                         onDoubleClick = onToggleTranslation,
                         onClick = {},
@@ -321,3 +335,5 @@ internal fun PhotoGroupItem(
         read = read,
     )
 }
+
+private const val SLOW_SPEED = 0.75f

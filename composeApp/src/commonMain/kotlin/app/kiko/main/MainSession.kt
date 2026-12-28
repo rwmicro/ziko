@@ -8,23 +8,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import app.kiko.chats.ChatStore
+import app.kiko.data.AccountException
 import app.kiko.data.Conversation
 import app.kiko.data.ConversationStatus
 import app.kiko.data.DailyStreak
 import app.kiko.data.MeSummary
 import app.kiko.data.PathPartner
 import app.kiko.data.WordSource
+import app.kiko.data.formatHandle
+import app.kiko.data.isTemporaryFailure
+import app.kiko.device.CrashReport
+import app.kiko.device.CrashReports
+import app.kiko.device.Sharing
+import app.kiko.notifications.LocalStore
 import app.kiko.notifications.NotificationController
 import app.kiko.notifications.PushRegistry
 import app.kiko.notifications.WidgetBridge
 import app.kiko.plus.DemoPerksService
 import app.kiko.plus.PlusController
 import app.kiko.plus.PlusProfile
+import app.kiko.resources.Res
+import app.kiko.resources.invite_text
+import app.kiko.resources.invite_text_plain
 import app.kiko.salons.SalonController
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import org.jetbrains.compose.resources.getString
 
 /** Ce qui vit tant que la personne reste connectée : discussions, notifications, Plus, salon, profil. */
 @Stable
@@ -67,6 +78,21 @@ internal class MainSession(
 
     val accepted: List<Conversation>
         get() = chats.conversations.filter { it.status == ConversationStatus.Accepted }
+
+    private var unlockedBefore by mutableStateOf(LocalStore.get(UNLOCKED_KEY) != null)
+
+    /**
+     * Salons, défis et parcours n'apparaissent qu'après la première discussion acceptée : le premier
+     * jour, une seule chose à faire, saluer quelqu'un. Une fois ouverts, ils le restent.
+     */
+    val unlocked: Boolean get() = unlockedBefore || accepted.isNotEmpty()
+
+    fun rememberUnlocked() {
+        if (unlockedBefore) return
+        unlockedBefore = true
+        LocalStore.set(UNLOCKED_KEY, "1")
+    }
+
     val pathPartners: List<PathPartner>
         get() = accepted.map { PathPartner(it.partnerId, it.partnerName, it.id) }
 
@@ -101,6 +127,32 @@ internal class MainSession(
         }
     }
 
+    /** « Rejoins-moi sur Ziko », avec mon identifiant pour qu'on me retrouve. */
+    fun invite() {
+        scope.launch {
+            val tag = myTag
+            Sharing.text(
+                if (tag == null) {
+                    getString(Res.string.invite_text_plain)
+                } else {
+                    getString(Res.string.invite_text, formatHandle(name, tag))
+                },
+            )
+        }
+    }
+
+    /** Envoie le rapport ; sans réseau, il attend la prochaine ouverture. */
+    fun sendCrash(report: CrashReport) {
+        scope.launch {
+            try {
+                services.feedback.reportCrash(report)
+                CrashReports.forget()
+            } catch (e: AccountException) {
+                if (!e.isTemporaryFailure()) CrashReports.forget()
+            }
+        }
+    }
+
     /** Ce téléphone oublie la personne : notifications, widgets et discussions gardées. */
     suspend fun forgetDevice(accountDeleted: Boolean) {
         if (accountDeleted) {
@@ -109,11 +161,13 @@ internal class MainSession(
             // Hors ligne, on n'attend pas le serveur pour se déconnecter.
             withTimeoutOrNull(PUSH_SIGN_OUT_TIMEOUT) { runCatching { PushRegistry.signOut() } }
         }
+        LocalStore.set(UNLOCKED_KEY, null)
         WidgetBridge.clear()
         chats.forgetDevice()
     }
 }
 
+private const val UNLOCKED_KEY = "first_chat_done"
 private val PUSH_SIGN_OUT_TIMEOUT = 3.seconds
 
 @Composable

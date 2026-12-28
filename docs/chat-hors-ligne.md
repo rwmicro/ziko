@@ -43,6 +43,10 @@ vocabulaire partagées, par exemple).
     message, donc un envoi rejoué ne le duplique pas.
 - Sans réseau, la liste et les 200 derniers messages de chaque discussion viennent de l'appareil, avec un
   bandeau « Hors ligne ».
+- Modifier un message et chercher dans les anciens messages demandent le réseau : rien n'est mis en file.
+
+Changer une table de `Chat.sq` demande une migration à côté (`1.sqm`, `2.sqm`…), avec la nouvelle colonne **à la
+fin** : les téléphones déjà installés gardent leur base. `SqlChatCacheTest` vérifie le passage de la version 1 à la 2.
 
 ## Ce que l'appareil garde, et pas plus
 

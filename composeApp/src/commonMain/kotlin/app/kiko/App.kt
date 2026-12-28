@@ -64,6 +64,8 @@ fun App() {
     LaunchedEffect(account) {
         if (screen != Screen.Loading) return@LaunchedEffect
         screen = screenFor(runCatching { account?.restore() }.getOrNull())
+        // Demandé dès l'accueil : les boutons Apple et Google sont prêts quand on ouvre l'inscription.
+        if (screen == Screen.Welcome) account?.socialProviders()
     }
 
     // Connexion Apple ou Google terminée dans le navigateur (retour par ziko://login) :

@@ -16,9 +16,11 @@ import app.kiko.data.ConversationStatus
 import app.kiko.data.MessageKind
 import app.kiko.data.ReportReason
 import app.kiko.data.isTemporaryFailure
+import kotlin.test.assertNotNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
@@ -57,9 +59,26 @@ private class FakeChatService : ChatService {
         )
     }
 
-    override suspend fun messages(conversationId: String): List<ChatMessage> {
+    /** Comme le serveur : sans [since], seulement les derniers messages. */
+    var recentOnly = Int.MAX_VALUE
+    val incoming = MutableSharedFlow<ChatMessage>()
+
+    override suspend fun messages(conversationId: String, since: Instant?): List<ChatMessage> {
         network()
-        return server.filter { it.conversationId == conversationId }
+        val all = server.filter { it.conversationId == conversationId }
+        return if (since == null) all.takeLast(recentOnly) else all.filter { it.createdAt >= since }
+    }
+
+    override suspend fun search(query: String): List<ChatMessage> {
+        network()
+        return server.filter { query in it.body }
+    }
+
+    override suspend fun edit(messageId: String, body: String) {
+        network()
+        if (body in refused) throw AccountException("Trop tard.")
+        val i = server.indexOfFirst { it.id == messageId }
+        if (i >= 0) server[i] = server[i].copy(body = body, edited = true)
     }
 
     override suspend fun send(message: ChatMessage): ChatMessage {
@@ -87,7 +106,7 @@ private class FakeChatService : ChatService {
     override suspend fun setBackground(conversationId: String, background: ChatBackground) = Unit
     override suspend fun markRead(conversationId: String) = Unit
     override suspend fun partnerReadUpTo(conversationId: String): Instant? = null
-    override fun newMessages(): Flow<ChatMessage> = emptyFlow()
+    override fun newMessages(): Flow<ChatMessage> = incoming
     // « écrit… » reste ouvert sans rien dire, comme un canal calme.
     override fun typing(conversationId: String): Flow<String> = flow { awaitCancellation() }
     override suspend fun sendTyping(conversationId: String) = Unit
@@ -218,5 +237,58 @@ class ChatOutboxTest {
         assertEquals(2.seconds, outboxRetryDelay(0))
         assertEquals(60.seconds, outboxRetryDelay(4))
         assertEquals(60.seconds, outboxRetryDelay(50))
+    }
+
+    private fun fromServer(id: String, body: String, at: String, sender: String = "moi") =
+        ChatMessage(id, "ayu", sender, body, Instant.parse(at))
+
+    @Test
+    fun anEditedMessageChangesOnceTheServerAccepts() = runTest {
+        service.server += fromServer("a", "Saya makan nasi kemarin", "2026-11-21T10:00:00Z")
+        val store = openStore()
+        store.editMessage(store.messages.single(), "  Kemarin saya makan nasi ")
+        runCurrent()
+        assertEquals("Kemarin saya makan nasi", store.messages.single().body)
+        assertTrue(store.messages.single().edited)
+        assertTrue(cache.messages("ayu").single().edited)
+    }
+
+    @Test
+    fun aRefusedEditLeavesTheMessageAsItWas() = runTest {
+        service.server += fromServer("a", "Halo", "2026-11-21T10:00:00Z")
+        service.refused += "Hai"
+        val store = openStore()
+        store.editMessage(store.messages.single(), "Hai")
+        runCurrent()
+        assertEquals("Halo", store.messages.single().body)
+        assertFalse(store.messages.single().edited)
+        assertNotNull(store.chatError)
+    }
+
+    @Test
+    fun anEditByTheOtherPersonReplacesTheMessageWithoutAddingOne() = runTest {
+        service.server += fromServer("a", "Halo", "2026-11-21T10:00:00Z", sender = "ayu")
+        val store = openStore()
+        store.start()
+        runCurrent()
+        service.incoming.emit(fromServer("a", "Halo Martin", "2026-11-21T10:00:00Z", "ayu").copy(edited = true))
+        // Trop ancien pour être à l'écran : il ne doit pas y apparaître.
+        service.incoming.emit(fromServer("vieux", "Lama", "2026-01-01T10:00:00Z", "ayu").copy(edited = true))
+        runCurrent()
+        assertEquals(listOf("Halo Martin"), store.messages.map { it.body })
+    }
+
+    @Test
+    fun anOldMessageFoundBySearchLoadsTheHistoryFromItsDate() = runTest {
+        repeat(5) { service.server += fromServer("m$it", "message $it", "2026-11-2${it}T10:00:00Z") }
+        service.recentOnly = 2
+        val store = openStore()
+        assertEquals(listOf("m3", "m4"), store.messages.map { it.id })
+        val found = store.search("message 1").single()
+        store.openConversation("ayu", found)
+        runCurrent()
+        assertEquals(listOf("m1", "m2", "m3", "m4"), store.messages.map { it.id })
+        assertEquals("m1", store.focusId)
+        assertFalse(store.focusPending)
     }
 }

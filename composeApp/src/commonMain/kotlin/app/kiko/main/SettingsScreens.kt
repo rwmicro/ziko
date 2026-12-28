@@ -26,6 +26,9 @@ import app.kiko.data.ContactPolicy
 import app.kiko.data.CorrectionPreference
 import app.kiko.data.MySettings
 import app.kiko.data.ProfileService
+import app.kiko.device.CrashConsent
+import app.kiko.device.CrashReports
+import app.kiko.device.Sharing
 import app.kiko.i18n.UiText
 import app.kiko.i18n.manualUiLanguage
 import app.kiko.i18n.setUiLanguage
@@ -43,6 +46,8 @@ import app.kiko.partners.countryFlag
 import app.kiko.resources.Res
 import app.kiko.resources.common_cancel
 import app.kiko.resources.common_loading
+import app.kiko.resources.crash_setting
+import app.kiko.resources.crash_setting_detail
 import app.kiko.resources.err_email
 import app.kiko.resources.err_email_same
 import app.kiko.resources.me_account
@@ -125,6 +130,7 @@ import app.kiko.ui.components.KikoTag
 import app.kiko.ui.components.KikoTagStyle
 import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.components.KikoTip
+import app.kiko.ui.components.KikoToggleRow
 import app.kiko.ui.components.guarded
 import app.kiko.ui.theme.Kiko
 import kotlinx.coroutines.launch
@@ -361,6 +367,17 @@ private fun SecuritySettingsContent(profile: ProfileService) {
         }
     }
 
+    var sendCrashes by remember { mutableStateOf(CrashReports.consent == CrashConsent.Always) }
+    KikoToggleRow(
+        stringResource(Res.string.crash_setting),
+        sendCrashes,
+        {
+            sendCrashes = it
+            CrashReports.consent = if (it) CrashConsent.Always else CrashConsent.Never
+        },
+        detail = stringResource(Res.string.crash_setting_detail),
+    )
+
     KikoSectionLabel(stringResource(Res.string.me_blocked))
     val list = blocked.orEmpty()
     if (list.isEmpty()) {
@@ -389,6 +406,8 @@ private fun SecuritySettingsContent(profile: ProfileService) {
     }
 }
 
+private const val EXPORT_FILE = "ziko-mes-donnees.json"
+
 /** Compte : adresse e-mail, changement de mot de passe sécurisé, export RGPD, déconnexion et suppression. */
 @Composable
 private fun AccountSettingsContent(
@@ -400,6 +419,7 @@ private fun AccountSettingsContent(
     val scope = rememberCoroutineScope()
     var info by remember { mutableStateOf<AccountSecurityInfo?>(null) }
     var loadError by remember { mutableStateOf<UiText?>(null) }
+    var exporting by remember { mutableStateOf(false) }
     var exported by remember { mutableStateOf(false) }
 
     LaunchedEffect(profile) {
@@ -423,11 +443,21 @@ private fun AccountSettingsContent(
             KikoMenuRow(
                 stringResource(Res.string.me_export),
                 icon = KikoIcons.Notebook,
-                value = if (exported) stringResource(Res.string.me_export_sent) else null,
+                value = when {
+                    exporting -> stringResource(Res.string.common_loading)
+                    exported -> stringResource(Res.string.me_export_sent)
+                    else -> null
+                },
                 onClick = {
-                    if (!exported) {
+                    if (!exporting) {
+                        exporting = true
+                        loadError = null
                         scope.launch {
-                            guarded({ loadError = it }) { profile.requestDataExport() }?.let { exported = true }
+                            val data = guarded({ loadError = it }) { profile.exportData() }
+                            exporting = false
+                            if (data != null) {
+                                exported = Sharing.file(EXPORT_FILE, "application/json", data.encodeToByteArray())
+                            }
                         }
                     }
                 },

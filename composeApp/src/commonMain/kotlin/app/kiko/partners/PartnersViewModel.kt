@@ -40,8 +40,10 @@ data class PartnersUiState(
     val greetingPartner: Partner? = null,
     val toastMessage: String? = null,
     val isAddingLanguage: Boolean = false,
+    val refreshing: Boolean = false,
 )
 
+@Suppress("TooManyFunctions") // une action de l'écran par fonction
 class PartnersViewModel(
     private val service: PartnerService,
     coroutineScope: CoroutineScope? = null,
@@ -65,6 +67,30 @@ class PartnersViewModel(
             } catch (e: AccountException) {
                 val msg = e.describe() ?: getString(Res.string.err_unknown_short)
                 _uiState.update { it.copy(load = PartnersLoad.Failed(msg)) }
+            }
+        }
+    }
+
+    /** La liste tirée vers le bas : elle reste affichée pendant qu'on la recharge. */
+    fun refresh() {
+        if (_uiState.value.refreshing) return
+        _uiState.update { it.copy(refreshing = true) }
+        loadQuota()
+        scope.launch {
+            try {
+                val list = service.suggestions()
+                _uiState.update { it.copy(load = PartnersLoad.Ready(list)) }
+            } catch (e: AccountException) {
+                val msg = e.describe() ?: getString(Res.string.err_unknown_short)
+                _uiState.update {
+                    if (it.load is PartnersLoad.Ready) {
+                        it.copy(toastMessage = msg)
+                    } else {
+                        it.copy(load = PartnersLoad.Failed(msg))
+                    }
+                }
+            } finally {
+                _uiState.update { it.copy(refreshing = false) }
             }
         }
     }

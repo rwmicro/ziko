@@ -1,22 +1,39 @@
 package app.kiko.main
 
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.kiko.FeatureFlags
 import app.kiko.chats.SheetOverlay
+import app.kiko.device.CrashConsent
+import app.kiko.device.CrashReport
+import app.kiko.device.CrashReports
 import app.kiko.i18n.UiText
 import app.kiko.i18n.text
 import app.kiko.notifications.NotificationPrimer
 import app.kiko.notifications.widgetSnapshot
 import app.kiko.plus.PlusRoute
 import app.kiko.resources.Res
+import app.kiko.resources.crash_dont_send
+import app.kiko.resources.crash_message
+import app.kiko.resources.crash_remember
+import app.kiko.resources.crash_send
+import app.kiko.resources.crash_title
 import app.kiko.resources.note_proposal_sent
 import app.kiko.ui.components.KikoBackHandler
+import app.kiko.ui.components.KikoButton
+import app.kiko.ui.components.KikoButtonStyle
+import app.kiko.ui.components.KikoCheckRow
+import app.kiko.ui.components.KikoSheet
 import app.kiko.ui.components.guarded
+import app.kiko.ui.theme.Kiko
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.launch
@@ -178,5 +195,50 @@ internal fun BoxScope.DailyStreakLayer(session: MainSession) {
     )
     session.daily?.takeIf { session.dailySheet }?.let { s ->
         SheetOverlay(onDismiss = { session.dailySheet = false }) { DailyStreakSheet(s) }
+    }
+}
+
+/** Après un plantage : on demande avant d'envoyer quoi que ce soit, sauf si le choix est déjà fait. */
+@Composable
+internal fun BoxScope.CrashReportLayer(session: MainSession) {
+    var report by remember { mutableStateOf<CrashReport?>(null) }
+    LaunchedEffect(session) {
+        val pending = CrashReports.pending() ?: return@LaunchedEffect
+        when (CrashReports.consent) {
+            CrashConsent.Always -> session.sendCrash(pending)
+            CrashConsent.Never -> CrashReports.forget()
+            CrashConsent.Ask -> report = pending
+        }
+    }
+    val waiting = report ?: return
+    var keepChoice by remember { mutableStateOf(false) }
+
+    fun decline() {
+        CrashReports.forget()
+        report = null
+    }
+    SheetOverlay(onDismiss = ::decline) {
+        KikoSheet(stringResource(Res.string.crash_title)) {
+            Text(stringResource(Res.string.crash_message), style = Kiko.type.body, color = Kiko.colors.mid)
+            KikoCheckRow(keepChoice, { keepChoice = it }, stringResource(Res.string.crash_remember))
+            KikoButton(
+                stringResource(Res.string.crash_send),
+                {
+                    if (keepChoice) CrashReports.consent = CrashConsent.Always
+                    session.sendCrash(waiting)
+                    report = null
+                },
+                Modifier.fillMaxWidth(),
+            )
+            KikoButton(
+                stringResource(Res.string.crash_dont_send),
+                {
+                    if (keepChoice) CrashReports.consent = CrashConsent.Never
+                    decline()
+                },
+                Modifier.fillMaxWidth(),
+                style = KikoButtonStyle.White,
+            )
+        }
     }
 }

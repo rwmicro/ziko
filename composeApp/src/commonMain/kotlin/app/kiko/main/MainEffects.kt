@@ -38,6 +38,7 @@ internal fun MainEffects(session: MainSession, nav: MainNavigator, openConversat
 
     LaunchedEffect(session) { services.partners.markActive() }
     LaunchedEffect(session) { session.plus.load() }
+    LaunchedEffect(session, session.unlocked) { if (session.unlocked) session.rememberUnlocked() }
     LaunchedEffect(session) { chats.start() }
     LaunchedEffect(session) { session.myTag = services.partners.myTag() }
     LaunchedEffect(session) {

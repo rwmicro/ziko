@@ -42,6 +42,8 @@ internal enum class FilTab(
 
 @Immutable
 internal data class FeedUiState(
+    /** Rechargement demandé en tirant la liste. */
+    val refreshing: Boolean = false,
     val tab: FilTab = FilTab.ForYou,
     val posts: List<Post>? = null,
     val notes: List<NoteSummary>? = null,
@@ -95,9 +97,18 @@ internal class FeedViewModel(
         reload()
     }
 
-    fun reload() {
+    /** Le fil tiré vers le bas : les publications restent affichées pendant qu'on recharge. */
+    fun refresh() {
+        loadStats()
+        load(keep = true)
+    }
+
+    fun reload() = load(keep = false)
+
+    private fun load(keep: Boolean) {
         loadJob?.cancel()
         val tab = _uiState.value.tab
+        _uiState.update { it.copy(refreshing = keep) }
         loadJob = scope.launch {
             _uiState.update { it.copy(error = null) }
             if (tab == FilTab.Notes) {
@@ -110,10 +121,11 @@ internal class FeedViewModel(
                         FilTab.Partners -> FeedTab.Partners
                         else -> FeedTab.ForYou
                     }
-                _uiState.update { it.copy(posts = null) }
+                if (!keep) _uiState.update { it.copy(posts = null) }
                 val list = guarded({ err -> _uiState.update { it.copy(error = err) } }) { feed.feed(wire) }
-                _uiState.update { it.copy(posts = list ?: emptyList()) }
+                _uiState.update { it.copy(posts = list ?: it.posts.takeIf { keep } ?: emptyList()) }
             }
+            _uiState.update { it.copy(refreshing = false) }
         }
     }
 

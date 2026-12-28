@@ -10,6 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.unit.dp
+import app.kiko.device.LocalReducedMotion
+import app.kiko.device.systemReducedMotion
 
 /** Espacements, sur une grille de 4 dp. */
 object KikoSpace {
@@ -93,7 +95,11 @@ fun KikoTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable (
         bodySmall = t.micro,
         labelLarge = t.captionStrong,
     )
-    CompositionLocalProvider(LocalKikoPalette provides p, LocalKikoTypography provides t) {
+    CompositionLocalProvider(
+        LocalKikoPalette provides p,
+        LocalKikoTypography provides t,
+        LocalReducedMotion provides systemReducedMotion(),
+    ) {
         MaterialTheme(colorScheme = scheme, typography = typography, content = content)
     }
 }

@@ -118,7 +118,7 @@ private class AndroidVoicePlayer(private val context: Context) : VoicePlayer {
     private var file: File? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    override fun play(bytes: ByteArray, contentType: String, onEnd: () -> Unit) {
+    override fun play(bytes: ByteArray, contentType: String, speed: Float, onEnd: () -> Unit) {
         stop()
         val extension = if (contentType.contains("webm")) ".webm" else ".m4a"
         scope.launch {
@@ -140,6 +140,8 @@ private class AndroidVoicePlayer(private val context: Context) : VoicePlayer {
                     p.prepare()
                 }
                 p.start()
+                // Certains téléphones refusent de changer la vitesse : on écoute alors à la normale.
+                if (speed != 1f) runCatching { p.playbackParams = p.playbackParams.setSpeed(speed) }
                 player = p
                 file = out
             } catch (_: Exception) {

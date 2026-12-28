@@ -12,6 +12,13 @@ Ne garde que les prestataires réellement activés.
 | La voix des personnes sur scène dans un salon vocal | Afficher les sous-titres du salon, en direct |
 | Les textes que tu demandes de traduire, de reformuler ou de compléter, avec les derniers messages ou phrases utiles au contexte | Te donner la traduction ou l'aide demandée |
 | Prénom, langues, niveau, centres d'intérêt et ville des deux partenaires, disponibilités, nombre de corrections et minutes d'appel | Proposer des sujets et des créneaux d'appel, et rappeler l'équilibre de l'échange |
+| Rapport de plantage, si tu acceptes de l'envoyer : endroit du code, version de l'app et du téléphone. Sans nom, sans identifiant et sans message d'erreur | Corriger Ziko. Effacé après 90 jours |
+| Ta réponse à « Comment s'est passé l'appel ? » | Suivre la qualité des appels. L'autre ne la voit pas. Effacée après 90 jours |
+| L'ancienne version d'un message que tu modifies | Traiter un signalement. Effacée après 90 jours |
+| La régularité de tes réponses aux premières demandes | Classer les partenaires proposés. Ce niveau n'est montré à personne |
+
+La transcription d'un message vocal se fait entièrement sur le téléphone de la personne qui le lit : le son n'est
+envoyé à personne. Le dire dans la page, puisque ce son est celui de quelqu'un d'autre.
 
 ## Tableau des prestataires
 
@@ -29,6 +36,12 @@ Modifier aussi la ligne LiveKit Cloud : « Transport du son des appels **et des 
 
 Ajouter au consentement : « les sous-titres d'appel : ils ne démarrent que si vous les acceptez tous les deux, et
 chacun peut les arrêter à tout moment ».
+
+Rapports de plantage : consentement aussi, demandé après le premier plantage, modifiable dans Moi > Sécurité.
+
+## « Tes droits »
+
+« Télécharger mes données » (Moi > Compte) donne tout de suite un fichier JSON, sans passer par un e-mail.
 
 ## À vérifier avant de publier
 

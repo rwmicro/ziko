@@ -249,8 +249,8 @@ interface ProfileService {
     /** Vérifie ce code ; [updatePassword] n'a alors plus besoin du mot de passe actuel. */
     suspend fun confirmPasswordResetCode(code: String) = Unit
 
-    /** Demande l'export RGPD : l'équipe prépare l'archive et l'envoie par e-mail. */
-    suspend fun requestDataExport()
+    /** Toutes mes données, en JSON (RGPD, droit à la portabilité) ; quelques fois par jour au plus. */
+    suspend fun exportData(): String
 
     /** Pose ma voix de profil (quelques secondes), en remplaçant l'ancienne. */
     suspend fun setVoiceIntro(
@@ -608,9 +608,9 @@ class SupabaseProfileService(
             client.auth.verifyEmailOtp(type = OtpType.Email.RECOVERY, email = email, token = code.trim())
         }
 
-    override suspend fun requestDataExport(): Unit =
+    override suspend fun exportData(): String =
         guard {
-            client.postgrest.rpc("request_my_data", buildJsonObject { put("p_kind", "export") })
+            client.postgrest.rpc("export_my_data").data
         }
 
     override suspend fun setVoiceIntro(
@@ -847,8 +847,9 @@ class DemoProfileService : ProfileService {
         delay(300)
     }
 
-    override suspend fun requestDataExport() {
+    override suspend fun exportData(): String {
         delay(400)
+        return """{"demo": true}"""
     }
 
     private var myVoiceSeconds: Int? = null

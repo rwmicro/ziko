@@ -42,6 +42,8 @@ import app.kiko.partners.PartnerProfile
 import app.kiko.partners.countryFlag
 import app.kiko.resources.Res
 import app.kiko.resources.badge_native
+import app.kiko.resources.invite_action
+import app.kiko.resources.invite_detail
 import app.kiko.resources.me_account
 import app.kiko.resources.me_account_value
 import app.kiko.resources.me_app_icon
@@ -82,11 +84,13 @@ internal fun MeLanguages(
     natives: List<String>,
     learnings: List<app.kiko.data.LearningLanguage>,
     path: PathView?,
-    onPath: () -> Unit,
+    onPath: (() -> Unit)?,
 ) {
     val c = Kiko.colors
     Column(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onPath),
+        Modifier.fillMaxWidth().then(
+            if (onPath != null) Modifier.clickable(role = Role.Button, onClick = onPath) else Modifier,
+        ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         natives.forEach { code ->
@@ -138,7 +142,7 @@ internal fun MeLanguages(
     learning: String?,
     level: String?,
     path: PathView?,
-    onPath: () -> Unit,
+    onPath: (() -> Unit)?,
 ) = MeLanguages(
     listOfNotNull(native),
     listOfNotNull(learning?.let { app.kiko.data.LearningLanguage(it, level ?: "A1") }),
@@ -202,8 +206,15 @@ internal fun MeProfileRows(
     onProfile: () -> Unit,
     onProposals: () -> Unit,
     onSettings: (SettingsSection) -> Unit,
+    onInvite: () -> Unit,
 ) {
     Column {
+        KikoMenuRow(
+            stringResource(Res.string.invite_action),
+            icon = KikoIcons.Partners,
+            value = stringResource(Res.string.invite_detail),
+            onClick = onInvite,
+        )
         KikoMenuRow(
             stringResource(Res.string.me_reviews),
             icon = KikoIcons.Chat,

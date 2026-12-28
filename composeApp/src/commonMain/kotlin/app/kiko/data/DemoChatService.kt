@@ -3,6 +3,7 @@
 package app.kiko.data
 
 import app.kiko.chats.callSlots
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -192,9 +193,24 @@ class DemoChatService : ChatService {
         }.sortedByDescending { it.lastActivity }
     }
 
-    override suspend fun messages(conversationId: String): List<ChatMessage> {
+    override suspend fun messages(conversationId: String, since: Instant?): List<ChatMessage> {
         delay(200)
         return messages[conversationId].orEmpty().toList()
+    }
+
+    override suspend fun search(query: String): List<ChatMessage> {
+        delay(200)
+        return messages.values.flatten()
+            .filter { it.kind == MessageKind.Text && it.body.contains(query.trim(), ignoreCase = true) }
+            .sortedByDescending { it.createdAt }
+    }
+
+    override suspend fun edit(messageId: String, body: String) {
+        delay(300)
+        messages.values.forEach { list ->
+            val i = list.indexOfFirst { it.id == messageId }
+            if (i >= 0) list[i] = list[i].copy(body = body.trim(), originalText = null, edited = true)
+        }
     }
 
     override suspend fun send(message: ChatMessage): ChatMessage {

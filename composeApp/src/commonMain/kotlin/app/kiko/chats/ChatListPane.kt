@@ -21,6 +21,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import app.kiko.data.ConversationStatus
 import app.kiko.data.MessageKind
@@ -46,8 +50,11 @@ import app.kiko.ui.components.KikoConversationRow
 import app.kiko.ui.components.KikoEmptyState
 import app.kiko.ui.components.KikoFilterChips
 import app.kiko.ui.components.KikoIcons
+import app.kiko.ui.components.KikoPullToRefresh
+import app.kiko.ui.components.KikoScrollable
 import app.kiko.ui.components.KikoSearchField
 import app.kiko.ui.components.KikoSectionLabel
+import app.kiko.ui.components.KikoSkeletonRows
 import app.kiko.ui.theme.Kiko
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -58,13 +65,17 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Liste des discussions de l'onglet Discussions : recherche, filtres, demandes reçues et demandes en attente.
  */
+@Suppress("CyclomaticComplexMethod") // une branche par état de la liste
 @Composable
 internal fun ChatList(
     store: ChatStore,
     contentPadding: PaddingValues,
     onFindPartners: () -> Unit,
+    /** Sur tablette, la discussion ouverte à côté de la liste. */
+    selectedId: String? = null,
 ) {
     var query by remember { mutableStateOf("") }
+    val found = rememberMessageSearch(store, query)
     var filter by remember { mutableStateOf(ChatFilter.All) }
     val zone = remember { TimeZone.currentSystemDefault() }
     val now = Clock.System.now()
@@ -117,93 +128,99 @@ internal fun ChatList(
             onSelect = { label -> filter = chips.first { labelOf(it) == label } },
             modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
         )
-        when {
-            store.loading && all.isEmpty() -> Box(
-                Modifier.fillMaxWidth().padding(top = 48.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(stringResource(Res.string.chats_loading), style = Kiko.type.body, color = Kiko.colors.mid)
-            }
-            store.error != null && all.isEmpty() -> KikoEmptyState(
-                title = stringResource(Res.string.chats_load_failed),
-                message = store.error.orEmpty(),
-                action = stringResource(Res.string.common_retry),
-                onAction = store::reload,
-            )
-            all.isEmpty() -> KikoEmptyState(
-                title = stringResource(Res.string.chats_empty_title),
-                message = stringResource(Res.string.chats_empty_message),
-                action = stringResource(Res.string.chats_find_partner),
-                onAction = onFindPartners,
-            )
-            else -> {
-                val (shown, pending) = remember(all, filter, query) {
-                    val matching = all.filtered(filter, query)
-                    val pendingApart = filter == ChatFilter.All
-                    val main = if (pendingApart) matching.filterNot { it.isOutgoingRequest } else matching
-                    val outgoing = if (pendingApart) matching.filter { it.isOutgoingRequest } else emptyList()
-                    main to outgoing
+        KikoPullToRefresh(store.refreshing, store::pullToRefresh, Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                store.loading && all.isEmpty() ->
+                    KikoSkeletonRows(stringResource(Res.string.chats_loading), Modifier.padding(top = 4.dp))
+                store.error != null && all.isEmpty() -> KikoScrollable {
+                    KikoEmptyState(
+                        title = stringResource(Res.string.chats_load_failed),
+                        message = store.error.orEmpty(),
+                        action = stringResource(Res.string.common_retry),
+                        onAction = store::reload,
+                    )
                 }
-                val incoming = remember(all) { all.filter { it.isIncomingRequest } }
-                val beforeMidnight = stringResource(Res.string.chats_streak_before_midnight)
-                LazyColumn(Modifier.weight(1f), contentPadding = contentPadding) {
-                    if (filter == ChatFilter.All && requests > 0 && query.isBlank()) {
-                        item(key = "requests") {
-                            RequestsCard(incoming) { filter = ChatFilter.Requests }
-                        }
+                all.isEmpty() -> KikoScrollable {
+                    KikoEmptyState(
+                        title = stringResource(Res.string.chats_empty_title),
+                        message = stringResource(Res.string.chats_empty_message),
+                        action = stringResource(Res.string.chats_find_partner),
+                        onAction = onFindPartners,
+                    )
+                }
+                else -> {
+                    val (shown, pending) = remember(all, filter, query) {
+                        val matching = all.filtered(filter, query)
+                        val pendingApart = filter == ChatFilter.All
+                        val main = if (pendingApart) matching.filterNot { it.isOutgoingRequest } else matching
+                        val outgoing = if (pendingApart) matching.filter { it.isOutgoingRequest } else emptyList()
+                        main to outgoing
                     }
-                    items(shown, key = { it.id }) { conv ->
-                        val icon = when (conv.lastMessageKind) {
-                            MessageKind.Voice -> KikoIcons.Mic
-                            MessageKind.Photo -> KikoIcons.Photo
-                            MessageKind.Correction -> KikoIcons.Pencil
-                            MessageKind.CallProposal -> KikoIcons.Phone
-                            MessageKind.Text -> null
+                    val incoming = remember(all) { all.filter { it.isIncomingRequest } }
+                    val beforeMidnight = stringResource(Res.string.chats_streak_before_midnight)
+                    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+                        if (filter == ChatFilter.All && requests > 0 && query.isBlank()) {
+                            item(key = "requests") {
+                                RequestsCard(incoming) { filter = ChatFilter.Requests }
+                            }
                         }
-                        KikoConversationRow(
-                            name = conv.partnerName,
-                            preview = conv.listPreview(now, zone).text(),
-                            time = listTime(conv.lastActivity, now, zone),
-                            unread = conv.unread,
-                            verified = conv.partnerVerified,
-                            online = conv.partnerLastSeen?.let { now - it < 5.minutes } ?: false,
-                            streak = if (conv.status == ConversationStatus.Accepted) conv.streak else 0,
-                            streakWarning = beforeMidnight.takeIf { conv.streakInDanger },
-                            avatarPath = conv.partnerAvatarPath,
-                            flagCode = conv.partnerNativeLanguage,
-                            previewIcon = icon,
-                            sentByMe = conv.lastMessageMine,
-                            onClick = { store.openConversation(conv.id) },
-                        )
-                    }
-                    if (pending.isNotEmpty()) {
-                        item(key = "pending-label") {
-                            KikoSectionLabel(
-                                stringResource(Res.string.chats_pending_section),
-                                Modifier.padding(top = 18.dp, bottom = 4.dp),
-                            )
-                        }
-                        items(pending, key = { it.id }) { conv ->
+                        items(shown, key = { it.id }) { conv ->
+                            val icon = when (conv.lastMessageKind) {
+                                MessageKind.Voice -> KikoIcons.Mic
+                                MessageKind.Photo -> KikoIcons.Photo
+                                MessageKind.Correction -> KikoIcons.Pencil
+                                MessageKind.CallProposal -> KikoIcons.Phone
+                                MessageKind.Text -> null
+                            }
                             KikoConversationRow(
                                 name = conv.partnerName,
-                                preview = stringResource(
-                                    Res.string.chats_pending_line,
-                                    listTime(conv.lastActivity, now, zone),
-                                ),
-                                time = "",
+                                preview = conv.listPreview(now, zone).text(),
+                                time = listTime(conv.lastActivity, now, zone),
+                                unread = conv.unread,
                                 verified = conv.partnerVerified,
+                                online = conv.partnerLastSeen?.let { now - it < 5.minutes } ?: false,
+                                streak = if (conv.status == ConversationStatus.Accepted) conv.streak else 0,
+                                streakWarning = beforeMidnight.takeIf { conv.streakInDanger },
                                 avatarPath = conv.partnerAvatarPath,
-                                modifier = Modifier.alpha(PENDING_ALPHA),
-                                onClick = { store.openConversation(conv.id) },
+                                flagCode = conv.partnerNativeLanguage,
+                                previewIcon = icon,
+                                sentByMe = conv.lastMessageMine,
+                                modifier = selectedRow(conv.id == selectedId),
+                                onClick = { if (conv.id != selectedId) store.openConversation(conv.id) },
                             )
                         }
-                    }
-                    if (shown.isEmpty() && pending.isEmpty()) {
-                        item(key = "empty") {
-                            KikoEmptyState(
-                                title = stringResource(Res.string.chats_nothing_here),
-                                message = stringResource(Res.string.chats_no_match),
-                            )
+                        if (pending.isNotEmpty()) {
+                            item(key = "pending-label") {
+                                KikoSectionLabel(
+                                    stringResource(Res.string.chats_pending_section),
+                                    Modifier.padding(top = 18.dp, bottom = 4.dp),
+                                )
+                            }
+                            items(pending, key = { it.id }) { conv ->
+                                KikoConversationRow(
+                                    name = conv.partnerName,
+                                    preview = stringResource(
+                                        Res.string.chats_pending_line,
+                                        listTime(conv.lastActivity, now, zone),
+                                    ),
+                                    time = "",
+                                    verified = conv.partnerVerified,
+                                    avatarPath = conv.partnerAvatarPath,
+                                    modifier = selectedRow(conv.id == selectedId).alpha(PENDING_ALPHA),
+                                    onClick = { if (conv.id != selectedId) store.openConversation(conv.id) },
+                                )
+                            }
+                        }
+                        foundMessages(found, all, store.myId, now, zone) {
+                            store.openConversation(it.conversationId, it)
+                        }
+                        if (shown.isEmpty() && pending.isEmpty() && !found.active) {
+                            item(key = "empty") {
+                                KikoEmptyState(
+                                    title = stringResource(Res.string.chats_nothing_here),
+                                    message = stringResource(Res.string.chats_no_match),
+                                )
+                            }
                         }
                     }
                 }
@@ -213,3 +230,19 @@ internal fun ChatList(
 }
 
 private const val PENDING_ALPHA = 0.6f
+
+/** Le fond de la discussion ouverte ; il dépasse un peu la ligne, pour ne pas coller à la photo. */
+@Composable
+private fun selectedRow(selected: Boolean): Modifier {
+    if (!selected) return Modifier
+    val color = Kiko.colors.primaryLight
+    return Modifier.drawBehind {
+        val margin = 10.dp.toPx()
+        drawRoundRect(
+            color,
+            topLeft = Offset(-margin, 0f),
+            size = Size(size.width + 2 * margin, size.height),
+            cornerRadius = CornerRadius(16.dp.toPx()),
+        )
+    }
+}

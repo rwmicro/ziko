@@ -265,6 +265,8 @@ fun KikoVoiceBubble(
     time: String? = null,
     read: Boolean = false,
     enabled: Boolean = true,
+    /** La vitesse d'écoute : les barres avancent au même rythme. */
+    speed: Float = 1f,
 ) {
     val c = Kiko.colors
     val shape = bubbleShape(outgoing)
@@ -297,7 +299,7 @@ fun KikoVoiceBubble(
                 )
             }
             val seconds = (durationMs / MILLIS_PER_SECOND).toInt().coerceAtLeast(0)
-            val progress by rememberPlaybackProgress(playing, seconds)
+            val progress by rememberPlaybackProgress(playing, seconds, speed)
             // Une forme d'onde reconnaissable, sans analyser le son ; elle se remplit à l'écoute.
             VoiceBars(
                 BubbleWave,

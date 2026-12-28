@@ -57,9 +57,9 @@ private class WebVoiceRecorder : VoiceRecorder {
 private class WebVoicePlayer : VoicePlayer {
     private var audio: JsAny? = null
 
-    override fun play(bytes: ByteArray, contentType: String, onEnd: () -> Unit) {
+    override fun play(bytes: ByteArray, contentType: String, speed: Float, onEnd: () -> Unit) {
         stop()
-        audio = jsPlay(toUint8Array(bytes), contentType) {
+        audio = jsPlay(toUint8Array(bytes), contentType, speed) {
             audio = null
             onEnd()
         }
@@ -133,10 +133,12 @@ private fun jsNewBytes(size: Int): JsAny = js("new Int8Array(size)")
 
 private fun jsSetByte(array: JsAny, i: Int, value: Byte): Unit = js("array[i] = value")
 
-private fun jsPlay(bytes: JsAny, type: String, onEnd: () -> Unit): JsAny = js(
+@Suppress("UnusedParameter") // lus par le JavaScript
+private fun jsPlay(bytes: JsAny, type: String, speed: Float, onEnd: () -> Unit): JsAny = js(
     """(() => {
         const url = URL.createObjectURL(new Blob([bytes], { type }));
         const audio = new Audio(url);
+        audio.playbackRate = speed;
         const done = () => { URL.revokeObjectURL(url); onEnd(); };
         audio.onended = done;
         audio.onerror = done;
