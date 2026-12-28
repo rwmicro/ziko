@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kiko.Languages
 import app.kiko.data.FeedService
@@ -72,6 +73,7 @@ import app.kiko.ui.components.KikoMenuRow
 import app.kiko.ui.components.KikoNativeBadge
 import app.kiko.ui.components.KikoProgressBar
 import app.kiko.ui.components.guarded
+import app.kiko.ui.components.kikoCentered
 import app.kiko.ui.theme.Kiko
 import org.jetbrains.compose.resources.stringResource
 
@@ -300,7 +302,8 @@ internal fun MyProfileScreen(
     var card by remember { mutableStateOf<Partner?>(null) }
     var error by remember { mutableStateOf<UiText?>(null) }
     LaunchedEffect(Unit) { card = guarded({ error = it }) { partners.myCard() } }
-    KikoFullScreen {
+    // Le bandeau de la fiche va d'un bord à l'autre ; la fiche se centre elle-même.
+    KikoFullScreen(maxWidth = Dp.Infinity) {
         val mine = card
         if (mine != null) {
             PartnerProfile(mine, onBack, onGreet = null) {
@@ -314,7 +317,7 @@ internal fun MyProfileScreen(
                 )
             }
         } else {
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().kikoCentered()) {
                 KikoBackHeader(stringResource(Res.string.me_profile_title, firstName.trim()), onBack)
                 error?.let { KikoErrorText(it.text(), Modifier.padding(horizontal = 20.dp)) }
             }

@@ -77,6 +77,8 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun GreetChat(
     partner: Partner,
+    draft: String,
+    onDraft: (String) -> Unit,
     onBack: () -> Unit,
     onSend: suspend (String) -> Unit,
     scopeLaunch: (suspend () -> Unit) -> Unit,
@@ -84,7 +86,6 @@ internal fun GreetChat(
 ) {
     val c = Kiko.colors
     val ideas = remember(partner.id) { icebreakersFor(partner.commonInterests) }
-    var draft by remember(partner.id) { mutableStateOf("") }
     var sent by remember(partner.id) { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -163,12 +164,12 @@ internal fun GreetChat(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     ideas.forEach { idea ->
-                        IdeaChip(idea, partner) { draft = idea.textIn(partner.nativeLanguage) }
+                        IdeaChip(idea, partner) { onDraft(idea.textIn(partner.nativeLanguage)) }
                     }
                 }
                 KikoChatInput(
                     value = draft,
-                    onValueChange = { draft = it.take(MAX_GREETING) },
+                    onValueChange = { onDraft(it.take(MAX_GREETING)) },
                     onSend = { send(draft) },
                     grow = true,
                 )

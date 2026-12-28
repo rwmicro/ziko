@@ -96,7 +96,7 @@ fun KikoTwoPane(
     detail: @Composable BoxScope.(wide: Boolean) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wide = maxWidth >= TwoPaneWidth
+        val wide = maxWidth >= KikoTwoPaneWidth
         val listWidth = (maxWidth * LIST_SHARE).coerceIn(ListPaneMin, ListPaneMax)
         Row(Modifier.fillMaxSize()) {
             if (wide || !detailOpen) {
@@ -179,7 +179,7 @@ val KikoTwoColumnsWidth = 840.dp
 val KikoTwoColumnsMax = 1080.dp
 
 /** Une tablette de 10 pouces debout (800 dp) garde 712 dp une fois le rail retiré. */
-private val TwoPaneWidth = 680.dp
+val KikoTwoPaneWidth = 680.dp
 
 /** En dessous, un prénom, son badge et l'heure ne tiennent plus sur une ligne. */
 private val ListPaneMin = 340.dp

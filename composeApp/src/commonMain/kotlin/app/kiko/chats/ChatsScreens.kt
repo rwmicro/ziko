@@ -120,7 +120,6 @@ import app.kiko.ui.components.KikoTypingIndicator
 import app.kiko.ui.components.guarded
 import app.kiko.ui.theme.Kiko
 import app.kiko.i18n.UiText
-import app.kiko.ui.components.KikoFullScreen
 import app.kiko.feed.ProfileActivity
 import app.kiko.partners.PartnerProfile
 import app.kiko.data.ProfileService
@@ -207,7 +206,7 @@ private fun BoxScope.OpenChat(
     val card = shown
     if (card != null) {
         // La fiche par-dessus la discussion ; retour : on revient au chat.
-        KikoFullScreen {
+        Box(Modifier.fillMaxSize().background(Kiko.colors.paper)) {
             PartnerProfile(card, onBack = { shown = null }, onGreet = null) {
                 if (feed != null && profile != null) {
                     ProfileActivity(

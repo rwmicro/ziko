@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -87,7 +88,8 @@ fun ChatBackdrop(background: ChatBackground, period: SkyPeriod, modifier: Modifi
         return
     }
 
-    Canvas(modifier) {
+    // Les motifs du bord dépassent du cadre : sans découpe, ils se voient à côté sur grand écran.
+    Canvas(modifier.clipToBounds()) {
         drawChatBackdrop(background, period, darkTheme, c.paper)
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -106,6 +107,7 @@ import app.kiko.ui.components.KikoTagStyle
 import app.kiko.ui.components.KikoTimeOfDay
 import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.KikoTwoPane
+import app.kiko.ui.components.KikoTwoPaneWidth
 import app.kiko.ui.components.KikoVerifiedBadge
 import app.kiko.ui.components.kikoCentered
 import app.kiko.ui.components.rememberPhoto
@@ -121,6 +123,7 @@ import org.jetbrains.compose.resources.stringResource
  * Onglet Partenaires : la liste, la fiche d'un partenaire et la feuille « Saluer ».
  * [opened] est tenu par l'appelant pour qu'il cache la barre d'onglets sur la fiche.
  */
+@Suppress("CyclomaticComplexMethod") // la liste, la fiche, le salut et leurs feuilles, à plat
 @Composable
 fun PartnersTab(
     service: PartnerService,
@@ -153,17 +156,54 @@ fun PartnersTab(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    // Le brouillon du salut vit ici : tourner l'appareil change l'écran de salut de place.
+    val draft = remember(state.greetingPartner?.id) { mutableStateOf("") }
+
+    // Saluer : une discussion encore vide.
+    @Composable
+    fun Greeting(partner: Partner) {
+        GreetChat(
+            partner = partner,
+            draft = draft.value,
+            onDraft = { draft.value = it },
+            onBack = { viewModel.startGreeting(null) },
+            onProfile = {
+                viewModel.startGreeting(null)
+                onOpen(partner)
+            },
+            onSend = send@{ text ->
+                try {
+                    service.greet(partner.id, text)
+                } catch (e: AccountException) {
+                    if (e.text != GREETING_LIMIT_MESSAGE) throw e
+                    viewModel.startGreeting(null)
+                    onGreetingLimit()
+                    return@send
+                }
+                viewModel.onGreetedSuccess(partner.id)
+                // La discussion s'ouvre dans Discussions dès qu'elle existe.
+                onGreeted(partner.id)
+            },
+            scopeLaunch = { block -> scope.launch { block() } },
+        )
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wideLayout = maxWidth >= KikoTwoPaneWidth
+        val greetingHere = state.greetingPartner.takeIf { wideLayout }
         // Le retour du téléphone ferme la fiche, comme la flèche.
         KikoBackHandler(enabled = opened != null) { onOpen(null) }
         KikoTwoPane(
-            detailOpen = opened != null,
+            detailOpen = opened != null || greetingHere != null,
             list = { wide ->
                 PartnerList(
                     load = state.load,
                     contentPadding = contentPadding,
                     onRetry = viewModel::loadSuggestions,
-                    onOpen = { onOpen(it) },
+                    onOpen = {
+                        viewModel.startGreeting(null)
+                        onOpen(it)
+                    },
                     onGreet = { viewModel.startGreeting(it) },
                     sheet = state.filter,
                     onOpenFilters = viewModel::openFilters,
@@ -174,7 +214,7 @@ fun PartnersTab(
                     refreshing = state.refreshing,
                     onRefresh = viewModel::refresh,
                     onInvite = onInvite,
-                    selectedId = opened?.id.takeIf { wide },
+                    selectedId = (greetingHere ?: opened)?.id.takeIf { wide },
                 )
                 // La barre d'onglets passe sous la feuille « Saluer », pas par-dessus.
                 bottomBar()
@@ -186,7 +226,7 @@ fun PartnersTab(
                 )
             },
             detail = { wide ->
-                opened?.let { partner ->
+                greetingHere?.let { Greeting(it) } ?: opened?.let { partner ->
                     key(partner.id) {
                         PartnerProfile(
                             partner,
@@ -232,33 +272,8 @@ fun PartnersTab(
             KikoToast(it, Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 12.dp))
         }
 
-        state.greetingPartner?.let { partner ->
-            // Saluer : un écran de discussion encore vide, par-dessus la liste et la fiche.
-            KikoFullScreen {
-                GreetChat(
-                    partner = partner,
-                    onBack = { viewModel.startGreeting(null) },
-                    onProfile = {
-                        viewModel.startGreeting(null)
-                        onOpen(partner)
-                    },
-                    onSend = send@{ text ->
-                        try {
-                            service.greet(partner.id, text)
-                        } catch (e: AccountException) {
-                            if (e.text != GREETING_LIMIT_MESSAGE) throw e
-                            viewModel.startGreeting(null)
-                            onGreetingLimit()
-                            return@send
-                        }
-                        viewModel.onGreetedSuccess(partner.id)
-                        // La discussion s'ouvre dans Discussions dès qu'elle existe.
-                        onGreeted(partner.id)
-                    },
-                    scopeLaunch = { block -> scope.launch { block() } },
-                )
-            }
-        }
+        // Téléphone : l'écran de salut passe par-dessus la liste, qui garde sa position.
+        if (!wideLayout) state.greetingPartner?.let { KikoFullScreen { Greeting(it) } }
     }
 }
 
