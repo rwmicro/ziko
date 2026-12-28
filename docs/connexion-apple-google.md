@@ -2,6 +2,11 @@
 
 L'app propose trois façons de créer un compte ou de se connecter : Apple, Google et e-mail.
 Les boutons sont sur « Crée ton compte » et sur « J'ai déjà un compte ».
+L'app demande à Supabase quelles connexions sont activées et ne montre que celles-là : tant qu'Apple et Google
+ne sont pas activés, il ne reste que l'e-mail. Une fois activés, ils apparaissent au lancement suivant, sans nouvelle version.
+
+**Avant de publier sur l'App Store**, active Apple en même temps que Google : Apple refuse une app iPhone
+qui propose Google sans une connexion équivalente (règle 4.8).
 
 ## Ce qui se passe, par plateforme
 

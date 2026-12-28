@@ -526,7 +526,7 @@
     <string name="signin_button">Masuk</string>
     <string name="signin_create">Buat akun</string>
     <string name="signin_header">Masuk</string>
-    <string name="signin_subtitle">Masuk dengan cara yang sama seperti pertama kali: Apple, Google, atau email.</string>
+    <string name="signin_subtitle">Masuk dengan cara yang sama seperti pertama kali.</string>
     <string name="signin_title">Senang bertemu lagi</string>
     <string name="social_apple">Lanjutkan dengan Apple</string>
     <string name="social_divider">atau dengan emailmu</string>
