@@ -20,6 +20,8 @@ import app.kiko.resources.err_password_mix
 import app.kiko.resources.err_too_young
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.yearsUntil
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import org.jetbrains.compose.resources.StringResource
 
 enum class CorrectionPreference(val label: StringResource, val detail: StringResource, val sqlValue: String) {
@@ -40,7 +42,8 @@ val InterestChoices: List<String> = listOf(
 
 const val MinInterests = 3
 const val MinimumAge = 18
-const val MinPasswordLength = 8
+/** Comme le serveur (minimum_password_length dans supabase/config.toml). */
+const val MIN_PASSWORD_LENGTH = 10
 
 /**
  * Étapes du parcours, dans l'ordre des maquettes.
@@ -58,6 +61,8 @@ enum class OnboardingStep(val number: Int?) {
     }
 }
 
+/** Réponses du parcours. Gardées si le système ferme l'app, sauf le mot de passe et le code. */
+@Serializable
 data class OnboardingState(
     val step: OnboardingStep = OnboardingStep.Account,
     val firstName: String = "",
@@ -65,10 +70,10 @@ data class OnboardingState(
     val birthMonth: String = "",
     val birthYear: String = "",
     val email: String = "",
-    val password: String = "",
+    @Transient val password: String = "",
     val acceptedTerms: Boolean = false,
     /** Code de confirmation reçu par e-mail. */
-    val code: String = "",
+    @Transient val code: String = "",
     /** Le compte existe et la session est ouverte : on ne revient plus aux étapes de compte. */
     val accountCreated: Boolean = false,
     /**
@@ -124,10 +129,14 @@ fun OnboardingState.identityProblem(today: LocalDate): UiText? {
     }
 }
 
-/** Message sur le mot de passe, ou null s'il convient : 8 caractères, des lettres et des chiffres. */
+/** Une minuscule, une majuscule et un chiffre, sans accent : la règle lower_upper_letters_digits du serveur. */
+fun passwordHasMix(password: String): Boolean =
+    password.any { it in 'a'..'z' } && password.any { it in 'A'..'Z' } && password.any { it in '0'..'9' }
+
+/** Message sur le mot de passe, ou null s'il convient (mêmes règles que le serveur). */
 fun passwordProblem(password: String): UiText? = when {
-    password.length < MinPasswordLength -> Res.string.err_password_length.ui(MinPasswordLength)
-    password.none { it.isLetter() } || password.none { it.isDigit() } -> Res.string.err_password_mix.ui()
+    password.length < MIN_PASSWORD_LENGTH -> Res.string.err_password_length.ui(MIN_PASSWORD_LENGTH)
+    !passwordHasMix(password) -> Res.string.err_password_mix.ui()
     else -> null
 }
 

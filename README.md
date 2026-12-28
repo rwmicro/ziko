@@ -1,10 +1,14 @@
-# Kiko
+# Ziko
+
+> « Kiko » est le nom de code : il reste dans les packages (`app.kiko`), les modules et les propriétés Gradle.
 
 App d'échange linguistique entre natifs (iPhone, iPad, Android, tablettes Android).
 Bêta : **français ↔ indonésien**.
 
 Stack : Kotlin Multiplatform + Compose Multiplatform, Supabase (Postgres, Auth, Storage, Realtime),
-LiveKit pour les appels, API Claude côté serveur pour la traduction et l'aide à la correction.
+LiveKit pour les appels et les salons, API Claude côté serveur pour l'aide pendant les appels et la correction.
+Traduction : sur le téléphone (ML Kit, Apple), sinon DeepL ou Google. Sous-titres : sur le téléphone (ML Kit, Apple Speech)
+ou Speechmatics pour les appels, Deepgram et TinyASR pour les salons.
 
 ## Structure
 
@@ -14,8 +18,12 @@ LiveKit pour les appels, API Claude côté serveur pour la traduction et l'aide 
 | `androidApp/` | Application Android (AGP 9 impose un module séparé du code partagé) |
 | `iosApp/` | Application iOS. Le projet Xcode est décrit dans `project.yml` et généré par [XcodeGen](https://github.com/yonaskolb/XcodeGen) |
 | `supabase/migrations/` | Schéma SQL de la base, avec les politiques Row Level Security |
+| `supabase/functions/` | Fonctions Edge : notifications, appels, traduction, IA, achats, suppression de compte |
 | `supabase/tests/` | Test des politiques de sécurité sur un Postgres local |
-| `.github/workflows/` | CI : build Android + tests, build iOS sur simulateur |
+| `livekit/salon-captions/` | Agent Python qui sous-titre les salons vocaux |
+| `tools/` | Scripts, dont ceux de la CI |
+| `docs/` | Guides de mise en place |
+| `.github/workflows/` | CI (Android, iOS, base, sécurité), déploiements et publication sur les stores |
 | `design/` | Canvas du projet, design system, maquettes, explorations, logos et captures (voir [design/README.md](design/README.md)) |
 
 ## Lancer le projet
@@ -46,7 +54,8 @@ cd iosApp && xcodegen generate && open iosApp.xcodeproj
 ```
 
 Sans Mac, la CI compile l'app iOS sur un runner macOS à chaque pull request.
-L'envoi sur TestFlight sera ajouté quand le compte Apple Developer sera créé.
+L'envoi sur Play et TestFlight est prêt (`release-mobile.yml`) ; il est sauté tant que les secrets des stores manquent :
+voir [docs/publication-mobile.md](docs/publication-mobile.md).
 
 ## Supabase
 
@@ -88,8 +97,15 @@ Le script rejoue toutes les migrations sur des bases jetables, vérifie que chaq
 « doit échouer » est bien refusée, rejoue les scénarios, puis contrôle le schéma
 (RLS sur chaque table, fonctions `SECURITY DEFINER` avec `search_path`, rien d'écrivable sans connexion).
 
-## Prochaines étapes du prototype
+## Documentation
 
-- [ ] Connexion (e-mail, Apple, Google) et création du profil
-- [ ] Chat temps réel entre deux comptes, avec envoi hors ligne (comparer PowerSync et SQLDelight)
-- [ ] Appel audio LiveKit entre un iPhone et un Android, avec CallKit
+| Sujet | Où |
+| --- | --- |
+| Publier sur Play et l'App Store | [docs/publication-mobile.md](docs/publication-mobile.md) |
+| Notifications, appels, salons, traduction, IA : comptes et secrets | [supabase/functions/README.md](supabase/functions/README.md) |
+| Connexion Apple et Google | [docs/connexion-apple-google.md](docs/connexion-apple-google.md) |
+| Ziko Plus et les achats | [docs/ziko-plus-stores.md](docs/ziko-plus-stores.md) |
+| Discussions hors ligne | [docs/chat-hors-ligne.md](docs/chat-hors-ligne.md) |
+| Agent de sous-titres des salons | [livekit/salon-captions/README.md](livekit/salon-captions/README.md) |
+| Texte à ajouter à la politique de confidentialité | [docs/politique-confidentialite-ajouts.md](docs/politique-confidentialite-ajouts.md) |
+| Sécurité | [SECURITY.md](SECURITY.md) |

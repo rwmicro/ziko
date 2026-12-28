@@ -67,11 +67,12 @@ data class CallPerson(
     val level: String? = null,
 )
 
-/** De quoi ouvrir le flux de transcription temps réel (fonction call-transcribe-token). */
+/** De quoi transcrire un appel (fonction call-transcribe-token). */
 @Serializable
 data class TranscriptionAccess(
-    val url: String,
-    val jwt: String,
+    /** Flux temps réel et clé de quelques minutes ; null quand le téléphone transcrit lui-même. */
+    val url: String? = null,
+    val jwt: String? = null,
     val me: CallPerson = CallPerson(),
     val partner: CallPerson = CallPerson(),
     @SerialName("vocabulaire") val vocabulary: List<String> = emptyList(),
@@ -102,8 +103,11 @@ interface CallAssistService {
     suspend fun translateSubtitle(request: SubtitleTranslateRequest): SubtitleTranslationResult
     suspend fun askPrompter(request: CallPrompterRequest): PrompterResult
 
-    /** Clé de transcription de courte durée et vocabulaire de l'appel ; null en démo. */
-    suspend fun transcriptionAccess(callId: String): TranscriptionAccess? = null
+    /**
+     * Clé de transcription de courte durée et vocabulaire de l'appel ; null en démo.
+     * [local] : le téléphone transcrit lui-même, il ne faut que le vocabulaire et les prénoms.
+     */
+    suspend fun transcriptionAccess(callId: String, local: Boolean = false): TranscriptionAccess? = null
 }
 
 /** Service d'aide en appel (sous-titres traduits + souffleur) fourni par l'app. */
@@ -192,8 +196,14 @@ class SupabaseCallAssistService(private val client: SupabaseClient) : CallAssist
         return sanitizePrompterResult(decoded)
     }
 
-    override suspend fun transcriptionAccess(callId: String): TranscriptionAccess {
-        val body = invokeFunction("call-transcribe-token", buildJsonObject { put("call_id", callId) })
+    override suspend fun transcriptionAccess(callId: String, local: Boolean): TranscriptionAccess {
+        val body = invokeFunction(
+            "call-transcribe-token",
+            buildJsonObject {
+                put("call_id", callId)
+                put("local", local)
+            },
+        )
         return json.decodeFromString(TranscriptionAccess.serializer(), body)
     }
 

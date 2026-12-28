@@ -30,6 +30,7 @@ import app.kiko.resources.common_one_moment
 import app.kiko.resources.onb_email
 import app.kiko.resources.onb_email_placeholder
 import app.kiko.resources.onb_password
+import app.kiko.resources.pw_forgot
 import app.kiko.resources.signin_button
 import app.kiko.resources.signin_create
 import app.kiko.resources.signin_header
@@ -52,6 +53,7 @@ fun SignInScreen(
     onSignedIn: (SignedInUser) -> Unit,
     onCreateAccount: () -> Unit,
     onNeedsCode: (email: String) -> Unit,
+    onForgotPassword: (email: String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var email by remember { mutableStateOf("") }
@@ -93,6 +95,7 @@ fun SignInScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                 modifier = Modifier.fillMaxWidth(),
             )
+            KikoLinkButton(stringResource(Res.string.pw_forgot), { if (!busy) onForgotPassword(email) })
         }
         error?.let {
             Text(

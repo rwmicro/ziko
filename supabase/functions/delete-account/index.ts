@@ -1,6 +1,7 @@
 // « Supprimer mon compte » depuis l'app (jeton de la personne connectée), et chaque nuit, appelée par
 // la base avec le secret rangé dans Vault : e-mail aux comptes sans ouverture de l'app depuis 2 ans,
 // puis suppression 30 jours plus tard s'ils ne sont pas revenus.
+import { appleSignInKey, revokeApple } from "../_shared/apple_signin.ts";
 import { adminClient, authorized } from "../_shared/db.ts";
 import { forget } from "../_shared/forget.ts";
 import { inactivityWarning, mailConfigured, sendMail } from "../_shared/mail.ts";
@@ -60,10 +61,25 @@ Deno.serve(async (req) => {
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) return reply({ error: "unauthorized" }, 401);
 
+  // Corps facultatif : { apple_code } quand le compte a été créé avec Apple (iPhone).
+  const body = await req.json().catch(() => null) as { apple_code?: unknown } | null;
+  const appleCode = typeof body?.apple_code === "string" ? body.apple_code : null;
+
   try {
     await forget(db, data.user.id);
   } catch (e) {
     return reply({ error: (e as Error).message }, 500);
+  }
+
+  // Le compte est déjà supprimé : un refus d'Apple est noté, sans faire échouer la demande.
+  if (appleCode) {
+    try {
+      const key = appleSignInKey();
+      if (!key) throw new Error("APPLE_SIGNIN_KEY manquant");
+      await revokeApple(appleCode, key);
+    } catch (e) {
+      console.error("apple token not revoked:", (e as Error).message);
+    }
   }
   return reply({ deleted: true });
 });

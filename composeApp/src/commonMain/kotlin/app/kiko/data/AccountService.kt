@@ -37,11 +37,13 @@ import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.storage.storage
 import io.ktor.http.ContentType
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -116,7 +118,18 @@ interface AccountService {
     suspend fun resendCode(email: String)
     suspend fun signIn(email: String, password: String): SignedInUser
     suspend fun saveProfile(profile: NewProfile)
+
+    /** Oublie la session de l'appareil, même sans réseau : le serveur est prévenu si possible. */
     suspend fun signOut()
+
+    /** Mot de passe oublié : envoie un code à cette adresse, si un compte l'utilise (rien ne le dit sinon). */
+    suspend fun sendPasswordResetCode(email: String)
+
+    /** Vérifie le code reçu : il ouvre une session, qui permet ensuite [setNewPassword]. */
+    suspend fun confirmPasswordResetCode(email: String, code: String)
+
+    /** Enregistre le nouveau mot de passe, une fois le code vérifié. */
+    suspend fun setNewPassword(password: String): SignedInUser
 
     /** Connexion avec le jeton d'identité rendu par la fenêtre native d'Apple ou de Google. */
     suspend fun signInWithIdToken(provider: SocialProvider, idToken: String, rawNonce: String?): SignedInUser
@@ -135,9 +148,16 @@ interface AccountService {
 
     /** Les connexions terminées par le lien ziko://login, reçu pendant que l'app tournait. */
     fun signedInFromBrowser(): Flow<SignedInUser>
-    /** Supprime le compte et tout ce qui s'y rattache (fonction Edge « delete-account »), puis déconnecte. */
-    /** [exitReason] : la raison choisie avant de partir (record_exit_reason), anonyme. */
-    suspend fun deleteAccount(exitReason: String? = null)
+
+    /** Vrai si le compte connecté utilise « Se connecter avec Apple ». */
+    fun usesApple(): Boolean
+
+    /**
+     * Supprime le compte et tout ce qui s'y rattache (fonction Edge « delete-account »), puis déconnecte.
+     * [exitReason] : la raison choisie avant de partir (record_exit_reason), anonyme.
+     * [appleCode] : code rendu par la fenêtre d'Apple, pour révoquer l'autorisation donnée à Ziko.
+     */
+    suspend fun deleteAccount(exitReason: String? = null, appleCode: String? = null)
 
     /**
      * Envoie le selfie de vérification (seau privé « selfies ») et ouvre la demande pour l'équipe.
@@ -224,7 +244,20 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
         }
     }
 
-    override suspend fun signOut(): Unit = guard { client.auth.signOut() }
+    override suspend fun signOut(): Unit = client.signOutHere()
+
+    override suspend fun sendPasswordResetCode(email: String): Unit = guard {
+        client.auth.resetPasswordForEmail(email.trim())
+    }
+
+    override suspend fun confirmPasswordResetCode(email: String, code: String): Unit = guard {
+        client.auth.verifyEmailOtp(type = OtpType.Email.RECOVERY, email = email.trim(), token = code.trim())
+    }
+
+    override suspend fun setNewPassword(password: String): SignedInUser = guard {
+        client.auth.updateUser { this.password = password }
+        currentUser() ?: throw AccountException(Res.string.err_sign_in_failed)
+    }
 
     override suspend fun signInWithIdToken(provider: SocialProvider, idToken: String, rawNonce: String?): SignedInUser = guard {
         client.auth.signInWith(IDToken) {
@@ -253,15 +286,22 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
         .filter { it is SessionStatus.Authenticated && it.source is SessionSource.External }
         .mapNotNull { runCatching { currentUser() }.getOrNull() }
 
-    override suspend fun deleteAccount(exitReason: String?): Unit = guard {
+    override fun usesApple(): Boolean =
+        client.auth.currentUserOrNull()?.identities.orEmpty().any { it.provider == Apple.name }
+
+    override suspend fun deleteAccount(exitReason: String?, appleCode: String?): Unit = guard {
         if (client.auth.currentSessionOrNull() == null) throw AccountException(Res.string.common_session_expired)
         // La raison est gardée sans lien avec le compte : un échec ne bloque pas la suppression.
         if (exitReason != null) {
             runCatching { client.postgrest.rpc("record_exit_reason", buildJsonObject { put("p_reason", exitReason) }) }
         }
-        client.functions.invoke("delete-account")
+        if (appleCode == null) {
+            client.functions.invoke("delete-account")
+        } else {
+            client.functions.invoke("delete-account", buildJsonObject { put("apple_code", appleCode) })
+        }
         // Le compte n'existe plus côté serveur : on oublie seulement la session gardée sur l'appareil.
-        runCatching { client.auth.signOut(SignOutScope.LOCAL) }
+        client.signOutHere()
     }
 
     private suspend fun currentUser(): SignedInUser? {
@@ -306,6 +346,24 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
         throw AccountException(friendlyMessage(e), e)
     }
 }
+
+/**
+ * Déconnecte cet appareil. supabase-kt garde la session si le serveur est injoignable : on l'efface alors
+ * nous-mêmes, sinon le compte se rouvrirait au prochain lancement.
+ */
+@Suppress("TooGenericExceptionCaught") // réseau coupé, délai dépassé, serveur en panne : même issue
+private suspend fun SupabaseClient.signOutHere() {
+    try {
+        withTimeoutOrNull(SIGN_OUT_TIMEOUT) { auth.signOut(SignOutScope.LOCAL) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        // La session est effacée juste après.
+    }
+    if (auth.currentSessionOrNull() != null) auth.clearSession()
+}
+
+private val SIGN_OUT_TIMEOUT = 5.seconds
 
 private fun SocialProvider.toSupabase(): IDTokenProvider = when (this) {
     SocialProvider.Apple -> Apple

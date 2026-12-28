@@ -62,7 +62,7 @@ maquettes (35,88 €, 5,99 €, 53,88 €, 4,99 €, 12,99 €) sont à reprendr
 ### Google Play Console
 
 1. Profil de paiement : le relier au compte de développeur (Paramètres > Profil de paiement).
-2. App `app.ziko` > Monétiser > Produits > **Abonnements** : créer `app.ziko.plus.yearly` (forfait de
+2. App `com.nirmata.ziko` > Monétiser > Produits > **Abonnements** : créer `app.ziko.plus.yearly` (forfait de
    base annuel, renouvellement automatique), `app.ziko.plus.monthly` (mensuel), `app.ziko.plus.duo` (annuel).
    Pour l'annuel et le mensuel, ajouter une offre « Essai gratuit » de 7 jours, éligibilité « Nouveaux clients ».
 3. Monétiser > Produits > **Produits intégrés** : `app.ziko.plus.gift.1m` et `app.ziko.plus.gift.3m`.
@@ -90,7 +90,7 @@ maquettes (35,88 €, 5,99 €, 53,88 €, 4,99 €, 12,99 €) sont à reprendr
 | `APPLE_PRIVATE_KEY` | Contenu du fichier `.p8`, en entier |
 | `APPLE_BUNDLE_ID` | `app.ziko` |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT` | Contenu du fichier JSON du compte de service, en entier |
-| `PLAY_PACKAGE_NAME` | `app.ziko` |
+| `PLAY_PACKAGE_NAME` | `com.nirmata.ziko` |
 | `PLAY_RTDN_AUDIENCE` | L'URL exacte du point de terminaison : `https://<projet>.supabase.co/functions/v1/plus/google` |
 | `PLAY_RTDN_SERVICE_ACCOUNT` | L'adresse du compte de service choisi dans l'abonnement push |
 | `PLAY_RTDN_SECRET` | Ancien mode, à supprimer une fois les deux lignes ci-dessus en place : chaîne reprise dans l'URL (`?secret=`). Ignorée dès que `PLAY_RTDN_AUDIENCE` est défini |

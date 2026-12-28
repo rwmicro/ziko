@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +30,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.kiko.chats.CorrectSheet
 import app.kiko.chats.SheetOverlay
 import app.kiko.data.ChatMessage
@@ -96,17 +97,13 @@ internal fun FeedTabScreen(
 ) {
     val c = Kiko.colors
     val scope = rememberCoroutineScope()
-    val vm = remember(feed, learn, profile) { FeedViewModel(feed, learn, profile, scope) }
-    val state by vm.uiState.collectAsState()
+    val vm = viewModel { FeedViewModel(feed, learn, profile) }
+    val state by vm.uiState.collectAsStateWithLifecycle()
     val player = rememberVoicePlayer()
     var playing by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(refreshKey) {
-        if (refreshKey > 0) {
-            vm.loadStats()
-            vm.reload()
-        }
-    }
+    // Au retour sur l'onglet, et après une publication envoyée.
+    LaunchedEffect(refreshKey) { vm.onShown() }
     LaunchedEffect(state.toast) {
         if (state.toast != null) {
             delay(2800)

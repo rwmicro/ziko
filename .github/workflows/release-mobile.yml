@@ -113,12 +113,23 @@ jobs:
           SUPABASE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           REF_NAME: ${{ github.ref_name }}
           RUN_NUMBER: ${{ github.run_number }}
+          # Identifiants publics : ils l'emportent sur androidApp/firebase.properties.
+          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
         run: |
           export KIKO_UPLOAD_KEYSTORE="$RUNNER_TEMP/upload.jks"
           echo "$KEYSTORE_BASE64" | base64 -d > "$KIKO_UPLOAD_KEYSTORE"
           args=(-Pkiko.versionCode="$RUN_NUMBER")
           if [ "$IS_PROD" = "true" ]; then
             args+=(-Pkiko.env=prod -Pkiko.versionName="${REF_NAME#v}" -Pkiko.supabaseUrl="$SUPABASE_URL" -Pkiko.supabaseKey="$SUPABASE_KEY")
+          fi
+          if [ -n "$GOOGLE_WEB_CLIENT_ID" ]; then args+=(-Pkiko.googleWebClientId="$GOOGLE_WEB_CLIENT_ID"); fi
+          if [ -z "$FIREBASE_APP_ID" ] && ! grep -q '^app_id=.' androidApp/firebase.properties; then
+            echo "::warning::Firebase non configuré : ni notifications, ni sonnerie d'appel sur Android."
+            if [ "$IS_PROD" = "true" ]; then echo "::error::Pas de publication en production sans Firebase."; exit 1; fi
           fi
           ./gradlew :androidApp:bundleRelease "${args[@]}" --no-configuration-cache --stacktrace
           rm -f "$KIKO_UPLOAD_KEYSTORE"
@@ -213,7 +224,7 @@ jobs:
           RUN_NUMBER: ${{ github.run_number }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          version="0.1.0"
+          version="0.2.0"
           if [ "$IS_PROD" = "true" ]; then version="${REF_NAME#v}"; fi
           xcodebuild archive \
             -project iosApp.xcodeproj -scheme iosApp -configuration Release \

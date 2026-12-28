@@ -78,6 +78,17 @@ internal class FeedViewModel(
         reload()
     }
 
+    private var shown = false
+
+    /** L'onglet s'affiche : le premier chargement est déjà lancé, les suivants rafraîchissent. */
+    fun onShown() {
+        if (shown) {
+            loadStats()
+            reload()
+        }
+        shown = true
+    }
+
     fun selectTab(tab: FilTab) {
         if (_uiState.value.tab == tab) return
         _uiState.update { it.copy(tab = tab) }

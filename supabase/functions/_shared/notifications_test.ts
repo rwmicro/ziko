@@ -6,7 +6,7 @@ import { CONTACT, inactivityWarning } from "./mail.ts";
 import { type Candidate, cityOf, eligible, formatDay, formatTime, indonesian, render, templates, textOf } from "./copy.ts";
 import { deliveries, type OutboxRow } from "./payloads.ts";
 import { plan } from "./plan.ts";
-import { adminClaims, apiBase, claims, isUuid, livekitToken } from "./livekit.ts";
+import { adminClaims, apiBase, callToken, claims, isUuid, livekitToken } from "./livekit.ts";
 
 const base: Candidate = {
   user_id: "u1",
@@ -260,7 +260,7 @@ Deno.test("le jeton LiveKit ne donne que le micro, dans une seule salle, pour 10
   const video = c.video as any;
   assert.equal(video.room, "call-1");
   assert.deepEqual(video.canPublishSources, ["microphone"]);
-  assert.equal(video.canPublishData, false);
+  assert.equal(video.canPublishData, false, "les données ne s'ouvrent que sur demande");
   assert.equal((c.exp as number) - Math.floor(now.getTime() / 1000), 600);
   const token = await livekitToken({ apiKey: "APIkey", apiSecret: "secret", identity: "u1", room: "call-1", now });
   const [header, payload, signature] = token.split(".");
@@ -288,12 +288,20 @@ Deno.test("salon : en écoute sans micro, sur scène avec, l'agent des sous-titr
   const room = listener.roomConfig as any;
   assert.equal(room.maxParticipants, 210);
   assert.equal(room.agents[0].agentName, "salon-captions");
-  // Un appel garde ses réglages : deux personnes, micro, pas de données.
+  // Un appel garde ses réglages : deux personnes, micro, et les données demandées par livekit-token.
   // deno-lint-ignore no-explicit-any
-  const call = claims(base) as any;
+  const call = claims({ ...base, canPublishData: true }) as any;
   assert.equal(call.video.canPublish, true);
-  assert.equal(call.video.canPublishData, false);
+  assert.equal(call.video.canPublishData, true);
   assert.equal(call.roomConfig.maxParticipants, 2);
+});
+
+Deno.test("appel : le jeton ouvre les données, sinon ni sous-titres ni minuteur partagé", async () => {
+  const token = await callToken({ apiKey: "k", apiSecret: "s", identity: "u1", room: "call-1" });
+  const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+  const { video } = JSON.parse(atob(payload + "=".repeat((4 - payload.length % 4) % 4)));
+  assert.equal(video.canPublishData, true);
+  assert.deepEqual(video.canPublishSources, ["microphone"]);
 });
 
 Deno.test("salon : jeton d'administration limité à la salle, adresse HTTP de l'API", () => {

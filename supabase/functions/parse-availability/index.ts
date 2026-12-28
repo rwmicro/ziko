@@ -6,6 +6,7 @@
 // → { plages: [{ jour, debut, fin }], a_preciser: string | null }
 //
 // Secret requis : ANTHROPIC_API_KEY (503 si absent). Modèle surchargeable via ANTHROPIC_MODEL.
+import { askClaudeJson } from "../_shared/claude.ts";
 import { adminClient, json } from "../_shared/db.ts";
 import { sanitizeAvailabilityResult } from "../_shared/golden_slot.ts";
 
@@ -91,7 +92,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  const { data: allowed, error: quotaError } = await db.rpc("use_translation_quota", {
+  const { data: allowed, error: quotaError } = await db.rpc("use_ai_quota", {
     p_user: auth.user.id,
     p_chars: phrase.length,
   });
@@ -108,34 +109,14 @@ Deno.serve(async (req) => {
 
   try {
     const model = Deno.env.get("ANTHROPIC_MODEL") ?? "claude-opus-5-5";
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        max_tokens: 768,
-        system: SYSTEM_PROMPT,
-        messages: [{ role: "user", content: userPrompt }],
-        output_config: {
-          effort: "low",
-          format: {
-            type: "json_schema",
-            schema: OUTPUT_SCHEMA,
-          },
-        },
-      }),
+    const raw = await askClaudeJson({
+      apiKey,
+      model,
+      system: SYSTEM_PROMPT,
+      user: userPrompt,
+      schema: OUTPUT_SCHEMA,
     });
-    if (!res.ok) {
-      return json({ error: `anthropic_${res.status}` }, 502);
-    }
-    const data = await res.json() as { content?: { type?: string; text?: string }[] };
-    const text = data.content?.find((b) => b.type === "text")?.text;
-    if (!text) return json({ error: "anthropic_empty" }, 502);
-    const parsed = sanitizeAvailabilityResult(JSON.parse(text));
+    const parsed = sanitizeAvailabilityResult(raw);
     return json(parsed);
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : "availability_parse_failed" }, 502);

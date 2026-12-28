@@ -21,6 +21,21 @@ interface SocialSignIn {
      * Lève AccountException avec un message à montrer tel quel.
      */
     suspend fun signIn(provider: SocialProvider): SignedInUser?
+
+    /**
+     * Avant de supprimer un compte créé avec Apple : rouvre la fenêtre d'Apple et rend le code qui permet au
+     * serveur de révoquer l'autorisation (règle 5.1.1(v) de l'App Store).
+     */
+    suspend fun appleRevocation(): AppleRevocation = AppleRevocation.Unavailable
+}
+
+sealed interface AppleRevocation {
+    /** Code à usage unique, valable 5 minutes. */
+    data class Code(val value: String) : AppleRevocation
+    data object Cancelled : AppleRevocation
+
+    /** Pas de fenêtre native (Android, web), ou Apple a répondu par une erreur : on supprime sans révoquer. */
+    data object Unavailable : AppleRevocation
 }
 
 @Composable

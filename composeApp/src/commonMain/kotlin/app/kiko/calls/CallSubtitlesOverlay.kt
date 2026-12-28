@@ -40,7 +40,6 @@ import app.kiko.resources.call_prompter_loading
 import app.kiko.resources.call_prompter_private
 import app.kiko.resources.call_prompter_title
 import app.kiko.resources.call_prompter_try
-import app.kiko.resources.call_subtitles_privacy
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.theme.Kiko
 import org.jetbrains.compose.resources.stringResource
@@ -52,7 +51,7 @@ private val HighlightGold = Color(0xFFF3B749)
 private val HighlightText = Color(0xFF1A1612)
 private val PartnerBadgeAmber = Color(0xFFB87A14)
 private val MeBadgeTerracotta = Color(0xFFC94A29)
-private val PrompterCardPaper = Color(0xFFFFFBF2)
+internal val PrompterCardPaper = Color(0xFFFFFBF2)
 private val PrompterBorderGold = Color(0xFFE0B84C)
 
 /**
@@ -66,12 +65,14 @@ internal fun SubtitlesTranscriptList(
     partnerName: String,
     onNoteWord: ((String, String) -> Unit)?,
     modifier: Modifier = Modifier,
+    /** Où en est l'accord de l'autre. */
+    answer: PartnerAnswer = PartnerAnswer.None,
 ) {
     val savedWords = remember { mutableStateSetOf<String>() }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            stringResource(Res.string.call_subtitles_privacy),
+            subtitlesNotice(answer, partnerName),
             style = Kiko.type.caption.copy(fontSize = 12.sp),
             color = Color.White.copy(alpha = 0.6f),
             textAlign = TextAlign.Center,

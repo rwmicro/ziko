@@ -1,7 +1,7 @@
 package app.kiko
 
-import app.kiko.calls.LiveTranscription
 import app.kiko.calls.SentenceAssembler
+import app.kiko.calls.SpeechmaticsStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -23,7 +23,7 @@ class LiveTranscriptionTest {
 
     @Test
     fun startRecognitionCarriesSettings() {
-        val msg = LiveTranscription.startRecognition("id", 48000, listOf("Ayu", "gudeg"))
+        val msg = SpeechmaticsStream.startRecognition("id", 48000, listOf("Ayu", "gudeg"))
         val config = msg["transcription_config"]!!.jsonObject
         assertEquals("id", config["language"]!!.jsonPrimitive.content)
         assertEquals("true", config["enable_partials"]!!.jsonPrimitive.content)

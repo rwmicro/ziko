@@ -1,0 +1,128 @@
+package app.kiko.main
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import app.kiko.chats.ChatStore
+import app.kiko.data.Conversation
+import app.kiko.data.ConversationStatus
+import app.kiko.data.DailyStreak
+import app.kiko.data.MeSummary
+import app.kiko.data.PathPartner
+import app.kiko.data.WordSource
+import app.kiko.notifications.NotificationController
+import app.kiko.notifications.PushRegistry
+import app.kiko.notifications.WidgetBridge
+import app.kiko.plus.DemoPerksService
+import app.kiko.plus.PlusController
+import app.kiko.plus.PlusProfile
+import app.kiko.salons.SalonController
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** Ce qui vit tant que la personne reste connectée : discussions, notifications, Plus, salon, profil. */
+@Stable
+internal class MainSession(
+    val services: MainServices,
+    val scope: CoroutineScope,
+    firstName: String,
+    private val defaultNative: String,
+    private val defaultLearning: String,
+) {
+    val chats = ChatStore(services.chats, scope, services.chatCache)
+    val alerts = NotificationController(services.notifications, scope)
+    val plus = PlusController(
+        services.subscriptions,
+        scope,
+        visitsSource = services.perks?.let { p -> { p.profileVisits() } },
+    )
+    val plusUi = PlusUiState()
+    val perks = services.perks ?: DemoPerksService { plus.isMember }
+    val salon = SalonController(services.salons, scope, services.salonMedia) { pin, language, title ->
+        services.learn.addWord(pin.term, language, pin.meaning, source = WordSource.Salon, sourceName = title)
+    }
+
+    /** Le prénom peut changer depuis « Modifier le profil ». */
+    var name by mutableStateOf(firstName)
+    var summary by mutableStateOf(MeSummary())
+
+    /** Mon identifiant « Prénom#1234 ». */
+    var myTag by mutableStateOf<Int?>(null)
+
+    /** Ma photo de profil, pour le bouton « Moi » de la barre. */
+    var myAvatarPath by mutableStateOf<String?>(null)
+
+    var daily by mutableStateOf<DailyStreak?>(null)
+    var dailyBanner by mutableStateOf(false)
+    var dailySheet by mutableStateOf(false)
+
+    val learning: String get() = summary.learningLanguage ?: defaultLearning
+    val native: String get() = summary.nativeLanguage ?: defaultNative
+
+    val accepted: List<Conversation>
+        get() = chats.conversations.filter { it.status == ConversationStatus.Accepted }
+    val pathPartners: List<PathPartner>
+        get() = accepted.map { PathPartner(it.partnerId, it.partnerName, it.id) }
+
+    /** Ce que les écrans Plus savent de la personne : le premier partenaire accepté sert au Duo. */
+    val plusProfile: PlusProfile
+        get() {
+            val partner = accepted.firstOrNull()
+            return PlusProfile(
+                name.trim(),
+                native,
+                learning,
+                level = summary.level,
+                partnerId = partner?.partnerId,
+                partnerName = partner?.partnerName,
+            )
+        }
+
+    /** La première ouverture du jour ajoute une flamme et montre la bannière. */
+    suspend fun openToday() {
+        val s = services.dailyStreak.openToday() ?: return
+        daily = s
+        if (s.firstOpen) dailyBanner = true
+    }
+
+    suspend fun reloadSummary() {
+        summary = runCatching { services.me.summary() }.getOrDefault(summary)
+    }
+
+    fun noteCallWord(word: String, partnerName: String) {
+        scope.launch {
+            runCatching { services.learn.addWord(word, learning, source = WordSource.Call, sourceName = partnerName) }
+        }
+    }
+
+    /** Ce téléphone oublie la personne : notifications, widgets et discussions gardées. */
+    suspend fun forgetDevice(accountDeleted: Boolean) {
+        if (accountDeleted) {
+            PushRegistry.detach()
+        } else {
+            // Hors ligne, on n'attend pas le serveur pour se déconnecter.
+            withTimeoutOrNull(PUSH_SIGN_OUT_TIMEOUT) { runCatching { PushRegistry.signOut() } }
+        }
+        WidgetBridge.clear()
+        chats.forgetDevice()
+    }
+}
+
+private val PUSH_SIGN_OUT_TIMEOUT = 3.seconds
+
+@Composable
+internal fun rememberMainSession(
+    services: MainServices,
+    firstName: String,
+    native: String,
+    learning: String,
+): MainSession {
+    val scope = rememberCoroutineScope()
+    return remember(services, firstName) { MainSession(services, scope, firstName, native, learning) }
+}

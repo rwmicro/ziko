@@ -3,8 +3,9 @@
 //
 // Un jeton ne donne droit qu'à une salle et qu'au micro : pas de caméra, pas de partage d'écran.
 // Il expire au bout de 10 minutes (il ne sert qu'à entrer : on reste tant que la salle est ouverte).
-// Appel : deux personnes, pas de messages de données. Salon : jusqu'à 200 personnes, le micro pour
-// celles sur scène seulement, des messages de données (applaudissements) et l'agent des sous-titres.
+// Appel : deux personnes, le micro et des messages de données (sous-titres, minuteur). Salon :
+// jusqu'à 200 personnes, le micro pour celles sur scène seulement, des messages de données
+// (applaudissements) et l'agent des sous-titres.
 
 import { base64url } from "./fcm.ts";
 
@@ -22,7 +23,7 @@ export interface TokenRequest {
   ttlSeconds?: number;
   /** Par défaut true (appel). Une personne en écoute dans un salon : false. */
   canPublish?: boolean;
-  /** Messages de données (applaudissements d'un salon). Par défaut false. */
+  /** Messages de données (sous-titres d'un appel, applaudissements d'un salon). Par défaut false. */
   canPublishData?: boolean;
   /** Réglages de la salle à sa création. Par défaut : celle d'un appel. */
   roomConfig?: RoomConfig;
@@ -106,6 +107,11 @@ export async function roomService(
 
 export function livekitToken(req: TokenRequest): Promise<string> {
   return sign(claims(req), req.apiSecret);
+}
+
+/** Le jeton d'un appel : les sous-titres et le minuteur passent d'un téléphone à l'autre par la salle. */
+export function callToken(req: Omit<TokenRequest, "canPublish" | "canPublishData" | "roomConfig">): Promise<string> {
+  return livekitToken({ ...req, canPublishData: true });
 }
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
