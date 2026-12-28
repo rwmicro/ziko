@@ -250,7 +250,7 @@ fun KikoNavRail(
     val c = Kiko.colors
     val myPhoto = if (meAvatarName != null) rememberPhoto(meAvatarPath) else null
     val tall = LocalKikoWindow.current.isTablet
-    Row(modifier.fillMaxHeight().background(c.surface)) {
+    Row(modifier.fillMaxHeight().background(c.paper)) {
         Column(
             Modifier
                 .windowInsetsPadding(
