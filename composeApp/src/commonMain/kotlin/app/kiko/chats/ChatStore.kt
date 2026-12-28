@@ -29,6 +29,7 @@ import app.kiko.resources.Res
 import app.kiko.resources.err_not_saved_on_device
 import app.kiko.resources.report_thanks
 import app.kiko.resources.report_thanks_blocked
+import app.kiko.resources.search_message_too_old
 import app.kiko.resources.thanks_for_correction
 import app.kiko.ui.components.clearPhotoCache
 import kotlin.time.Clock
@@ -76,6 +77,18 @@ class ChatStore(
     var messages by mutableStateOf<List<ChatMessage>>(emptyList())
         private set
     var loadingMessages by mutableStateOf(false)
+        private set
+
+    /** Le message ouvert depuis la recherche : l'écran s'y arrête au lieu d'aller en bas. */
+    var focusId by mutableStateOf<String?>(null)
+        private set
+
+    /** Le serveur n'a pas encore répondu : la place du message trouvé peut encore bouger. */
+    var focusPending by mutableStateOf(false)
+        private set
+
+    /** Rechargement demandé en tirant la liste. */
+    var refreshing by mutableStateOf(false)
         private set
 
     /** Jusqu'où l'autre a lu : mes messages jusqu'à cette date ont la double coche. */
@@ -217,8 +230,27 @@ class ChatStore(
         scope.launch { refresh() }
     }
 
-    fun openConversation(id: String) {
+    /** La liste tirée vers le bas. */
+    fun pullToRefresh() {
+        if (refreshing) return
+        refreshing = true
+        scope.launch {
+            try {
+                refresh()
+            } finally {
+                refreshing = false
+            }
+        }
+    }
+
+    /** Cherche dans tous les messages ; lève une [AccountException] sans réseau. */
+    suspend fun search(query: String): List<ChatMessage> = service.search(query)
+
+    /** [focus] : le message trouvé par la recherche, à montrer à l'ouverture. */
+    fun openConversation(id: String, focus: ChatMessage? = null) {
         openId = id
+        focusId = focus?.id
+        focusPending = focus != null
         messages = emptyList()
         partnerReadUpTo = null
         chatError = null
@@ -233,17 +265,21 @@ class ChatStore(
                 restoreQueuedMedia(saved)
             }
             try {
-                val server = service.messages(id)
+                val server = history(id, focus)
                 rememberOriginals(server)
                 local(Unit) { saveServerMessages(id, server) }
                 if (openId != id) return@launch
                 messages = mergeMessages(server, messages)
                 offline = false
+                focus?.let { checkFound(it, server) }
             } catch (e: AccountException) {
                 if (e.isTemporaryFailure()) offline = true
                 if (openId == id && (saved.isEmpty() || !e.isTemporaryFailure())) chatError = e.describe()
             } finally {
-                if (openId == id) loadingMessages = false
+                if (openId == id) {
+                    loadingMessages = false
+                    focusPending = false
+                }
             }
             if (openId != id) return@launch
             service.markRead(id)
@@ -252,11 +288,42 @@ class ChatStore(
         }
     }
 
+    private suspend fun checkFound(focus: ChatMessage, server: List<ChatMessage>) {
+        if (server.any { it.id == focus.id }) return
+        focusId = null
+        chatError = getString(Res.string.search_message_too_old)
+    }
+
+    /** Les derniers messages ; si [focus] est plus ancien, tout depuis sa date. */
+    private suspend fun history(id: String, focus: ChatMessage?): List<ChatMessage> {
+        val recent = service.messages(id)
+        return if (focus == null || recent.any { it.id == focus.id }) recent else service.messages(id, focus.createdAt)
+    }
+
     fun close() {
         openId = null
         messages = emptyList()
         stopTyping()
         scope.launch { refresh() }
+    }
+
+    /** Modifie un message envoyé il y a peu ; l'écran change quand le serveur a dit oui. */
+    fun editMessage(message: ChatMessage, text: String) {
+        val body = text.trim()
+        if (body.isEmpty() || body == message.body) return
+        act {
+            service.edit(message.id, body)
+            onEdited(message.copy(body = body, originalText = null, edited = true))
+        }
+    }
+
+    private suspend fun onEdited(message: ChatMessage) {
+        TranslatedOriginals.forget(message.id)
+        if (messages.any { it.id == message.id }) {
+            messages = messages.map { if (it.id == message.id) message.copy(createdAt = it.createdAt) else it }
+            local(Unit) { saveSent(message) }
+        }
+        refresh()
     }
 
     fun message(id: String?): ChatMessage? = id?.let { wanted -> messages.firstOrNull { it.id == wanted } }
@@ -328,6 +395,7 @@ class ChatStore(
             id, conv, myId, body, Clock.System.now(), kind, attached?.path, replyTo,
             originalText = original, pending = true,
         )
+        focusId = null
         messages = messages + draft
         scope.launch { queue(draft, attached?.file) }
         return id
@@ -364,6 +432,13 @@ class ChatStore(
                 mediaLoading.remove(path)
             }
         }
+    }
+
+    /** Le son d'un vocal, déjà chargé ou non ; null s'il n'arrive pas. */
+    suspend fun mediaBytes(path: String): ByteArray? = media[path] ?: try {
+        service.media(path).also { putMedia(path, it) }
+    } catch (_: AccountException) {
+        null
     }
 
     /** Mes photos et vocaux pas encore partis : ils sont sur l'appareil, pas encore sur le serveur. */
@@ -567,6 +642,10 @@ class ChatStore(
     }
 
     private suspend fun onIncoming(message: ChatMessage) {
+        if (message.edited) {
+            onEdited(message)
+            return
+        }
         local(Unit) { saveSent(message) }
         if (message.conversationId == openId) {
             rememberOriginals(listOf(message))

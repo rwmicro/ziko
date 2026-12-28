@@ -79,6 +79,11 @@ import app.kiko.resources.correct_rewrite_hint
 import app.kiko.resources.correct_send_count
 import app.kiko.resources.correct_tap_word
 import app.kiko.resources.correct_title
+import app.kiko.resources.msg_edit
+import app.kiko.resources.msg_edit_detail
+import app.kiko.resources.msg_edit_save
+import app.kiko.resources.msg_mine_title
+import app.kiko.resources.registers_action
 import app.kiko.resources.report_also_block
 import app.kiko.resources.report_anonymous
 import app.kiko.resources.report_details
@@ -119,6 +124,9 @@ internal sealed interface ChatSheet {
     data class Correct(val message: ChatMessage) : ChatSheet
     /** Appui long sur un message de l'autre : mots, traduction, correction. */
     data class Message(val message: ChatMessage) : ChatSheet
+    /** Appui long sur mon message : le modifier, ou trois façons de le dire. */
+    data class Mine(val message: ChatMessage) : ChatSheet
+    data class Edit(val message: ChatMessage) : ChatSheet
     /** Écouter et répéter un vocal de l'autre. */
     data class Repeat(val message: ChatMessage) : ChatSheet
     /** L'aide à l'écriture. */
@@ -196,6 +204,42 @@ internal fun MoreSheet(
                 onClick = { if (confirmBlock) onBlock() else confirmBlock = true },
             )
         }
+    }
+}
+
+/** Ce que je peux faire d'un message que je viens d'envoyer. */
+@Composable
+internal fun MyMessageSheet(onEdit: () -> Unit, onThreeRegisters: (() -> Unit)?) {
+    KikoSheet(stringResource(Res.string.msg_mine_title)) {
+        Column {
+            KikoMenuRow(
+                stringResource(Res.string.msg_edit),
+                icon = KikoIcons.Pencil,
+                value = stringResource(Res.string.msg_edit_detail),
+                onClick = onEdit,
+            )
+            if (onThreeRegisters != null) {
+                KikoMenuRow(
+                    stringResource(Res.string.registers_action),
+                    icon = KikoIcons.Lightbulb,
+                    onClick = onThreeRegisters,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun EditMessageSheet(text: String, maxLength: Int, onSave: (String) -> Unit) {
+    var draft by remember { mutableStateOf(text) }
+    KikoSheet(stringResource(Res.string.msg_edit), SheetModifier.verticalScroll(rememberScrollState())) {
+        KikoTextField(draft, { draft = it.take(maxLength) }, Modifier.fillMaxWidth(), singleLine = false)
+        KikoButton(
+            stringResource(Res.string.msg_edit_save),
+            { onSave(draft) },
+            Modifier.fillMaxWidth(),
+            enabled = draft.isNotBlank() && draft.trim() != text.trim(),
+        )
     }
 }
 

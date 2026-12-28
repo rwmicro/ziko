@@ -18,6 +18,7 @@ import app.kiko.resources.err_rate_limit
 import app.kiko.resources.err_sign_in_failed
 import app.kiko.resources.err_sign_in_with_failed
 import app.kiko.resources.err_token_unverified
+import app.kiko.resources.err_too_many_exports
 import app.kiko.resources.err_unknown
 import app.kiko.resources.err_weak_password
 import io.github.jan.supabase.SupabaseClient
@@ -378,6 +379,7 @@ internal fun friendlyMessage(e: Throwable): UiText {
             Res.string.err_account_exists.ui()
         "invalid login credentials" in raw || "invalid_credentials" in raw ->
             Res.string.err_bad_credentials.ui()
+        "too many exports" in raw -> Res.string.err_too_many_exports.ui()
         "email not confirmed" in raw || "email_not_confirmed" in raw ->
             Res.string.err_email_not_confirmed.ui()
         "provider is not enabled" in raw || "unsupported provider" in raw || "provider_disabled" in raw ->

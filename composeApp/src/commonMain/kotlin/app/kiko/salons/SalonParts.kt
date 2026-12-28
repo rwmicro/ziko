@@ -3,11 +3,6 @@
 
 package app.kiko.salons
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +36,7 @@ import app.kiko.resources.salon_today_at
 import app.kiko.resources.salon_tomorrow_at
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.rememberPhoto
+import app.kiko.ui.components.breathing
 import app.kiko.ui.theme.Kiko
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -82,9 +78,7 @@ internal fun KindLabel(kind: SalonKind, level: String?, modifier: Modifier = Mod
 @Composable
 internal fun OnAirBadge(modifier: Modifier = Modifier, suffix: String? = null) {
     val c = Kiko.colors
-    val blink by rememberInfiniteTransition(label = "onair").animateFloat(
-        1f, 0.25f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "dot",
-    )
+    val blink by breathing(0.25f, 1f, 700)
     Row(
         modifier.background(c.primaryFill, RoundedCornerShape(7.dp)).padding(horizontal = 7.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,

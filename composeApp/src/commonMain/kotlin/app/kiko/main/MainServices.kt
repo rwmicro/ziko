@@ -8,12 +8,14 @@ import app.kiko.data.DailyStreakService
 import app.kiko.data.DemoChatService
 import app.kiko.data.DemoDailyStreakService
 import app.kiko.data.DemoFeedService
+import app.kiko.data.DemoFeedbackService
 import app.kiko.data.DemoLearnService
 import app.kiko.data.DemoMeService
 import app.kiko.data.DemoPartnerService
 import app.kiko.data.DemoProfileService
 import app.kiko.data.DemoSalonService
 import app.kiko.data.FeedService
+import app.kiko.data.FeedbackService
 import app.kiko.data.LearnService
 import app.kiko.data.MeService
 import app.kiko.data.PartnerService
@@ -22,6 +24,7 @@ import app.kiko.data.SalonService
 import app.kiko.data.SupabaseChatService
 import app.kiko.data.SupabaseDailyStreakService
 import app.kiko.data.SupabaseFeedService
+import app.kiko.data.SupabaseFeedbackService
 import app.kiko.data.SupabaseLearnService
 import app.kiko.data.SupabaseMeService
 import app.kiko.data.SupabasePartnerService
@@ -63,6 +66,7 @@ class MainServices(
     val salons: SalonService,
     /** Le son des salons (LiveKit) ; null : la salle sans le son. */
     val salonMedia: SalonMedia?,
+    val feedback: FeedbackService,
 ) {
     companion object {
         /** Une personne connectée. */
@@ -85,6 +89,7 @@ class MainServices(
                 dailyStreak = SupabaseDailyStreakService(client),
                 salons = SupabaseSalonService(client),
                 salonMedia = Salons.media,
+                feedback = SupabaseFeedbackService(client),
             )
 
         /** L'app avec des partenaires d'exemple, sans compte ni serveur. */
@@ -103,6 +108,7 @@ class MainServices(
                 dailyStreak = DemoDailyStreakService(),
                 salons = DemoSalonService(),
                 salonMedia = DemoSalonMedia(),
+                feedback = DemoFeedbackService(),
             )
     }
 }

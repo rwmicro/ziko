@@ -259,6 +259,33 @@ fun groupChatItems(messages: List<ChatMessage>): List<ChatFeedItem> {
     return out
 }
 
+/**
+ * La place d'un message dans la liste affichée : l'introduction, puis pour chaque jour son étiquette
+ * et ses éléments. Null s'il n'y est pas.
+ */
+internal fun feedIndexOf(days: List<List<ChatFeedItem>>, messageId: String): Int? {
+    var index = 1
+    days.forEach { items ->
+        index++
+        items.forEach { item ->
+            val here = when (item) {
+                is ChatFeedItem.Single -> item.message.id == messageId
+                is ChatFeedItem.PhotoGroup -> item.messages.any { it.id == messageId }
+            }
+            if (here) return index
+            index++
+        }
+    }
+    return null
+}
+
+/** Mon texte, parti, il y a moins d'une heure. Le serveur a le dernier mot. */
+internal fun ChatMessage.canStillEdit(myId: String?, now: Instant): Boolean =
+    senderId != null && senderId == myId && kind == MessageKind.Text &&
+        !pending && !failed && now - createdAt < EDIT_WINDOW
+
+private val EDIT_WINDOW = 60.minutes
+
 private fun collectPhotoBatch(messages: List<ChatMessage>, start: Int): List<ChatMessage> {
     val first = messages[start]
     if (first.kind != MessageKind.Photo) return emptyList()

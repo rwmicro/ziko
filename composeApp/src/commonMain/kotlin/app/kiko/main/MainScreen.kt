@@ -57,6 +57,7 @@ fun MainScreen(
             // Un salon en cours : sa salle, ou réduit au-dessus des onglets, puis son bilan.
             SalonLayer(session.salon, services.salons, BarSpace)
             NotificationPrimerLayer(session, askSystem)
+            CrashReportLayer(session)
             MainPlusLayer(session, nav, openConversation)
             DailyStreakLayer(session)
             // Un appel audio, entrant ou sortant, passe par-dessus tout le reste ; à la fin, son résumé.

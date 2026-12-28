@@ -50,6 +50,7 @@ internal fun MainTabContent(session: MainSession, nav: MainNavigator, openConver
                 profile = services.profile,
                 onOpenPost = { nav.push(Route.Post(it)) },
                 learning = session.learning,
+                onInvite = session::invite,
             )
         TAB_CHATS ->
             ChatsTab(
@@ -92,7 +93,8 @@ internal fun MainTabContent(session: MainSession, nav: MainNavigator, openConver
                 onNotebook = { nav.push(Route.Notebook) },
                 profileService = services.profile,
                 learn = services.learn,
-                onPath = { nav.push(Route.Path(session.learning, null)) },
+                onPath = if (session.unlocked) ({ nav.push(Route.Path(session.learning, null)) }) else null,
+                onInvite = session::invite,
                 onMyProfile = { nav.push(Route.MyProfile) },
                 onProposals = { nav.push(Route.Proposals) },
                 onEditProfile = { nav.push(Route.EditProfile) },
@@ -120,13 +122,17 @@ private fun FeedTab(session: MainSession, nav: MainNavigator, bar: @Composable (
         onOpenNote = { nav.push(Route.Note(it)) },
         onFindPartners = { nav.selectTab(TAB_PARTNERS) },
         bottomBar = bar,
-        salonStrip = {
-            SalonStrip(
-                services.salons,
-                onListen = { session.salon.join(it.id) },
-                onSeeAll = { nav.push(Route.Salons) },
-                language = LearningTabs.selected(session.learning),
-            )
+        salonStrip = if (session.unlocked) {
+            {
+                SalonStrip(
+                    services.salons,
+                    onListen = { session.salon.join(it.id) },
+                    onSeeAll = { nav.push(Route.Salons) },
+                    language = LearningTabs.selected(session.learning),
+                )
+            }
+        } else {
+            null
         },
     )
 }
@@ -135,10 +141,11 @@ private fun FeedTab(session: MainSession, nav: MainNavigator, bar: @Composable (
 @Composable
 private fun BoxScope.MainBar(session: MainSession, nav: MainNavigator) {
     val unread = session.chats.unreadTotal
+    val shown = KikoMainTabs.indices.filter { session.unlocked || it != TAB_CHALLENGES }
     KikoBottomBar(
-        tabs = KikoMainTabs.mapIndexed { i, t -> if (i == TAB_CHATS) t.copy(badge = unread) else t },
-        selected = nav.tab,
-        onSelect = nav::selectTab,
+        tabs = shown.map { i -> KikoMainTabs[i].let { if (i == TAB_CHATS) it.copy(badge = unread) else it } },
+        selected = shown.indexOf(nav.tab),
+        onSelect = { nav.selectTab(shown[it]) },
         modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars),
         meAvatarName = session.name,
         meAvatarPath = session.myAvatarPath,

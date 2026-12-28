@@ -158,6 +158,7 @@ internal fun RouteHost(
                 native,
                 onClose = actions.pop,
                 onProposeCall = actions.openConversation,
+                feedback = services.feedback,
             )
         Route.Salons ->
             SalonsScreen(

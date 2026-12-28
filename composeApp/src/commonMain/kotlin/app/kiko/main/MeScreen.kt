@@ -125,7 +125,9 @@ internal fun MeTab(
     onNotebook: () -> Unit,
     profileService: ProfileService,
     learn: LearnService,
-    onPath: () -> Unit,
+    /** null : le parcours n'est pas encore ouvert (première discussion). */
+    onPath: (() -> Unit)?,
+    onInvite: () -> Unit,
     onMyProfile: () -> Unit,
     onProposals: () -> Unit,
     onEditProfile: () -> Unit,
@@ -192,12 +194,12 @@ internal fun MeTab(
         MeLanguages(
             summary.nativeLanguages.ifEmpty { listOfNotNull(summary.nativeLanguage) },
             summary.allLearningLanguages,
-            path,
+            path.takeIf { onPath != null },
             onPath,
         )
         NotebookCard(withWords, onNotebook)
         week?.let { WeekCard(it) }
-        MeProfileRows(stats, toReview, onMyProfile, onProposals, onSettings)
+        MeProfileRows(stats, toReview, onMyProfile, onProposals, onSettings, onInvite)
         if (app.kiko.FeatureFlags.PLUS_ENABLED) MeLinks(plus, profile, onPlus, onTravel)
     }
 }

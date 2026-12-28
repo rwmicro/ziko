@@ -1,6 +1,8 @@
 package app.kiko.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -21,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,18 +31,19 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.kiko.device.LocalReducedMotion
 
 /**
  * Avancement de la lecture d'un vocal, de 0 à 1. Le lecteur ne donne pas sa position :
  * on avance au rythme de la durée connue, et on revient à 0 dès que la lecture s'arrête.
  */
 @Composable
-fun rememberPlaybackProgress(playing: Boolean, seconds: Int): State<Float> {
+fun rememberPlaybackProgress(playing: Boolean, seconds: Int, speed: Float = 1f): State<Float> {
     val progress = remember { Animatable(0f) }
-    LaunchedEffect(playing, seconds) {
+    LaunchedEffect(playing, seconds, speed) {
         if (playing && seconds > 0) {
             progress.snapTo(0f)
-            progress.animateTo(1f, tween(seconds * MILLIS_PER_SECOND, easing = LinearEasing))
+            progress.animateTo(1f, tween((seconds * MILLIS_PER_SECOND / speed).toInt(), easing = LinearEasing))
         } else {
             progress.snapTo(0f)
         }
@@ -154,15 +158,17 @@ fun PlayingBars(color: Color, modifier: Modifier = Modifier, height: Dp = 12.dp)
     }
 }
 
-/** Une valeur qui va et vient entre [from] et [to], sans fin. */
+/** Une valeur qui va et vient entre [from] et [to], sans fin ; fixe à [to] si le téléphone réduit les animations. */
 @Composable
-fun breathing(from: Float, to: Float, millis: Int): State<Float> =
-    rememberInfiniteTransition(label = "breathing").animateFloat(
+fun breathing(from: Float, to: Float, millis: Int, easing: Easing = FastOutSlowInEasing): State<Float> {
+    if (LocalReducedMotion.current) return rememberUpdatedState(to)
+    return rememberInfiniteTransition(label = "breathing").animateFloat(
         initialValue = from,
         targetValue = to,
-        animationSpec = infiniteRepeatable(tween(millis), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(millis, easing = easing), RepeatMode.Reverse),
         label = "breathing",
     )
+}
 
 private const val MILLIS_PER_SECOND = 1000
 private const val PULSE_MIN = 0.55f

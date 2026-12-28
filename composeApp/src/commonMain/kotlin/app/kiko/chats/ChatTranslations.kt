@@ -63,6 +63,11 @@ object TranslatedOriginals {
         runCatching { app.kiko.notifications.LocalStore.set(key(messageId), original.take(MAX_ORIGINAL)) }
     }
 
+    /** Le message a été modifié : son texte d'origine ne lui correspond plus. */
+    fun forget(messageId: String) {
+        runCatching { app.kiko.notifications.LocalStore.set(key(messageId), null) }
+    }
+
     fun get(messageId: String): String? =
         runCatching { app.kiko.notifications.LocalStore.get(key(messageId)) }.getOrNull()
 

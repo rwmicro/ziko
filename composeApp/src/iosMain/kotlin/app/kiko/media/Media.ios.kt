@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import app.kiko.chats.MediaFile
+import app.kiko.device.toNSData
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.compressImage
@@ -110,7 +111,7 @@ private class IosVoicePlayer : VoicePlayer {
     private var player: AVAudioPlayer? = null
     private var delegate: Ending? = null
 
-    override fun play(bytes: ByteArray, contentType: String, onEnd: () -> Unit) {
+    override fun play(bytes: ByteArray, contentType: String, speed: Float, onEnd: () -> Unit) {
         stop()
         AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryPlayback, null)
         val p = AVAudioPlayer(data = bytes.toNSData(), error = null)
@@ -119,6 +120,8 @@ private class IosVoicePlayer : VoicePlayer {
             onEnd()
         }
         p.delegate = ending
+        p.enableRate = true
+        p.rate = speed
         if (!p.play()) {
             onEnd()
             return
@@ -137,9 +140,6 @@ private class IosVoicePlayer : VoicePlayer {
 private class Ending(private val onEnd: () -> Unit) : NSObject(), AVAudioPlayerDelegateProtocol {
     override fun audioPlayerDidFinishPlaying(player: AVAudioPlayer, successfully: Boolean) = onEnd()
 }
-
-private fun ByteArray.toNSData(): NSData =
-    if (isEmpty()) NSData() else usePinned { NSData.create(bytes = it.addressOf(0), length = size.toULong()) }
 
 private fun NSData.toByteArray(): ByteArray {
     val out = ByteArray(length.toInt())

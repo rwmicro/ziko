@@ -64,6 +64,7 @@ import app.kiko.ui.components.KikoErrorText
 import app.kiko.ui.components.KikoFab
 import app.kiko.ui.components.KikoFullScreen
 import app.kiko.ui.components.KikoIcons
+import app.kiko.ui.components.KikoPullToRefresh
 import app.kiko.ui.components.KikoReadingWidth
 import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.KikoTopTabs
@@ -77,6 +78,7 @@ import org.jetbrains.compose.resources.stringResource
  * L'onglet Communauté : timeline éditoriale pilotée par [FeedViewModel] (Pour toi · Notes · À corriger · Partenaires),
  * lecteur vocal intégré, fil de commentaires plein écran et feuilles d'actions.
  */
+@Suppress("CyclomaticComplexMethod") // un état par onglet du fil
 @Composable
 internal fun FeedTabScreen(
     feed: FeedService,
@@ -92,8 +94,8 @@ internal fun FeedTabScreen(
     /** Hauteur de la barre d'onglets sur téléphone : le bouton crayon flotte au-dessus. */
     bottomPadding: Dp = 0.dp,
     bottomBar: @Composable () -> Unit = {},
-    /** Les salons en direct, en haut de « Pour toi » (rien s'il n'y en a pas). */
-    salonStrip: @Composable () -> Unit = {},
+    /** Les salons en direct, en haut de « Pour toi » ; null : pas encore ouverts (première discussion). */
+    salonStrip: (@Composable () -> Unit)? = null,
 ) {
     val c = Kiko.colors
     val scope = rememberCoroutineScope()
@@ -154,141 +156,143 @@ internal fun FeedTabScreen(
 
     val fabBottom = (if (bottomPadding > 0.dp) KikoBottomBarHeight else 0.dp) + FabGap
     Box(Modifier.fillMaxSize().background(c.paper)) {
-        LazyColumn(
-            Modifier.fillMaxSize().safeDrawingPadding(),
-            contentPadding = PaddingValues(top = 8.dp, bottom = fabBottom + FabSize + FabGap),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            item(key = "header") {
-                Column(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth()) {
-                    Column(
-                        Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Text(
-                            if (firstDay) {
-                                stringResource(Res.string.feed_welcome, firstName.trim())
-                            } else {
-                                stringResource(Res.string.feed_title)
-                            },
-                            style = Kiko.type.title.copy(fontSize = 32.sp, lineHeight = 36.sp),
-                            color = c.ink,
-                        )
-                        val labels = FilTab.entries.map { stringResource(it.label) }
-                        KikoTopTabs(
-                            tabs = labels,
-                            selected = labels[state.tab.ordinal],
-                            onSelect = { label ->
-                                vm.selectTab(FilTab.entries[labels.indexOf(label).coerceAtLeast(0)])
-                            },
-                            sentenceCase = true,
-                        )
-                        if (state.tab == FilTab.ForYou || state.tab == FilTab.Partners) {
-                            LearningLanguageTabs(
-                                learningLanguage,
-                                onAdd = { vm.openSheet(FeedSheet.AddLanguage) },
+        KikoPullToRefresh(state.refreshing, vm::refresh, Modifier.fillMaxSize().safeDrawingPadding()) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 8.dp, bottom = fabBottom + FabSize + FabGap),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                item(key = "header") {
+                    Column(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth()) {
+                        Column(
+                            Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                if (firstDay) {
+                                    stringResource(Res.string.feed_welcome, firstName.trim())
+                                } else {
+                                    stringResource(Res.string.feed_title)
+                                },
+                                style = Kiko.type.title.copy(fontSize = 32.sp, lineHeight = 36.sp),
+                                color = c.ink,
+                            )
+                            val labels = FilTab.entries.map { stringResource(it.label) }
+                            KikoTopTabs(
+                                tabs = labels,
+                                selected = labels[state.tab.ordinal],
+                                onSelect = { label ->
+                                    vm.selectTab(FilTab.entries[labels.indexOf(label).coerceAtLeast(0)])
+                                },
+                                sentenceCase = true,
+                            )
+                            if (state.tab == FilTab.ForYou || state.tab == FilTab.Partners) {
+                                LearningLanguageTabs(
+                                    learningLanguage,
+                                    onAdd = { vm.openSheet(FeedSheet.AddLanguage) },
+                                )
+                            }
+                        }
+                    }
+                }
+                state.error?.let { e ->
+                    item(key = "error") {
+                        Column(
+                            Modifier
+                                .widthIn(max = KikoReadingWidth)
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            KikoErrorText(e.text())
+                            KikoButton(
+                                stringResource(Res.string.common_retry),
+                                vm::reload,
+                                size = KikoButtonSize.Small,
+                                style = KikoButtonStyle.White,
                             )
                         }
                     }
                 }
-            }
-            state.error?.let { e ->
-                item(key = "error") {
-                    Column(
-                        Modifier
-                            .widthIn(max = KikoReadingWidth)
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        KikoErrorText(e.text())
-                        KikoButton(
-                            stringResource(Res.string.common_retry),
-                            vm::reload,
-                            size = KikoButtonSize.Small,
-                            style = KikoButtonStyle.White,
-                        )
-                    }
-                }
-            }
-            if (state.tab == FilTab.Notes) {
-                val list = state.notes
-                if (list != null && list.isEmpty()) {
-                    item(key = "notes-empty") {
-                        Box(Modifier.padding(16.dp)) {
-                            KikoEmptyState(
-                                stringResource(Res.string.feed_tab_notes),
-                                stringResource(Res.string.feed_notes_empty),
-                            )
+                if (state.tab == FilTab.Notes) {
+                    val list = state.notes
+                    if (list != null && list.isEmpty()) {
+                        item(key = "notes-empty") {
+                            Box(Modifier.padding(16.dp)) {
+                                KikoEmptyState(
+                                    stringResource(Res.string.feed_tab_notes),
+                                    stringResource(Res.string.feed_notes_empty),
+                                )
+                            }
                         }
                     }
-                }
-                items(list.orEmpty(), key = { it.id }) { note ->
-                    Box(
-                        Modifier
-                            .widthIn(max = KikoReadingWidth)
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 7.dp),
-                    ) {
-                        NoteCard(note, Modifier.fillMaxWidth()) { onOpenNote(note.id) }
-                    }
-                }
-            } else {
-                val language = LearningTabs.selected(learningLanguage)
-                if (state.tab == FilTab.ForYou) {
-                    item(key = "salon-strip") {
+                    items(list.orEmpty(), key = { it.id }) { note ->
                         Box(
                             Modifier
                                 .widthIn(max = KikoReadingWidth)
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                        ) { salonStrip() }
-                    }
-                }
-                if (state.tab == FilTab.ForYou && firstDay) {
-                    item(key = "first-steps") {
-                        Box(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth().padding(16.dp)) {
-                            FirstSteps(
-                                hasPartner = hasPartner,
-                                posted = (state.stats?.posts ?: 0) > 0,
-                                onGreet = onFindPartners,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
+                                .padding(horizontal = 16.dp, vertical = 7.dp),
+                        ) {
+                            NoteCard(note, Modifier.fillMaxWidth()) { onOpenNote(note.id) }
                         }
                     }
-                }
-                val list =
-                    if (state.tab == FilTab.ForYou || state.tab == FilTab.Partners) {
-                        state.posts?.filter { it.language == language }
-                    } else {
-                        state.posts
+                } else {
+                    val language = LearningTabs.selected(learningLanguage)
+                    if (state.tab == FilTab.ForYou && salonStrip != null) {
+                        item(key = "salon-strip") {
+                            Box(
+                                Modifier
+                                    .widthIn(max = KikoReadingWidth)
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                            ) { salonStrip() }
+                        }
                     }
-                if (list == null && state.error == null) {
-                    items(3, key = { "skeleton-$it" }) {
+                    if (state.tab == FilTab.ForYou && firstDay) {
+                        item(key = "first-steps") {
+                            Box(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth().padding(16.dp)) {
+                                FirstSteps(
+                                    hasPartner = hasPartner,
+                                    posted = (state.stats?.posts ?: 0) > 0,
+                                    onGreet = onFindPartners,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                        }
+                    }
+                    val list =
+                        if (state.tab == FilTab.ForYou || state.tab == FilTab.Partners) {
+                            state.posts?.filter { it.language == language }
+                        } else {
+                            state.posts
+                        }
+                    if (list == null && state.error == null) {
+                        items(3, key = { "skeleton-$it" }) {
+                            Column(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth()) {
+                                FeedSkeletonPost()
+                                HorizontalDivider(color = c.hair, thickness = 0.75.dp)
+                            }
+                        }
+                    }
+                    val nothing = list?.isEmpty() == true && state.error == null
+                    if (nothing && !firstDay) {
+                        item(key = "feed-empty") {
+                            Box(Modifier.padding(24.dp)) {
+                                KikoEmptyState(
+                                    stringResource(Res.string.feed_empty_title),
+                                    stringResource(Res.string.feed_empty_message),
+                                    action = stringResource(Res.string.feed_new_post),
+                                    onAction = { onNewPost(null) },
+                                )
+                            }
+                        }
+                    }
+                    items(list.orEmpty(), key = { it.id }) { post ->
                         Column(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth()) {
-                            FeedSkeletonPost()
+                            PostCard(post, inThread = false)
                             HorizontalDivider(color = c.hair, thickness = 0.75.dp)
                         }
-                    }
-                }
-                val nothing = list?.isEmpty() == true && state.error == null
-                if (nothing && !firstDay) {
-                    item(key = "feed-empty") {
-                        Box(Modifier.padding(24.dp)) {
-                            KikoEmptyState(
-                                stringResource(Res.string.feed_empty_title),
-                                stringResource(Res.string.feed_empty_message),
-                                action = stringResource(Res.string.feed_new_post),
-                                onAction = { onNewPost(null) },
-                            )
-                        }
-                    }
-                }
-                items(list.orEmpty(), key = { it.id }) { post ->
-                    Column(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth()) {
-                        PostCard(post, inThread = false)
-                        HorizontalDivider(color = c.hair, thickness = 0.75.dp)
                     }
                 }
             }

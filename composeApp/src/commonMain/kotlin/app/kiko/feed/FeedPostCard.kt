@@ -64,6 +64,8 @@ import app.kiko.resources.post_show_original
 import app.kiko.resources.post_translate
 import app.kiko.resources.post_translate_failed
 import app.kiko.resources.post_translating
+import app.kiko.resources.unlock_message
+import app.kiko.resources.unlock_title
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
@@ -419,6 +421,12 @@ internal fun FirstSteps(
             Column(Modifier.weight(1f)) {
                 Text(stringResource(Res.string.feed_first_notebook_title), style = Kiko.type.bodyStrong, color = c.ink)
                 Text(stringResource(Res.string.feed_first_notebook_message), style = Kiko.type.caption, color = c.mid)
+            }
+        }
+        if (!hasPartner) {
+            Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(Res.string.unlock_title), style = Kiko.type.bodyStrong, color = c.ink)
+                Text(stringResource(Res.string.unlock_message), style = Kiko.type.caption, color = c.mid)
             }
         }
     }

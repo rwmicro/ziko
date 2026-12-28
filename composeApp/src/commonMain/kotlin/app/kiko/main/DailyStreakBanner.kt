@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kiko.data.DailyStreak
+import app.kiko.device.LocalReducedMotion
 import app.kiko.resources.Res
 import app.kiko.resources.common_close
 import app.kiko.resources.daily_streak_claim
@@ -88,6 +89,7 @@ internal fun BoxScope.DailyStreakBanner(
             onDismiss()
         }
     }
+    val still = LocalReducedMotion.current
     AnimatedVisibility(
         visible = visible && last != null,
         modifier = Modifier
@@ -95,8 +97,8 @@ internal fun BoxScope.DailyStreakBanner(
             .safeDrawingPadding()
             .padding(horizontal = 14.dp, vertical = 8.dp)
             .widthIn(max = 480.dp),
-        enter = slideInVertically { -it } + fadeIn(),
-        exit = slideOutVertically { -it } + fadeOut(),
+        enter = if (still) fadeIn() else slideInVertically { -it } + fadeIn(),
+        exit = if (still) fadeOut() else slideOutVertically { -it } + fadeOut(),
     ) {
         last?.let { BannerCard(it, onDismiss, onOpen) }
     }

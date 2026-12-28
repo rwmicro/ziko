@@ -20,6 +20,9 @@ import app.kiko.resources.bg_sky
 import app.kiko.resources.common_session_expired
 import app.kiko.resources.err_background_not_allowed
 import app.kiko.resources.err_chat_migration
+import app.kiko.resources.err_edit_not_allowed
+import app.kiko.resources.err_edit_too_late
+import app.kiko.resources.err_edit_too_many
 import app.kiko.resources.err_empty_message
 import app.kiko.resources.err_file_too_large
 import app.kiko.resources.err_invalid_report
@@ -58,7 +61,10 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -163,6 +169,8 @@ data class ChatMessage(
     val replyToId: String? = null,
     /** Traduit avant l'envoi : ce que l'auteur avait écrit. */
     val originalText: String? = null,
+    /** Le texte a été modifié après l'envoi. */
+    val edited: Boolean = false,
     /** Envoyé par l'app mais pas encore confirmé par le serveur. */
     val pending: Boolean = false,
     /** L'envoi a échoué : on peut réessayer. */
@@ -174,7 +182,15 @@ interface ChatService {
     /** Identifiant de la personne connectée. */
     val myId: String?
     suspend fun conversations(): List<Conversation>
-    suspend fun messages(conversationId: String): List<ChatMessage>
+
+    /** Les derniers messages ; avec [since], tout ce qui suit cette date (pour rouvrir un message trouvé). */
+    suspend fun messages(conversationId: String, since: Instant? = null): List<ChatMessage>
+
+    /** Les messages texte qui contiennent [query], du plus récent au plus ancien, toutes discussions confondues. */
+    suspend fun search(query: String): List<ChatMessage>
+
+    /** Change le texte d'un message que j'ai envoyé il y a moins d'une heure. */
+    suspend fun edit(messageId: String, body: String)
 
     /** L'identifiant du message est créé par l'app : un envoi rejoué ne crée pas de doublon. */
     suspend fun send(message: ChatMessage): ChatMessage
@@ -216,7 +232,7 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
         client.postgrest.rpc("my_conversations").decodeList<ConversationRow>().map { it.toConversation() }
     }
 
-    override suspend fun messages(conversationId: String): List<ChatMessage> = guard {
+    override suspend fun messages(conversationId: String, since: Instant?): List<ChatMessage> = guard {
         client.from("messages")
             .select(
                 Columns.list(
@@ -229,15 +245,35 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
                     "reply_to_id",
                     "original_text",
                     "created_at",
+                    "edited_at",
                 ),
             ) {
-                filter { eq("conversation_id", conversationId) }
+                filter {
+                    eq("conversation_id", conversationId)
+                    if (since != null) gte("created_at", since.toString())
+                }
                 order("created_at", Order.DESCENDING)
-                limit(200)
+                limit(if (since == null) RECENT_MESSAGES else MESSAGES_SINCE)
             }
             .decodeList<MessageRow>()
             .mapNotNull { it.toMessage() }
             .reversed()
+    }
+
+    override suspend fun search(query: String): List<ChatMessage> = guard {
+        client.postgrest.rpc("search_messages", buildJsonObject { put("p_query", query.trim().take(MAX_QUERY)) })
+            .decodeList<MessageRow>()
+            .mapNotNull { it.toMessage() }
+    }
+
+    override suspend fun edit(messageId: String, body: String): Unit = guard {
+        client.postgrest.rpc(
+            "edit_message",
+            buildJsonObject {
+                put("p_message", messageId)
+                put("p_body", body.trim())
+            },
+        )
     }
 
     override suspend fun send(message: ChatMessage): ChatMessage = guard {
@@ -344,12 +380,16 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
         // que les messages des conversations dont je suis membre.
         val channel = client.channel("messages-${Uuid.random()}")
         val inserts = channel.postgresChangeFlow<PostgresAction.Insert>(schema = "public") { table = "messages" }
+        val updates = channel.postgresChangeFlow<PostgresAction.Update>(schema = "public") { table = "messages" }
         channel.subscribe()
         try {
-            inserts.collect { change ->
-                val message = runCatching { change.decodeRecord<MessageRow>().toMessage() }.getOrNull()
-                if (message != null) emit(message)
-            }
+            merge(
+                inserts.map { change -> runCatching { change.decodeRecord<MessageRow>().toMessage() }.getOrNull() },
+                // Seules les modifications de texte comptent ; le reste ne change rien à l'écran.
+                updates.map { change ->
+                    runCatching { change.decodeRecord<MessageRow>().toMessage() }.getOrNull()?.takeIf { it.edited }
+                },
+            ).filterNotNull().collect { emit(it) }
         } finally {
             withContext(NonCancellable) { runCatching { client.realtime.removeChannel(channel) } }
         }
@@ -397,6 +437,9 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
 
 private const val MEDIA_BUCKET = "chat-media"
 private const val TYPING_EVENT = "typing"
+private const val RECENT_MESSAGES = 200L
+private const val MESSAGES_SINCE = 1000L
+private const val MAX_QUERY = 100
 
 @Serializable
 private data class TypingSignal(@SerialName("user_id") val userId: String)
@@ -412,6 +455,9 @@ internal fun chatMessage(e: Throwable): UiText {
             Res.string.err_chat_migration.ui()
         "too many reports" in raw -> Res.string.err_too_many_reports.ui()
         "invalid report" in raw -> Res.string.err_invalid_report.ui()
+        "edit too late" in raw -> Res.string.err_edit_too_late.ui()
+        "too many edits" in raw -> Res.string.err_edit_too_many.ui()
+        "edit not allowed" in raw || "invalid message" in raw -> Res.string.err_edit_not_allowed.ui()
         "not allowed" in raw -> Res.string.err_background_not_allowed.ui()
         "payload too large" in raw || "maximum allowed size" in raw || "413" in raw ->
             Res.string.err_file_too_large.ui()
@@ -503,6 +549,7 @@ private data class MessageRow(
     @SerialName("reply_to_id") val replyToId: String? = null,
     @SerialName("original_text") val originalText: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("edited_at") val editedAt: String? = null,
 ) {
     fun toMessage(): ChatMessage? {
         val type = MessageKind.of(kind)
@@ -519,6 +566,7 @@ private data class MessageRow(
             mediaPath = mediaPath,
             replyToId = replyToId,
             originalText = originalText?.takeIf { it.isNotBlank() },
+            edited = editedAt != null,
         )
     }
 }

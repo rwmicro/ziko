@@ -12,11 +12,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -25,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -36,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -69,15 +76,20 @@ import app.kiko.data.WordSource
 import app.kiko.data.call
 import app.kiko.data.correction
 import app.kiko.data.voice
+import app.kiko.device.LocalReducedMotion
 import app.kiko.feed.rememberTranslator
 import app.kiko.i18n.text
 import app.kiko.i18n.uiLanguage
+import app.kiko.media.VoiceTranscript
+import app.kiko.media.VoiceTranscription
 import app.kiko.media.audioType
 import app.kiko.media.prepareImage
 import app.kiko.media.rememberVoicePlayer
 import app.kiko.media.rememberVoiceRecorder
 import app.kiko.partners.localClock
 import app.kiko.resources.Res
+import app.kiko.resources.chats_pick
+import app.kiko.resources.chats_pick_detail
 import app.kiko.resources.translate_label
 import app.kiko.resources.call_action
 import app.kiko.resources.call_noted_both
@@ -206,77 +218,124 @@ fun ChatsTab(
     /** Ouvrir une publication de la fiche, avec ses commentaires. */
     onOpenPost: ((Post) -> Unit)? = null,
 ) {
-    Box(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Tablette ou pliant ouvert : la liste reste à gauche. La discussion est toujours le deuxième
+        // enfant de la rangée : plier ou tourner l'appareil ne lui fait pas perdre le brouillon.
+        val wide = maxWidth >= TwoPaneWidth
         val open = store.open
-        if (store.openId != null && open != null) {
-            var shown by remember(open.id) { mutableStateOf<Partner?>(null) }
-            var profileError by remember(open.id) { mutableStateOf<UiText?>(null) }
-            val scope = rememberCoroutineScope()
-            val card = shown
-            // Le retour du téléphone : la fiche d'abord, puis la discussion vers la liste.
-            KikoBackHandler { if (shown != null) shown = null else store.close() }
-            if (card != null) {
-                // La fiche par-dessus la discussion ; retour : on revient au chat.
-                KikoFullScreen {
-                    PartnerProfile(card, onBack = { shown = null }, onGreet = null) {
-                        if (feed != null && profile != null) {
-                            ProfileActivity(
-                                feed,
-                                profile,
-                                card.id,
-                                card.firstName,
-                                Modifier.padding(top = 8.dp),
-                                onOpenPost = onOpenPost,
-                            )
-                        }
-                    }
+        Row(Modifier.fillMaxSize()) {
+            if (wide || open == null) {
+                val pane = if (wide) {
+                    Modifier
+                        .width(ListPaneWidth)
+                        .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.End))
+                } else {
+                    Modifier.weight(1f)
                 }
-            } else {
-                ChatScreen(
-                    store,
-                    learn,
-                    open,
-                    onProfile = partners?.let { svc ->
-                        {
-                            scope.launch {
-                                profileError = null
-                                shown = guarded({ profileError = it }) {
-                                    svc.conversationPartner(open.id, open.partnerId, open.partnerName)
-                                }
-                            }
-                        }
-                    },
-                )
-                profileError?.let {
-                    LaunchedEffect(it) {
-                        delay(3000)
-                        profileError = null
+                Box(pane.fillMaxHeight()) {
+                    ChatList(store, contentPadding, onFindPartners, selectedId = store.openId.takeIf { wide })
+                    store.notice?.let {
+                        KikoToast(
+                            it,
+                            Modifier.align(
+                                Alignment.BottomCenter,
+                            ).padding(start = 20.dp, end = 20.dp, bottom = 110.dp).safeDrawingPadding(),
+                        )
                     }
-                    KikoToast(
-                        it.text(),
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(horizontal = 20.dp, vertical = 90.dp)
-                            .safeDrawingPadding(),
+                    bottomBar()
+                }
+            }
+            if (open != null) {
+                val inset = if (wide) {
+                    Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+                } else {
+                    Modifier
+                }
+                Box(Modifier.weight(1f).fillMaxHeight().then(inset).clipToBounds()) {
+                    key(open.id) { OpenChat(store, learn, open, partners, feed, profile, onOpenPost) }
+                }
+            } else if (wide) {
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    KikoEmptyState(
+                        title = stringResource(Res.string.chats_pick),
+                        message = stringResource(Res.string.chats_pick_detail),
                     )
                 }
             }
-        } else {
-            ChatList(store, contentPadding, onFindPartners)
-            store.notice?.let {
-                KikoToast(
-                    it,
-                    Modifier.align(
-                        Alignment.BottomCenter,
-                    ).padding(start = 20.dp, end = 20.dp, bottom = 110.dp).safeDrawingPadding(),
-                )
-            }
-            bottomBar()
         }
     }
 }
 
+private val TwoPaneWidth = 720.dp
+private val ListPaneWidth = 360.dp
+
+/** La discussion ouverte, ou la fiche de la personne par-dessus. */
+@Composable
+private fun BoxScope.OpenChat(
+    store: ChatStore,
+    learn: LearnService,
+    open: Conversation,
+    partners: PartnerService?,
+    feed: FeedService?,
+    profile: ProfileService?,
+    onOpenPost: ((Post) -> Unit)?,
+) {
+    var shown by remember { mutableStateOf<Partner?>(null) }
+    var profileError by remember { mutableStateOf<UiText?>(null) }
+    val scope = rememberCoroutineScope()
+    // Le retour du téléphone : la fiche d'abord, puis la discussion vers la liste.
+    KikoBackHandler { if (shown != null) shown = null else store.close() }
+    val card = shown
+    if (card != null) {
+        // La fiche par-dessus la discussion ; retour : on revient au chat.
+        KikoFullScreen {
+            PartnerProfile(card, onBack = { shown = null }, onGreet = null) {
+                if (feed != null && profile != null) {
+                    ProfileActivity(
+                        feed,
+                        profile,
+                        card.id,
+                        card.firstName,
+                        Modifier.padding(top = 8.dp),
+                        onOpenPost = onOpenPost,
+                    )
+                }
+            }
+        }
+        return
+    }
+    ChatScreen(
+        store,
+        learn,
+        open,
+        onProfile = partners?.let { svc ->
+            {
+                scope.launch {
+                    profileError = null
+                    shown = guarded({ profileError = it }) {
+                        svc.conversationPartner(open.id, open.partnerId, open.partnerName)
+                    }
+                }
+            }
+        },
+    )
+    profileError?.let {
+        LaunchedEffect(it) {
+            delay(3000)
+            profileError = null
+        }
+        KikoToast(
+            it.text(),
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(horizontal = 20.dp, vertical = 90.dp)
+                .safeDrawingPadding(),
+        )
+    }
+}
+
 private const val MAX_DRAFT = 4000
+private const val SLOW_SPEED = 0.75f
 private const val MAX_EXAMPLE = 500
 
 /** Une conversation : demande à accepter, demande en attente, ou chat ouvert. */
@@ -347,6 +406,9 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
     var recordingSince by remember(conv.id) { mutableStateOf<Instant?>(null) }
     var playing by remember(conv.id) { mutableStateOf<String?>(null) }
     var wantToPlay by remember(conv.id) { mutableStateOf<ChatMessage?>(null) }
+    // Les vocaux que j'écoute plus lentement, et ceux transcrits sur ce téléphone.
+    val slowed = remember(conv.id) { mutableStateMapOf<String, Boolean>() }
+    val transcripts = remember(conv.id) { mutableStateMapOf<String, ShownTranscript>() }
 
     fun play(m: ChatMessage) {
         val path = m.mediaPath ?: return
@@ -358,7 +420,25 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
         }
         wantToPlay = null
         playing = m.id
-        player.play(bytes, audioType(path)) { if (playing == m.id) playing = null }
+        player.play(bytes, audioType(path), if (slowed[m.id] == true) SLOW_SPEED else 1f) {
+            if (playing == m.id) playing = null
+        }
+    }
+
+    fun transcribe(m: ChatMessage, language: String) {
+        val path = m.mediaPath
+        val transcriber = VoiceTranscription.transcriber
+        if (path == null || transcriber == null || transcripts[m.id]?.result == VoiceTranscript.Working) return
+        transcripts[m.id] = ShownTranscript(language, VoiceTranscript.Working)
+        scope.launch {
+            val audio = store.mediaBytes(path)
+            val result = if (audio == null) {
+                VoiceTranscript.Nothing
+            } else {
+                transcriber.transcribe(audio, path.substringAfterLast('.'), language)
+            }
+            transcripts[m.id] = ShownTranscript(language, result)
+        }
     }
 
     // Le vocal demandé arrive : on le lit.
@@ -404,8 +484,21 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
     val itemCount = remember(groupedByDay, store.partnerTyping) {
         groupedByDay.sumOf { it.second.size + 1 } + 1 + if (store.partnerTyping) 1 else 0
     }
-    LaunchedEffect(store.messages.size, store.partnerTyping) {
-        if (store.messages.isNotEmpty()) listState.animateScrollToItem((itemCount - 1).coerceAtLeast(0))
+    val still = LocalReducedMotion.current
+    var landed by remember(store.focusId) { mutableStateOf(false) }
+    LaunchedEffect(store.messages.size, store.partnerTyping, store.focusId, store.focusPending) {
+        val focus = store.focusId
+        val last = (itemCount - 1).coerceAtLeast(0)
+        when {
+            store.messages.isEmpty() -> Unit
+            // Venu de la recherche : on s'arrête sur le message, et on n'en bouge plus tout seul.
+            focus != null -> if (!landed) {
+                feedIndexOf(groupedByDay.map { it.second }, focus)?.let { listState.scrollToItem(it) }
+                landed = !store.focusPending
+            }
+            still -> listState.scrollToItem(last)
+            else -> listState.animateScrollToItem(last)
+        }
     }
 
     Box(Modifier.fillMaxSize().background(c.paper)) {
@@ -479,7 +572,10 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                                 )
                                 is ChatFeedItem.Single -> {
                                     val m = item.message
-                                    val translatedFrom = if (m.kind == MessageKind.Text) {
+                                    // Modifié : l'ancien texte d'origine et l'ancienne traduction ne valent plus.
+                                    val textKey = if (m.edited) "${m.id}:${m.body.hashCode()}" else m.id
+                                    val canEdit = accepted && m.canStillEdit(store.myId, now)
+                                    val translatedFrom = if (m.kind == MessageKind.Text && !m.edited) {
                                         m.originalText ?: originals.getOrPut(m.id) { TranslatedOriginals.get(m.id) }
                                     } else {
                                         null
@@ -488,6 +584,14 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                                     // Le sien : mention « Traduit », double toucher traduit comme d'habitude.
                                     val original = translatedFrom?.takeIf { m.senderId == store.myId }
                                     MessageItem(
+                                        modifier = if (m.id == store.focusId) {
+                                            Modifier.background(
+                                                c.primary.copy(alpha = 0.14f),
+                                                RoundedCornerShape(18.dp),
+                                            )
+                                        } else {
+                                            Modifier
+                                        },
                                         store = store,
                                         conv = conv,
                                         m = m,
@@ -512,6 +616,7 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                                                     m.mediaPath?.let(store::loadMedia)
                                                     sheet = ChatSheet.Repeat(m)
                                                 }
+                                                canEdit -> sheet = ChatSheet.Mine(m)
                                                 m.senderId == store.myId && m.kind == MessageKind.Text && threeRegisters != null -> {
                                                     sheet = ChatSheet.ThreeRegisters(
                                                         phrase = m.body,
@@ -522,19 +627,33 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                                                 else -> sheet = ChatSheet.Message(m)
                                             }
                                         },
-                                        translation = translations[m.id],
+                                        translation = translations[textKey],
                                         // Double toucher sur une bulle : la traduction, puis l'original.
                                         translatedFrom = translatedFrom,
                                         onToggleTranslation = when {
-                                            original != null -> ({ translations.toggleOriginal(m.id, original) })
+                                            original != null -> ({ translations.toggleOriginal(textKey, original) })
                                             translations.available && m.kind == MessageKind.Text -> ({
                                                 translations.toggle(
-                                                    m.id, m.body, theirLanguage, myLanguage,
+                                                    textKey, m.body, theirLanguage, myLanguage,
                                                     orReverse = m.senderId == store.myId,
                                                 )
                                             })
                                             else -> null
                                         },
+                                        canEdit = canEdit,
+                                        voice = VoiceTools(
+                                            slow = slowed[m.id] == true,
+                                            onSlow = {
+                                                slowed[m.id] = slowed[m.id] != true
+                                                if (playing == m.id) {
+                                                    player.stop()
+                                                    play(m)
+                                                }
+                                            },
+                                            transcript = transcripts[m.id],
+                                            languages = listOf(theirLanguage, myLanguage),
+                                            onTranscribe = { transcribe(m, it) },
+                                        ),
                                         onCallNow = callNow,
                                         onThreeRegisters = if (threeRegisters != null) {
                                             { phrase, correction, anchorId ->
@@ -787,7 +906,9 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                             },
                             onTranslate = if (translations.available) {
                                 {
-                                    translations.toggle(open.message.id, open.message.body, theirLanguage, myLanguage)
+                                    val m = open.message
+                                    val textKey = if (m.edited) "${m.id}:${m.body.hashCode()}" else m.id
+                                    translations.toggle(textKey, m.body, theirLanguage, myLanguage)
                                     sheet = null
                                 }
                             } else {
@@ -838,6 +959,22 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                                 )
                             }
                         }
+                        is ChatSheet.Mine -> MyMessageSheet(
+                            onEdit = { sheet = ChatSheet.Edit(open.message) },
+                            onThreeRegisters = if (threeRegisters != null) {
+                                { sheet = ChatSheet.ThreeRegisters(open.message.body, null, open.message.id) }
+                            } else {
+                                null
+                            },
+                        )
+                        is ChatSheet.Edit -> EditMessageSheet(
+                            text = open.message.body,
+                            maxLength = MAX_DRAFT,
+                            onSave = {
+                                store.editMessage(open.message, it)
+                                sheet = null
+                            },
+                        )
                         is ChatSheet.Correct -> CorrectSheet(
                             message = open.message,
                             name = conv.partnerName,

@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,7 +35,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kiko.Languages
+import app.kiko.data.CallFeeling
 import app.kiko.data.CallSummary
+import app.kiko.data.FeedbackService
 import app.kiko.data.ProfileService
 import app.kiko.data.WeekView
 import app.kiko.i18n.UiText
@@ -47,10 +50,15 @@ import app.kiko.resources.call_end_minutes_with
 import app.kiko.resources.call_end_next
 import app.kiko.resources.call_end_next_detail
 import app.kiko.resources.call_end_propose
-import app.kiko.resources.call_end_rate
 import app.kiko.resources.call_end_split
 import app.kiko.resources.call_end_title
 import app.kiko.resources.call_end_words
+import app.kiko.resources.call_rate_bad
+import app.kiko.resources.call_rate_detail
+import app.kiko.resources.call_rate_good
+import app.kiko.resources.call_rate_ok
+import app.kiko.resources.call_rate_thanks
+import app.kiko.resources.call_rate_title
 import app.kiko.resources.call_review_placeholder
 import app.kiko.resources.call_review_sent
 import app.kiko.resources.call_review_title
@@ -95,6 +103,7 @@ internal fun CallEndScreen(
     native: String,
     onClose: () -> Unit,
     onProposeCall: (conversationId: String) -> Unit,
+    feedback: FeedbackService,
 ) {
     val c = Kiko.colors
     var summary by remember(callId) { mutableStateOf<CallSummary?>(null) }
@@ -152,6 +161,7 @@ internal fun CallEndScreen(
                                     color = c.mid,
                                 )
                             }
+                            CallRating(feedback, callId, s.partnerName)
                             if (s.words.isNotEmpty()) {
                                 KikoSectionLabel(stringResource(Res.string.call_end_words, s.words.size))
                                 KikoCard(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
@@ -240,7 +250,7 @@ internal fun CallEndScreen(
                             )
                             if (!s.reviewed) {
                                 KikoButton(
-                                    stringResource(Res.string.call_end_rate),
+                                    stringResource(Res.string.reward_leave_review, s.partnerName),
                                     { reviewing = true },
                                     Modifier.fillMaxWidth(),
                                     style = KikoButtonStyle.White,
@@ -250,6 +260,49 @@ internal fun CallEndScreen(
                     }
                 }
         }
+    }
+}
+
+/** Une question, un toucher : la qualité des appels, que l'autre ne voit pas. */
+@Composable
+private fun CallRating(feedback: FeedbackService, callId: String, partnerName: String) {
+    val c = Kiko.colors
+    val scope = rememberCoroutineScope()
+    var sent by rememberSaveable(callId) { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<UiText?>(null) }
+    KikoCard(Modifier.fillMaxWidth()) {
+        if (sent) {
+            Text(stringResource(Res.string.call_rate_thanks), style = Kiko.type.bodyStrong, color = c.ink)
+            return@KikoCard
+        }
+        Text(stringResource(Res.string.call_rate_title), style = Kiko.type.bodyStrong, color = c.ink)
+        Text(stringResource(Res.string.call_rate_detail, partnerName), style = Kiko.type.caption, color = c.mid)
+        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                CallFeeling.Good to Res.string.call_rate_good,
+                CallFeeling.Ok to Res.string.call_rate_ok,
+                CallFeeling.Bad to Res.string.call_rate_bad,
+            ).forEach { (feeling, label) ->
+                KikoButton(
+                    stringResource(label),
+                    {
+                        busy = true
+                        error = null
+                        scope.launch {
+                            if (guarded({ error = it }) { feedback.rateCall(callId, feeling) } != null) sent = true
+                            busy = false
+                        }
+                    },
+                    Modifier.weight(1f),
+                    style = KikoButtonStyle.White,
+                    size = app.kiko.ui.components.KikoButtonSize.Small,
+                    enabled = !busy,
+                    keepCase = true,
+                )
+            }
+        }
+        error?.let { KikoErrorText(it.text(), Modifier.padding(top = 8.dp)) }
     }
 }
 

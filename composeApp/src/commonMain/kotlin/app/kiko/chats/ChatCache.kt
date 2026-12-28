@@ -285,6 +285,7 @@ private fun ChatMessage.toRow(state: Long) = MessageRow(
     reply_to_id = replyToId,
     created_at = createdAt.toEpochMilliseconds(),
     state = state,
+    edited = if (edited) 1 else 0,
 )
 
 private fun MessageRow.toMessage() = ChatMessage(
@@ -296,6 +297,7 @@ private fun MessageRow.toMessage() = ChatMessage(
     kind = MessageKind.of(kind),
     mediaPath = media_path,
     replyToId = reply_to_id,
+    edited = edited != 0L,
     pending = state == QUEUED,
     failed = state == FAILED,
 )

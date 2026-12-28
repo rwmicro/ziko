@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Seul dossier que la feuille de partage peut lire : l'export de mes données. -->
+<paths>
+    <cache-path name="partage" path="partage/" />
+</paths>

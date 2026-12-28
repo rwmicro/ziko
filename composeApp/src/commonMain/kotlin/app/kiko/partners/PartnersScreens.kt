@@ -73,6 +73,7 @@ import app.kiko.resources.counter
 import app.kiko.resources.err_unknown_short
 import app.kiko.resources.greet_title
 import app.kiko.resources.interest_in_common
+import app.kiko.resources.invite_action
 import app.kiko.resources.name_age
 import app.kiko.resources.native_lower
 import app.kiko.resources.no_call_before_partners
@@ -106,9 +107,12 @@ import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLevelBadge
 import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoMascotNote
+import app.kiko.ui.components.KikoPullToRefresh
+import app.kiko.ui.components.KikoScrollable
 import app.kiko.ui.components.KikoSearchField
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.KikoSheet
+import app.kiko.ui.components.KikoSkeletonRows
 import app.kiko.ui.components.KikoTag
 import app.kiko.ui.components.KikoTagStyle
 import app.kiko.ui.components.KikoTextField
@@ -120,6 +124,7 @@ import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.theme.Kiko
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -147,6 +152,8 @@ fun PartnersTab(
     onOpenPost: ((Post) -> Unit)? = null,
     /** La langue que j'apprends : le premier onglet. */
     learning: String = "id",
+    /** Envoyer un lien vers Ziko à quelqu'un. */
+    onInvite: () -> Unit = {},
     viewModel: PartnersViewModel = viewModel { PartnersViewModel(service) },
 ) {
     val scope = rememberCoroutineScope()
@@ -188,6 +195,9 @@ fun PartnersTab(
                 learning = learning,
                 onAddLanguage = { viewModel.setAddingLanguage(true) },
                 findByTag = service::findByTag,
+                refreshing = state.refreshing,
+                onRefresh = viewModel::refresh,
+                onInvite = onInvite,
             )
         }
 
@@ -260,6 +270,9 @@ private fun PartnerList(
     learning: String,
     onAddLanguage: () -> Unit,
     findByTag: suspend (String, Int) -> Partner?,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    onInvite: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     val handle = parseHandle(query)
@@ -298,64 +311,83 @@ private fun PartnerList(
             HandleResult(handle, findByTag, contentPadding, now, onOpen, onGreet)
             return@Column
         }
-        when (load) {
-            PartnersLoad.Loading ->
-                Box(
-                    Modifier.fillMaxWidth().padding(top = 48.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(stringResource(Res.string.partners_loading), style = Kiko.type.body, color = Kiko.colors.mid)
-                }
-            is PartnersLoad.Failed ->
-                KikoEmptyState(
-                    title = stringResource(Res.string.partners_load_failed),
-                    message = load.message,
-                    action = stringResource(Res.string.common_retry),
-                    onAction = onRetry,
-                )
-            is PartnersLoad.Ready -> {
-                // L'onglet choisi : ceux dont c'est la langue natale.
-                val tab = LearningTabs.selected(learning)
-                val shown =
-                    load.partners.filter { it.nativeLanguage == tab }.filtered(PartnerFilter.All, query, now, sheet)
-                if (shown.isEmpty()) {
-                    if (load.partners.isEmpty()) {
+        KikoPullToRefresh(refreshing, onRefresh, Modifier.weight(1f).fillMaxWidth()) {
+            when (load) {
+                PartnersLoad.Loading ->
+                    KikoSkeletonRows(stringResource(Res.string.partners_loading), Modifier.padding(top = 8.dp))
+                is PartnersLoad.Failed ->
+                    KikoScrollable {
                         KikoEmptyState(
-                            title = stringResource(Res.string.partners_empty_title),
-                            message = stringResource(Res.string.partners_empty_message),
-                            action = stringResource(Res.string.common_refresh),
+                            title = stringResource(Res.string.partners_load_failed),
+                            message = load.message,
+                            action = stringResource(Res.string.common_retry),
                             onAction = onRetry,
                         )
-                    } else {
-                        KikoEmptyState(
-                            title = stringResource(Res.string.no_results_title),
-                            message = stringResource(Res.string.no_results_message),
-                        )
                     }
-                } else {
-                    // Les personnes en ligne et réveillées d'abord : ce sont elles qui répondront tout de suite.
-                    val (availableNow, later) = shown.partition { it.isAvailableNow(now) }
-                    val grouped = availableNow.isNotEmpty() && later.isNotEmpty()
-                    LazyColumn(Modifier.weight(1f), contentPadding = contentPadding) {
-                        if (availableNow.isNotEmpty()) {
-                            item(key = "now-label") {
-                                AvailableLabel(stringResource(Res.string.partners_available_now, availableNow.size))
-                            }
-                        }
-                        items(availableNow, key = { it.id }) { partner -> PartnerItem(partner, now, onOpen, onGreet) }
-                        if (grouped) {
-                            item(key = "later-label") {
-                                KikoSectionLabel(
-                                    stringResource(Res.string.partners_later),
-                                    Modifier.padding(top = 18.dp, bottom = 2.dp),
-                                )
-                            }
-                        }
-                        items(later, key = { it.id }) { partner -> PartnerItem(partner, now, onOpen, onGreet) }
+                is PartnersLoad.Ready -> {
+                    // L'onglet choisi : ceux dont c'est la langue natale.
+                    val tab = LearningTabs.selected(learning)
+                    val shown =
+                        load.partners.filter { it.nativeLanguage == tab }.filtered(PartnerFilter.All, query, now, sheet)
+                    if (shown.isEmpty()) {
+                        KikoScrollable { NobodyHere(noneAtAll = load.partners.isEmpty(), onInvite, onRetry) }
+                    } else {
+                        PartnerRows(shown, now, contentPadding, onOpen, onGreet)
                     }
                 }
             }
         }
+    }
+}
+
+/** Personne à montrer : inviter quelqu'un si Ziko est vide, changer la recherche sinon. */
+@Composable
+private fun NobodyHere(noneAtAll: Boolean, onInvite: () -> Unit, onRetry: () -> Unit) {
+    if (!noneAtAll) {
+        KikoEmptyState(
+            title = stringResource(Res.string.no_results_title),
+            message = stringResource(Res.string.no_results_message),
+        )
+        return
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        KikoEmptyState(
+            title = stringResource(Res.string.partners_empty_title),
+            message = stringResource(Res.string.partners_empty_message),
+            action = stringResource(Res.string.invite_action),
+            onAction = onInvite,
+        )
+        KikoLinkButton(stringResource(Res.string.common_refresh), onRetry)
+    }
+}
+
+/** Les personnes en ligne et réveillées d'abord : ce sont elles qui répondront tout de suite. */
+@Composable
+private fun PartnerRows(
+    shown: List<Partner>,
+    now: Instant,
+    contentPadding: PaddingValues,
+    onOpen: (Partner) -> Unit,
+    onGreet: (Partner) -> Unit,
+) {
+    val (availableNow, later) = shown.partition { it.isAvailableNow(now) }
+    val grouped = availableNow.isNotEmpty() && later.isNotEmpty()
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+        if (availableNow.isNotEmpty()) {
+            item(key = "now-label") {
+                AvailableLabel(stringResource(Res.string.partners_available_now, availableNow.size))
+            }
+        }
+        items(availableNow, key = { it.id }) { partner -> PartnerItem(partner, now, onOpen, onGreet) }
+        if (grouped) {
+            item(key = "later-label") {
+                KikoSectionLabel(
+                    stringResource(Res.string.partners_later),
+                    Modifier.padding(top = 18.dp, bottom = 2.dp),
+                )
+            }
+        }
+        items(later, key = { it.id }) { partner -> PartnerItem(partner, now, onOpen, onGreet) }
     }
 }
 

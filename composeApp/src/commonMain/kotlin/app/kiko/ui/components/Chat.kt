@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.kiko.device.LocalReducedMotion
 import app.kiko.resources.Res
 import app.kiko.resources.chat_add_to_notebook
 import app.kiko.resources.chat_corrected_you
@@ -261,11 +262,14 @@ fun KikoDayLabel(text: String, modifier: Modifier = Modifier) {
     }
 }
 
+private const val STILL_PHASE = 0.1f
+
 /** Bulle entrante « en train d'écrire » façon WhatsApp : 3 points animés en vague douce. */
 @Composable
 fun KikoTypingIndicator(name: String, modifier: Modifier = Modifier) {
     val c = Kiko.colors
     val label = stringResource(Res.string.chat_typing, name)
+    val still = LocalReducedMotion.current
     val transition = rememberInfiniteTransition(label = "typing")
     val phase by transition.animateFloat(
         initialValue = 0f,
@@ -288,7 +292,8 @@ fun KikoTypingIndicator(name: String, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         repeat(3) { index ->
-            val shifted = (phase - index * 0.18f + 1f) % 1f
+            // Sans animation, les trois points restent visibles et immobiles.
+            val shifted = if (still) STILL_PHASE else (phase - index * 0.18f + 1f) % 1f
             val wave = if (shifted < 0.55f) sin((shifted / 0.55f) * PI).toFloat() else 0f
             Box(
                 Modifier
