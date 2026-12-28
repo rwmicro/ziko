@@ -7,6 +7,7 @@
 //
 // Secret requis : ANTHROPIC_API_KEY (503 si absent).
 // Modèle surchargeable via ANTHROPIC_SUBTITLE_MODEL puis ANTHROPIC_MODEL (défaut claude-opus-5-5).
+import { askClaudeJson } from "../_shared/claude.ts";
 import { adminClient, json } from "../_shared/db.ts";
 import { sanitizeSubtitleTranslation } from "../_shared/call_assist.ts";
 
@@ -114,7 +115,7 @@ Deno.serve(async (req) => {
     })
     .filter((line): line is string => line !== null);
 
-  const { data: allowed, error: quotaError } = await db.rpc("use_translation_quota", {
+  const { data: allowed, error: quotaError } = await db.rpc("use_ai_quota", {
     p_user: auth.user.id,
     p_chars: phrase.length,
   });
@@ -138,41 +139,14 @@ Deno.serve(async (req) => {
     const model = Deno.env.get("ANTHROPIC_SUBTITLE_MODEL") ??
       Deno.env.get("ANTHROPIC_MODEL") ??
       "claude-opus-5-5";
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key": apiKey,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        max_tokens: 1024,
-        system: SYSTEM_PROMPT,
-        messages: [{ role: "user", content: userPrompt }],
-        output_config: {
-          effort: "low",
-          format: {
-            type: "json_schema",
-            schema: OUTPUT_SCHEMA,
-          },
-        },
-      }),
+    const raw = await askClaudeJson({
+      apiKey,
+      model,
+      system: SYSTEM_PROMPT,
+      user: userPrompt,
+      schema: OUTPUT_SCHEMA,
     });
-    if (!res.ok) {
-      return json({ error: `anthropic_${res.status}` }, 502);
-    }
-    const data = await res.json() as {
-      stop_reason?: string;
-      content?: { type?: string; text?: string }[];
-    };
-    // Opus 5.5 réfléchit toujours un peu : une réponse coupée ou refusée n'est pas du JSON valide.
-    if (data.stop_reason !== "end_turn") {
-      return json({ error: `anthropic_${data.stop_reason ?? "unknown"}` }, 502);
-    }
-    const text = data.content?.find((b) => b.type === "text")?.text;
-    if (!text) return json({ error: "anthropic_empty" }, 502);
-    const parsed = sanitizeSubtitleTranslation(JSON.parse(text), phrase);
+    const parsed = sanitizeSubtitleTranslation(raw, phrase);
     return json(parsed);
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : "subtitles_failed" }, 502);

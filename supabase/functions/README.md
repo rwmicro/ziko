@@ -34,7 +34,7 @@ Sans ce compte, l'iPhone n'a ni notifications, ni widgets qui lisent les donnée
 ## 2. Firebase (Android)
 
 1. console.firebase.google.com → nouveau projet (Analytics inutile).
-2. Ajoute une app **Android** avec le nom de paquet `app.ziko`.
+2. Ajoute une app **Android** avec le nom de paquet `com.nirmata.ziko` (l'`applicationId` ; l'iPhone garde `app.ziko`).
 3. Paramètres du projet → Vos applications → recopie dans `androidApp/firebase.properties` :
    `app_id` (ID d'application), `api_key` (clé API Web), `project_id`, `sender_id` (numéro du projet).
    Ce sont des identifiants publics, ils peuvent être commités. Gitleaks risque de signaler la clé API :
@@ -45,12 +45,11 @@ Sans ce compte, l'iPhone n'a ni notifications, ni widgets qui lisent les donnée
 
 ## 3. Supabase
 
-1. SQL Editor : exécute `supabase/migrations/20261121000000_notifications.sql` (après les migrations
-   des discussions), puis `20261121010000_privacy.sql`. Elles activent `pg_net` et `pg_cron`, créent la
-   file d'envoi, la suppression de compte et les tâches planifiées (envois, relances, ménage de nuit).
-2. SQL Editor, une seule fois, avec l'URL de ton projet :
+1. Les migrations sont appliquées par la CI (« Déploiement de la base », voir le README à la racine), jamais collées
+   dans le SQL Editor. Applique-les avant de déployer les fonctions.
+2. SQL Editor, une seule fois **par projet** (test, puis production), avec l'URL de ce projet-là :
    ```sql
-   select vault.create_secret('https://lescjpotipglrlpfqlsu.supabase.co', 'project_url');
+   select vault.create_secret('https://<projet>.supabase.co', 'project_url');
    ```
    (Le secret partagé entre la base et les fonctions, `push_secret`, est créé par la migration.)
 3. Edge Functions → **Secrets** :
@@ -60,10 +59,16 @@ Sans ce compte, l'iPhone n'a ni notifications, ni widgets qui lisent les donnée
    | `APNS_KEY` | le contenu du fichier `.p8` (lignes BEGIN/END comprises) |
    | `APNS_KEY_ID` | le Key ID |
    | `APNS_TEAM_ID` | le Team ID |
-   | `BREVO_API_KEY` | la clé API de Brevo (étape 3.5) |
+   | `BREVO_API_KEY` | la clé API de Brevo (étape 3.4) |
    | `LIVEKIT_URL` | l'adresse du projet LiveKit, `wss://….livekit.cloud` (section « Appels audio ») |
    | `LIVEKIT_API_KEY` | la clé d'API LiveKit (section « Appels audio ») |
    | `LIVEKIT_API_SECRET` | le secret qui va avec (section « Appels audio »). **Secret.** |
+   | `ANTHROPIC_API_KEY` | clé de l'API Claude (section « Fonctions IA »). `ANTHROPIC_MODEL` et ses variantes sont facultatifs |
+   | `SPEECHMATICS_API_KEY` | sous-titres des appels quand le téléphone ne sait pas transcrire |
+   | `DEEPL_API_KEY` ou `GOOGLE_TRANSLATE_API_KEY` | traduction (section « Traduction ») |
+   | `APPLE_SIGNIN_KEY`, `APPLE_SIGNIN_KEY_ID` | clé `.p8` « Sign in with Apple » et son Key ID, pour révoquer l'accès à la suppression du compte |
+
+   Les secrets des achats (`APPLE_*`, `GOOGLE_PLAY_*`, `PLAY_*`) sont dans `docs/ziko-plus-stores.md`.
 4. E-mail aux comptes inactifs depuis 2 ans (prévenus 30 jours avant d'être supprimés) :
    - brevo.com → compte gratuit (300 e-mails par jour, service français, données en Europe) ;
    - Expéditeurs et domaines → ajoute le domaine `ziko.help` et vérifie-le (enregistrements DNS
@@ -71,13 +76,12 @@ Sans ce compte, l'iPhone n'a ni notifications, ni widgets qui lisent les donnée
    - SMTP & API → Clés API → nouvelle clé, à ranger dans le secret `BREVO_API_KEY` (étape 3).
      **Elle est secrète.**
    Sans cette clé, aucun e-mail ne part et aucun compte inactif n'est supprimé.
-5. Déploie les fonctions `push`, `reminders`, `delete-account` et `livekit-token` :
-   - soit l'onglet Actions de GitHub → « Déployer les fonctions Edge », en choisissant `staging` ou
-     `production` (la production attend l'approbation). Valeurs lues dans l'environnement GitHub :
-     variable `SUPABASE_PROJECT_REF` et secret `SUPABASE_ACCESS_TOKEN`, les mêmes que pour la base ;
-   - soit, en local : `supabase functions deploy push --no-verify-jwt` puis la même chose pour `reminders`
-     `delete-account` et `livekit-token`. Sans `delete-account`, le bouton « Supprimer mon compte » de l'onglet
-     Moi échoue ; sans `livekit-token`, les appels ne se connectent pas.
+5. Déploie **toutes** les fonctions : onglet Actions de GitHub → « Déployer les fonctions Edge », en choisissant
+   `staging` ou `production` (la production attend l'approbation). Une fusion sur `main` qui touche `supabase/functions/`
+   les déploie aussi sur `staging`. Valeurs lues dans l'environnement GitHub : variable `SUPABASE_PROJECT_REF` et secret
+   `SUPABASE_ACCESS_TOKEN`, les mêmes que pour la base. La liste complète est dans `.github/workflows/deploy-functions.yml` :
+   une nouvelle fonction doit y être ajoutée.
+   En local, pour une seule : `supabase functions deploy <nom> --no-verify-jwt`.
 
 ## Appels audio (LiveKit, CallKit, Telecom)
 
@@ -102,7 +106,7 @@ Règles (dans `supabase/migrations/20261122000000_calls.sql`) : on n'appelle que
 acceptée, jamais quelqu'un qu'on a bloqué ; pas de sonnerie entre 22 h et 8 h chez l'autre, sauf pour un
 appel prévu ensemble ; 10 appels par heure au plus ; sans réponse au bout de 45 secondes, l'appel est manqué.
 
-## Salons vocaux (LiveKit, sous-titres Deepgram)
+## Salons vocaux (LiveKit, sous-titres Deepgram et TinyASR)
 
 ```
 « Écouter » ──► join_salon ──► fonction « salon-token » ──► salle LiveKit « salon-<id> » (micro si sur scène)
@@ -137,6 +141,19 @@ Traductions des sous-titres : sur le téléphone seulement (un salon entier pass
 Quota (dans `supabase/migrations/20261213000000_translation_and_practice.sql`) : 20 000 caractères par jour
 et par personne, 100 000 avec Ziko Plus (réglables dans `app_settings.limits` : `translate_chars_day`,
 `plus_translate_chars_day`). Seul le nombre de caractères est gardé, jamais le texte.
+
+## Fonctions IA (Claude) et transcription des appels
+
+Toutes les fonctions qui demandent quelque chose à Claude passent par `_shared/claude.ts` et par le quota
+`use_ai_quota` (migration `20261228000000_tighten_privileges.sql`) : les caractères comptent dans la limite de
+traduction ci-dessus, et chaque demande compte aussi, quelle que soit sa taille (150 par jour, 3 000 avec Ziko
+Plus ; `app_settings.limits` : `ai_requests_day`, `plus_ai_requests_day`).
+
+Sous-titres d'un appel : le téléphone transcrit d'abord lui-même la voix de sa propriétaire ou de son
+propriétaire (ML Kit sur Android, Apple Speech sur iPhone). S'il ne sait pas faire dans cette langue,
+`call-transcribe-token` lui donne une clé Speechmatics de 5 minutes, qui ne sert qu'à ouvrir le flux. Il faut un
+appel en cours et Ziko Plus pour l'un des deux ; 40 clés par jour et par personne (`transcription_keys_day`).
+Rien de privé à l'autre (carnet, parcours, ville cachée) n'entre dans le vocabulaire envoyé.
 
 ## Données gardées
 

@@ -1,18 +1,24 @@
-// Transcription des appels (section 1) : une clé Speechmatics temps réel de courte durée,
-// le vocabulaire personnalisé de l'appel, et qui est qui (langues, niveaux) pour les sous-titres.
+// Transcription des appels (section 1) : qui est qui (langues, niveaux), le vocabulaire de l'appel et,
+// si le téléphone ne sait pas transcrire seul, une clé Speechmatics temps réel de courte durée.
 //
-// Appelée par l'app avec le jeton de la personne connectée : { call_id }
+// Appelée par l'app avec le jeton de la personne connectée : { call_id, local?: boolean }
 // → { url, jwt, me, partner, vocabulaire: string[] }
+// local = true : la reconnaissance vocale du téléphone suffit (ML Kit, Apple Speech) ; url et jwt
+// valent null, aucune clé n'est créée ni comptée.
+//
+// Il faut un appel en cours et Ziko Plus pour l'un des deux (use_call_transcription, migration
+// 20261228000000). Refus : 403 call_unavailable ou plus_required, 429 transcription_quota.
 //
 // La clé Speechmatics longue (SPEECHMATICS_API_KEY) ne quitte jamais le serveur. Le téléphone
 // ouvre lui-même le flux temps réel vers le point d'accès européen ; l'audio ne passe pas par nous.
-// Secret requis : SPEECHMATICS_API_KEY (503 si absent).
+// Secret requis : SPEECHMATICS_API_KEY (503 si absent, sauf en local).
 // Facultatif : SPEECHMATICS_RT_URL (défaut wss://eu2.rt.speechmatics.com/v2, traitement en UE).
 import { adminClient, json } from "../_shared/db.ts";
 import { isUuid } from "../_shared/livekit.ts";
+import { callVocabulary } from "../_shared/vocabulary.ts";
 
-const KEY_TTL_SECONDS = 4 * 60 * 60;
-const MAX_VOCAB = 200;
+// La clé ne sert qu'à ouvrir le flux : l'app en redemande une à chaque connexion.
+const KEY_TTL_SECONDS = 5 * 60;
 const NOTEBOOK_WORDS = 50;
 
 interface Person {
@@ -24,9 +30,6 @@ interface Person {
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
-  const apiKey = Deno.env.get("SPEECHMATICS_API_KEY");
-  if (!apiKey) return json({ error: "transcription_not_configured" }, 503);
-
   const db = adminClient();
   const bearer = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!bearer) return json({ error: "unauthorized" }, 401);
@@ -34,14 +37,21 @@ Deno.serve(async (req) => {
   if (authError || !auth.user) return json({ error: "unauthorized" }, 401);
   const me = auth.user.id;
 
-  const body = await req.json().catch(() => null) as { call_id?: unknown } | null;
+  const body = await req.json().catch(() => null) as { call_id?: unknown; local?: unknown } | null;
   const callId = body?.call_id;
   if (!isUuid(callId)) return json({ error: "call_id manquant" }, 400);
+  const local = body?.local === true;
+  const apiKey = Deno.env.get("SPEECHMATICS_API_KEY");
+  if (!local && !apiKey) return json({ error: "transcription_not_configured" }, 503);
 
-  // Même règle que livekit-token : seulement un appel en cours dont on fait partie.
-  const { data: room, error: roomError } = await db.rpc("call_room_for", { p_call: callId, p_user: me });
-  if (roomError) return json({ error: roomError.message }, 500);
-  if (typeof room !== "string") return json({ error: "call_unavailable" }, 403);
+  // Même règle que livekit-token (un appel en cours dont on fait partie), plus Ziko Plus et la limite.
+  const { data: verdict, error: verdictError } = await db.rpc("use_call_transcription", {
+    p_call: callId,
+    p_user: me,
+    p_with_key: !local,
+  });
+  if (verdictError) return json({ error: verdictError.message }, 500);
+  if (verdict !== "ok") return json({ error: verdict }, verdict === "transcription_quota" ? 429 : 403);
 
   const { data: call } = await db.from("calls").select("caller_id, callee_id").eq("id", callId).single();
   const partnerId = call?.caller_id === me ? call?.callee_id : call?.caller_id;
@@ -49,10 +59,11 @@ Deno.serve(async (req) => {
   const ids = [me, partnerId];
 
   const [{ data: profiles }, { data: languages }, { data: notebook }] = await Promise.all([
-    db.from("profiles").select("id, first_name, city, interests").in("id", ids),
+    db.from("profiles").select("id, first_name, city, show_city, interests").in("id", ids),
     db.from("user_languages").select("user_id, language_code, is_native, level").in("user_id", ids),
-    db.from("notebook_entries").select("user_id, term, created_at").in("user_id", ids)
-      .order("created_at", { ascending: false }).limit(NOTEBOOK_WORDS * 2),
+    // Mon carnet seulement : celui de l'autre est privé, et chacun ne fait transcrire que sa voix.
+    db.from("notebook_entries").select("term, created_at").eq("user_id", me)
+      .order("created_at", { ascending: false }).limit(NOTEBOOK_WORDS),
   ]);
 
   const person = (id: string): Person => {
@@ -67,33 +78,27 @@ Deno.serve(async (req) => {
     };
   };
 
-  // Vocabulaire : prénoms, villes, centres d'intérêt, 50 derniers mots de chaque carnet,
-  // et les expressions des missions du parcours en cours.
-  const vocab = new Set<string>();
-  const add = (w: unknown) => {
-    if (typeof w !== "string") return;
-    const t = w.trim();
-    if (t.length >= 2 && t.length <= 60) vocab.add(t);
-  };
-  for (const p of profiles ?? []) {
-    add(p.first_name);
-    add(p.city);
-    for (const i of (p.interests ?? []) as string[]) add(i);
-  }
-  for (const id of ids) {
-    (notebook ?? []).filter((n) => n.user_id === id).slice(0, NOTEBOOK_WORDS).forEach((n) => add(n.term));
-  }
   const { data: started } = await db.from("path_progress")
-    .select("path_steps(missions(expressions))").in("user_id", ids).eq("status", "started");
-  for (const row of (started ?? []) as { path_steps?: { missions?: { expressions?: unknown } } }[]) {
-    const expressions = row.path_steps?.missions?.expressions;
-    if (Array.isArray(expressions)) {
-      for (const e of expressions) add((e as { match?: unknown })?.match);
-    }
-  }
+    .select("path_steps(missions(expressions))").eq("user_id", me).eq("status", "started");
+  const expressions = ((started ?? []) as { path_steps?: { missions?: { expressions?: unknown } } }[])
+    .flatMap((row) => {
+      const list = row.path_steps?.missions?.expressions;
+      return Array.isArray(list) ? list.map((e) => (e as { match?: unknown })?.match) : [];
+    });
+  const people = {
+    me: person(me),
+    partner: person(partnerId),
+    vocabulaire: callVocabulary({
+      me,
+      profiles: profiles ?? [],
+      notebook: (notebook ?? []).map((n) => n.term),
+      expressions,
+    }),
+  };
+  if (local) return json({ url: null, jwt: null, ...people });
 
   // Clé temps réel temporaire (l'app ne voit jamais la clé longue).
-  const res = await fetch(`https://mp.speechmatics.com/v1/api_keys?type=rt`, {
+  const res = await fetch(`https://mp.speechmatics.com/v1/jwts?type=rt`, {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({ ttl: KEY_TTL_SECONDS }),
@@ -105,8 +110,6 @@ Deno.serve(async (req) => {
   return json({
     url: Deno.env.get("SPEECHMATICS_RT_URL") ?? "wss://eu2.rt.speechmatics.com/v2",
     jwt,
-    me: person(me),
-    partner: person(partnerId),
-    vocabulaire: [...vocab].slice(0, MAX_VOCAB),
+    ...people,
   });
 });

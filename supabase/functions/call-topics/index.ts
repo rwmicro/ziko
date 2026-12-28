@@ -94,13 +94,13 @@ Deno.serve(async (req) => {
   const partnerId = call?.caller_id === me ? call?.callee_id : call?.caller_id;
   if (!partnerId) return json({ error: "call_unavailable" }, 403);
 
-  const { data: allowed, error: quotaError } = await db.rpc("use_translation_quota", { p_user: me, p_chars: 50 });
+  const { data: allowed, error: quotaError } = await db.rpc("use_ai_quota", { p_user: me, p_chars: 50 });
   if (quotaError) return json({ error: quotaError.message }, 500);
   if (allowed !== true) return json({ error: "topics_quota" }, 429);
 
   const ids = [me, partnerId];
   const [{ data: profiles }, { data: languages }] = await Promise.all([
-    db.from("profiles").select("id, first_name, city, interests").in("id", ids),
+    db.from("profiles").select("id, first_name, city, show_city, interests").in("id", ids),
     db.from("user_languages").select("user_id, language_code, is_native, level").in("user_id", ids),
   ]);
   const person = (id: string): Person => {
@@ -112,7 +112,8 @@ Deno.serve(async (req) => {
       native: langs.find((l) => l.is_native)?.language_code ?? null,
       levels: new Map(langs.filter((l) => !l.is_native && l.level).map((l) => [l.language_code, l.level])),
       interests: ((p?.interests ?? []) as unknown[]).map((i) => clean(i, 40)).filter(Boolean).slice(0, 8),
-      city: clean(p?.city, 60) || null,
+      // Une ville que la personne a cachée ne sort pas du serveur.
+      city: p?.show_city ? clean(p.city, 60) || null : null,
     };
   };
   const reader = person(me);

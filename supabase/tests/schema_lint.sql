@@ -31,6 +31,21 @@ from pg_class c join pg_namespace n on n.oid = c.relnamespace
 where n.nspname = 'public' and c.relkind = 'v'
   and not coalesce(c.reloptions @> array['security_invoker=true'], false);
 
+-- 5. Une personne connectée n'a jamais plus que lire et écrire des lignes, et seulement les tables
+--    listées ici s'écrivent directement (les autres passent par des fonctions SECURITY DEFINER).
+insert into lint_faults
+select 'authenticated a un droit de trop', table_name || ' (' || privilege_type || ')'
+from information_schema.role_table_grants
+where grantee = 'authenticated' and table_schema = 'public'
+  and privilege_type <> 'SELECT'
+  and (table_name || ':' || privilege_type) <> all (array[
+    'blocks:INSERT', 'blocks:DELETE',
+    'profiles:INSERT',
+    'user_languages:INSERT', 'user_languages:UPDATE', 'user_languages:DELETE',
+    'user_availabilities:INSERT', 'user_availabilities:UPDATE', 'user_availabilities:DELETE',
+    'availability_blocks:INSERT', 'availability_blocks:UPDATE', 'availability_blocks:DELETE'
+  ]);
+
 select rule as "règle", object as "objet" from lint_faults order by 1, 2;
 
 do $$

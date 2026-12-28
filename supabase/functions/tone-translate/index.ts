@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
   if (!/^[a-z]{2,3}$/.test(to)) return json({ error: "to_invalid" }, 400);
   if (!ton) return json({ error: "ton_invalid" }, 400);
 
-  const { data: allowed, error } = await db.rpc("use_translation_quota", { p_user: auth.user.id, p_chars: text.length });
+  const { data: allowed, error } = await db.rpc("use_ai_quota", { p_user: auth.user.id, p_chars: text.length });
   if (error) return json({ error: error.message }, 500);
   if (allowed !== true) return json({ error: "translation_quota" }, 429);
 

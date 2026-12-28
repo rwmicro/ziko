@@ -2,7 +2,7 @@
 // personne connectée : l'appelant dès que ça sonne, la personne appelée une fois qu'elle a décroché
 // (voir call_room_for dans supabase/migrations/20261122000000_calls.sql).
 import { adminClient, json } from "../_shared/db.ts";
-import { isUuid, livekitConfigured, livekitToken } from "../_shared/livekit.ts";
+import { callToken, isUuid, livekitConfigured } from "../_shared/livekit.ts";
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
   // Appel fini, refusé, pas encore décroché, ou pas le sien : même réponse, sans détail.
   if (typeof room !== "string") return json({ error: "call_unavailable" }, 403);
 
-  const token = await livekitToken({
+  const token = await callToken({
     apiKey: Deno.env.get("LIVEKIT_API_KEY")!,
     apiSecret: Deno.env.get("LIVEKIT_API_SECRET")!,
     identity: auth.user.id,

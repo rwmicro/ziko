@@ -57,6 +57,12 @@ enable_confirmations = true
 secure_password_change = true
 max_frequency = "60s"
 
+# Mot de passe oublié : l'app demande un code, le modèle doit donc contenir {{ .Token }}.
+# Ce fichier ne règle que la base locale. Sur les projets hébergés : Authentication > Emails > Reset password.
+[auth.email.template.recovery]
+subject = "Ton code Ziko · Kode Ziko kamu"
+content_path = "./supabase/templates/recovery.html"
+
 # Connexion avec Apple et Google (voir docs/connexion-apple-google.md).
 # Coupés en local par défaut ; sur les projets hébergés, ils s'activent dans le tableau de bord Supabase.
 # Pour les essayer en local : enabled = true, et les variables d'environnement au lancement de `supabase start`.
