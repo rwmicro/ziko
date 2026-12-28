@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kiko.challenges.ChallengesTab
 import app.kiko.chats.ChatsTab
@@ -19,17 +20,25 @@ import app.kiko.partners.PartnersTab
 import app.kiko.salons.SalonStrip
 import app.kiko.ui.components.KikoBottomBar
 import app.kiko.ui.components.KikoMainTabs
+import app.kiko.ui.components.KikoNavRail
+import app.kiko.ui.components.LocalKikoWindow
 import kotlinx.coroutines.launch
 
 /** Hauteur réservée sous le contenu pour la barre d'onglets flottante. */
 internal val BarSpace = 100.dp
 
+/** Avec le rail, rien ne flotte en bas : une simple marge suffit. */
+@Composable
+internal fun barSpace(): Dp = if (LocalKikoWindow.current.hasRail) 24.dp else BarSpace
+
 /** Le contenu de l'onglet choisi. Partenaires, Discussions et Fil dessinent la barre eux-mêmes, sous leurs feuilles. */
 @Composable
 internal fun MainTabContent(session: MainSession, nav: MainNavigator, openConversation: (String) -> Unit) {
     val services = session.services
-    val padding = PaddingValues(bottom = BarSpace)
-    val bar: @Composable () -> Unit = { Box(Modifier.fillMaxSize()) { MainBar(session, nav) } }
+    val space = barSpace()
+    val rail = LocalKikoWindow.current.hasRail
+    val padding = PaddingValues(bottom = space)
+    val bar: @Composable () -> Unit = { if (!rail) Box(Modifier.fillMaxSize()) { MainBar(session, nav) } }
     when (nav.tab) {
         TAB_PARTNERS ->
             PartnersTab(
@@ -70,7 +79,7 @@ internal fun MainTabContent(session: MainSession, nav: MainNavigator, openConver
                 profile = services.profile,
                 firstName = session.name,
                 refreshKey = session.chats.conversations.size,
-                bottomPadding = BarSpace,
+                bottomPadding = space,
                 onOpenConversation = openConversation,
                 onFindPartners = { nav.selectTab(TAB_PARTNERS) },
                 learningLanguage = session.learning,
@@ -86,7 +95,7 @@ internal fun MainTabContent(session: MainSession, nav: MainNavigator, openConver
                 streaks = session.chats.conversations.count { it.streak > 0 },
                 plus = session.plus,
                 profile = session.plusProfile,
-                bottomPadding = BarSpace,
+                bottomPadding = space,
                 onSettings = { nav.settings = it },
                 onPlus = { session.plusUi.route = it },
                 onTravel = { session.plusUi.travel = true },
@@ -117,7 +126,8 @@ private fun FeedTab(session: MainSession, nav: MainNavigator, bar: @Composable (
         learningLanguage = session.learning,
         hasPartner = session.accepted.isNotEmpty(),
         refreshKey = nav.feedRefresh,
-        bottomPadding = BarSpace,
+        // Le bouton crayon ne s'élève que s'il y a une barre dessous.
+        bottomPadding = if (LocalKikoWindow.current.hasRail) 0.dp else BarSpace,
         onNewPost = { nav.push(Route.NewPost(it)) },
         onOpenNote = { nav.push(Route.Note(it)) },
         onFindPartners = { nav.selectTab(TAB_PARTNERS) },
@@ -137,16 +147,39 @@ private fun FeedTab(session: MainSession, nav: MainNavigator, bar: @Composable (
     )
 }
 
-/** La barre d'onglets ; Discussions porte le compteur des messages non lus, demandes comprises. */
+/** Les onglets montrés ; Discussions porte le compteur des messages non lus, demandes comprises. */
+private class ShownTabs(session: MainSession, private val nav: MainNavigator) {
+    private val indices = KikoMainTabs.indices.filter { session.unlocked || it != TAB_CHALLENGES }
+    val tabs = indices.map { i ->
+        KikoMainTabs[i].let { if (i == TAB_CHATS) it.copy(badge = session.chats.unreadTotal) else it }
+    }
+    val selected = indices.indexOf(nav.tab)
+
+    fun select(position: Int) = nav.selectTab(indices[position])
+}
+
+/** La barre d'onglets du téléphone. */
 @Composable
 private fun BoxScope.MainBar(session: MainSession, nav: MainNavigator) {
-    val unread = session.chats.unreadTotal
-    val shown = KikoMainTabs.indices.filter { session.unlocked || it != TAB_CHALLENGES }
+    val shown = ShownTabs(session, nav)
     KikoBottomBar(
-        tabs = shown.map { i -> KikoMainTabs[i].let { if (i == TAB_CHATS) it.copy(badge = unread) else it } },
-        selected = shown.indexOf(nav.tab),
-        onSelect = { nav.selectTab(shown[it]) },
+        tabs = shown.tabs,
+        selected = shown.selected,
+        onSelect = shown::select,
         modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars),
+        meAvatarName = session.name,
+        meAvatarPath = session.myAvatarPath,
+    )
+}
+
+/** Les mêmes onglets, à gauche, sur tablette et pliant ouvert. */
+@Composable
+internal fun MainRail(session: MainSession, nav: MainNavigator) {
+    val shown = ShownTabs(session, nav)
+    KikoNavRail(
+        tabs = shown.tabs,
+        selected = shown.selected,
+        onSelect = shown::select,
         meAvatarName = session.name,
         meAvatarPath = session.myAvatarPath,
     )

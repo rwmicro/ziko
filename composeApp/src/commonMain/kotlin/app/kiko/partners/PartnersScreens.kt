@@ -6,7 +6,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,12 +27,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.runtime.key
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,7 +46,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.kiko.Languages
 import app.kiko.data.AccountException
@@ -59,7 +57,6 @@ import app.kiko.data.parseHandle
 import app.kiko.data.PartnerService
 import app.kiko.data.Post
 import app.kiko.data.ProfileService
-import app.kiko.data.describe
 import app.kiko.feed.ProfileActivity
 import app.kiko.i18n.interestLabel
 import app.kiko.resources.Res
@@ -67,15 +64,9 @@ import app.kiko.resources.common_back
 import app.kiko.resources.common_greet
 import app.kiko.resources.common_refresh
 import app.kiko.resources.common_retry
-import app.kiko.resources.common_send
-import app.kiko.resources.common_sending
-import app.kiko.resources.counter
-import app.kiko.resources.err_unknown_short
-import app.kiko.resources.greet_title
 import app.kiko.resources.interest_in_common
 import app.kiko.resources.invite_action
 import app.kiko.resources.name_age
-import app.kiko.resources.native_lower
 import app.kiko.resources.no_call_before_partners
 import app.kiko.resources.no_results_message
 import app.kiko.resources.no_results_title
@@ -87,6 +78,8 @@ import app.kiko.resources.partners_filter
 import app.kiko.resources.partners_later
 import app.kiko.resources.partners_load_failed
 import app.kiko.resources.partners_loading
+import app.kiko.resources.partners_pick
+import app.kiko.resources.partners_pick_detail
 import app.kiko.resources.partners_search
 import app.kiko.resources.tab_partners
 import app.kiko.resources.time_at_with_moment
@@ -95,14 +88,10 @@ import app.kiko.ui.components.KikoBackHandler
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
 import app.kiko.ui.components.KikoButtonStyle
-import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoEmptyState
-import app.kiko.ui.components.KikoFilterChips
 import app.kiko.ui.components.KikoFlag
 import app.kiko.ui.components.KikoFullScreen
-import app.kiko.ui.components.KikoChip
 import app.kiko.chats.SheetOverlay
-import app.kiko.ui.components.KikoIconButton
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLevelBadge
 import app.kiko.ui.components.KikoLinkButton
@@ -111,15 +100,14 @@ import app.kiko.ui.components.KikoPullToRefresh
 import app.kiko.ui.components.KikoScrollable
 import app.kiko.ui.components.KikoSearchField
 import app.kiko.ui.components.KikoSectionLabel
-import app.kiko.ui.components.KikoSheet
 import app.kiko.ui.components.KikoSkeletonRows
 import app.kiko.ui.components.KikoTag
 import app.kiko.ui.components.KikoTagStyle
-import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.components.KikoTimeOfDay
-import app.kiko.ui.components.KikoTip
 import app.kiko.ui.components.KikoToast
+import app.kiko.ui.components.KikoTwoPane
 import app.kiko.ui.components.KikoVerifiedBadge
+import app.kiko.ui.components.kikoCentered
 import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.theme.Kiko
 import kotlin.time.Clock
@@ -127,7 +115,6 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -167,42 +154,60 @@ fun PartnersTab(
     }
 
     Box(Modifier.fillMaxSize()) {
-        if (opened != null) {
-            // Le retour du téléphone ferme la fiche, comme la flèche.
-            KikoBackHandler { onOpen(null) }
-            PartnerProfile(opened, onBack = { onOpen(null) }, onGreet = { viewModel.startGreeting(opened) }) {
-                if (feed != null && profile != null) {
-                    ProfileActivity(
-                        feed,
-                        profile,
-                        opened.id,
-                        opened.firstName,
-                        Modifier.padding(top = 8.dp),
-                        onOpenPost = onOpenPost,
-                    )
+        // Le retour du téléphone ferme la fiche, comme la flèche.
+        KikoBackHandler(enabled = opened != null) { onOpen(null) }
+        KikoTwoPane(
+            detailOpen = opened != null,
+            list = { wide ->
+                PartnerList(
+                    load = state.load,
+                    contentPadding = contentPadding,
+                    onRetry = viewModel::loadSuggestions,
+                    onOpen = { onOpen(it) },
+                    onGreet = { viewModel.startGreeting(it) },
+                    sheet = state.filter,
+                    onOpenFilters = viewModel::openFilters,
+                    quota = state.quota,
+                    learning = learning,
+                    onAddLanguage = { viewModel.setAddingLanguage(true) },
+                    findByTag = service::findByTag,
+                    refreshing = state.refreshing,
+                    onRefresh = viewModel::refresh,
+                    onInvite = onInvite,
+                    selectedId = opened?.id.takeIf { wide },
+                )
+                // La barre d'onglets passe sous la feuille « Saluer », pas par-dessus.
+                bottomBar()
+            },
+            placeholder = {
+                KikoEmptyState(
+                    title = stringResource(Res.string.partners_pick),
+                    message = stringResource(Res.string.partners_pick_detail),
+                )
+            },
+            detail = { wide ->
+                opened?.let { partner ->
+                    key(partner.id) {
+                        PartnerProfile(
+                            partner,
+                            onBack = if (wide) null else ({ onOpen(null) }),
+                            onGreet = { viewModel.startGreeting(partner) },
+                        ) {
+                            if (feed != null && profile != null) {
+                                ProfileActivity(
+                                    feed,
+                                    profile,
+                                    partner.id,
+                                    partner.firstName,
+                                    Modifier.padding(top = 8.dp),
+                                    onOpenPost = onOpenPost,
+                                )
+                            }
+                        }
+                    }
                 }
-            }
-        } else {
-            PartnerList(
-                load = state.load,
-                contentPadding = contentPadding,
-                onRetry = viewModel::loadSuggestions,
-                onOpen = { onOpen(it) },
-                onGreet = { viewModel.startGreeting(it) },
-                sheet = state.filter,
-                onOpenFilters = viewModel::openFilters,
-                quota = state.quota,
-                learning = learning,
-                onAddLanguage = { viewModel.setAddingLanguage(true) },
-                findByTag = service::findByTag,
-                refreshing = state.refreshing,
-                onRefresh = viewModel::refresh,
-                onInvite = onInvite,
-            )
-        }
-
-        // La barre d'onglets passe sous la feuille « Saluer », pas par-dessus.
-        if (opened == null) bottomBar()
+            },
+        )
 
         // Le panneau couvre la liste : on ne peut pas ouvrir une fiche tant qu'il est là.
         PartnerFilterHost(
@@ -273,6 +278,8 @@ private fun PartnerList(
     refreshing: Boolean,
     onRefresh: () -> Unit,
     onInvite: () -> Unit,
+    /** La personne dont la fiche est ouverte à côté. */
+    selectedId: String?,
 ) {
     var query by remember { mutableStateOf("") }
     val handle = parseHandle(query)
@@ -332,7 +339,7 @@ private fun PartnerList(
                     if (shown.isEmpty()) {
                         KikoScrollable { NobodyHere(noneAtAll = load.partners.isEmpty(), onInvite, onRetry) }
                     } else {
-                        PartnerRows(shown, now, contentPadding, onOpen, onGreet)
+                        PartnerRows(shown, now, contentPadding, selectedId, onOpen, onGreet)
                     }
                 }
             }
@@ -367,6 +374,7 @@ private fun PartnerRows(
     shown: List<Partner>,
     now: Instant,
     contentPadding: PaddingValues,
+    selectedId: String?,
     onOpen: (Partner) -> Unit,
     onGreet: (Partner) -> Unit,
 ) {
@@ -378,7 +386,7 @@ private fun PartnerRows(
                 AvailableLabel(stringResource(Res.string.partners_available_now, availableNow.size))
             }
         }
-        items(availableNow, key = { it.id }) { partner -> PartnerItem(partner, now, onOpen, onGreet) }
+        items(availableNow, key = { it.id }) { PartnerItem(it, now, onOpen, onGreet, selected = it.id == selectedId) }
         if (grouped) {
             item(key = "later-label") {
                 KikoSectionLabel(
@@ -387,7 +395,7 @@ private fun PartnerRows(
                 )
             }
         }
-        items(later, key = { it.id }) { partner -> PartnerItem(partner, now, onOpen, onGreet) }
+        items(later, key = { it.id }) { PartnerItem(it, now, onOpen, onGreet, selected = it.id == selectedId) }
     }
 }
 
@@ -437,7 +445,8 @@ private const val MOON_Y = 0.42f
 @Composable
 internal fun PartnerProfile(
     partner: Partner,
-    onBack: () -> Unit,
+    /** null : la liste est à côté, il n'y a pas où revenir. */
+    onBack: (() -> Unit)?,
     onGreet: (() -> Unit)?,
     activity: @Composable () -> Unit = {},
 ) {
@@ -451,16 +460,18 @@ internal fun PartnerProfile(
         Box(Modifier.fillMaxWidth().background(sky).then(skyDecor(clock?.moment, sky))) {
             cover?.let { Image(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
             Box(Modifier.fillMaxWidth().safeDrawingPadding().height(110.dp).padding(12.dp)) {
-                app.kiko.ui.components.KikoCircleButton(
-                    icon = KikoIcons.Back,
-                    contentDescription = stringResource(Res.string.common_back),
-                    onClick = onBack,
-                    onDark = cover != null || clock?.moment == KikoTimeOfDay.Night,
-                )
+                if (onBack != null) {
+                    app.kiko.ui.components.KikoCircleButton(
+                        icon = KikoIcons.Back,
+                        contentDescription = stringResource(Res.string.common_back),
+                        onClick = onBack,
+                        onDark = cover != null || clock?.moment == KikoTimeOfDay.Night,
+                    )
+                }
             }
         }
         Column(
-            Modifier.padding(horizontal = 20.dp).offset(y = (-46).dp),
+            Modifier.kikoCentered().padding(horizontal = 20.dp).offset(y = (-46).dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {

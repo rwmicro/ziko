@@ -21,12 +21,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -106,6 +109,9 @@ import app.kiko.ui.components.KikoSheet
 import app.kiko.ui.components.KikoSlotOption
 import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.components.KikoWordChip
+import app.kiko.ui.components.LocalKikoSheetHost
+import app.kiko.ui.components.LocalKikoWindow
+import app.kiko.ui.components.LocalSheetIsDialog
 import app.kiko.ui.theme.Kiko
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -139,9 +145,16 @@ internal sealed interface ChatSheet {
     ) : ChatSheet
 }
 
-/** Voile et feuille du bas ; toucher le voile ferme. */
+/** Voile et feuille du bas (au centre sur tablette) ; toucher le voile ferme. */
 @Composable
 internal fun BoxScope.SheetOverlay(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    val host = LocalKikoSheetHost.current
+    if (host != null) host.Show { SheetInPlace(onDismiss, content) } else SheetInPlace(onDismiss, content)
+}
+
+@Composable
+private fun BoxScope.SheetInPlace(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    val dialog = LocalKikoWindow.current.isTablet
     // Le retour du téléphone ferme la feuille avant l'écran qui est dessous.
     KikoBackHandler(onBack = onDismiss)
     Box(
@@ -155,16 +168,38 @@ internal fun BoxScope.SheetOverlay(onDismiss: () -> Unit, content: @Composable (
             ),
     )
     // La feuille garde ses touchers : un toucher dans un blanc ne doit pas fermer par le voile.
+    val place =
+        if (dialog) {
+            Modifier
+                .align(Alignment.Center)
+                .safeDrawingPadding()
+                .padding(24.dp)
+                .widthIn(max = DialogWidth)
+                .fillMaxWidth()
+                .clip(DialogShape)
+                .background(Kiko.colors.paper)
+        } else {
+            // Téléphone couché : la feuille reste en bas, sans s'étirer d'un bord à l'autre.
+            Modifier.align(Alignment.BottomCenter).widthIn(max = BottomSheetWidth).fillMaxWidth()
+        }
     Column(
-        Modifier
-            .align(Alignment.BottomCenter)
-            .fillMaxWidth()
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
+        place.clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
     ) {
-        content()
-        Spacer(Modifier.fillMaxWidth().background(Kiko.colors.paper).windowInsetsBottomHeight(WindowInsets.safeDrawing))
+        CompositionLocalProvider(LocalSheetIsDialog provides dialog, content = content)
+        if (!dialog) {
+            Spacer(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Kiko.colors.paper)
+                    .windowInsetsBottomHeight(WindowInsets.safeDrawing),
+            )
+        }
     }
 }
+
+private val DialogWidth = 520.dp
+private val BottomSheetWidth = 640.dp
+private val DialogShape = RoundedCornerShape(32.dp)
 
 private val SheetModifier = Modifier.heightIn(max = 640.dp)
 

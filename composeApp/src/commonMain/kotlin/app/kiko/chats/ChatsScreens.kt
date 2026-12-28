@@ -7,36 +7,27 @@
 package app.kiko.chats
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,14 +36,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kiko.calls.Calls
 import app.kiko.calls.rememberMicrophoneAccess
@@ -90,19 +80,6 @@ import app.kiko.partners.localClock
 import app.kiko.resources.Res
 import app.kiko.resources.chats_pick
 import app.kiko.resources.chats_pick_detail
-import app.kiko.resources.translate_label
-import app.kiko.resources.call_action
-import app.kiko.resources.call_noted_both
-import app.kiko.resources.call_planned
-import app.kiko.resources.call_slot_detail
-import app.kiko.resources.call_slot_past
-import app.kiko.resources.call_they_propose
-import app.kiko.resources.call_they_said_yes
-import app.kiko.resources.call_waiting_for
-import app.kiko.resources.call_works_for_me
-import app.kiko.resources.call_you_propose
-import app.kiko.resources.call_you_said_yes
-import app.kiko.resources.chat_corrected_you
 import app.kiko.resources.chat_input_short
 import app.kiko.resources.chat_intro_new
 import app.kiko.resources.chat_intro_verified
@@ -110,24 +87,7 @@ import app.kiko.resources.chat_intro_wants_to_talk
 import app.kiko.resources.chat_offline
 import app.kiko.resources.chat_request_read_note
 import app.kiko.resources.chat_request_waiting
-import app.kiko.resources.chat_thanks_sent
 import app.kiko.resources.chat_typing
-import app.kiko.resources.chat_you_corrected
-import app.kiko.resources.chats_empty_message
-import app.kiko.resources.chats_empty_title
-import app.kiko.resources.chats_find_partner
-import app.kiko.resources.chats_load_failed
-import app.kiko.resources.chats_loading
-import app.kiko.resources.chats_new
-import app.kiko.resources.chats_no_match
-import app.kiko.resources.chats_nothing_here
-import app.kiko.resources.chats_offline_list
-import app.kiko.resources.chats_pending_line
-import app.kiko.resources.chats_pending_section
-import app.kiko.resources.chats_requests_many
-import app.kiko.resources.chats_requests_one
-import app.kiko.resources.chats_requests_two
-import app.kiko.resources.chats_streak_before_midnight
 import app.kiko.resources.common_accept
 import app.kiko.resources.common_block
 import app.kiko.resources.common_confirm_block
@@ -135,48 +95,28 @@ import app.kiko.resources.common_loading
 import app.kiko.resources.common_online
 import app.kiko.resources.common_refuse
 import app.kiko.resources.common_report
-import app.kiko.resources.common_retry
-import app.kiko.resources.common_search
-import app.kiko.resources.common_sending
-import app.kiko.resources.filter_requests
 import app.kiko.resources.mic_denied_call
 import app.kiko.resources.mic_denied_voice
-import app.kiko.resources.msg_failed
-import app.kiko.resources.msg_queued
-import app.kiko.resources.msg_sheet_title
-import app.kiko.resources.msg_tap_retry
 import app.kiko.resources.photo_invalid
 import app.kiko.resources.post_translate_failed
-import app.kiko.resources.photo_unreadable
-import app.kiko.resources.registers_action
-import app.kiko.resources.repeat_action
 import app.kiko.resources.repeat_title
-import app.kiko.resources.tab_chats
 import app.kiko.resources.time_at
 import app.kiko.resources.voice_too_short
-import app.kiko.resources.you
-import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoBackHandler
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoChatHeader
 import app.kiko.ui.components.KikoChatInput
-import app.kiko.ui.components.KikoConversationRow
-import app.kiko.ui.components.KikoCountBadge
 import app.kiko.ui.components.KikoDayLabel
 import app.kiko.ui.components.KikoEmptyState
-import app.kiko.ui.components.KikoFilterChips
-import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoMascotNote
 import app.kiko.ui.components.KikoRecordingBar
-import app.kiko.ui.components.KikoSearchField
-import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.KikoSheet
 import app.kiko.ui.components.KikoToast
+import app.kiko.ui.components.KikoTwoPane
 import app.kiko.ui.components.KikoTypingIndicator
-import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.components.guarded
 import app.kiko.ui.theme.Kiko
 import app.kiko.i18n.UiText
@@ -218,56 +158,33 @@ fun ChatsTab(
     /** Ouvrir une publication de la fiche, avec ses commentaires. */
     onOpenPost: ((Post) -> Unit)? = null,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        // Tablette ou pliant ouvert : la liste reste à gauche. La discussion est toujours le deuxième
-        // enfant de la rangée : plier ou tourner l'appareil ne lui fait pas perdre le brouillon.
-        val wide = maxWidth >= TwoPaneWidth
-        val open = store.open
-        Row(Modifier.fillMaxSize()) {
-            if (wide || open == null) {
-                val pane = if (wide) {
+    val open = store.open
+    KikoTwoPane(
+        detailOpen = open != null,
+        list = { wide ->
+            ChatList(store, contentPadding, onFindPartners, selectedId = store.openId.takeIf { wide })
+            store.notice?.let {
+                KikoToast(
+                    it,
                     Modifier
-                        .width(ListPaneWidth)
-                        .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.End))
-                } else {
-                    Modifier.weight(1f)
-                }
-                Box(pane.fillMaxHeight()) {
-                    ChatList(store, contentPadding, onFindPartners, selectedId = store.openId.takeIf { wide })
-                    store.notice?.let {
-                        KikoToast(
-                            it,
-                            Modifier.align(
-                                Alignment.BottomCenter,
-                            ).padding(start = 20.dp, end = 20.dp, bottom = 110.dp).safeDrawingPadding(),
-                        )
-                    }
-                    bottomBar()
-                }
+                        .align(Alignment.BottomCenter)
+                        .padding(start = 20.dp, end = 20.dp, bottom = 110.dp)
+                        .safeDrawingPadding(),
+                )
             }
-            if (open != null) {
-                val inset = if (wide) {
-                    Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
-                } else {
-                    Modifier
-                }
-                Box(Modifier.weight(1f).fillMaxHeight().then(inset).clipToBounds()) {
-                    key(open.id) { OpenChat(store, learn, open, partners, feed, profile, onOpenPost) }
-                }
-            } else if (wide) {
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    KikoEmptyState(
-                        title = stringResource(Res.string.chats_pick),
-                        message = stringResource(Res.string.chats_pick_detail),
-                    )
-                }
-            }
-        }
-    }
+            bottomBar()
+        },
+        placeholder = {
+            KikoEmptyState(
+                title = stringResource(Res.string.chats_pick),
+                message = stringResource(Res.string.chats_pick_detail),
+            )
+        },
+        detail = { wide ->
+            open?.let { key(it.id) { OpenChat(store, learn, it, wide, partners, feed, profile, onOpenPost) } }
+        },
+    )
 }
-
-private val TwoPaneWidth = 720.dp
-private val ListPaneWidth = 360.dp
 
 /** La discussion ouverte, ou la fiche de la personne par-dessus. */
 @Composable
@@ -275,6 +192,8 @@ private fun BoxScope.OpenChat(
     store: ChatStore,
     learn: LearnService,
     open: Conversation,
+    /** La liste est à côté : pas de flèche de retour. */
+    wide: Boolean,
     partners: PartnerService?,
     feed: FeedService?,
     profile: ProfileService?,
@@ -308,6 +227,7 @@ private fun BoxScope.OpenChat(
         store,
         learn,
         open,
+        onBack = if (wide) null else store::close,
         onProfile = partners?.let { svc ->
             {
                 scope.launch {
@@ -340,7 +260,13 @@ private const val MAX_EXAMPLE = 500
 
 /** Une conversation : demande à accepter, demande en attente, ou chat ouvert. */
 @Composable
-private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation, onProfile: (() -> Unit)? = null) {
+private fun ChatScreen(
+    store: ChatStore,
+    learn: LearnService,
+    conv: Conversation,
+    onBack: (() -> Unit)?,
+    onProfile: (() -> Unit)? = null,
+) {
     val c = Kiko.colors
     val zone = remember { TimeZone.currentSystemDefault() }
     val partnerZone = remember(conv.partnerTimeZone) { runCatching { TimeZone.of(conv.partnerTimeZone) }.getOrNull() }
@@ -500,6 +426,16 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
             else -> listState.animateScrollToItem(last)
         }
     }
+    // Appareil tourné, plié, ou clavier ouvert : qui lisait la fin de la conversation y reste.
+    val lastItem by rememberUpdatedState((itemCount - 1).coerceAtLeast(0))
+    LaunchedEffect(listState) {
+        var size = listState.layoutInfo.viewportSize
+        var atEnd = false
+        snapshotFlow { listState.layoutInfo.viewportSize to listState.canScrollForward }.collect { (shown, more) ->
+            if (shown == size) atEnd = !more else if (atEnd && more) listState.scrollToItem(lastItem)
+            size = shown
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(c.paper)) {
         val activeBg = if (accepted) conv.background else ChatBackground.DoodleSand
@@ -516,7 +452,7 @@ private fun ChatScreen(store: ChatStore, learn: LearnService, conv: Conversation
                 },
                 verified = conv.partnerVerified,
                 online = online,
-                onBack = store::close,
+                onBack = onBack,
                 onCall = if (accepted) ({ sheet = ChatSheet.Call }) else null,
                 onMore = { sheet = ChatSheet.More },
                 onProfile = onProfile,

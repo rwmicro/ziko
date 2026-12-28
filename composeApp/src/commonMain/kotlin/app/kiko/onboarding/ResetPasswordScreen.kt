@@ -47,6 +47,7 @@ import app.kiko.ui.components.KikoScreenTitle
 import app.kiko.ui.components.KikoStepHeader
 import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.components.guarded
+import app.kiko.ui.components.kikoFormFrame
 import app.kiko.ui.theme.Kiko
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -105,7 +106,7 @@ fun ResetPasswordScreen(
     }
     KikoBackHandler(onBack = leave)
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().kikoFormFrame().padding(horizontal = 20.dp, vertical = 12.dp)) {
         KikoStepHeader(current = null, total = 0, onBack = leave, label = stringResource(Res.string.pw_forgot))
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 20.dp, bottom = 12.dp),

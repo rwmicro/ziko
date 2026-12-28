@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import kotlin.math.PI
 import kotlin.math.sin
 import androidx.compose.ui.text.SpanStyle
@@ -81,7 +82,8 @@ fun KikoChatHeader(
     modifier: Modifier = Modifier,
     verified: Boolean = false,
     online: Boolean = false,
-    onBack: () -> Unit = {},
+    /** null : la liste est à côté, il n'y a pas où revenir. */
+    onBack: (() -> Unit)? = {},
     onCall: (() -> Unit)? = null,
     onMore: (() -> Unit)? = null,
     sky: Brush? = null,
@@ -100,13 +102,15 @@ fun KikoChatHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            KikoCircleButton(
-                icon = KikoIcons.Back,
-                contentDescription = stringResource(Res.string.common_back),
-                onClick = onBack,
-                onDark = onDark,
-                size = 38.dp,
-            )
+            if (onBack != null) {
+                KikoCircleButton(
+                    icon = KikoIcons.Back,
+                    contentDescription = stringResource(Res.string.common_back),
+                    onClick = onBack,
+                    onDark = onDark,
+                    size = 38.dp,
+                )
+            }
             Row(
                 Modifier.weight(1f).then(
                     if (onProfile != null) Modifier.clickable(role = Role.Button, onClick = onProfile) else Modifier,
@@ -182,7 +186,10 @@ fun KikoMessageBubble(
             Modifier.background(c.surface, shape).border(1.dp, c.hair, shape)
         }
         Column(
-            Modifier.widthIn(max = 290.dp).then(face).padding(start = 13.dp, end = 11.dp, top = 9.dp, bottom = 9.dp),
+            Modifier
+                .widthIn(max = LocalKikoWindow.current.bubbleMax)
+                .then(face)
+                .padding(start = 13.dp, end = 11.dp, top = 9.dp, bottom = 9.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.Bottom,
@@ -338,6 +345,7 @@ fun KikoCorrectionCard(
     Box(modifier.fillMaxWidth(), contentAlignment = if (alignEnd) Alignment.CenterEnd else Alignment.CenterStart) {
         Column(
             Modifier
+                .widthIn(max = CardMax)
                 .fillMaxWidth(0.8f)
                 .relief(shape, c.surface, c.hair, KikoDepth.large, borderColor = c.hair)
                 .padding(horizontal = 12.5.dp, vertical = 9.dp),
@@ -582,3 +590,6 @@ private fun FieldIcon(
 
 /** Hauteur maximale du champ qui grandit, en lignes ; au-delà, le texte défile. */
 private const val GROW_MAX_LINES = 6
+
+/** Corrections et propositions d'appel : la largeur qu'elles ont sur un grand téléphone. */
+internal val CardMax = 400.dp

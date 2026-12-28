@@ -106,6 +106,7 @@ Le script rejoue toutes les migrations sur des bases jetables, vérifie que chaq
 | Connexion Apple et Google | [docs/connexion-apple-google.md](docs/connexion-apple-google.md) |
 | Ziko Plus et les achats | [docs/ziko-plus-stores.md](docs/ziko-plus-stores.md) |
 | Discussions hors ligne | [docs/chat-hors-ligne.md](docs/chat-hors-ligne.md) |
+| Version tablette | [docs/tablette.md](docs/tablette.md) |
 | Agent de sous-titres des salons | [livekit/salon-captions/README.md](livekit/salon-captions/README.md) |
 | Texte à ajouter à la politique de confidentialité | [docs/politique-confidentialite-ajouts.md](docs/politique-confidentialite-ajouts.md) |
 | Sécurité | [SECURITY.md](SECURITY.md) |

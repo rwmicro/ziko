@@ -131,7 +131,11 @@ import app.kiko.ui.components.KikoTagStyle
 import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.components.KikoTip
 import app.kiko.ui.components.KikoToggleRow
+import app.kiko.ui.components.KikoTwoColumnsMax
+import app.kiko.ui.components.KikoTwoPane
 import app.kiko.ui.components.guarded
+import app.kiko.ui.components.kikoCentered
+import app.kiko.ui.components.kikoSelectedRow
 import app.kiko.ui.theme.Kiko
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -174,25 +178,15 @@ internal fun MeSettingsScreen(
     LaunchedEffect(alerts) { alerts.refreshPermission() }
     KikoBackHandler(onBack = goBack)
 
-    val title = when (current) {
-        SettingsSection.Hub -> stringResource(Res.string.me_settings)
-        SettingsSection.Notifications -> stringResource(Res.string.me_notifications)
-        SettingsSection.AppLanguage -> stringResource(Res.string.me_app_language)
-        SettingsSection.AppIcon -> stringResource(Res.string.me_app_icon)
-        SettingsSection.Security -> stringResource(Res.string.me_security)
-        SettingsSection.Account -> stringResource(Res.string.me_account)
-    }
-
-    KikoFullScreen {
-        Column(Modifier.fillMaxSize()) {
-            KikoBackHeader(title, goBack)
+    @Composable
+    fun Page(section: SettingsSection, back: (() -> Unit)?) {
+        Column(Modifier.fillMaxSize().kikoCentered()) {
+            // Sans bouton retour, le titre s'aligne sur le contenu.
+            val start = if (back == null) 4.dp else 0.dp
+            KikoBackHeader(settingsTitle(section), back, Modifier.padding(start = start))
             KikoScrollColumn(Modifier.weight(1f)) {
-                when (current) {
-                    SettingsSection.Hub -> SettingsHubContent(
-                        onOpen = openSection,
-                        onSignOut = onSignOut,
-                        onDeleteAccount = onDeleteAccount,
-                    )
+                when (section) {
+                    SettingsSection.Hub -> Unit
                     SettingsSection.Notifications -> NotificationSettings(alerts, onEnable = onEnableAlerts)
                     SettingsSection.AppLanguage -> AppLanguageSettingsContent(profileService)
                     SettingsSection.AppIcon -> AppIconSettingsContent(
@@ -209,13 +203,53 @@ internal fun MeSettingsScreen(
             }
         }
     }
+
+    KikoFullScreen(maxWidth = KikoTwoColumnsMax) {
+        KikoTwoPane(
+            detailOpen = current != SettingsSection.Hub,
+            list = { wide ->
+                Column(Modifier.fillMaxSize().kikoCentered()) {
+                    KikoBackHeader(settingsTitle(SettingsSection.Hub), onBack)
+                    KikoScrollColumn(Modifier.weight(1f)) {
+                        SettingsHubContent(
+                            // À deux panneaux, le menu reste : une rubrique remplace l'autre au lieu de s'empiler.
+                            onOpen = { if (wide) stack = listOf(SettingsSection.Hub, it) else openSection(it) },
+                            onSignOut = onSignOut,
+                            onDeleteAccount = onDeleteAccount,
+                            selected = if (wide) current.orFirst() else null,
+                        )
+                    }
+                }
+            },
+            placeholder = { Page(SettingsSection.Hub.orFirst(), back = null) },
+            detail = { wide -> Page(current, back = goBack.takeUnless { wide }) },
+        )
+    }
 }
+
+/** À deux panneaux, celui de droite n'est jamais vide : il commence par la première rubrique. */
+private fun SettingsSection.orFirst(): SettingsSection =
+    if (this == SettingsSection.Hub) SettingsSection.Notifications else this
+
+@Composable
+private fun settingsTitle(section: SettingsSection): String = stringResource(
+    when (section) {
+        SettingsSection.Hub -> Res.string.me_settings
+        SettingsSection.Notifications -> Res.string.me_notifications
+        SettingsSection.AppLanguage -> Res.string.me_app_language
+        SettingsSection.AppIcon -> Res.string.me_app_icon
+        SettingsSection.Security -> Res.string.me_security
+        SettingsSection.Account -> Res.string.me_account
+    },
+)
 
 @Composable
 private fun SettingsHubContent(
     onOpen: (SettingsSection) -> Unit,
     onSignOut: () -> Unit,
     onDeleteAccount: () -> Unit,
+    /** La rubrique ouverte à côté. */
+    selected: SettingsSection?,
 ) {
     val ui = uiLanguage()
     val langLabel = countryFlag(if (ui == "id") "ID" else "FR") + " " + (Languages.byCode(ui)?.displayName() ?: ui)
@@ -225,30 +259,35 @@ private fun SettingsHubContent(
             stringResource(Res.string.me_notifications),
             icon = KikoIcons.Bell,
             value = stringResource(Res.string.me_notifications_value),
+            modifier = kikoSelectedRow(selected == SettingsSection.Notifications),
             onClick = { onOpen(SettingsSection.Notifications) },
         )
         KikoMenuRow(
             stringResource(Res.string.me_app_language),
             icon = KikoIcons.Flag,
             value = langLabel,
+            modifier = kikoSelectedRow(selected == SettingsSection.AppLanguage),
             onClick = { onOpen(SettingsSection.AppLanguage) },
         )
         KikoMenuRow(
             stringResource(Res.string.me_app_icon),
             icon = KikoIcons.Palette,
             value = iconLabel,
+            modifier = kikoSelectedRow(selected == SettingsSection.AppIcon),
             onClick = { onOpen(SettingsSection.AppIcon) },
         )
         KikoMenuRow(
             stringResource(Res.string.me_security),
             icon = KikoIcons.Block,
             value = stringResource(Res.string.me_security_value),
+            modifier = kikoSelectedRow(selected == SettingsSection.Security),
             onClick = { onOpen(SettingsSection.Security) },
         )
         KikoMenuRow(
             stringResource(Res.string.me_account),
             icon = KikoIcons.Me,
             value = stringResource(Res.string.me_account_value),
+            modifier = kikoSelectedRow(selected == SettingsSection.Account),
             onClick = { onOpen(SettingsSection.Account) },
         )
     }

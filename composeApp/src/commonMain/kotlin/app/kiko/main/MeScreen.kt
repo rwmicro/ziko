@@ -1,9 +1,9 @@
 package app.kiko.main
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -72,7 +71,6 @@ import app.kiko.resources.me_title
 import app.kiko.resources.me_view_profile
 import app.kiko.resources.plus_free_days
 import app.kiko.resources.plus_gift_to
-import app.kiko.resources.plus_my_card
 import app.kiko.resources.plus_my_subscription
 import app.kiko.resources.plus_plan_value
 import app.kiko.resources.plus_profile_visits
@@ -83,12 +81,15 @@ import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
 import app.kiko.ui.components.KikoButtonStyle
-import app.kiko.ui.components.KikoIconButton
+import app.kiko.ui.components.KikoColumns
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoMenuRow
-import app.kiko.ui.components.KikoSectionLabel
+import app.kiko.ui.components.KikoReadingWidth
+import app.kiko.ui.components.KikoTwoColumnsMax
+import app.kiko.ui.components.KikoTwoColumnsWidth
 import app.kiko.ui.components.guarded
+import app.kiko.ui.components.kikoCentered
 import app.kiko.ui.components.relief
 import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.theme.Kiko
@@ -102,13 +103,11 @@ import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Largeur de lecture de l'onglet Moi : sur tablette, la page reste une colonne centrée. */
-private val MeMaxWidth = 640.dp
-
 /**
  * L'onglet Moi (maquette 10) : en-tête et réglages, photo, ville et heure, compteurs,
  * la carte Plus (ou l'essai pour qui n'est pas membre), le carnet, les visites et l'abonnement.
  */
+@Suppress("CyclomaticComplexMethod") // l'onglet à plat, dans l'ordre de la maquette
 @OptIn(ExperimentalTime::class)
 @Composable
 internal fun MeTab(
@@ -153,7 +152,7 @@ internal fun MeTab(
     }
     // Le carnet vit maintenant côté serveur : ses compteurs passent avant ceux du résumé.
     val withWords = stats?.let { summary.copy(words = it.words, wordsDueToday = it.wordsDue) } ?: summary
-    MeColumn(bottomPadding) {
+    MeColumn(bottomPadding) { wide ->
         MeHeader(stringResource(Res.string.me_title)) {
             app.kiko.ui.components.KikoCircleButton(
                 KikoIcons.Settings,
@@ -161,68 +160,78 @@ internal fun MeTab(
                 { onSettings(SettingsSection.Hub) },
             )
         }
-        // Ordre de la maquette 31 : identité, deux boutons, langues, carnet, semaine, lignes.
-        MeIdentity(firstName.trim(), withWords, streaks, member, stats?.avatarPath, myTag)
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            KikoButton(
-                stringResource(Res.string.me_edit_profile),
-                onEditProfile,
-                Modifier.weight(1f),
-                style = KikoButtonStyle.Plain,
-                size = KikoButtonSize.Small,
-                keepCase = true,
-            )
-            KikoButton(
-                stringResource(Res.string.me_view_profile),
-                onMyProfile,
-                Modifier.weight(1f),
-                style = KikoButtonStyle.Plain,
-                size = KikoButtonSize.Small,
-                keepCase = true,
-            )
-        }
-        MeHighlightsRow(
-            streakDays = dailyStreak?.days ?: streaks,
-            visits = plus.visits,
-            showVisits = app.kiko.FeatureFlags.PLUS_ENABLED,
-            onStreak = onDailyStreak,
-            onVisits = { onPlus(PlusRoute.Visits) },
+        KikoColumns(
+            wide,
+            MeSpacing,
+            start = {
+                // Ordre de la maquette 31 : identité, deux boutons, langues, carnet, semaine, lignes.
+                MeIdentity(firstName.trim(), withWords, streaks, member, stats?.avatarPath, myTag)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    KikoButton(
+                        stringResource(Res.string.me_edit_profile),
+                        onEditProfile,
+                        Modifier.weight(1f),
+                        style = KikoButtonStyle.Plain,
+                        size = KikoButtonSize.Small,
+                        keepCase = true,
+                    )
+                    KikoButton(
+                        stringResource(Res.string.me_view_profile),
+                        onMyProfile,
+                        Modifier.weight(1f),
+                        style = KikoButtonStyle.Plain,
+                        size = KikoButtonSize.Small,
+                        keepCase = true,
+                    )
+                }
+                MeHighlightsRow(
+                    streakDays = dailyStreak?.days ?: streaks,
+                    visits = plus.visits,
+                    showVisits = app.kiko.FeatureFlags.PLUS_ENABLED,
+                    onStreak = onDailyStreak,
+                    onVisits = { onPlus(PlusRoute.Visits) },
+                )
+                if (member && app.kiko.FeatureFlags.PLUS_ENABLED) {
+                    PlusCardBand(memberCard(profile, plus.status, today), onClick = { onPlus(PlusRoute.Card) })
+                }
+                if (wide) week?.let { WeekCard(it) }
+            },
+            end = {
+                MeLanguages(
+                    summary.nativeLanguages.ifEmpty { listOfNotNull(summary.nativeLanguage) },
+                    summary.allLearningLanguages,
+                    path.takeIf { onPath != null },
+                    onPath,
+                )
+                NotebookCard(withWords, onNotebook)
+                if (!wide) week?.let { WeekCard(it) }
+                MeProfileRows(stats, toReview, onMyProfile, onProposals, onSettings, onInvite)
+                if (app.kiko.FeatureFlags.PLUS_ENABLED) MeLinks(plus, profile, onPlus, onTravel)
+            },
         )
-        if (member && app.kiko.FeatureFlags.PLUS_ENABLED) {
-            PlusCardBand(memberCard(profile, plus.status, today), onClick = { onPlus(PlusRoute.Card) })
-        }
-        MeLanguages(
-            summary.nativeLanguages.ifEmpty { listOfNotNull(summary.nativeLanguage) },
-            summary.allLearningLanguages,
-            path.takeIf { onPath != null },
-            onPath,
-        )
-        NotebookCard(withWords, onNotebook)
-        week?.let { WeekCard(it) }
-        MeProfileRows(stats, toReview, onMyProfile, onProposals, onSettings, onInvite)
-        if (app.kiko.FeatureFlags.PLUS_ENABLED) MeLinks(plus, profile, onPlus, onTravel)
     }
 }
 
-/** Colonne qui défile, centrée et bornée en largeur sur tablette. */
+/** Colonne qui défile, centrée et bornée en largeur ; sur deux colonnes quand la tablette est couchée. */
 @Composable
 private fun MeColumn(
     bottomPadding: Dp,
-    content: @Composable () -> Unit,
+    content: @Composable (wide: Boolean) -> Unit,
 ) {
-    Box(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()),
-        contentAlignment = Alignment.TopCenter,
-    ) {
+    BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+        val wide = maxWidth >= KikoTwoColumnsWidth
         Column(
             Modifier
-                .widthIn(max = MeMaxWidth)
-                .fillMaxWidth()
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .kikoCentered(if (wide) KikoTwoColumnsMax else KikoReadingWidth)
                 .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = bottomPadding),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
-        ) { content() }
+            verticalArrangement = Arrangement.spacedBy(MeSpacing),
+        ) { content(wide) }
     }
 }
+
+private val MeSpacing = 22.dp
 
 @Composable
 private fun MeHeader(

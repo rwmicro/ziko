@@ -2,30 +2,41 @@ package app.kiko.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -161,56 +172,118 @@ fun KikoBottomBar(
                     .selectable(selected = on, role = Role.Tab, onClick = { onSelect(index) }),
                 contentAlignment = Alignment.Center,
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    if (avatarName != null) {
-                        Box(
-                            Modifier
-                                .size(26.dp)
-                                .then(
-                                    if (on) {
-                                        Modifier.border(1.75.dp, c.primary, CircleShape).padding(1.5.dp)
-                                    } else {
-                                        Modifier.border(1.dp, c.hair, CircleShape)
-                                    },
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            KikoAvatar(
-                                name = avatarName,
-                                size = if (on) 23.dp else 25.dp,
-                                image = myPhoto,
-                            )
-                        }
-                    } else {
-                        Icon(
-                            tab.icon,
-                            contentDescription = null,
-                            tint = if (on) c.primary else c.soft,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                    Text(
-                        stringResource(tab.label),
-                        style = Kiko.type.micro.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 10.sp,
-                            letterSpacing = (-0.01).em,
-                        ),
-                        color = if (on) c.primary else c.soft,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                if (tab.badge > 0) KikoCountBadge(
-                    tab.badge,
-                    Modifier.align(Alignment.TopCenter).offset(x = 13.dp, y = 2.dp),
-                )
+                TabFace(tab, on, avatarName, myPhoto)
             }
         }
+    }
+}
+
+/** L'icône (ou ma photo), le libellé et la pastille d'un onglet : les mêmes dans la barre et dans le rail. */
+@Composable
+private fun BoxScope.TabFace(tab: KikoTab, on: Boolean, avatarName: String?, photo: ImageBitmap?) {
+    val c = Kiko.colors
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        if (avatarName != null) {
+            Box(
+                Modifier
+                    .size(26.dp)
+                    .then(
+                        if (on) {
+                            Modifier.border(1.75.dp, c.primary, CircleShape).padding(1.5.dp)
+                        } else {
+                            Modifier.border(1.dp, c.hair, CircleShape)
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                KikoAvatar(
+                    name = avatarName,
+                    size = if (on) 23.dp else 25.dp,
+                    image = photo,
+                )
+            }
+        } else {
+            Icon(
+                tab.icon,
+                contentDescription = null,
+                tint = if (on) c.primary else c.soft,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        Text(
+            stringResource(tab.label),
+            style = Kiko.type.micro.copy(
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.sp,
+                letterSpacing = (-0.01).em,
+            ),
+            color = if (on) c.primary else c.soft,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    if (tab.badge > 0) {
+        KikoCountBadge(tab.badge, Modifier.align(Alignment.TopCenter).offset(x = 13.dp, y = 2.dp))
+    }
+}
+
+/** Largeur de [KikoNavRail], hors marges du système. */
+val KikoNavRailWidth: Dp = 92.dp
+
+/**
+ * Les onglets sur grand écran : une colonne à gauche, sous le pouce quand on tient une tablette à deux mains.
+ * Mêmes icônes et mêmes couleurs que [KikoBottomBar] ; la mascotte s'efface si la fenêtre est basse.
+ */
+@Composable
+fun KikoNavRail(
+    tabs: List<KikoTab>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    meAvatarName: String? = null,
+    meAvatarPath: String? = null,
+) {
+    val c = Kiko.colors
+    val myPhoto = if (meAvatarName != null) rememberPhoto(meAvatarPath) else null
+    val tall = LocalKikoWindow.current.isTablet
+    Row(modifier.fillMaxHeight().background(c.surface)) {
+        Column(
+            Modifier
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
+                )
+                .width(KikoNavRailWidth)
+                .fillMaxHeight()
+                .padding(vertical = if (tall) 20.dp else 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (tall) KikoMascot(size = 52.dp)
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState()).selectableGroup(),
+                verticalArrangement = Arrangement.spacedBy(if (tall) 12.dp else 4.dp, Alignment.CenterVertically),
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    val on = index == selected
+                    Box(
+                        Modifier
+                            .size(width = 84.dp, height = 60.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(if (on) c.primaryLight else Color.Transparent)
+                            .selectable(selected = on, role = Role.Tab, onClick = { onSelect(index) }),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        TabFace(tab, on, meAvatarName.takeIf { tab.label == Res.string.tab_me }, myPhoto)
+                    }
+                }
+            }
+            // Le pendant de la mascotte : les onglets restent au milieu de la hauteur.
+            if (tall) Spacer(Modifier.height(52.dp))
+        }
+        KikoPaneDivider()
     }
 }
 

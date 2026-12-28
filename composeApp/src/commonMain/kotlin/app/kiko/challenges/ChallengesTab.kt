@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -67,6 +67,7 @@ import app.kiko.resources.challenges_streak_with
 import app.kiko.resources.challenges_title
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoAvatarPair
+import app.kiko.ui.components.KikoColumns
 import app.kiko.ui.components.KikoEmptyState
 import app.kiko.ui.components.KikoErrorText
 import app.kiko.ui.components.KikoIcons
@@ -74,8 +75,11 @@ import app.kiko.ui.components.KikoQuestionOfDay
 import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.components.KikoReadingWidth
 import app.kiko.ui.components.KikoSectionLabel
+import app.kiko.ui.components.KikoTwoColumnsMax
+import app.kiko.ui.components.KikoTwoColumnsWidth
 import app.kiko.ui.components.guarded
 import app.kiko.feed.DailyQuestions
+import app.kiko.ui.components.kikoCentered
 import app.kiko.ui.theme.Kiko
 import org.jetbrains.compose.resources.stringResource
 
@@ -103,18 +107,15 @@ internal fun ChallengesTab(
     var error by remember { mutableStateOf<UiText?>(null) }
     LaunchedEffect(refreshKey) { duo = guarded({ error = it }) { profile.duo() } ?: duo }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(c.paper)
-            .safeDrawingPadding()
-            .verticalScroll(rememberScrollState()),
-        contentAlignment = Alignment.TopCenter,
-    ) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(c.paper).safeDrawingPadding()) {
+        val main = duo?.main
+        // Sans série en cours, il n'y a de quoi remplir qu'une colonne.
+        val wide = maxWidth >= KikoTwoColumnsWidth && main != null
         Column(
             Modifier
-                .widthIn(max = KikoReadingWidth)
-                .fillMaxWidth()
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .kikoCentered(if (wide) KikoTwoColumnsMax else KikoReadingWidth)
                 .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = bottomPadding + 16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
@@ -126,7 +127,6 @@ internal fun ChallengesTab(
             question?.let { q -> KikoQuestionOfDay(q, onAnswer = { onAnswerQuestion(q) }) }
             error?.let { KikoErrorText(it.text()) }
             val d = duo
-            val main = d?.main
             if (d != null && main == null) {
                 KikoEmptyState(
                     stringResource(Res.string.challenges_empty_title),
@@ -137,18 +137,32 @@ internal fun ChallengesTab(
                 )
             }
             if (d != null && main != null) {
-                StreakCard(firstName, main) { onOpenConversation(main.conversationId) }
-                Quest(d, main.partnerName)
-                if (d.others.isNotEmpty()) {
-                    KikoSectionLabel(stringResource(Res.string.challenges_others))
-                    Column {
-                        d.others.forEachIndexed { i, s ->
-                            if (i > 0) HorizontalDivider(color = c.hair)
-                            OtherStreak(s) { onOpenConversation(s.conversationId) }
-                        }
-                    }
-                }
+                // Côte à côte : ma série et les autres à gauche, la quête de la semaine à droite.
+                KikoColumns(
+                    wide,
+                    18.dp,
+                    start = {
+                        StreakCard(firstName, main) { onOpenConversation(main.conversationId) }
+                        if (wide) OtherStreaks(d.others, onOpenConversation)
+                    },
+                    end = {
+                        Quest(d, main.partnerName)
+                        if (!wide) OtherStreaks(d.others, onOpenConversation)
+                    },
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun OtherStreaks(others: List<DuoStreak>, onOpenConversation: (String) -> Unit) {
+    if (others.isEmpty()) return
+    KikoSectionLabel(stringResource(Res.string.challenges_others))
+    Column {
+        others.forEachIndexed { i, s ->
+            if (i > 0) HorizontalDivider(color = Kiko.colors.hair)
+            OtherStreak(s) { onOpenConversation(s.conversationId) }
         }
     }
 }

@@ -17,6 +17,9 @@ import kotlinx.serialization.Serializable
 
 /** Les écrans plein écran ouverts par-dessus les onglets, empilés : le retour ferme le dernier. */
 internal sealed interface Route {
+    /** Un formulaire en cours : sur tablette, le rail s'efface pour qu'un toucher à côté ne perde pas la saisie. */
+    val hidesRail: Boolean get() = this is NewPost || this is ImproveNote || this == EditProfile
+
     /** Se retrouve après la mort du processus : l'écran recharge tout à partir d'un identifiant. */
     @Serializable
     sealed interface Restorable : Route

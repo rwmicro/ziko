@@ -39,6 +39,7 @@ import app.kiko.resources.Res
 import app.kiko.resources.common_back
 import app.kiko.resources.common_close
 import app.kiko.ui.components.KikoIcons
+import app.kiko.ui.components.kikoCentered
 import app.kiko.ui.theme.Kiko
 import org.jetbrains.compose.resources.stringResource
 
@@ -129,7 +130,7 @@ internal fun PlusScaffold(
                     .fillMaxWidth()
                     .windowInsetsPadding(
                         WindowInsets.statusBars,
-                    ).padding(horizontal = 14.dp, vertical = 8.dp),
+                    ).kikoCentered(PlusWidth).padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -153,6 +154,7 @@ internal fun PlusScaffold(
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
+                    .kikoCentered(PlusWidth)
                     .padding(horizontal = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 content = content,
@@ -163,6 +165,7 @@ internal fun PlusScaffold(
                         .fillMaxWidth()
                         .background(PlusColors.cream, RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                         .windowInsetsPadding(WindowInsets.navigationBars)
+                        .kikoCentered(PlusWidth)
                         .padding(start = 22.dp, end = 22.dp, top = 20.dp, bottom = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -172,6 +175,9 @@ internal fun PlusScaffold(
         }
     }
 }
+
+/** Sur tablette, la nuit remplit l'écran mais le contenu et les boutons restent groupés. */
+private val PlusWidth = 560.dp
 
 /** Cercle doré qui entoure une photo ou un avatar (anneau Plus). */
 internal fun Modifier.goldRing(width: Dp = 4.dp): Modifier =

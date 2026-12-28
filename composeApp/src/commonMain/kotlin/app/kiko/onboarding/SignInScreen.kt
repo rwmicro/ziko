@@ -41,6 +41,7 @@ import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoScreenTitle
 import app.kiko.ui.components.KikoStepHeader
 import app.kiko.ui.components.KikoTextField
+import app.kiko.ui.components.kikoFormFrame
 import app.kiko.ui.theme.Kiko
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -62,7 +63,7 @@ fun SignInScreen(
     var error by remember { mutableStateOf<String?>(null) }
     val ready = email.contains('@') && password.isNotEmpty() && !busy
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().kikoFormFrame().padding(horizontal = 20.dp, vertical = 12.dp)) {
         KikoStepHeader(current = null, total = 0, onBack = onBack, label = stringResource(Res.string.signin_header))
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 20.dp, bottom = 12.dp),

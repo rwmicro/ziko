@@ -2,7 +2,6 @@
 
 package app.kiko.chats
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,10 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import app.kiko.data.ConversationStatus
 import app.kiko.data.MessageKind
@@ -55,6 +50,7 @@ import app.kiko.ui.components.KikoScrollable
 import app.kiko.ui.components.KikoSearchField
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.KikoSkeletonRows
+import app.kiko.ui.components.kikoSelectedRow
 import app.kiko.ui.theme.Kiko
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
@@ -185,7 +181,7 @@ internal fun ChatList(
                                 flagCode = conv.partnerNativeLanguage,
                                 previewIcon = icon,
                                 sentByMe = conv.lastMessageMine,
-                                modifier = selectedRow(conv.id == selectedId),
+                                modifier = kikoSelectedRow(conv.id == selectedId),
                                 onClick = { if (conv.id != selectedId) store.openConversation(conv.id) },
                             )
                         }
@@ -206,7 +202,7 @@ internal fun ChatList(
                                     time = "",
                                     verified = conv.partnerVerified,
                                     avatarPath = conv.partnerAvatarPath,
-                                    modifier = selectedRow(conv.id == selectedId).alpha(PENDING_ALPHA),
+                                    modifier = kikoSelectedRow(conv.id == selectedId).alpha(PENDING_ALPHA),
                                     onClick = { if (conv.id != selectedId) store.openConversation(conv.id) },
                                 )
                             }
@@ -230,19 +226,3 @@ internal fun ChatList(
 }
 
 private const val PENDING_ALPHA = 0.6f
-
-/** Le fond de la discussion ouverte ; il dépasse un peu la ligne, pour ne pas coller à la photo. */
-@Composable
-private fun selectedRow(selected: Boolean): Modifier {
-    if (!selected) return Modifier
-    val color = Kiko.colors.primaryLight
-    return Modifier.drawBehind {
-        val margin = 10.dp.toPx()
-        drawRoundRect(
-            color,
-            topLeft = Offset(-margin, 0f),
-            size = Size(size.width + 2 * margin, size.height),
-            cornerRadius = CornerRadius(16.dp.toPx()),
-        )
-    }
-}

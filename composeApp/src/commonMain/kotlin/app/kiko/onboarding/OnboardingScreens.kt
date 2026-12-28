@@ -154,6 +154,7 @@ import app.kiko.ui.components.KikoTag
 import app.kiko.ui.components.KikoTagStyle
 import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.components.KikoTip
+import app.kiko.ui.components.kikoFormFrame
 import app.kiko.ui.theme.Kiko
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -405,7 +406,11 @@ private fun StepScaffold(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .safeDrawingPadding()
+            .kikoFormFrame()
+            .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
         KikoStepHeader(
             current = state.step.number,
