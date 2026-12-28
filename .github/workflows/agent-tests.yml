@@ -1,0 +1,29 @@
+name: Agent des sous-titres
+
+# Tests de livekit/salon-captions (sans clé ni modèle : le vrai moteur TinyASR n'est pas téléchargé ici).
+on:
+  pull_request:
+    paths: ["livekit/salon-captions/**", ".github/workflows/agent-tests.yml"]
+  push:
+    branches: [main]
+    paths: ["livekit/salon-captions/**", ".github/workflows/agent-tests.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: livekit/salon-captions
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Installer
+        run: |
+          python3 -m venv /tmp/venv
+          /tmp/venv/bin/pip install -q -r requirements.txt pytest
+      - name: Tester
+        run: /tmp/venv/bin/python -m pytest -q

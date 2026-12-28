@@ -3,7 +3,8 @@
 Un agent LiveKit (https://docs.livekit.io/agents/) envoyé dans chaque salle « salon-<id> » dont les
 sous-titres sont activés : le jeton de la première personne qui entre le demande (fonction Edge
 salon-token, roomConfig.agents). Il écoute le micro de chaque personne sur scène, le transcrit
-(Deepgram) et envoie le texte à toute la salle sur le sujet standard « lk.transcription ».
+(Deepgram ou TinyASR, voir engines.py) et envoie le texte à toute la salle sur le sujet standard
+« lk.transcription ».
 
 Rien n'est enregistré : le son ne fait que passer par la transcription, le texte n'est gardé nulle part.
 
@@ -19,20 +20,18 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import os
 import time
 import uuid
 
 from livekit import rtc
 from livekit.agents import AutoSubscribe, JobContext, WorkerOptions, cli, stt
-from livekit.plugins import deepgram
+
+from engines import LANGUAGES, engine_for
 
 AGENT_NAME = "salon-captions"
 TOPIC = "lk.transcription"
 # Au plus un envoi intermédiaire toutes les 400 ms par personne : assez vif, sans inonder la salle.
 INTERIM_EVERY = 0.4
-# Les langues des salons que Deepgram (nova-2) sait transcrire ; les autres passent en « multi ».
-LANGUAGES = {"fr", "id", "en", "es", "de", "it", "pt", "nl", "ja", "ko", "zh", "hi", "ru", "tr"}
 
 log = logging.getLogger(AGENT_NAME)
 
@@ -47,15 +46,8 @@ def language_of(metadata: str | None) -> str:
 
 async def entrypoint(ctx: JobContext) -> None:
     language = language_of(ctx.job.metadata)
-    eu_base_url = os.getenv("DEEPGRAM_EU_BASE_URL", "https://api.eu.deepgram.com/v1/listen")
-    engine = deepgram.STT(
-        model="nova-2-general" if language != "multi" else "nova-3",
-        language=language,
-        interim_results=True,
-        punctuate=True,
-        smart_format=True,
-        base_url=eu_base_url,
-    )
+    # Hors de la boucle : charger un modèle TinyASR lit une quarantaine de Mo.
+    engine = await asyncio.to_thread(engine_for, language)
     await ctx.connect(auto_subscribe=AutoSubscribe.AUDIO_ONLY)
     tasks: dict[str, asyncio.Task[None]] = {}
 
