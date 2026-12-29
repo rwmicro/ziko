@@ -48,8 +48,6 @@ import app.kiko.resources.Res
 import app.kiko.resources.common_more
 import app.kiko.resources.feed_correct
 import app.kiko.resources.feed_first_greet
-import app.kiko.resources.feed_first_notebook_message
-import app.kiko.resources.feed_first_notebook_title
 import app.kiko.resources.feed_first_progress
 import app.kiko.resources.feed_first_step_answer
 import app.kiko.resources.feed_first_step_greet
@@ -76,8 +74,6 @@ import app.kiko.ui.components.KikoButtonSize
 import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLevelBadge
-import app.kiko.ui.components.KikoMascot
-import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.components.KikoStep
 import app.kiko.ui.components.KikoStepList
 import app.kiko.ui.components.KikoStepState
@@ -388,13 +384,14 @@ internal fun VoiceRow(
 
 private val WaveHeights = listOf(8, 14, 20, 12, 24, 16, 10, 22, 18, 8, 14, 20, 12, 6, 16, 22, 10, 14)
 
-/** Les premiers pas du jour 1, puis le carnet vide expliqué. */
+/** Les premiers pas du jour 1. [question] montre juste dessous la question du jour, leur dernière étape. */
 @Composable
 internal fun FirstSteps(
     hasPartner: Boolean,
     posted: Boolean,
     onGreet: () -> Unit,
     modifier: Modifier = Modifier,
+    question: @Composable () -> Unit = {},
 ) {
     val c = Kiko.colors
     val done = 1 + (if (hasPartner) 1 else 0) + (if (posted) 1 else 0)
@@ -430,6 +427,7 @@ internal fun FirstSteps(
                 }
             }
         }
+        question()
         KikoCard(onClick = onGreet) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
@@ -441,17 +439,6 @@ internal fun FirstSteps(
                     )
                 }
                 Icon(KikoIcons.Chevron, null, tint = c.mid)
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().background(c.sunLight, RoundedCornerShape(22.dp)).padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            KikoMascot(size = 52.dp, mood = KikoMascotMood.Sleep)
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(Res.string.feed_first_notebook_title), style = Kiko.type.bodyStrong, color = c.ink)
-                Text(stringResource(Res.string.feed_first_notebook_message), style = Kiko.type.caption, color = c.mid)
             }
         }
         if (!hasPartner) {

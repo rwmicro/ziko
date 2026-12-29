@@ -5,13 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.kiko.CefrLevel
@@ -42,7 +37,6 @@ import app.kiko.media.prepareImage
 import app.kiko.media.rememberSelfieCamera
 import app.kiko.resources.Res
 import app.kiko.resources.common_continue
-import app.kiko.resources.common_greet
 import app.kiko.resources.common_later
 import app.kiko.resources.common_one_moment
 import app.kiko.resources.err_missing_answer
@@ -52,15 +46,6 @@ import app.kiko.resources.gesture_hand_cheek
 import app.kiko.resources.gesture_hand_up
 import app.kiko.resources.gesture_thumb_up
 import app.kiko.resources.gesture_v
-import app.kiko.resources.home_first_steps
-import app.kiko.resources.home_progress
-import app.kiko.resources.home_question
-import app.kiko.resources.home_step_greet
-import app.kiko.resources.home_step_profile
-import app.kiko.resources.home_step_question
-import app.kiko.resources.home_subtitle
-import app.kiko.resources.home_tip
-import app.kiko.resources.home_welcome
 import app.kiko.resources.level_a1
 import app.kiko.resources.level_a2
 import app.kiko.resources.level_b1
@@ -117,7 +102,6 @@ import app.kiko.resources.onb_selfie_title
 import app.kiko.resources.onb_take_selfie
 import app.kiko.resources.onb_target_subtitle
 import app.kiko.resources.onb_target_title
-import app.kiko.resources.onb_use_location
 import app.kiko.resources.onb_validate
 import app.kiko.resources.onb_visible_note
 import app.kiko.resources.onb_what_others_see
@@ -130,19 +114,16 @@ import app.kiko.resources.selfie_step_badge
 import app.kiko.resources.selfie_step_gesture
 import app.kiko.resources.selfie_step_team
 import app.kiko.resources.selfie_taken
+import app.kiko.ui.components.CheckItem
 import app.kiko.ui.components.KikoButton
-import app.kiko.ui.components.KikoButtonSize
-import app.kiko.ui.components.KikoButtonStyle
-import app.kiko.ui.components.KikoCard
+import app.kiko.ui.components.KikoCheckList
 import app.kiko.ui.components.KikoCheckRow
 import app.kiko.ui.components.KikoChip
 import app.kiko.ui.components.KikoLevelPicker
 import app.kiko.ui.components.KikoFormPage
 import app.kiko.ui.components.KikoLinkButton
-import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoMascotNote
 import app.kiko.ui.components.KikoOption
-import app.kiko.ui.components.KikoQuestionOfDay
 import app.kiko.ui.components.KikoRadioOption
 import app.kiko.ui.components.KikoScreenTitle
 import app.kiko.ui.components.KikoSearchField
@@ -372,10 +353,8 @@ fun OnboardingFlow(
             problem = serverError,
         ) { InterestsForm(state, onChange) }
 
-        OnboardingStep.Done -> HomeScreen(
-            firstName = state.firstName,
-            onSignOut = { run { account.signOut(); onExit() } },
-        )
+        // L'app prend la suite : App.kt ouvre l'accueil dès que l'étape est atteinte.
+        OnboardingStep.Done -> Unit
     }
 }
 
@@ -617,15 +596,11 @@ private fun MultiLanguageChoices(selected: Set<String>, onToggle: (String) -> Un
     )
     val shown = Languages.sorted().filter { it.matches(query) }
     Column {
-        shown.forEach { language ->
-            KikoSelectRow(
-                text = language.displayName(),
-                detail = language.nativeName,
-                flag = language.code,
-                selected = language.code in selected,
-                onClick = { onToggle(language.code) },
-            )
-        }
+        KikoCheckList(
+            items = shown.map { CheckItem(it.code, it.displayName(), it.nativeName, flag = it.code) },
+            selected = selected,
+            onToggle = onToggle,
+        )
     }
 }
 
@@ -660,12 +635,6 @@ private fun levelDescription(level: CefrLevel): StringResource = when (level) {
 
 @Composable
 private fun CityForm(state: OnboardingState, onChange: (OnboardingState) -> Unit) {
-    KikoButton(
-        stringResource(Res.string.onb_use_location),
-        onClick = {},
-        modifier = Modifier.fillMaxWidth(),
-        style = KikoButtonStyle.Soft,
-    )
     KikoTextField(
         value = state.city,
         onValueChange = { onChange(state.copy(city = it.take(60))) },
@@ -713,60 +682,4 @@ private fun InterestsForm(state: OnboardingState, onChange: (OnboardingState) ->
             stringResource(Res.string.onb_interests_done, n)
         },
     )
-}
-
-/** Accueil après l'inscription ou la connexion, en attendant les écrans Partenaires et Discussions. */
-@Composable
-fun HomeScreen(
-    firstName: String,
-    onSignOut: (() -> Unit)? = null,
-    onGreet: () -> Unit = {},
-    bottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
-) {
-    val c = Kiko.colors
-    Column(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(
-            rememberScrollState(),
-        ).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 20.dp + bottomPadding),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        KikoScreenTitle(
-            stringResource(Res.string.home_welcome, firstName.trim()),
-            subtitle = stringResource(Res.string.home_subtitle),
-        )
-        KikoCard(Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KikoMascot(size = 52.dp)
-                Column {
-                    Text(
-                        stringResource(Res.string.home_first_steps),
-                        style = Kiko.type.name.copy(fontWeight = FontWeight.ExtraBold),
-                        color = c.ink,
-                    )
-                    Text(stringResource(Res.string.home_progress), style = Kiko.type.micro, color = c.mid)
-                }
-            }
-            KikoStepList(
-                listOf(
-                    KikoStep(stringResource(Res.string.home_step_profile), KikoStepState.Done),
-                    KikoStep(stringResource(Res.string.home_step_greet), KikoStepState.Current),
-                    KikoStep(stringResource(Res.string.home_step_question), KikoStepState.Todo),
-                ),
-                trailing = { i -> if (i == 1) KikoButton(
-                    stringResource(Res.string.common_greet),
-                    onGreet,
-                    size = KikoButtonSize.Small,
-                    style = KikoButtonStyle.Sun,
-                ) },
-            )
-        }
-        KikoQuestionOfDay(stringResource(Res.string.home_question), onAnswer = {})
-        KikoTip(stringResource(Res.string.home_tip))
-        if (onSignOut != null) KikoLinkButton(
-            stringResource(Res.string.me_sign_out),
-            onSignOut,
-            Modifier.align(Alignment.CenterHorizontally),
-            color = c.mid,
-        )
-    }
 }
