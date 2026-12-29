@@ -41,6 +41,8 @@ import app.kiko.data.NoteSummary
 import app.kiko.data.NoteTopic
 import app.kiko.data.Post
 import app.kiko.data.PostKind
+import app.kiko.learn.BookmarkButton
+import app.kiko.learn.LocalBookmarks
 import app.kiko.partners.countryFlag
 import app.kiko.resources.Res
 import app.kiko.resources.common_more
@@ -278,7 +280,13 @@ internal fun FeedPost(
                 }
             }
 
-            PostCounters(post, onLike, onCorrect, onCorrections, onComments)
+            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { PostCounters(post, onLike, onCorrect, onCorrections, onComments) }
+                // Les miennes sont déjà dans mon profil.
+                LocalBookmarks.current?.takeIf { !post.mine }?.let { bookmarks ->
+                    BookmarkButton(bookmarks.hasPost(post.id), { bookmarks.toggle(post) })
+                }
+            }
         }
     }
 }
@@ -297,7 +305,7 @@ private fun PostCounters(
     val canCorrect = post.allowCorrections && !post.mine && correctable
     // Les 8 dp de la zone tactile débordent : le premier dessin s'aligne sur le texte.
     Row(
-        Modifier.offset(x = (-8).dp).padding(top = 4.dp).widthIn(max = 340.dp).fillMaxWidth(),
+        Modifier.offset(x = (-8).dp).widthIn(max = 340.dp).fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f)) {

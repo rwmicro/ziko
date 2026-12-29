@@ -65,7 +65,7 @@ fun KikoScreenTitle(title: String, modifier: Modifier = Modifier, subtitle: Stri
     }
 }
 
-/** Conseil de la mascotte dans une bulle (`.tip`). */
+/** Conseil de la mascotte dans une bulle (`.tip`) ; accepte **gras**. */
 @Composable
 fun KikoTip(text: String, modifier: Modifier = Modifier) {
     val c = Kiko.colors
@@ -76,7 +76,7 @@ fun KikoTip(text: String, modifier: Modifier = Modifier) {
                 .background(c.tint, RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomEnd = 17.dp, bottomStart = 4.dp))
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
-            Text(text, style = Kiko.type.captionStrong, color = c.ink)
+            Text(richText(text), style = Kiko.type.captionStrong, color = c.ink)
         }
     }
 }

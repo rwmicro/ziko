@@ -688,10 +688,8 @@
     <string name="note_by">%1$s · penutur asli</string>
     <string name="note_reviewed">✓ Diperiksa %1$d penutur asli · %2$d kontributor · %3$d mnt</string>
     <string name="note_step">Langkah %1$d jalur %2$s</string>
-    <string name="note_notebook">Buku catatan</string>
     <string name="note_improve">Perbaiki</string>
     <string name="note_practice">Berlatih</string>
-    <string name="note_added_to_notebook">Ditambahkan ke buku catatan</string>
     <string name="note_improve_title">Usulkan perbaikan</string>
     <string name="note_paragraph">Blok %1$d</string>
     <string name="note_changes_label">Yang kamu ubah</string>
@@ -736,6 +734,16 @@
     <string name="notebook_section_collection">Koleksiku</string>
     <string name="notebook_section_words">Kata</string>
     <string name="notebook_section_kept">Pesan tersimpan</string>
+    <string name="notebook_section_saved">Penanda</string>
+    <string name="bookmark_action">Simpan di Catatan</string>
+    <string name="bookmark_added">Ditambahkan ke Catatan</string>
+    <string name="bookmark_empty_title">Belum ada penanda</string>
+    <string name="bookmark_empty_message">Di Komunitas, ketuk penanda di bawah unggahan atau catatan untuk menemukannya di sini.</string>
+    <string name="bookmark_section_notes">Catatan</string>
+    <string name="bookmark_section_posts">Unggahan</string>
+    <string name="bookmark_photo">Foto</string>
+    <string name="bookmark_voice">Pesan suara</string>
+    <string name="err_too_many_saved">Kamu sudah punya 200 penanda. Hapus beberapa untuk menyimpan yang baru.</string>
     <string name="notebook_section_corrections">Koreksi yang kuterima</string>
     <string name="notebook_section_duo">Berdua</string>
     <string name="notebook_today_nothing">Tidak ada yang perlu diulang</string>

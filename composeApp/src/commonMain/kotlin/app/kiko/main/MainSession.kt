@@ -20,6 +20,7 @@ import app.kiko.data.isTemporaryFailure
 import app.kiko.device.CrashReport
 import app.kiko.device.CrashReports
 import app.kiko.device.Sharing
+import app.kiko.learn.Bookmarks
 import app.kiko.notifications.LocalStore
 import app.kiko.notifications.NotificationController
 import app.kiko.notifications.PushRegistry
@@ -54,6 +55,7 @@ internal class MainSession(
         visitsSource = services.perks?.let { p -> { p.profileVisits() } },
     )
     val plusUi = PlusUiState()
+    val bookmarks = Bookmarks(services.bookmarks, scope)
     val perks = services.perks ?: DemoPerksService { plus.isMember }
     val salon = SalonController(services.salons, scope, services.salonMedia) { pin, language, title ->
         services.learn.addWord(pin.term, language, pin.meaning, source = WordSource.Salon, sourceName = title)
@@ -82,7 +84,7 @@ internal class MainSession(
     private var unlockedBefore by mutableStateOf(LocalStore.get(UNLOCKED_KEY) != null)
 
     /**
-     * Salons, défis et parcours n'apparaissent qu'après la première discussion acceptée : le premier
+     * Salons, série à deux et parcours n'apparaissent qu'après la première discussion acceptée : le premier
      * jour, une seule chose à faire, saluer quelqu'un. Une fois ouverts, ils le restent.
      */
     val unlocked: Boolean get() = unlockedBefore || accepted.isNotEmpty()

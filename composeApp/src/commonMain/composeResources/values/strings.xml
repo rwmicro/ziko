@@ -702,10 +702,8 @@
     <string name="note_by">%1$s · natif·ve</string>
     <string name="note_reviewed">✓ Relue par %1$d natifs · %2$d contributeurs · %3$d min</string>
     <string name="note_step">Étape %1$d du parcours %2$s</string>
-    <string name="note_notebook">Carnet</string>
     <string name="note_improve">Améliorer</string>
     <string name="note_practice">Pratiquer</string>
-    <string name="note_added_to_notebook">Ajouté au carnet</string>
     <string name="note_improve_title">Proposer une amélioration</string>
     <string name="note_paragraph">Bloc %1$d</string>
     <string name="note_changes_label">Ce que tu changes</string>
@@ -750,6 +748,16 @@
     <string name="notebook_section_collection">Ma collection</string>
     <string name="notebook_section_words">Mots</string>
     <string name="notebook_section_kept">Messages gardés</string>
+    <string name="notebook_section_saved">Signets</string>
+    <string name="bookmark_action">Garder dans le Carnet</string>
+    <string name="bookmark_added">Ajouté à ton Carnet</string>
+    <string name="bookmark_empty_title">Aucun signet</string>
+    <string name="bookmark_empty_message">Dans Communautés, touche le signet sous une publication ou une note pour la retrouver ici.</string>
+    <string name="bookmark_section_notes">Notes</string>
+    <string name="bookmark_section_posts">Publications</string>
+    <string name="bookmark_photo">Photo</string>
+    <string name="bookmark_voice">Vocal</string>
+    <string name="err_too_many_saved">Tu as déjà 200 signets. Retires-en pour en garder un nouveau.</string>
     <string name="notebook_section_corrections">Corrections reçues</string>
     <string name="notebook_section_duo">À deux</string>
     <string name="notebook_today_nothing">Rien à revoir</string>

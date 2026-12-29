@@ -3,8 +3,10 @@ package app.kiko.main
 import androidx.compose.runtime.Immutable
 import app.kiko.chats.ChatCache
 import app.kiko.chats.MemoryChatCache
+import app.kiko.data.BookmarkService
 import app.kiko.data.ChatService
 import app.kiko.data.DailyStreakService
+import app.kiko.data.DemoBookmarkService
 import app.kiko.data.DemoChatService
 import app.kiko.data.DemoDailyStreakService
 import app.kiko.data.DemoFeedService
@@ -23,6 +25,7 @@ import app.kiko.data.MeService
 import app.kiko.data.PartnerService
 import app.kiko.data.ProfileService
 import app.kiko.data.SalonService
+import app.kiko.data.SupabaseBookmarkService
 import app.kiko.data.SupabaseChatService
 import app.kiko.data.SupabaseDailyStreakService
 import app.kiko.data.SupabaseFeedService
@@ -64,6 +67,7 @@ class MainServices(
     val me: MeService,
     val feed: FeedService,
     val learn: LearnService,
+    val bookmarks: BookmarkService,
     val profile: ProfileService,
     val dailyStreak: DailyStreakService,
     val salons: SalonService,
@@ -89,6 +93,7 @@ class MainServices(
                 me = SupabaseMeService(client),
                 feed = SupabaseFeedService(client),
                 learn = SupabaseLearnService(client),
+                bookmarks = SupabaseBookmarkService(client),
                 profile = SupabaseProfileService(client),
                 dailyStreak = SupabaseDailyStreakService(client),
                 salons = SupabaseSalonService(client),
@@ -98,8 +103,10 @@ class MainServices(
             )
 
         /** L'app avec des partenaires d'exemple, sans compte ni serveur. */
-        fun demo(): MainServices =
-            MainServices(
+        fun demo(): MainServices {
+            val feed = DemoFeedService()
+            val learn = DemoLearnService()
+            return MainServices(
                 partners = DemoPartnerService(),
                 chats = DemoChatService(),
                 notifications = DemoNotificationService(),
@@ -107,8 +114,9 @@ class MainServices(
                 subscriptions = DemoSubscriptionService(),
                 perks = null,
                 me = DemoMeService(),
-                feed = DemoFeedService(),
-                learn = DemoLearnService(),
+                feed = feed,
+                learn = learn,
+                bookmarks = DemoBookmarkService(feed, learn),
                 profile = DemoProfileService(),
                 dailyStreak = DemoDailyStreakService(),
                 salons = DemoSalonService(),
@@ -116,5 +124,6 @@ class MainServices(
                 feedback = DemoFeedbackService(),
                 help = DemoHelpService(),
             )
+        }
     }
 }

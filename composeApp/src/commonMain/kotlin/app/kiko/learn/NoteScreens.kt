@@ -37,13 +37,11 @@ import app.kiko.data.NoteChange
 import app.kiko.data.NoteDetail
 import app.kiko.data.NoteExample
 import app.kiko.data.NoteProposal
-import app.kiko.data.WordSource
 import app.kiko.feed.topicLabel
 import app.kiko.i18n.UiText
 import app.kiko.i18n.text
 import app.kiko.resources.Res
 import app.kiko.resources.common_send
-import app.kiko.resources.note_added_to_notebook
 import app.kiko.resources.note_approve
 import app.kiko.resources.note_by
 import app.kiko.resources.note_change_accuracy
@@ -55,7 +53,6 @@ import app.kiko.resources.note_explanation
 import app.kiko.resources.note_history
 import app.kiko.resources.note_improve
 import app.kiko.resources.note_improve_title
-import app.kiko.resources.note_notebook
 import app.kiko.resources.note_paragraph
 import app.kiko.resources.note_practice
 import app.kiko.resources.note_proposals_empty
@@ -180,20 +177,10 @@ internal fun NoteScreen(
                         style = Kiko.type.bodyStrong,
                         iconSize = 20.dp,
                     )
+                    LocalBookmarks.current?.let { bookmarks ->
+                        BookmarkButton(bookmarks.hasNote(n.id), { bookmarks.toggle(n) }, iconSize = 20.dp)
+                    }
                     Spacer(Modifier.weight(1f))
-                    KikoButton(
-                        stringResource(Res.string.note_notebook),
-                        {
-                            scope.launch {
-                                guarded({ toast = it }) {
-                                    learn.addWord(n.title, n.language, source = WordSource.Note, sourceName = n.author)
-                                }?.let { toast = UiText.Res(Res.string.note_added_to_notebook, emptyList()) }
-                            }
-                        },
-                        size = KikoButtonSize.Small,
-                        style = KikoButtonStyle.White,
-                        keepCase = true,
-                    )
                     if (n.canImprove) {
                         KikoButton(
                             stringResource(Res.string.note_improve),

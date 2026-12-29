@@ -53,6 +53,7 @@ import app.kiko.resources.notebook_section_corrections
 import app.kiko.resources.notebook_section_duo
 import app.kiko.resources.notebook_section_kept
 import app.kiko.resources.notebook_section_paths
+import app.kiko.resources.notebook_section_saved
 import app.kiko.resources.notebook_section_words
 import app.kiko.resources.notebook_today_kept
 import app.kiko.resources.notebook_today_nothing
@@ -94,6 +95,7 @@ import org.jetbrains.compose.resources.stringResource
 internal class NotebookActions(
     /** Une des quatre pages de [NotebookScreen] : [TAB_WORDS], [TAB_MESSAGES], [TAB_CORRECTIONS], [TAB_DRILLS]. */
     val onReview: (tab: Int) -> Unit,
+    val onSaved: () -> Unit,
     val onPath: (language: String) -> Unit,
     val onOpenConversation: (String) -> Unit,
     val onFindPartners: () -> Unit,
@@ -101,7 +103,7 @@ internal class NotebookActions(
 
 /**
  * L'onglet Carnet : tout ce qu'on apprend au même endroit. Ce qu'il y a à revoir aujourd'hui, les
- * parcours, la collection (mots, messages gardés, corrections), puis ce qui se fait à deux.
+ * parcours, la collection (mots, messages gardés, signets, corrections), puis ce qui se fait à deux.
  */
 @Composable
 internal fun NotebookTab(
@@ -124,8 +126,11 @@ internal fun NotebookTab(
     val paths = remember { mutableStateMapOf<String, PathView>() }
     var pathsLoaded by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<UiText?>(null) }
+    val bookmarks = LocalBookmarks.current
     LaunchedEffect(refreshKey, languages, unlocked) {
         error = null
+        // Sans bruit : ce qui était affiché reste.
+        launch { bookmarks?.load() }
         launch { words = guarded({ error = it }) { learn.notebook() } ?: words }
         launch { kept = guarded({ error = it }) { learn.keptReviews() } ?: kept }
         launch { corrections = guarded({ error = it }) { learn.myCorrections().size } ?: corrections }
@@ -162,7 +167,7 @@ internal fun NotebookTab(
                 start = {
                     TodayCard(notebookToday(words, kept), withMascot, actions.onReview)
                     if (!wide) Paths(unlocked, pathsLoaded, languages.mapNotNull { paths[it] }, actions)
-                    Collection(words?.size, kept?.size, corrections, actions.onReview)
+                    Collection(words?.size, kept?.size, corrections, bookmarks?.count, actions)
                 },
                 end = {
                     if (wide) Paths(unlocked, pathsLoaded, languages.mapNotNull { paths[it] }, actions)
@@ -318,9 +323,10 @@ private fun pathEta(path: PathView): String {
     }
 }
 
-/** Mots, messages gardés, corrections reçues et exercices : chacun ouvre sa page du carnet. */
+/** Mots, messages gardés, signets, corrections reçues et exercices : chacun ouvre sa page du carnet. */
 @Composable
-private fun Collection(words: Int?, kept: Int?, corrections: Int?, onOpen: (Int) -> Unit) {
+private fun Collection(words: Int?, kept: Int?, corrections: Int?, saved: Int?, actions: NotebookActions) {
+    val onOpen = actions.onReview
     KikoSectionLabel(stringResource(Res.string.notebook_section_collection))
     Column {
         KikoMenuRow(
@@ -331,9 +337,15 @@ private fun Collection(words: Int?, kept: Int?, corrections: Int?, onOpen: (Int)
         )
         KikoMenuRow(
             stringResource(Res.string.notebook_section_kept),
-            icon = KikoIcons.Bookmark,
+            icon = KikoIcons.Chat,
             value = kept?.toString(),
             onClick = { onOpen(TAB_MESSAGES) },
+        )
+        KikoMenuRow(
+            stringResource(Res.string.notebook_section_saved),
+            icon = KikoIcons.Bookmark,
+            value = saved?.toString(),
+            onClick = actions.onSaved,
         )
         KikoMenuRow(
             stringResource(Res.string.notebook_section_corrections),

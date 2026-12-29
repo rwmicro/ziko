@@ -430,7 +430,7 @@ internal fun feedMessage(e: Throwable): UiText {
 }
 
 @Serializable
-private data class CorrectionPreviewRow(
+internal data class CorrectionPreviewRow(
     val author: String,
     val city: String? = null,
     val original: String,
@@ -439,7 +439,7 @@ private data class CorrectionPreviewRow(
 )
 
 @Serializable
-private data class PostRow(
+internal data class PostRow(
     val id: String,
     @SerialName("author_id") val authorId: String,
     @SerialName("first_name") val firstName: String,

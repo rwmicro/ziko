@@ -12,6 +12,7 @@ import app.kiko.learn.NoteScreen
 import app.kiko.learn.NotebookScreen
 import app.kiko.learn.PathScreen
 import app.kiko.learn.ProposalsScreen
+import app.kiko.learn.SavedScreen
 import app.kiko.salons.SalonsScreen
 import kotlinx.serialization.Serializable
 
@@ -55,6 +56,10 @@ internal sealed interface Route {
         val tab: Int = 0,
     ) : Restorable
 
+    /** Les signets : notes et publications gardées. */
+    @Serializable
+    data object Saved : Restorable
+
     @Serializable
     data object Proposals : Restorable
 
@@ -72,7 +77,7 @@ internal sealed interface Route {
     @Serializable
     data object Salons : Restorable
 
-    /** Une publication ouverte depuis un profil, avec ses commentaires. */
+    /** Une publication ouverte depuis un profil ou les signets, avec ses commentaires. */
     data class Post(
         val post: app.kiko.data.Post,
     ) : Route
@@ -151,6 +156,12 @@ internal fun RouteHost(
                 onFindPartner = actions.findPartners,
             )
         is Route.Notebook -> NotebookScreen(learn, learning, actions.pop, route.tab)
+        Route.Saved ->
+            SavedScreen(
+                actions.pop,
+                onOpenNote = { actions.push(Route.Note(it)) },
+                onOpenPost = { actions.push(Route.Post(it)) },
+            )
         Route.Proposals -> ProposalsScreen(learn, actions.pop)
         Route.MyProfile ->
             MyProfileScreen(services.partners, feed, profile, firstName, actions.pop) { actions.push(Route.Post(it)) }
