@@ -250,6 +250,15 @@ object KikoIcons {
 
     val Stop: ImageVector by lazy { solid("stop", "M 7 7 h 10 v 10 H 7 Z") }
 
+    /** Absents des maquettes : le menu d'un message. */
+    val Reply: ImageVector by lazy { line("reply", "M 9.5 6 L 4 11.5 L 9.5 17", "M 4 11.5 h 9 a 7 7 0 0 1 7 7") }
+
+    val Copy: ImageVector by lazy {
+        line("copy", "M 9 9 h 11 v 11 h -11 Z", "M 15 9 V 4 H 4 v 11 h 5")
+    }
+
+    val Bookmark: ImageVector by lazy { line("bookmark", "M 6.5 4 h 11 v 16 L 12 15.5 L 6.5 20 Z") }
+
     val Trash: ImageVector by lazy { line("trash", "M 4 7 h 16", "M 9 7 V 4.5 h 6 V 7", "M 6 7 l 1 13 h 10 l 1 -13") }
 
     /** Absent des maquettes : traduire (un « A » et un caractère, comme les claviers). */

@@ -59,6 +59,9 @@ interface ChatCache {
 
     suspend fun requeue(messageId: String)
 
+    /** Oublie un message jamais parti, avec sa photo ou son vocal. */
+    suspend fun remove(messageId: String)
+
     /** Déconnexion ou suppression du compte : plus rien sur l'appareil. */
     suspend fun clear()
 }
@@ -143,6 +146,13 @@ class SqlChatCache(driver: SqlDriver, private val io: CoroutineContext = EmptyCo
 
     override suspend fun requeue(messageId: String): Unit = onDisk { q.setState(QUEUED, messageId) }
 
+    override suspend fun remove(messageId: String): Unit = onDisk {
+        db.transaction {
+            q.deleteMedia(messageId)
+            q.deleteMessage(messageId)
+        }
+    }
+
     override suspend fun clear(): Unit = onDisk { db.transaction { wipe() } }
 
     private fun wipe() {
@@ -208,6 +218,11 @@ class MemoryChatCache : ChatCache {
 
     override suspend fun requeue(messageId: String) {
         messages[messageId]?.let { messages[messageId] = it.copy(pending = true, failed = false) }
+    }
+
+    override suspend fun remove(messageId: String) {
+        messages.remove(messageId)
+        files.remove(messageId)
     }
 
     override suspend fun clear() {

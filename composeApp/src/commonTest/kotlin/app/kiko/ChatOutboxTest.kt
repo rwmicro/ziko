@@ -81,6 +81,37 @@ private class FakeChatService : ChatService {
         if (i >= 0) server[i] = server[i].copy(body = body, edited = true)
     }
 
+    val keptIds = mutableListOf<String>()
+
+    private fun change(id: String, transform: (ChatMessage) -> ChatMessage) {
+        val i = server.indexOfFirst { it.id == id }
+        if (i < 0 || id in refused) throw AccountException("Refusé.")
+        server[i] = transform(server[i])
+    }
+
+    override suspend fun react(messageId: String, emoji: String?) {
+        network()
+        change(messageId) {
+            it.copy(reactions = if (emoji == null) it.reactions - myId else it.reactions + (myId to emoji))
+        }
+    }
+
+    override suspend fun delete(messageId: String) {
+        network()
+        change(messageId) { it.asDeleted() }
+    }
+
+    override suspend fun keep(messageId: String, keep: Boolean) {
+        network()
+        if (messageId in refused) throw AccountException("Refusé.")
+        if (keep) keptIds += messageId else keptIds -= messageId
+    }
+
+    override suspend fun kept(): List<ChatMessage> {
+        network()
+        return server.filter { it.id in keptIds }
+    }
+
     override suspend fun send(message: ChatMessage): ChatMessage {
         network()
         // Refus du serveur (règles RLS) : pas de cause réseau, c'est définitif.
@@ -271,9 +302,10 @@ class ChatOutboxTest {
         val store = openStore()
         store.start()
         runCurrent()
-        service.incoming.emit(fromServer("a", "Halo Martin", "2026-11-21T10:00:00Z", "ayu").copy(edited = true))
+        val edited = fromServer("a", "Halo Martin", "2026-11-21T10:00:00Z", "ayu").copy(edited = true, changed = true)
+        service.incoming.emit(edited)
         // Trop ancien pour être à l'écran : il ne doit pas y apparaître.
-        service.incoming.emit(fromServer("vieux", "Lama", "2026-01-01T10:00:00Z", "ayu").copy(edited = true))
+        service.incoming.emit(edited.copy(id = "vieux", body = "Lama"))
         runCurrent()
         assertEquals(listOf("Halo Martin"), store.messages.map { it.body })
     }
@@ -290,5 +322,90 @@ class ChatOutboxTest {
         assertEquals(listOf("m1", "m2", "m3", "m4"), store.messages.map { it.id })
         assertEquals("m1", store.focusId)
         assertFalse(store.focusPending)
+    }
+
+    @Test
+    fun aReactionShowsAtOnceAndIsTakenBackWhenRefused() = runTest {
+        service.server += fromServer("a", "Halo", "2026-11-21T10:00:00Z", sender = "ayu")
+        val store = openStore()
+        store.react(store.messages.single(), "👏")
+        assertEquals(mapOf("moi" to "👏"), store.messages.single().reactions)
+        runCurrent()
+        assertEquals(mapOf("moi" to "👏"), service.server.single().reactions)
+
+        // La même une deuxième fois : retirée.
+        store.react(store.messages.single(), "👏")
+        runCurrent()
+        assertTrue(service.server.single().reactions.isEmpty())
+
+        service.refused += "a"
+        store.react(store.messages.single(), "😂")
+        runCurrent()
+        assertTrue(store.messages.single().reactions.isEmpty())
+        assertNotNull(store.chatError)
+    }
+
+    @Test
+    fun aReactionFromTheOtherPersonNeverAddsAMessage() = runTest {
+        service.server += fromServer("a", "Halo", "2026-11-21T10:00:00Z")
+        val store = openStore()
+        store.start()
+        runCurrent()
+        val liked = service.server.single().copy(reactions = mapOf("ayu" to "🙏"), changed = true)
+        service.incoming.emit(liked)
+        service.incoming.emit(liked.copy(id = "vieux"))
+        runCurrent()
+        assertEquals(listOf("a"), store.messages.map { it.id })
+        assertEquals(mapOf("ayu" to "🙏"), store.messages.single().reactions)
+        assertEquals(listOf("a"), cache.messages("ayu").map { it.id })
+    }
+
+    @Test
+    fun aDeletedMessageLeavesItsPlaceButNotItsText() = runTest {
+        service.server += fromServer("a", "Halo", "2026-11-21T10:00:00Z")
+        val store = openStore()
+        store.toggleKept(store.messages.single())
+        store.delete(store.messages.single())
+        runCurrent()
+        assertTrue(store.messages.single().deleted)
+        assertEquals("", cache.messages("ayu").single().body)
+        assertTrue(store.kept.isEmpty())
+    }
+
+    @Test
+    fun aMessageThatNeverLeftIsSimplyForgotten() = runTest {
+        val store = openStore()
+        service.refused += "refusé"
+        store.send("refusé")
+        runCurrent()
+        store.flushOutbox()
+        store.delete(store.messages.single())
+        runCurrent()
+        assertTrue(store.messages.isEmpty())
+        assertTrue(cache.messages("ayu").isEmpty())
+    }
+
+    @Test
+    fun aKeptMessageIsFoundAgainLater() = runTest {
+        service.server += fromServer("a", "Halo", "2026-11-21T10:00:00Z", sender = "ayu")
+        val store = openStore()
+        store.toggleKept(store.messages.single())
+        runCurrent()
+        val later = ChatStore(service, backgroundScope, cache)
+        later.loadKept()
+        assertEquals(listOf("a"), later.kept.map { it.id })
+        later.toggleKept(later.kept.single())
+        runCurrent()
+        assertTrue(later.kept.isEmpty() && service.keptIds.isEmpty())
+    }
+
+    @Test
+    fun aReplyCarriesTheMessageItAnswers() = runTest {
+        service.server += fromServer("a", "Halo", "2026-11-21T10:00:00Z", sender = "ayu")
+        val store = openStore()
+        store.send("Hai", replyTo = "a")
+        runCurrent()
+        store.flushOutbox()
+        assertEquals("a", service.sent.single().replyToId)
     }
 }

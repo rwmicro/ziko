@@ -1311,9 +1311,7 @@
     <string name="search_messages_none">Aucun message ne contient ces mots.</string>
     <string name="search_message_too_old">Ce message est trop ancien pour être affiché ici.</string>
     <string name="msg_edited">%1$s · modifié</string>
-    <string name="msg_mine_title">Ton message</string>
     <string name="msg_edit">Modifier</string>
-    <string name="msg_edit_detail">Pendant une heure après l'envoi</string>
     <string name="msg_edit_save">Enregistrer</string>
     <string name="err_edit_too_late">Il est trop tard pour modifier ce message.</string>
     <string name="err_edit_too_many">Tu as déjà modifié ce message plusieurs fois.</string>
@@ -1329,4 +1327,29 @@
     <string name="gate_signups_title">Inscriptions en pause</string>
     <string name="gate_signups_text">On accueille de nouvelles personnes très bientôt. Si tu as déjà un compte, tu peux te connecter.</string>
     <string name="settings_version">Ziko, version %1$s</string>
+
+    <!-- Menu d'un message -->
+    <string name="filter_kept">Gardés</string>
+    <string name="msg_deleted">Message supprimé</string>
+    <string name="msg_menu_open">Ouvrir le menu du message</string>
+    <string name="msg_menu_close">Fermer le menu</string>
+    <string name="msg_menu_learn">Pour apprendre</string>
+    <string name="msg_reply">Répondre</string>
+    <string name="msg_reply_to">Réponse à %1$s</string>
+    <string name="msg_reply_cancel">Ne plus répondre à ce message</string>
+    <string name="msg_reply_unknown">Message plus ancien</string>
+    <string name="msg_copy">Copier</string>
+    <string name="msg_keep">Garder</string>
+    <string name="msg_unkeep">Ne plus garder</string>
+    <string name="msg_kept">Message gardé.</string>
+    <string name="msg_kept_words">Ses mots au carnet</string>
+    <string name="msg_delete">Supprimer</string>
+    <string name="msg_delete_confirm">Supprimer pour vous deux ?</string>
+    <string name="msg_words">Comprendre un mot</string>
+    <string name="msg_reaction_mine">Ta réaction</string>
+    <string name="msg_correct_here">Corrige directement la phrase, puis envoie.</string>
+    <string name="msg_correct_more">Expliquer</string>
+    <string name="kept_empty_title">Aucun message gardé</string>
+    <string name="kept_empty_message">Appuie longtemps sur un message, puis choisis « Garder » pour le retrouver ici.</string>
+    <string name="err_message_action">Ce n'est plus possible sur ce message.</string>
 </resources>

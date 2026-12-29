@@ -21,9 +21,12 @@ import app.kiko.i18n.UiText
 import app.kiko.i18n.text
 import app.kiko.resources.Res
 import app.kiko.resources.common_loading
+import app.kiko.resources.kept_empty_message
+import app.kiko.resources.kept_empty_title
 import app.kiko.resources.search_messages
 import app.kiko.resources.search_messages_none
 import app.kiko.ui.components.KikoConversationRow
+import app.kiko.ui.components.KikoEmptyState
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.guarded
 import app.kiko.ui.theme.Kiko
@@ -91,11 +94,48 @@ internal fun LazyListScope.foundMessages(
             )
         }
     }
+    messageRows(shown, byId, myId, now, zone, onOpen)
+}
+
+/** Les messages que je garde : un toucher rouvre la discussion à cet endroit. */
+@Suppress("LongParameterList") // ce que montre une ligne, sans objet intermédiaire
+internal fun LazyListScope.keptMessages(
+    kept: List<ChatMessage>,
+    query: String,
+    conversations: List<Conversation>,
+    myId: String?,
+    now: Instant,
+    zone: TimeZone,
+    onOpen: (ChatMessage) -> Unit,
+) {
+    val byId = conversations.associateBy { it.id }
+    val wanted = query.trim()
+    val shown = kept.filter { it.conversationId in byId && it.body.contains(wanted, ignoreCase = true) }
+    if (shown.isEmpty()) {
+        item(key = "kept-empty") {
+            KikoEmptyState(
+                title = stringResource(Res.string.kept_empty_title),
+                message = stringResource(Res.string.kept_empty_message),
+            )
+        }
+    }
+    messageRows(shown, byId, myId, now, zone, onOpen)
+}
+
+@Suppress("LongParameterList") // ce que montre une ligne, sans objet intermédiaire
+private fun LazyListScope.messageRows(
+    shown: List<ChatMessage>,
+    byId: Map<String, Conversation>,
+    myId: String?,
+    now: Instant,
+    zone: TimeZone,
+    onOpen: (ChatMessage) -> Unit,
+) {
     items(shown, key = { "found-${it.id}" }) { m ->
         val conv = byId.getValue(m.conversationId)
         KikoConversationRow(
             name = conv.partnerName,
-            preview = m.body,
+            preview = m.snippet(now, zone).text(),
             time = listTime(m.createdAt, now, zone),
             verified = conv.partnerVerified,
             avatarPath = conv.partnerAvatarPath,

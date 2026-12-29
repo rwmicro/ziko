@@ -113,6 +113,13 @@ class ChatStore(
     var notice by mutableStateOf<String?>(null)
         private set
 
+    /** Le filtre de la liste : il reste en place quand on revient d'une discussion. */
+    var filter by mutableStateOf(ChatFilter.All)
+
+    /** Les messages que je garde, le dernier gardé en premier. */
+    var kept by mutableStateOf<List<ChatMessage>>(emptyList())
+        private set
+
     /** Photos et vocaux déjà chargés, par chemin (cache LRU borné en nombre et en octets). */
     val media = mutableStateMapOf<String, ByteArray>()
 
@@ -165,6 +172,7 @@ class ChatStore(
                 loading = false
             }
             launch { runOutbox() }
+            launch { loadKept() }
             refresh()
             while (true) {
                 try {
@@ -213,6 +221,8 @@ class ChatStore(
         openId = null
         conversations = emptyList()
         messages = emptyList()
+        kept = emptyList()
+        filter = ChatFilter.All
         media.clear()
         mediaOrder.clear()
         mediaTotalBytes = 0L
@@ -313,17 +323,87 @@ class ChatStore(
         if (body.isEmpty() || body == message.body) return
         act {
             service.edit(message.id, body)
-            onEdited(message.copy(body = body, originalText = null, edited = true))
+            onChanged(message.copy(body = body, originalText = null, edited = true))
         }
     }
 
-    private suspend fun onEdited(message: ChatMessage) {
-        TranslatedOriginals.forget(message.id)
-        if (messages.any { it.id == message.id }) {
-            messages = messages.map { if (it.id == message.id) message.copy(createdAt = it.createdAt) else it }
-            local(Unit) { saveSent(message) }
+    /** Un message déjà envoyé a changé : texte modifié, message supprimé, réaction. */
+    private suspend fun onChanged(message: ChatMessage) {
+        val newText = message.edited || message.deleted
+        if (newText) TranslatedOriginals.forget(message.id)
+        messages = messages.map { if (it.id == message.id) message.copy(createdAt = it.createdAt) else it }
+        kept = if (message.deleted) {
+            kept.filterNot { it.id == message.id }
+        } else {
+            kept.map { if (it.id == message.id) it.copy(body = message.body) else it }
         }
-        refresh()
+        // L'appareil ne garde que les derniers messages : un plus ancien n'a pas à y revenir.
+        local(Unit) { if (messages(message.conversationId).any { it.id == message.id }) saveSent(message) }
+        if (newText) refresh()
+    }
+
+    /** Ma réaction : la même une deuxième fois la retire. Visible tout de suite, annulée si le serveur refuse. */
+    fun react(message: ChatMessage, emoji: String) {
+        val me = myId ?: return
+        val before = message(message.id)?.reactions ?: return
+        val mine = emoji.takeIf { before[me] != it }
+        setReactions(message.id, if (mine == null) before - me else before + (me to mine))
+        scope.launch {
+            try {
+                service.react(message.id, mine)
+            } catch (e: AccountException) {
+                setReactions(message.id, before)
+                chatError = e.describe()
+            }
+        }
+    }
+
+    private fun setReactions(id: String, reactions: Map<String, String>) {
+        messages = messages.map { if (it.id == id) it.copy(reactions = reactions) else it }
+    }
+
+    /** Supprime mon message pour les deux ; s'il n'est jamais parti, l'appareil l'oublie. */
+    fun delete(message: ChatMessage) {
+        act {
+            if (message.failed) {
+                local(Unit) { remove(message.id) }
+                pendingUploads.remove(message.id)
+                messages = messages.filterNot { it.id == message.id }
+            } else {
+                service.delete(message.id)
+                onChanged(message.asDeleted())
+            }
+        }
+    }
+
+    fun isKept(id: String): Boolean = kept.any { it.id == id }
+
+    /** Garde un message, ou ne le garde plus. */
+    fun toggleKept(message: ChatMessage) {
+        val before = kept
+        val keep = !isKept(message.id)
+        kept = if (keep) listOf(message) + before else before.filterNot { it.id == message.id }
+        scope.launch {
+            try {
+                service.keep(message.id, keep)
+            } catch (e: AccountException) {
+                kept = before
+                chatError = e.describe()
+            }
+        }
+    }
+
+    suspend fun loadKept() {
+        try {
+            kept = service.kept()
+        } catch (_: AccountException) {
+            // Sans réseau : on garde ce qu'on a déjà.
+        }
+    }
+
+    /** Montre un message déjà chargé : celui qu'une réponse cite. */
+    fun focusOn(id: String) {
+        focusId = id
     }
 
     fun message(id: String?): ChatMessage? = id?.let { wanted -> messages.firstOrNull { it.id == wanted } }
@@ -331,9 +411,11 @@ class ChatStore(
     /** Affiche le message tout de suite, puis le confirme ou le marque en échec. */
     /** Envoie un texte ; renvoie l'identifiant du message (null si rien à envoyer). */
     /** [original] : ce que j'avais écrit, si [text] en est la traduction. */
-    fun send(text: String, original: String? = null): String? {
+    /** [replyTo] : le message auquel je réponds. */
+    fun send(text: String, original: String? = null, replyTo: String? = null): String? {
         val body = text.trim()
-        return if (body.isNotEmpty()) post(MessageKind.Text, body, original = original?.trim()?.ifEmpty { null }) else null
+        if (body.isEmpty()) return null
+        return post(MessageKind.Text, body, replyTo = replyTo, original = original?.trim()?.ifEmpty { null })
     }
 
     /** Corrige un message de l'autre (maquette 18). */
@@ -365,16 +447,16 @@ class ChatStore(
 
     fun sendPhoto(file: MediaFile) = postMedia(MessageKind.Photo, file, body = "")
 
-    fun sendVoice(file: MediaFile, durationMs: Long) =
-        postMedia(MessageKind.Voice, file, body = VoicePayload(durationMs).encode())
+    fun sendVoice(file: MediaFile, durationMs: Long, replyTo: String? = null) =
+        postMedia(MessageKind.Voice, file, body = VoicePayload(durationMs).encode(), replyTo = replyTo)
 
-    private fun postMedia(kind: MessageKind, file: MediaFile, body: String) {
+    private fun postMedia(kind: MessageKind, file: MediaFile, body: String, replyTo: String? = null) {
         val conv = openId ?: return
         val id = newMessageId()
         val path = mediaPath(conv, id, file.extension)
         putMedia(path, file.bytes)
         pendingUploads[id] = file
-        post(kind, body, attached = Attached(id, path, file))
+        post(kind, body, replyTo = replyTo, attached = Attached(id, path, file))
     }
 
     /** La photo ou le vocal d'un message : son identifiant fixe le chemin du fichier. */
@@ -546,7 +628,9 @@ class ChatStore(
         local(Unit) { saveSent(sent) }
         pendingUploads.remove(m.id)
         offline = false
-        messages = messages.map { if (it.id == m.id) sent.copy(createdAt = it.createdAt) else it }
+        messages = messages.map {
+            if (it.id == m.id) sent.copy(createdAt = it.createdAt, reactions = it.reactions) else it
+        }
     }
 
     private fun setState(id: String, pending: Boolean, failed: Boolean) {
@@ -642,8 +726,8 @@ class ChatStore(
     }
 
     private suspend fun onIncoming(message: ChatMessage) {
-        if (message.edited) {
-            onEdited(message)
+        if (message.changed) {
+            onChanged(message.copy(changed = false))
             return
         }
         local(Unit) { saveSent(message) }

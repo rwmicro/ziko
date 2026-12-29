@@ -18,7 +18,7 @@ réseau revient, dans l'ordre et sans doublon. Rouvrir l'app sans réseau et ret
 | Si on change d'avis              | Difficile : le schéma local et les règles vivent chez PowerSync                                                                    | Facile : tout est dans le dépôt                                                                                    |
 
 **Choix : SQLDelight.** PowerSync règle un problème plus large que le nôtre (synchroniser beaucoup de tables
-modifiables des deux côtés). Ici, les messages ne sont jamais modifiés après l'envoi, et chacun a déjà un
+modifiables des deux côtés). Ici, seul l'auteur change un message (modifier, supprimer : en ligne seulement), et chacun a déjà un
 identifiant créé par l'app : un envoi rejoué est sans effet. Il suffit donc d'une file locale et d'un cache
 des derniers messages. PowerSync ajouterait un service, un sous-traitant qui lit les messages privés, et une
 deuxième copie des règles d'accès, contre la règle « collecter le minimum ».

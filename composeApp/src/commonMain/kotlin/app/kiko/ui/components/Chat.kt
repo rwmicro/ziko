@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -39,7 +38,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import kotlin.math.PI
 import kotlin.math.sin
 import androidx.compose.ui.text.SpanStyle
@@ -57,7 +55,6 @@ import app.kiko.resources.chat_corrected_you
 import app.kiko.resources.chat_important
 import app.kiko.resources.chat_input_placeholder
 import app.kiko.resources.chat_propose_call
-import app.kiko.resources.chat_read
 import app.kiko.resources.chat_send_photo
 import app.kiko.resources.chat_thanks
 import app.kiko.resources.chat_typing
@@ -172,6 +169,8 @@ fun KikoMessageBubble(
     read: Boolean = false,
     /** Sous le texte, dans la bulle : la traduction du message. */
     below: (@Composable () -> Unit)? = null,
+    /** Au-dessus du texte, dans la bulle : le message cité. */
+    above: (@Composable () -> Unit)? = null,
 ) {
     val c = Kiko.colors
     val shape = if (outgoing) {
@@ -191,6 +190,7 @@ fun KikoMessageBubble(
                 .then(face)
                 .padding(start = 13.dp, end = 11.dp, top = 9.dp, bottom = 9.dp),
         ) {
+            if (above != null) Box(Modifier.padding(bottom = 6.dp)) { above() }
             Row(
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -203,52 +203,13 @@ fun KikoMessageBubble(
                     color = if (outgoing) c.onPrimary else c.ink,
                     modifier = Modifier.weight(1f, fill = false),
                 )
-                if (time != null && below == null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                        modifier = Modifier.padding(bottom = 1.dp),
-                    ) {
-                        Text(
-                            time,
-                            style = Kiko.type.micro.copy(fontSize = 11.sp),
-                            color = if (outgoing) c.onPrimary.copy(alpha = 0.78f) else c.soft,
-                        )
-                        if (outgoing && read) DoubleCheck(c.onPrimary.copy(alpha = 0.9f))
-                    }
-                }
+                if (time != null && below == null) BubbleTime(time, outgoing, read, Modifier.padding(bottom = 1.dp))
             }
             if (below != null) {
                 below()
-                if (time != null) {
-                    Row(
-                        modifier = Modifier.align(Alignment.End).padding(top = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        Text(
-                            time,
-                            style = Kiko.type.micro.copy(fontSize = 11.sp),
-                            color = if (outgoing) c.onPrimary.copy(alpha = 0.78f) else c.soft,
-                        )
-                        if (outgoing && read) DoubleCheck(c.onPrimary.copy(alpha = 0.9f))
-                    }
-                }
+                if (time != null) BubbleTime(time, outgoing, read, Modifier.align(Alignment.End).padding(top = 2.dp))
             }
         }
-    }
-}
-
-@Composable
-internal fun DoubleCheck(color: Color) {
-    Box(Modifier.size(width = 19.dp, height = 14.dp)) {
-        Icon(KikoIcons.Check, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
-        Icon(
-            KikoIcons.Check,
-            contentDescription = stringResource(Res.string.chat_read),
-            tint = color,
-            modifier = Modifier.size(14.dp).offset(x = 5.dp),
-        )
     }
 }
 

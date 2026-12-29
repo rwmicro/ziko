@@ -14,7 +14,8 @@ Ne garde que les prestataires réellement activés.
 | Prénom, langues, niveau, centres d'intérêt et ville des deux partenaires, disponibilités, nombre de corrections et minutes d'appel | Proposer des sujets et des créneaux d'appel, et rappeler l'équilibre de l'échange |
 | Rapport de plantage, si tu acceptes de l'envoyer : endroit du code, version de l'app et du téléphone. Sans nom, sans identifiant et sans message d'erreur | Corriger Ziko. Effacé après 90 jours |
 | Ta réponse à « Comment s'est passé l'appel ? » | Suivre la qualité des appels. L'autre ne la voit pas. Effacée après 90 jours |
-| L'ancienne version d'un message que tu modifies | Traiter un signalement. Effacée après 90 jours |
+| L'ancienne version d'un message que tu modifies ou supprimes, et la photo ou le vocal si un signalement est ouvert | Traiter un signalement. Le texte est effacé après 90 jours |
+| Les messages que tu gardes, et tes réactions | Les retrouver. L'autre voit tes réactions, jamais ce que tu gardes |
 | La régularité de tes réponses aux premières demandes | Classer les partenaires proposés. Ce niveau n'est montré à personne |
 
 La transcription d'un message vocal se fait entièrement sur le téléphone de la personne qui le lit : le son n'est

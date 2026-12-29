@@ -27,6 +27,7 @@ import app.kiko.resources.err_empty_message
 import app.kiko.resources.err_file_too_large
 import app.kiko.resources.err_invalid_report
 import app.kiko.resources.err_media_bucket
+import app.kiko.resources.err_message_action
 import app.kiko.resources.err_message_not_allowed
 import app.kiko.resources.err_missing_file
 import app.kiko.resources.err_request_already_answered
@@ -175,7 +176,26 @@ data class ChatMessage(
     val pending: Boolean = false,
     /** L'envoi a échoué : on peut réessayer. */
     val failed: Boolean = false,
-)
+    /** Une réaction par personne : identifiant → émoji, parmi [MessageReactions]. */
+    val reactions: Map<String, String> = emptyMap(),
+    /** Reçu en temps réel parce qu'il a changé, pas parce qu'il est nouveau. */
+    val changed: Boolean = false,
+) {
+    /** Supprimé par son auteur : le serveur a vidé le texte, il reste la place dans la discussion. */
+    val deleted: Boolean get() = kind == MessageKind.Text && body.isEmpty()
+
+    /** Arrivé sur le serveur : on peut y répondre, y réagir, le garder. */
+    val sent: Boolean get() = !pending && !failed
+
+    /** Le même message, une fois supprimé. */
+    fun asDeleted() = copy(
+        body = "", kind = MessageKind.Text, mediaPath = null, replyToId = null, originalText = null,
+        edited = false, reactions = emptyMap(),
+    )
+}
+
+/** Les réactions proposées, dans l'ordre ; la base n'en accepte pas d'autre (react_to_message). */
+val MessageReactions = listOf("❤️", "😂", "😮", "😢", "👏", "🙏")
 
 /** Discussions et messages, côté serveur. */
 interface ChatService {
@@ -191,6 +211,18 @@ interface ChatService {
 
     /** Change le texte d'un message que j'ai envoyé il y a moins d'une heure. */
     suspend fun edit(messageId: String, body: String)
+
+    /** Ma réaction à un message ; null la retire. */
+    suspend fun react(messageId: String, emoji: String?)
+
+    /** Supprime mon message pour les deux, avec sa photo ou son vocal. */
+    suspend fun delete(messageId: String)
+
+    /** Garde un message pour moi, ou ne le garde plus ; l'autre ne le sait pas. */
+    suspend fun keep(messageId: String, keep: Boolean)
+
+    /** Les messages que je garde, le dernier gardé en premier. */
+    suspend fun kept(): List<ChatMessage>
 
     /** L'identifiant du message est créé par l'app : un envoi rejoué ne crée pas de doublon. */
     suspend fun send(message: ChatMessage): ChatMessage
@@ -209,7 +241,7 @@ interface ChatService {
     /** Jusqu'où l'autre a lu, seulement une fois la demande acceptée. */
     suspend fun partnerReadUpTo(conversationId: String): Instant?
 
-    /** Les nouveaux messages de toutes mes conversations, en temps réel. */
+    /** En temps réel, dans toutes mes conversations : les nouveaux messages et ceux qui changent. */
     fun newMessages(): Flow<ChatMessage>
 
     /** « écrit… » : l'identifiant de qui écrit dans cette conversation, à chaque signal. */
@@ -246,6 +278,8 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
                     "original_text",
                     "created_at",
                     "edited_at",
+                    "deleted_at",
+                    "reactions",
                 ),
             ) {
                 filter {
@@ -274,6 +308,43 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
                 put("p_body", body.trim())
             },
         )
+    }
+
+    override suspend fun react(messageId: String, emoji: String?): Unit = guard {
+        client.postgrest.rpc(
+            "react_to_message",
+            buildJsonObject {
+                put("p_message", messageId)
+                put("p_emoji", emoji)
+            },
+        )
+    }
+
+    override suspend fun delete(messageId: String): Unit = guard {
+        val path = client.postgrest.rpc("delete_message", buildJsonObject { put("p_message", messageId) })
+            .data.trim().trim('"')
+        if (path.isEmpty() || path == "null") return@guard
+        try {
+            client.storage.from(MEDIA_BUCKET).delete(path)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Le message n'existe déjà plus pour personne ; le fichier n'est plus lié à rien.
+        }
+    }
+
+    override suspend fun keep(messageId: String, keep: Boolean): Unit = guard {
+        client.postgrest.rpc(
+            "keep_message",
+            buildJsonObject {
+                put("p_message", messageId)
+                put("p_keep", keep)
+            },
+        )
+    }
+
+    override suspend fun kept(): List<ChatMessage> = guard {
+        client.postgrest.rpc("my_kept_messages").decodeList<MessageRow>().mapNotNull { it.toMessage() }
     }
 
     override suspend fun send(message: ChatMessage): ChatMessage = guard {
@@ -385,9 +456,9 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
         try {
             merge(
                 inserts.map { change -> runCatching { change.decodeRecord<MessageRow>().toMessage() }.getOrNull() },
-                // Seules les modifications de texte comptent ; le reste ne change rien à l'écran.
+                // Texte modifié, message supprimé, réaction : le message revient en entier.
                 updates.map { change ->
-                    runCatching { change.decodeRecord<MessageRow>().toMessage() }.getOrNull()?.takeIf { it.edited }
+                    runCatching { change.decodeRecord<MessageRow>().toMessage()?.copy(changed = true) }.getOrNull()
                 },
             ).filterNotNull().collect { emit(it) }
         } finally {
@@ -457,6 +528,8 @@ internal fun chatMessage(e: Throwable): UiText {
         "invalid report" in raw -> Res.string.err_invalid_report.ui()
         "edit too late" in raw -> Res.string.err_edit_too_late.ui()
         "too many edits" in raw -> Res.string.err_edit_too_many.ui()
+        listOf("reaction not", "invalid reaction", "delete not", "keep not").any { it in raw } ->
+            Res.string.err_message_action.ui()
         "edit not allowed" in raw || "invalid message" in raw -> Res.string.err_edit_not_allowed.ui()
         "not allowed" in raw -> Res.string.err_background_not_allowed.ui()
         "payload too large" in raw || "maximum allowed size" in raw || "413" in raw ->
@@ -550,12 +623,15 @@ private data class MessageRow(
     @SerialName("original_text") val originalText: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
     @SerialName("edited_at") val editedAt: String? = null,
+    @SerialName("deleted_at") val deletedAt: String? = null,
+    val reactions: Map<String, String> = emptyMap(),
 ) {
     fun toMessage(): ChatMessage? {
         val type = MessageKind.of(kind)
         val text = body?.takeIf { it.isNotBlank() }
         val hasMedia = type == MessageKind.Photo || type == MessageKind.Voice
-        if (if (hasMedia) mediaPath == null else text == null) return null
+        val empty = if (hasMedia) mediaPath == null else text == null
+        if (empty && deletedAt == null) return null
         return ChatMessage(
             id = id,
             conversationId = conversationId,
@@ -566,7 +642,8 @@ private data class MessageRow(
             mediaPath = mediaPath,
             replyToId = replyToId,
             originalText = originalText?.takeIf { it.isNotBlank() },
-            edited = editedAt != null,
+            edited = editedAt != null && deletedAt == null,
+            reactions = reactions,
         )
     }
 }

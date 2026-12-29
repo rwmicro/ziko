@@ -83,9 +83,7 @@ import app.kiko.resources.correct_send_count
 import app.kiko.resources.correct_tap_word
 import app.kiko.resources.correct_title
 import app.kiko.resources.msg_edit
-import app.kiko.resources.msg_edit_detail
 import app.kiko.resources.msg_edit_save
-import app.kiko.resources.msg_mine_title
 import app.kiko.resources.registers_action
 import app.kiko.resources.report_also_block
 import app.kiko.resources.report_anonymous
@@ -127,11 +125,10 @@ internal sealed interface ChatSheet {
     data object Report : ChatSheet
     data object Call : ChatSheet
     data object Availability : ChatSheet
-    data class Correct(val message: ChatMessage) : ChatSheet
-    /** Appui long sur un message de l'autre : mots, traduction, correction. */
+    /** Corriger avec une explication ; [draft] : ce qui est déjà corrigé dans la bulle. */
+    data class Correct(val message: ChatMessage, val draft: String) : ChatSheet
+    /** Comprendre un mot d'un message de l'autre, et le ranger dans le carnet. */
     data class Message(val message: ChatMessage) : ChatSheet
-    /** Appui long sur mon message : le modifier, ou trois façons de le dire. */
-    data class Mine(val message: ChatMessage) : ChatSheet
     data class Edit(val message: ChatMessage) : ChatSheet
     /** Écouter et répéter un vocal de l'autre. */
     data class Repeat(val message: ChatMessage) : ChatSheet
@@ -242,28 +239,7 @@ internal fun MoreSheet(
     }
 }
 
-/** Ce que je peux faire d'un message que je viens d'envoyer. */
-@Composable
-internal fun MyMessageSheet(onEdit: () -> Unit, onThreeRegisters: (() -> Unit)?) {
-    KikoSheet(stringResource(Res.string.msg_mine_title)) {
-        Column {
-            KikoMenuRow(
-                stringResource(Res.string.msg_edit),
-                icon = KikoIcons.Pencil,
-                value = stringResource(Res.string.msg_edit_detail),
-                onClick = onEdit,
-            )
-            if (onThreeRegisters != null) {
-                KikoMenuRow(
-                    stringResource(Res.string.registers_action),
-                    icon = KikoIcons.Lightbulb,
-                    onClick = onThreeRegisters,
-                )
-            }
-        }
-    }
-}
-
+/** Réécrire un message que je viens d'envoyer. */
 @Composable
 internal fun EditMessageSheet(text: String, maxLength: Int, onSave: (String) -> Unit) {
     var draft by remember { mutableStateOf(text) }
@@ -547,19 +523,21 @@ private val CorrectionTags = listOf(
  * Corriger au toucher (maquette 18) : on touche un mot pour le remplacer, ou on réécrit la phrase.
  * Pas de points à gagner : juste aider l'autre.
  */
+@Suppress("CyclomaticComplexMethod") // mot à mot ou phrase entière
 @Composable
 internal fun CorrectSheet(
     message: ChatMessage,
     name: String,
     onSend: (String, String, List<String>) -> Unit,
     onCancel: () -> Unit,
+    draft: String = message.body,
 ) {
     val c = Kiko.colors
     val original = message.body
     val tokens = remember(original) { words(original) }
     val replacements = remember(message.id) { mutableStateMapOf<Int, String>() }
     var open by remember(message.id) { mutableStateOf<Int?>(null) }
-    var rewrite by remember(message.id) { mutableStateOf<String?>(null) }
+    var rewrite by remember(message.id) { mutableStateOf(draft.takeIf { it.trim() != original.trim() }) }
     var note by remember(message.id) { mutableStateOf("") }
     val tags = remember(message.id) { mutableStateMapOf<String, Boolean>() }
 
