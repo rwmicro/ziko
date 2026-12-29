@@ -37,7 +37,7 @@ import kotlin.math.abs
  * Construit les notifications Android à partir des données FCM (voir supabase/functions/_shared/payloads.ts).
  *
  * - Messages : MessagingStyle, avec la réponse rapide et « Marquer comme lu » (maquette 26),
- *   regroupés sous Kiko, et rangés dans la section Conversations d'Android 11+.
+ *   regroupés sous Ziko, et rangés dans la section Conversations d'Android 11+.
  * - Corrections : l'ancien texte barré, le nouveau en gras, « Merci » et « Répondre » (maquette 23).
  * - Appel qui approche et série en danger : mises à jour en direct d'Android 16 (maquette 36),
  *   avec la pastille de la barre d'état ; une notification permanente avant Android 16.

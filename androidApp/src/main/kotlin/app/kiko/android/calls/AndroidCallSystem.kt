@@ -112,7 +112,7 @@ class AndroidCallSystem(context: Context) : CallSystem {
                     onAnswer = { Calls.answer(callId) },
                     onDisconnect = { Calls.endFromSystem(callId) },
                     onSetActive = {},
-                    // Pas de mise en attente : un appel téléphonique qui arrive met fin à l'appel Kiko.
+                    // Pas de mise en attente : un appel téléphonique qui arrive met fin à l'appel Ziko.
                     onSetInactive = { Calls.endFromSystem(callId) },
                 ) {
                     launch {

@@ -24,6 +24,21 @@ const base: Candidate = {
   online_partners: 0,
 };
 
+Deno.test("les textes envoyés disent Ziko, jamais Kiko ou Lézo", () => {
+  const old = /\b(kiko|l[ée]zo)\b/i;
+  for (const t of templates) {
+    for (const partner_name of ["Ayu", null]) {
+      const c = { ...base, partner_name };
+      for (const text of [t, indonesian[t.id]]) {
+        if (!text) continue;
+        assert.ok(!old.test(`${text.title(c)} ${text.body(c)}`), t.id);
+      }
+    }
+  }
+  const mail = inactivityWarning("Martin");
+  assert.ok(!old.test(`${mail.subject} ${mail.text}`));
+});
+
 Deno.test("chaque variante a un identifiant unique et un texte non vide", () => {
   const ids = new Set(templates.map((t) => t.id));
   assert.equal(ids.size, templates.length);

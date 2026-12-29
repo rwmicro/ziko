@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
  * Garde-fou CI sur les ressources de traduction Compose :
  * - toutes les clés existent en français (`values`) et en indonésien (`values-id` et `values-in`) ;
  * - `values-id` et `values-in` restent strictement synchronisés ;
- * - aucune chaîne utilisateur ne mentionne encore l'ancien nom « Lézo ».
+ * - aucune chaîne utilisateur ne mentionne « Lézo » ou « Kiko » : l'app s'appelle Ziko.
  */
 class I18nParityTest {
     private fun resourcesRoot(): File {
@@ -52,10 +52,10 @@ class I18nParityTest {
     @Test
     fun noUserFacingStringMentionsLegacyBrand() {
         val root = resourcesRoot()
-        val forbidden = Regex("""\bL[ée]zo\b""", RegexOption.IGNORE_CASE)
+        val forbidden = Regex("""\b(L[ée]zo|Kiko)\b""", RegexOption.IGNORE_CASE)
         listOf("values/strings.xml", "values-id/strings.xml", "values-in/strings.xml").forEach { rel ->
             val text = File(root, rel).readText()
-            assertTrue(!forbidden.containsMatchIn(text), "Ancien nom « Lézo » encore présent dans $rel")
+            assertTrue(!forbidden.containsMatchIn(text), "Ancien nom (Lézo ou Kiko) encore présent dans $rel")
         }
     }
 }
