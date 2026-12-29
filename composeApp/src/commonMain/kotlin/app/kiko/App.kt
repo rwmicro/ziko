@@ -22,6 +22,8 @@ import app.kiko.data.AccountService
 import app.kiko.data.SignedInUser
 import app.kiko.data.SupabaseAccountService
 import app.kiko.data.SupabaseProvider
+import app.kiko.device.appVersionLabel
+import app.kiko.i18n.uiLanguage
 import app.kiko.main.AssistServices
 import app.kiko.main.MainScreen
 import app.kiko.main.MainServices
@@ -90,63 +92,66 @@ fun App() {
 
     KikoApp {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            when (val current = screen) {
-                Screen.Loading ->
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        KikoMascot(size = 96.dp)
-                    }
-                Screen.Catalog -> DesignCatalog(onClose = { screen = beforeCatalog }, startDark = Kiko.colors.isDark)
-                Screen.Welcome ->
-                    WelcomeScreen(
-                        supabaseReady = account != null,
-                        onStart = { native ->
-                            screen = Screen.Onboarding(OnboardingState(nativeLanguages = setOf(native)))
-                        },
-                        onSignIn = { screen = Screen.SignIn },
-                        onCatalog = {
-                            beforeCatalog = screen
-                            screen = Screen.Catalog
-                        },
-                        onDemo = { screen = Screen.Demo },
-                        footnote = "${platformName()} · Supabase " +
-                            if (account != null) "configuré" else "non configuré",
-                    )
-                Screen.Demo ->
-                    ProvideSessionViewModels(sessionViewModels) {
-                        ProvideAssist(remember { AssistServices.demo() }) {
-                            MainScreen(
-                                services = remember { MainServices.demo() },
-                                firstName = "Martin",
-                                onSignOut = {
-                                    screen = Screen.Welcome
-                                    sessionViewModels.clear()
-                                },
-                                onDeleteAccount = {},
-                                startOnPartners = true,
-                            )
+            AppGateHost(client, exempt = screen == Screen.Demo || screen == Screen.Catalog) {
+                when (val current = screen) {
+                    Screen.Loading ->
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            KikoMascot(size = 96.dp)
                         }
-                    }
-                is Screen.Home ->
-                    if (client != null && account != null) {
+                    Screen.Catalog ->
+                        DesignCatalog(onClose = { screen = beforeCatalog }, startDark = Kiko.colors.isDark)
+                    Screen.Welcome ->
+                        WelcomeScreen(
+                            supabaseReady = account != null,
+                            onStart = { native ->
+                                screen = Screen.Onboarding(OnboardingState(nativeLanguages = setOf(native)))
+                            },
+                            onSignIn = { screen = Screen.SignIn },
+                            onCatalog = {
+                                beforeCatalog = screen
+                                screen = Screen.Catalog
+                            },
+                            onDemo = { screen = Screen.Demo },
+                            footnote = "${platformName()} · Ziko ${appVersionLabel()} · Supabase " +
+                                if (account != null) "configuré" else "non configuré",
+                        )
+                    Screen.Demo ->
                         ProvideSessionViewModels(sessionViewModels) {
-                            HomeScreen(
-                                client = client,
-                                account = account,
-                                firstName = current.firstName,
-                                onSignOut = {
-                                    // L'accueil ne revient qu'une fois la session oubliée : se reconnecter
-                                    // trop vite effacerait sinon la nouvelle.
-                                    screen = Screen.Loading
-                                    scope.launch {
-                                        account.signOut()
-                                        sessionViewModels.clear()
+                            ProvideAssist(remember { AssistServices.demo() }) {
+                                MainScreen(
+                                    services = remember { MainServices.demo() },
+                                    firstName = "Martin",
+                                    onSignOut = {
                                         screen = Screen.Welcome
-                                    }
-                                },
-                            )
+                                        sessionViewModels.clear()
+                                    },
+                                    onDeleteAccount = {},
+                                    startOnPartners = true,
+                                )
+                            }
                         }
-                    }
-                else -> if (account != null) AccountScreens(current, account, today) { screen = it }
+                    is Screen.Home ->
+                        if (client != null && account != null) {
+                            ProvideSessionViewModels(sessionViewModels) {
+                                HomeScreen(
+                                    client = client,
+                                    account = account,
+                                    firstName = current.firstName,
+                                    onSignOut = {
+                                        // L'accueil ne revient qu'une fois la session oubliée : se reconnecter
+                                        // trop vite effacerait sinon la nouvelle.
+                                        screen = Screen.Loading
+                                        scope.launch {
+                                            account.signOut()
+                                            sessionViewModels.clear()
+                                            screen = Screen.Welcome
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    else -> if (account != null) AccountScreens(current, account, today) { screen = it }
+                }
             }
         }
     }
@@ -180,20 +185,31 @@ private fun AccountScreens(
                 onSignedIn = { go(screenFor(it)) },
             )
         is Screen.Onboarding ->
-            OnboardingFlow(
-                state = current.state,
-                today = today,
-                account = account,
-                onChange = {
-                    val done = it.step == OnboardingStep.Done
-                    go(if (done) Screen.Home(it.firstName.trim()) else Screen.Onboarding(it))
-                },
-                onExit = { go(Screen.Welcome) },
-                onSignIn = { go(Screen.SignIn) },
-                onSignedIn = { go(screenFor(it)) },
-            )
+            if (!signupsOpen(current.state)) {
+                SignupsClosedScreen(onSignIn = { go(Screen.SignIn) })
+            } else {
+                OnboardingFlow(
+                    state = current.state,
+                    today = today,
+                    account = account,
+                    onChange = {
+                        val done = it.step == OnboardingStep.Done
+                        go(if (done) Screen.Home(it.firstName.trim()) else Screen.Onboarding(it))
+                    },
+                    onExit = { go(Screen.Welcome) },
+                    onSignIn = { go(Screen.SignIn) },
+                    onSignedIn = { go(screenFor(it)) },
+                )
+            }
         else -> Unit
     }
+}
+
+/** Seule la création d'un compte se ferme : un compte déjà créé finit toujours son inscription. */
+@Composable
+private fun signupsOpen(state: OnboardingState): Boolean {
+    if (state.accountCreated || state.step != OnboardingStep.Account) return true
+    return LocalAppConfig.current.signupsOpen(state.nativeLanguages.ifEmpty { setOf(uiLanguage()) })
 }
 
 @Composable

@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import androidx.core.content.pm.PackageInfoCompat
 import app.kiko.notifications.KikoAndroid
 import java.io.File
 import java.io.IOException
@@ -14,6 +15,13 @@ import java.io.IOException
 actual fun appVersion(): String {
     val context = KikoAndroid.context
     return runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "?"
+}
+
+actual fun appBuild(): String {
+    val context = KikoAndroid.context
+    return runCatching {
+        PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0)).toString()
+    }.getOrDefault("")
 }
 
 actual object Sharing {

@@ -1,6 +1,7 @@
 package app.kiko.data
 
 import app.kiko.device.CrashReport
+import app.kiko.platformKey
 import app.kiko.platformName
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.postgrest
@@ -26,7 +27,7 @@ class SupabaseFeedbackService(private val client: SupabaseClient) : FeedbackServ
         client.postgrest.rpc(
             "report_crash",
             buildJsonObject {
-                put("p_platform", if (system.startsWith("Android")) "android" else "ios")
+                put("p_platform", platformKey())
                 put("p_app_version", report.version)
                 put("p_os_version", system.substringAfter(' ', ""))
                 put("p_stack", report.stack)

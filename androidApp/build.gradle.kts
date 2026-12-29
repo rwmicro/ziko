@@ -18,6 +18,14 @@ fun firebaseValue(key: String): String {
     return "\"${value.trim()}\""
 }
 
+// La version, partagée avec iOS : elle s'écrit seulement dans iosApp/Version.xcconfig.
+val sharedVersion =
+    providers.fileContents(rootProject.layout.projectDirectory.file("iosApp/Version.xcconfig")).asText.map { text ->
+        requireNotNull(Regex("""(?m)^MARKETING_VERSION *= *(\S+)""").find(text)) {
+            "MARKETING_VERSION manque dans iosApp/Version.xcconfig."
+        }.groupValues[1]
+    }
+
 android {
     namespace = "app.kiko.android"
     compileSdk {
@@ -32,7 +40,7 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         // La CI de publication passe -Pkiko.versionCode (numéro de run, toujours croissant) et -Pkiko.versionName (tag).
         versionCode = providers.gradleProperty("kiko.versionCode").map(String::toInt).getOrElse(1)
-        versionName = providers.gradleProperty("kiko.versionName").getOrElse("0.2.0")
+        versionName = providers.gradleProperty("kiko.versionName").orElse(sharedVersion).get()
         buildConfigField("String", "FIREBASE_APP_ID", firebaseValue("app_id"))
         buildConfigField("String", "FIREBASE_API_KEY", firebaseValue("api_key"))
         buildConfigField("String", "FIREBASE_PROJECT_ID", firebaseValue("project_id"))

@@ -33,6 +33,9 @@ import platform.UIKit.popoverPresentationController
 actual fun appVersion(): String =
     NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "?"
 
+actual fun appBuild(): String =
+    NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleVersion") as? String ?: ""
+
 actual object Sharing {
     actual fun text(text: String) {
         open(text)

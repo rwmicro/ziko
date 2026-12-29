@@ -1293,4 +1293,14 @@
     <string name="err_edit_too_many">Kamu sudah beberapa kali mengedit pesan ini.</string>
     <string name="err_edit_not_allowed">Pesan ini tidak bisa diedit.</string>
     <string name="err_too_many_exports">Kamu sudah beberapa kali mengunduh datamu hari ini. Coba lagi besok.</string>
+    <!-- Mise à jour obligatoire, maintenance, inscriptions fermées, version -->
+    <string name="gate_update_title">Perbarui Ziko</string>
+    <string name="gate_update_text">Versi ini sudah terlalu lama. Pasang versi terbaru: obrolanmu sudah menunggu.</string>
+    <string name="gate_update_button">Perbarui</string>
+    <string name="gate_update_store">Buka App Store atau TestFlight, lalu perbarui Ziko.</string>
+    <string name="gate_maintenance_title">Istirahat sebentar</string>
+    <string name="gate_maintenance_text">Ziko sedang istirahat sebentar, segera kembali.</string>
+    <string name="gate_signups_title">Pendaftaran dijeda</string>
+    <string name="gate_signups_text">Kami akan segera menyambut anggota baru. Kalau sudah punya akun, kamu bisa masuk.</string>
+    <string name="settings_version">Ziko, versi %1$s</string>
 </resources>
