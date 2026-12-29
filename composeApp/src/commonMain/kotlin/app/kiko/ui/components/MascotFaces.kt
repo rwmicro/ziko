@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
+import app.kiko.ui.components.MascotVectors.AXO_VIEWPORT
 import app.kiko.ui.components.MascotVectors.axoBody
 
 /**
@@ -70,7 +71,7 @@ internal object MascotFaces {
         face: ImageVector.Builder.() -> Unit,
     ): ImageVector =
         ImageVector
-            .Builder(name, 120.dp, 120.dp, 120f, 120f)
+            .Builder(name, 120.dp, 120.dp, AXO_VIEWPORT, AXO_VIEWPORT)
             .axoBody()
             .apply(face)
             .build()

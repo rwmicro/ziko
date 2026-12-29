@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kiko.resources.Res
 import app.kiko.resources.common_search
@@ -124,7 +125,15 @@ fun KikoSearchField(
             ) {
                 Icon(KikoIcons.Search, contentDescription = null, tint = c.soft, modifier = Modifier.size(18.dp))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) Text(placeholder, style = Kiko.type.body, color = c.soft)
+                    if (value.isEmpty()) {
+                        Text(
+                            placeholder,
+                            style = Kiko.type.body,
+                            color = c.soft,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     inner()
                 }
             }

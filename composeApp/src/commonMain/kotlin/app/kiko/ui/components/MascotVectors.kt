@@ -10,6 +10,9 @@ import androidx.compose.ui.unit.dp
 
 /** L'axolotl des maquettes (symboles `axo` et `axo-yay`), en couleurs. Fichier généré par tools/design/svg2kt.py. */
 internal object MascotVectors {
+    /** Les pattes descendent jusqu'à 126,1 : un cadre de 120 leur coupait les doigts. */
+    const val AXO_VIEWPORT = 127f
+
     /** Le corps, les branchies et les pattes : commun à toutes les humeurs. */
     fun ImageVector.Builder.axoBody(): ImageVector.Builder = this
         .addPath(addPathNodes("M 70 106 q 26 6 36 -8 q 8 -14 -4 -22 q -10 -5 -15 3 q -3 6 3 9"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color(0xFF9EB84A)), strokeAlpha = 1f, strokeLineWidth = 10f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
@@ -48,7 +51,7 @@ internal object MascotVectors {
         .addPath(addPathNodes("M 37.208 28.693 A 7 2.6 -14 1 0 50.792 25.307 A 7 2.6 -14 1 0 37.208 28.693 Z"), fill = SolidColor(Color(0xFFFFFFFF)), fillAlpha = 0.45f, stroke = null, strokeAlpha = 0.45f, strokeLineWidth = 1f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
 
     val Smile: ImageVector by lazy {
-        ImageVector.Builder("axo", 120.dp, 120.dp, 120f, 120f).axoBody()
+        ImageVector.Builder("axo", 120.dp, 120.dp, AXO_VIEWPORT, AXO_VIEWPORT).axoBody()
             .addPath(addPathNodes("M 17.5 44 A 9.5 9.5 0 1 0 36.5 44 A 9.5 9.5 0 1 0 17.5 44 Z"), fill = SolidColor(Color(0xFFFFFFFF)), fillAlpha = 1f, stroke = null, strokeAlpha = 1f, strokeLineWidth = 1f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
             .addPath(addPathNodes("M 83.5 44 A 9.5 9.5 0 1 0 102.5 44 A 9.5 9.5 0 1 0 83.5 44 Z"), fill = SolidColor(Color(0xFFFFFFFF)), fillAlpha = 1f, stroke = null, strokeAlpha = 1f, strokeLineWidth = 1f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
             .addPath(addPathNodes("M 22.5 45 A 6.5 6.5 0 1 0 35.5 45 A 6.5 6.5 0 1 0 22.5 45 Z"), fill = SolidColor(Color(0xFF2A1F1A)), fillAlpha = 1f, stroke = null, strokeAlpha = 1f, strokeLineWidth = 1f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
@@ -62,7 +65,7 @@ internal object MascotVectors {
     }
 
     val Yay: ImageVector by lazy {
-        ImageVector.Builder("axo-yay", 120.dp, 120.dp, 120f, 120f).axoBody()
+        ImageVector.Builder("axo-yay", 120.dp, 120.dp, AXO_VIEWPORT, AXO_VIEWPORT).axoBody()
             .addPath(addPathNodes("M 19 46 q 8 -10 16 0"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color(0xFF2A1F1A)), strokeAlpha = 1f, strokeLineWidth = 3.6f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
             .addPath(addPathNodes("M 85 46 q 8 -10 16 0"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color(0xFF2A1F1A)), strokeAlpha = 1f, strokeLineWidth = 3.6f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
             .addPath(addPathNodes("M 44 55 h 32 q -2 14 -16 14 t -16 -14 z"), fill = SolidColor(Color(0xFF2A1F1A)), fillAlpha = 1f, stroke = null, strokeAlpha = 1f, strokeLineWidth = 1f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)

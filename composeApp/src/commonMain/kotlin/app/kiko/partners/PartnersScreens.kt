@@ -5,7 +5,6 @@ package app.kiko.partners
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -45,7 +44,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import app.kiko.Languages
@@ -75,12 +73,9 @@ import app.kiko.resources.online_lower
 import app.kiko.resources.partners_available_now
 import app.kiko.resources.partners_empty_message
 import app.kiko.resources.partners_empty_title
-import app.kiko.resources.partners_filter
 import app.kiko.resources.partners_later
 import app.kiko.resources.partners_load_failed
 import app.kiko.resources.partners_loading
-import app.kiko.resources.partners_pick
-import app.kiko.resources.partners_pick_detail
 import app.kiko.resources.partners_search
 import app.kiko.resources.tab_partners
 import app.kiko.resources.time_at_with_moment
@@ -221,11 +216,16 @@ fun PartnersTab(
                 bottomBar()
             },
             placeholder = {
-                KikoEmptyState(
-                    title = stringResource(Res.string.partners_pick),
-                    message = stringResource(Res.string.partners_pick_detail),
+                PartnerPicksPane(
+                    load = state.load,
+                    language = LearningTabs.selected(learning),
+                    sheet = state.filter,
+                    onOpen = onOpen,
+                    onGreet = { viewModel.startGreeting(it) },
                 )
             },
+            // Prénom, langues, ville et heure tiennent sur une ligne.
+            roomyList = true,
             detail = { wide ->
                 greetingHere?.let { Greeting(it) } ?: opened?.let { partner ->
                     key(partner.id) {
@@ -302,18 +302,10 @@ private fun PartnerList(
     val now = Clock.System.now()
 
     Column(Modifier.fillMaxSize().kikoTabInsets().padding(horizontal = 20.dp)) {
-        // Maquette 10 : l'icône de filtre seule en haut à droite, au-dessus du titre.
-        Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.CenterEnd) {
-            Box(
-                Modifier
-                    .size(44.dp)
-                    .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.partners_filter), onClick = onOpenFilters),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(KikoIcons.Filter, stringResource(Res.string.partners_filter), tint = Kiko.colors.ink)
-            }
-        }
-        Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 stringResource(Res.string.tab_partners),
                 style = Kiko.type.title,
@@ -322,12 +314,19 @@ private fun PartnerList(
             )
             quota?.let { GreetingQuotaPill(it) }
         }
-        KikoSearchField(
-            query,
-            { query = it },
+        Row(
             Modifier.fillMaxWidth(),
-            placeholder = stringResource(Res.string.partners_search),
-        )
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            KikoSearchField(
+                query,
+                { query = it },
+                Modifier.weight(1f),
+                placeholder = stringResource(Res.string.partners_search),
+            )
+            FilterButton(onOpenFilters)
+        }
         PartnerChips(learning, onAddLanguage)
         // « Putri#1234 » : on cherche cette personne précise, parmi tout Ziko.
         if (handle != null) {

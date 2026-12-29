@@ -19,6 +19,7 @@ import app.kiko.partners.isAvailableNow
 import app.kiko.partners.isOnline
 import app.kiko.partners.localClock
 import app.kiko.partners.metaLine
+import app.kiko.partners.partnerPicks
 import app.kiko.partners.textIn
 import app.kiko.resources.Res
 import app.kiko.resources.err_already_greeted
@@ -143,6 +144,19 @@ class PartnersTest {
         assertFalse(partner("Ayu", lastSeen = now - 90.minutes).isAvailableNow(now))
         val night = Instant.parse("2026-11-18T03:00:00Z")
         assertFalse(partner("Ayu", lastSeen = night).isAvailableNow(night))
+    }
+
+    @Test
+    fun picksPutAvailablePeopleFirstThenCommonInterests() {
+        val people =
+            listOf(
+                partner("Loin", common = listOf("Art", "Musique", "Cuisine")),
+                partner("Ayu", common = listOf("Art"), lastSeen = now),
+                partner("Budi", common = listOf("Art", "Musique"), lastSeen = now),
+                partner("Sari"),
+            )
+        assertEquals(listOf("Budi", "Ayu", "Loin"), partnerPicks(people, now).map { it.firstName })
+        assertEquals(emptyList(), partnerPicks(emptyList(), now))
     }
 
     @Test
