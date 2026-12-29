@@ -40,6 +40,10 @@ val InterestChoices: List<String> = listOf(
     "Animaux", "Théâtre", "Écologie", "Podcasts", "Mode", "Badminton",
 )
 
+/** Ceux que l'équipe propose, sinon ceux de l'app : il en faut assez pour pouvoir choisir. */
+fun interestChoices(fromTeam: List<String>): List<String> =
+    fromTeam.takeIf { it.size >= MinInterests } ?: InterestChoices
+
 const val MinInterests = 3
 const val MinimumAge = 18
 /** Comme le serveur (minimum_password_length dans supabase/config.toml). */

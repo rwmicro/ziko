@@ -21,6 +21,7 @@ import app.kiko.data.VoicePayload
 import app.kiko.data.call
 import app.kiko.data.describe
 import app.kiko.data.encode
+import app.kiko.data.isRateLimited
 import app.kiko.data.isTemporaryFailure
 import app.kiko.data.mediaPath
 import app.kiko.data.newMessageId
@@ -134,6 +135,9 @@ class ChatStore(
     private val mediaLoading = mutableSetOf<String>()
     private val pendingUploads = mutableMapOf<String, MediaFile>()
     private val outboxWake = Channel<Unit>(Channel.CONFLATED)
+
+    /** Le serveur demande de ralentir : la file attend, mais on n'est pas « hors ligne ». */
+    private var slowedDown = false
     private var typingJob: Job? = null
     private var typingReset: Job? = null
     private var startJob: Job? = null
@@ -592,7 +596,7 @@ class ChatStore(
                 attempt = 0
                 outboxWake.receive()
             } else {
-                offline = true
+                offline = !slowedDown
                 withTimeoutOrNull(outboxRetryDelay(attempt++)) { outboxWake.receive() }
             }
         }
@@ -608,6 +612,7 @@ class ChatStore(
             try {
                 deliver(m)
             } catch (e: AccountException) {
+                slowedDown = e.isRateLimited()
                 if (e.isTemporaryFailure()) return false
                 local(Unit) { markFailed(m.id) }
                 setState(m.id, pending = false, failed = true)

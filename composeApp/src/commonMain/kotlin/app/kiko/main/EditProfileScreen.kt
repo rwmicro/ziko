@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.kiko.CefrLevel
 import app.kiko.Languages
+import app.kiko.LocalAppConfig
 import app.kiko.chats.SheetOverlay
 import app.kiko.data.EditableProfile
 import app.kiko.data.LearningLanguage
@@ -30,7 +31,7 @@ import app.kiko.feed.MyVoiceRecorder
 import app.kiko.i18n.UiText
 import app.kiko.i18n.interestLabel
 import app.kiko.i18n.text
-import app.kiko.onboarding.InterestChoices
+import app.kiko.onboarding.interestChoices
 import app.kiko.onboarding.MinInterests
 import app.kiko.resources.Res
 import app.kiko.resources.edit_interests_min
@@ -186,7 +187,7 @@ internal fun EditProfileScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     // Les intérêts déjà enregistrés hors de la liste restent proposés.
-                    (InterestChoices + p.interests).distinct().forEach { interest ->
+                    (interestChoices(LocalAppConfig.current.interests) + p.interests).distinct().forEach { interest ->
                         val on = interest in p.interests
                         KikoChip(
                             text = interestLabel(interest),

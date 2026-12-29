@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.kiko.CefrLevel
 import app.kiko.Languages
+import app.kiko.LocalAppConfig
 import app.kiko.matches
 import app.kiko.PRIVACY_POLICY_URL
 import app.kiko.chats.MediaFile
@@ -695,7 +696,8 @@ private fun InterestsForm(state: OnboardingState, onChange: (OnboardingState) ->
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        InterestChoices.forEach { interest ->
+        // Un intérêt déjà coché reste visible si la liste change entre-temps.
+        (interestChoices(LocalAppConfig.current.interests) + state.interests).distinct().forEach { interest ->
             KikoChip(
                 text = interestLabel(interest),
                 selected = interest in state.interests,

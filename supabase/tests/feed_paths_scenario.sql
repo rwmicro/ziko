@@ -118,7 +118,7 @@ select pg_temp.refused($$select public.leave_review('00000000-0000-0000-0000-000
 select pg_temp.check((public.profile_summary('00000000-0000-0000-0000-0000000000b1') ->> 'reviews')::int = 1, 'Budi a un avis');
 
 \echo 'Parcours A2 d''Ana : notes et missions'
-select pg_temp.check((public.my_path() ->> 'total')::int = 6, 'six étapes en A2');
+select pg_temp.check((public.my_path() ->> 'total')::int = 8, 'huit étapes en A2');
 select pg_temp.check((select count(*) from public.notes_for_me()) >= 5, 'les notes pour Ana');
 select public.mark_note_read((select id from ids where slug = 'id-sudah-belum'));
 select public.mark_note_step((select id from ids where slug = 'id-sudah-belum'));

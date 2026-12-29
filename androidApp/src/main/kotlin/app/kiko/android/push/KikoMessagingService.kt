@@ -33,9 +33,8 @@ class KikoMessagingService : FirebaseMessagingService() {
         }
         // La discussion est ouverte à l'écran : le message s'y affiche déjà.
         val conv = data["conversation_id"]
-        if (AppVisibility.foreground && conv != null && conv == AppVisibility.openConversation &&
-            data["type"] in setOf("message", "correction", "call", "call_accepted")
-        ) {
+        val onScreen = AppVisibility.foreground && conv != null && conv == AppVisibility.openConversation
+        if (onScreen && data["type"] in setOf("message", "correction", "reaction", "call", "call_accepted")) {
             return
         }
         KikoNotifier.show(applicationContext, data)

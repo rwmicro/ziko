@@ -24,6 +24,21 @@ const base: Candidate = {
   online_partners: 0,
 };
 
+Deno.test("les textes envoyés disent Ziko, jamais Kiko ou Lézo", () => {
+  const old = /\b(kiko|l[ée]zo)\b/i;
+  for (const t of templates) {
+    for (const partner_name of ["Ayu", null]) {
+      const c = { ...base, partner_name };
+      for (const text of [t, indonesian[t.id]]) {
+        if (!text) continue;
+        assert.ok(!old.test(`${text.title(c)} ${text.body(c)}`), t.id);
+      }
+    }
+  }
+  const mail = inactivityWarning("Martin");
+  assert.ok(!old.test(`${mail.subject} ${mail.text}`));
+});
+
 Deno.test("chaque variante a un identifiant unique et un texte non vide", () => {
   const ids = new Set(templates.map((t) => t.id));
   assert.equal(ids.size, templates.length);
@@ -321,4 +336,17 @@ Deno.test("salon : notifications en français et en indonésien", () => {
   assert.equal(soon?.title, "Salon dans 10 min : Rendang");
   assert.ok(soon?.body.includes("11:00"));
   assert.equal(render("salon_live", { host_name: "Ayu", title: "x" }, "Asia/Jakarta", now, "id")?.title, "Ayu membuka ruang");
+});
+
+Deno.test("réactions, sanctions et réponses du support ont un texte dans les deux langues", () => {
+  const now = new Date("2026-12-29T10:00:00Z");
+  const text = (kind: string, payload: Record<string, unknown>, lang: "fr" | "id") => render(kind, payload, "Europe/Paris", now, lang)!;
+  assert.equal(text("reaction", { sender_name: "Ayu", emoji: "👏", preview: "Halo" }, "fr").title, "Ayu a réagi 👏 à ton message");
+  assert.equal(text("sanction", { sanction: "suspension" }, "fr").title, "Ton compte est suspendu");
+  assert.equal(text("sanction", { sanction: "limit" }, "fr").title, "Une décision sur ton compte");
+  for (const kind of ["reaction", "sanction", "sanction_lifted", "support_reply"]) {
+    const fr = text(kind, { sender_name: "Ayu", emoji: "👏" }, "fr");
+    const id = text(kind, { sender_name: "Ayu", emoji: "👏" }, "id");
+    assert.ok(fr.title && id.title && fr.title !== id.title, kind);
+  }
 });

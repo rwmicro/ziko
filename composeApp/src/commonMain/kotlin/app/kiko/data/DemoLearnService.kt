@@ -257,6 +257,21 @@ class DemoLearnService : LearnService {
         words.removeAll { it.id == id }
     }
 
+    private var kept =
+        listOf(
+            KeptReview("k1", "Jangan lupa bawa payung, nanti sore hujan!", "Ayu", language = "id", due = true),
+            KeptReview("k2", "Semoga harimu menyenangkan 🌿", "Budi", language = "id", due = true),
+        )
+
+    override suspend fun keptReviews(): List<KeptReview> = kept
+
+    override suspend fun reviewKept(
+        messageId: String,
+        known: Boolean,
+    ) {
+        kept = kept.map { if (it.id == messageId) it.copy(due = !known) else it }
+    }
+
     override suspend fun myCorrections(): List<ReceivedCorrection> =
         listOf(
             ReceivedCorrection(

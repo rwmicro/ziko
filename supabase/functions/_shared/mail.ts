@@ -15,11 +15,11 @@ export function inactivityWarning(firstName: string | null): Mail {
   const fr = name ? `Bonjour ${name},` : "Bonjour,";
   const id = name ? `Halo ${name},` : "Halo,";
   return {
-    subject: "Ton compte Kiko sera supprimé dans 30 jours · Akun Kiko-mu akan dihapus dalam 30 hari",
+    subject: "Ton compte Ziko sera supprimé dans 30 jours · Akun Ziko-mu akan dihapus dalam 30 hari",
     text: [
       fr,
       "",
-      "Tu n'as pas ouvert Kiko depuis 2 ans. Pour ne pas garder tes données sans raison, ton compte, " +
+      "Tu n'as pas ouvert Ziko depuis 2 ans. Pour ne pas garder tes données sans raison, ton compte, " +
       "tes discussions, tes photos et tes vocaux seront supprimés dans 30 jours.",
       "",
       "Tu veux le garder ? Ouvre simplement l'app et connecte-toi : rien ne sera supprimé.",
@@ -30,7 +30,7 @@ export function inactivityWarning(firstName: string | null): Mail {
       "",
       id,
       "",
-      "Kamu belum membuka Kiko selama 2 tahun. Agar datamu tidak disimpan tanpa alasan, akun, " +
+      "Kamu belum membuka Ziko selama 2 tahun. Agar datamu tidak disimpan tanpa alasan, akun, " +
       "percakapan, foto, dan pesan suaramu akan dihapus dalam 30 hari.",
       "",
       "Ingin tetap menyimpannya? Cukup buka aplikasinya dan masuk: tidak ada yang akan dihapus.",
@@ -51,7 +51,7 @@ export async function sendMail(to: string, mail: Mail): Promise<void> {
     method: "POST",
     headers: { "api-key": key, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
-      sender: { name: "Kiko", email: Deno.env.get("MAIL_FROM") || CONTACT },
+      sender: { name: "Ziko", email: Deno.env.get("MAIL_FROM") || CONTACT },
       to: [{ email: to }],
       subject: mail.subject,
       textContent: mail.text,

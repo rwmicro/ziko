@@ -25,6 +25,7 @@ import app.kiko.data.AccountSecurityInfo
 import app.kiko.data.BlockedUser
 import app.kiko.data.ContactPolicy
 import app.kiko.data.CorrectionPreference
+import app.kiko.data.HelpService
 import app.kiko.data.MySettings
 import app.kiko.data.ProfileService
 import app.kiko.device.CrashConsent
@@ -69,6 +70,8 @@ import app.kiko.resources.me_correction_title
 import app.kiko.resources.me_delete_account
 import app.kiko.resources.me_export
 import app.kiko.resources.me_export_sent
+import app.kiko.resources.me_help
+import app.kiko.resources.me_help_value
 import app.kiko.resources.me_notifications
 import app.kiko.resources.me_notifications_value
 import app.kiko.resources.me_security
@@ -151,16 +154,18 @@ internal enum class SettingsSection {
     AppIcon,
     Security,
     Account,
+    Help,
 }
 
 /**
- * Écran Réglages complet, organisé par rubriques (Notifications, Langue de l'app, Icône, Sécurité, Compte).
+ * Écran Réglages complet, organisé par rubriques (Notifications, Langue de l'app, Icône, Sécurité, Compte, Aide).
  * Chaque entrée de l'onglet Moi peut ouvrir directement sa rubrique tout en gardant un retour fluide.
  */
 @Composable
 internal fun MeSettingsScreen(
     initialSection: SettingsSection = SettingsSection.Hub,
     alerts: NotificationController,
+    help: HelpService,
     onBack: () -> Unit,
     onEnableAlerts: () -> Unit,
     onSignOut: () -> Unit,
@@ -202,6 +207,7 @@ internal fun MeSettingsScreen(
                         onSignOut = onSignOut,
                         onDeleteAccount = onDeleteAccount,
                     )
+                    SettingsSection.Help -> HelpContent(help)
                 }
             }
         }
@@ -243,6 +249,7 @@ private fun settingsTitle(section: SettingsSection): String = stringResource(
         SettingsSection.AppIcon -> Res.string.me_app_icon
         SettingsSection.Security -> Res.string.me_security
         SettingsSection.Account -> Res.string.me_account
+        SettingsSection.Help -> Res.string.me_help
     },
 )
 
@@ -292,6 +299,13 @@ private fun SettingsHubContent(
             value = stringResource(Res.string.me_account_value),
             modifier = kikoSelectedRow(selected == SettingsSection.Account),
             onClick = { onOpen(SettingsSection.Account) },
+        )
+        KikoMenuRow(
+            stringResource(Res.string.me_help),
+            icon = KikoIcons.Lightbulb,
+            value = stringResource(Res.string.me_help_value),
+            modifier = kikoSelectedRow(selected == SettingsSection.Help),
+            onClick = { onOpen(SettingsSection.Help) },
         )
     }
     Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

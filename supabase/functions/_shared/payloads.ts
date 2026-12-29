@@ -65,6 +65,7 @@ const category: Record<string, string> = {
   call_soon: "CALL_SOON",
   milestone: "MILESTONE",
   streak_risk: "STREAK",
+  reaction: "REACTION",
 };
 
 export function deliveries(row: OutboxRow, now: Date, bundleId: string): Delivery[] {

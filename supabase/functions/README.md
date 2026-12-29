@@ -155,6 +155,14 @@ propriétaire (ML Kit sur Android, Apple Speech sur iPhone). S'il ne sait pas fa
 appel en cours et Ziko Plus pour l'un des deux ; 40 clés par jour et par personne (`transcription_keys_day`).
 Rien de privé à l'autre (carnet, parcours, ville cachée) n'entre dans le vocabulaire envoyé.
 
+## Surveillance (`monitor`)
+
+Toutes les 5 minutes (`ziko-monitor`, pg_cron), la base mesure ce qu'elle voit seule (`measure_probes` : file
+d'attente, envois, plantages, taille) et réveille `monitor`, qui appelle Auth, le stockage, le temps réel, LiveKit,
+DeepL et ziko.help. `record_probe` range la mesure pour la page « État des services » du tableau de bord, ouvre un
+incident en cas de panne et le ferme au retour à la normale. Personne n'est prévenu : pour cela, il faut une
+surveillance extérieure. Sans `LIVEKIT_URL` ou `DEEPL_API_KEY`, la sonde reste « pas encore mesurée ».
+
 ## Données gardées
 
 Le reste de l'app (profil, discussions, signalements, comptes) suit les mêmes règles : voir

@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kiko.Languages
+import app.kiko.LocalAppConfig
 import app.kiko.chats.ChatBackdrop
 import app.kiko.chats.SkyPeriod
 import app.kiko.data.AccountException
@@ -85,7 +86,8 @@ internal fun GreetChat(
     onProfile: (() -> Unit)? = null,
 ) {
     val c = Kiko.colors
-    val ideas = remember(partner.id) { icebreakersFor(partner.commonInterests) }
+    val topics = LocalAppConfig.current.topics
+    val ideas = remember(partner.id, topics) { icebreakersFor(partner.commonInterests, topics) }
     var sent by remember(partner.id) { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }

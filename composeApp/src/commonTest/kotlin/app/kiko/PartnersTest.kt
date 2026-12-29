@@ -118,6 +118,14 @@ class PartnersTest {
     }
 
     @Test
+    fun icebreakersOfTheTeamComeBeforeTheGeneralOnes() {
+        val ideas = icebreakersFor(listOf("Cuisine"), listOf(mapOf("fr" to "Ta chanson ?", "id" to "Lagumu?")))
+        assertEquals("Cuisine", ideas[0].topic)
+        assertEquals("Lagumu?", ideas[1].textIn("id"))
+        assertTrue(ideas.size > 2)
+    }
+
+    @Test
     fun greetingErrorsBecomeReadableSentences() {
         assertEquals(
             Res.string.err_already_greeted.ui(),

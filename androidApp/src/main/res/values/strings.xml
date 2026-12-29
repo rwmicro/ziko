@@ -50,6 +50,10 @@
     <string name="channel_calls_desc">Propositions d\'appel et appels acceptés.</string>
     <string name="channel_live">En direct</string>
     <string name="channel_live_desc">Appel qui approche, série qui va se perdre.</string>
+    <string name="channel_reactions">Réactions</string>
+    <string name="channel_reactions_desc">Quelqu\'un réagit à un de tes messages.</string>
+    <string name="channel_team">L\'équipe Ziko</string>
+    <string name="channel_team_desc">Réponses à tes questions, décisions sur ton compte, annonces et salons.</string>
     <string name="channel_reminders">Rappels</string>
     <string name="channel_reminders_desc">Séries, anniversaires d\'amitié. Un par jour au plus, jamais la nuit.</string>
     <string name="notif_mark_read">Marquer comme lu</string>

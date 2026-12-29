@@ -16,6 +16,8 @@ Ne garde que les prestataires réellement activés.
 | Ta réponse à « Comment s'est passé l'appel ? » | Suivre la qualité des appels. L'autre ne la voit pas. Effacée après 90 jours |
 | L'ancienne version d'un message que tu modifies ou supprimes, et la photo ou le vocal si un signalement est ouvert | Traiter un signalement. Le texte est effacé après 90 jours |
 | Les messages que tu gardes, et tes réactions | Les retrouver. L'autre voit tes réactions, jamais ce que tu gardes |
+| Ce que tu écris à l'équipe (question, problème dans l'app, recours) et sa réponse | Te répondre. La version de l'app et le système partent avec un problème signalé |
+| Une copie de la publication ou du commentaire que quelqu'un signale | Traiter le signalement, même si son auteur l'efface ensuite |
 | La régularité de tes réponses aux premières demandes | Classer les partenaires proposés. Ce niveau n'est montré à personne |
 
 La transcription d'un message vocal se fait entièrement sur le téléphone de la personne qui le lit : le son n'est

@@ -53,13 +53,13 @@ class MainActivity : ComponentActivity() {
             }
         }
         val uri = intent?.data
-        val fromUri = if (uri?.scheme == "ziko" && uri.host == "chat") {
-            uri.lastPathSegment?.takeUnless { it == "home" }
-        } else null
+        val chatLink = uri?.scheme == "ziko" && uri.host == "chat"
+        val fromUri = if (chatLink) uri?.lastPathSegment?.takeUnless { it == "home" } else null
 
         val conversation = intent?.getStringExtra(ExtraConversation) ?: fromUri
-        if (conversation != null || (uri?.scheme == "ziko" && uri.host == "chat")) {
-            val type = intent?.getStringExtra(ExtraType) ?: if (fromUri != null) "uri" else null
+        val tapped = intent?.getStringExtra(ExtraType)
+        if (conversation != null || tapped != null || chatLink) {
+            val type = tapped ?: if (fromUri != null) "uri" else null
             DeepLinks.open(conversation, intent?.getStringExtra(ExtraOutbox), type)
         }
     }

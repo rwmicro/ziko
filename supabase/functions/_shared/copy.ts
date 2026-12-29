@@ -1,5 +1,5 @@
 // Les textes des notifications. Le ton des maquettes : complice, un peu taquin, jamais culpabilisant.
-// Une personne d'abord : « Ayu t'a écrit » passe avant « Kiko te rappelle ».
+// Une personne d'abord : « Ayu t'a écrit » passe avant « Ziko te rappelle ».
 // On ne connaît pas le genre des partenaires : les phrases restent neutres.
 // On n'invente jamais ce que l'autre a dit ou fait.
 // Chaque texte existe en français et en indonésien, choisi par profiles.ui_language (la langue de l'app).
@@ -93,8 +93,8 @@ export const templates: Template[] = [
   {
     id: "streak_watching",
     kind: "streak_risk",
-    title: () => "Kiko ne dit rien…",
-    body: (c) => `Kiko regarde juste votre série de ${plural(c.streak ?? 0, "jour", "jours")} avec ${p(c)}. 👀`,
+    title: () => "Ziko ne dit rien…",
+    body: (c) => `Ziko regarde juste votre série de ${plural(c.streak ?? 0, "jour", "jours")} avec ${p(c)}. 👀`,
   },
 
   // Anniversaire d'amitié (maquette 21).
@@ -117,7 +117,7 @@ export const templates: Template[] = [
     id: "d1_warm_seat",
     kind: "reengage",
     day: 1,
-    title: () => "Kiko t'a gardé une place au chaud",
+    title: () => "Ziko t'a gardé une place au chaud",
     body: (c) =>
       c.online_partners > 0 && hasPartner(c)
         ? `${p(c)} est en ligne. Un petit « halo » ?`
@@ -157,20 +157,20 @@ export const templates: Template[] = [
     kind: "reengage",
     day: 2,
     title: () => "Ça fait deux jours",
-    body: (c) => (hasPartner(c) ? `Pas de pression. ${p(c)} et Kiko sont là quand tu veux.` : "Pas de pression. Kiko est là quand tu veux."),
+    body: (c) => (hasPartner(c) ? `Pas de pression. ${p(c)} et Ziko sont là quand tu veux.` : "Pas de pression. Ziko est là quand tu veux."),
   },
   {
     id: "d3_melted",
     kind: "reengage",
     day: 3,
     title: () => "Votre série a fondu 🫠",
-    body: () => "Pas grave. Une conversation et c'est reparti, Kiko a gardé le compte au chaud.",
+    body: () => "Pas grave. Une conversation et c'est reparti, Ziko a gardé le compte au chaud.",
   },
   {
     id: "d3_sulking",
     kind: "reengage",
     day: 3,
-    title: () => "Kiko boude un peu 💧",
+    title: () => "Ziko boude un peu 💧",
     body: (c) => (hasPartner(c) ? `Trois jours sans nouvelles. Un message à ${p(c)} et tout est oublié.` : "Trois jours sans nouvelles. Ce n'est pas grave, reviens quand tu veux."),
   },
   {
@@ -186,7 +186,7 @@ export const templates: Template[] = [
     day: 7,
     nudgesPartner: true,
     when: hasPartner,
-    title: () => "Kiko a une idée",
+    title: () => "Ziko a une idée",
     body: (c) => `Envoie un vocal de 10 secondes à ${p(c)}. C'est la façon la plus simple de reprendre.`,
   },
   {
@@ -194,7 +194,7 @@ export const templates: Template[] = [
     kind: "reengage",
     day: 14,
     title: () => "On arrête les rappels",
-    body: () => "Ils ne semblent pas marcher. Kiko ne t'écrira plus, mais il sera là quand tu reviens. 💛",
+    body: () => "Ils ne semblent pas marcher. Ziko ne t'écrira plus, mais il sera là quand tu reviens. 💛",
   },
 ];
 
@@ -211,8 +211,8 @@ export const indonesian: Record<string, Text> = {
     body: (c) => `${pId(c)} sudah melakukan bagiannya hari ini. Satu pesan kecil dan apinya tetap menyala.`,
   },
   streak_watching: {
-    title: () => "Kiko diam saja…",
-    body: (c) => `Kiko cuma memperhatikan streak ${c.streak ?? 0} hari kalian dengan ${pId(c)}. 👀`,
+    title: () => "Ziko diam saja…",
+    body: (c) => `Ziko cuma memperhatikan streak ${c.streak ?? 0} hari kalian dengan ${pId(c)}. 👀`,
   },
   anniversary_cake: {
     title: (c) => `${pId(c)}, ${duration(c.months ?? 1, "id")} berteman`,
@@ -223,7 +223,7 @@ export const indonesian: Record<string, Text> = {
     body: () => "Bagaimana kalau kalian saling bercerita apa yang sudah dipelajari sejak awal?",
   },
   d1_warm_seat: {
-    title: () => "Kiko menyimpan tempat hangat untukmu",
+    title: () => "Ziko menyimpan tempat hangat untukmu",
     body: (c) =>
       c.online_partners > 0 && hasPartner(c)
         ? `${pId(c)} sedang online. Kirim “halo”?`
@@ -245,14 +245,14 @@ export const indonesian: Record<string, Text> = {
   },
   d2_no_pressure: {
     title: () => "Sudah dua hari",
-    body: (c) => (hasPartner(c) ? `Santai saja. ${pId(c)} dan Kiko ada di sini kapan pun kamu mau.` : "Santai saja. Kiko ada di sini kapan pun kamu mau."),
+    body: (c) => (hasPartner(c) ? `Santai saja. ${pId(c)} dan Ziko ada di sini kapan pun kamu mau.` : "Santai saja. Ziko ada di sini kapan pun kamu mau."),
   },
   d3_melted: {
     title: () => "Streak kalian meleleh 🫠",
-    body: () => "Tidak apa-apa. Satu obrolan dan semuanya mulai lagi, Kiko menyimpan hitungannya.",
+    body: () => "Tidak apa-apa. Satu obrolan dan semuanya mulai lagi, Ziko menyimpan hitungannya.",
   },
   d3_sulking: {
-    title: () => "Kiko sedikit cemberut 💧",
+    title: () => "Ziko sedikit cemberut 💧",
     body: (c) => (hasPartner(c) ? `Tiga hari tanpa kabar. Satu pesan ke ${pId(c)} dan semuanya terlupakan.` : "Tiga hari tanpa kabar. Tidak apa-apa, kembalilah kapan pun kamu mau."),
   },
   d7_week: {
@@ -260,12 +260,12 @@ export const indonesian: Record<string, Text> = {
     body: () => "Partner-partnermu masih mengobrol. Dua menit cukup untuk melanjutkan.",
   },
   d7_voice: {
-    title: () => "Kiko punya ide",
+    title: () => "Ziko punya ide",
     body: (c) => `Kirim pesan suara 10 detik ke ${pId(c)}. Itu cara paling mudah untuk mulai lagi.`,
   },
   d14_goodbye: {
     title: () => "Kami berhenti mengirim pengingat",
-    body: () => "Sepertinya pengingat tidak membantu. Kiko tidak akan menulis lagi, tapi Kiko tetap ada saat kamu kembali. 💛",
+    body: () => "Sepertinya pengingat tidak membantu. Ziko tidak akan menulis lagi, tapi Ziko tetap ada saat kamu kembali. 💛",
   },
 };
 
@@ -342,6 +342,24 @@ export interface Rendered {
   body: string;
 }
 
+/** La décision, sans détail : une notification se lit sur l'écran verrouillé. */
+function sanctionTitle(kind: unknown, lang: Lang = "fr"): string {
+  const fr: Record<string, string> = {
+    warning: "Un avertissement de l'équipe Ziko",
+    hide: "Un de tes contenus a été masqué",
+    suspension: "Ton compte est suspendu",
+    ban: "Ton compte est fermé",
+  };
+  const id: Record<string, string> = {
+    warning: "Peringatan dari tim Ziko",
+    hide: "Salah satu kontenmu disembunyikan",
+    suspension: "Akunmu ditangguhkan",
+    ban: "Akunmu ditutup",
+  };
+  const texts = lang === "id" ? id : fr;
+  return texts[String(kind)] ?? (lang === "id" ? "Keputusan tentang akunmu" : "Une décision sur ton compte");
+}
+
 // deno-lint-ignore no-explicit-any
 type Payload = Record<string, any>;
 
@@ -384,6 +402,14 @@ export function render(kind: string, payload: Payload, tz: string, now: Date, la
         title: `Salon dans 10 min : ${payload.title ?? ""}`,
         body: `Avec ${payload.host_name ?? who}, à ${payload.at ? formatTime(payload.at, tz) : "l'heure prévue"} chez toi`,
       };
+    case "reaction":
+      return { title: `${who} a réagi ${payload.emoji ?? ""} à ton message`, body: payload.preview ?? "" };
+    case "sanction":
+      return { title: sanctionTitle(payload.sanction), body: "Ouvre l'app pour lire pourquoi, et contester si tu n'es pas d'accord." };
+    case "sanction_lifted":
+      return { title: "Une décision a été annulée", body: "La sanction sur ton compte est levée. Merci de ta patience." };
+    case "support_reply":
+      return { title: "L'équipe Ziko t'a répondu", body: "Ouvre l'app pour lire la réponse." };
     default:
       return null;
   }
@@ -423,6 +449,14 @@ function renderId(kind: string, payload: Payload, tz: string, now: Date): Render
         title: `Ruang dalam 10 menit: ${payload.title ?? ""}`,
         body: `Bersama ${payload.host_name ?? who}, pukul ${payload.at ? formatTime(payload.at, tz) : "yang dijadwalkan"} di tempatmu`,
       };
+    case "reaction":
+      return { title: `${who} bereaksi ${payload.emoji ?? ""} pada pesanmu`, body: payload.preview ?? "" };
+    case "sanction":
+      return { title: sanctionTitle(payload.sanction, "id"), body: "Buka aplikasi untuk membaca alasannya, dan ajukan keberatan jika tidak setuju." };
+    case "sanction_lifted":
+      return { title: "Sebuah keputusan dibatalkan", body: "Sanksi pada akunmu sudah dicabut. Terima kasih atas kesabaranmu." };
+    case "support_reply":
+      return { title: "Tim Ziko membalas pesanmu", body: "Buka aplikasi untuk membaca balasannya." };
     default:
       return null;
   }

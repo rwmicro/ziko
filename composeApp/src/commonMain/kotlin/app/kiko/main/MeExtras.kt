@@ -49,6 +49,8 @@ import app.kiko.resources.me_account
 import app.kiko.resources.me_account_value
 import app.kiko.resources.me_app_icon
 import app.kiko.resources.me_app_language
+import app.kiko.resources.me_help
+import app.kiko.resources.me_help_value
 import app.kiko.resources.me_notifications
 import app.kiko.resources.me_notifications_value
 import app.kiko.resources.me_path_eta_hours
@@ -275,6 +277,12 @@ internal fun MeProfileRows(
             icon = KikoIcons.Me,
             value = stringResource(Res.string.me_account_value),
             onClick = { onSettings(SettingsSection.Account) },
+        )
+        KikoMenuRow(
+            stringResource(Res.string.me_help),
+            icon = KikoIcons.Lightbulb,
+            value = stringResource(Res.string.me_help_value),
+            onClick = { onSettings(SettingsSection.Help) },
         )
     }
 }

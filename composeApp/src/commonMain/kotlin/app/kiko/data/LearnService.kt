@@ -222,6 +222,17 @@ data class ReceivedCorrection(
     val language: String,
 )
 
+/** Un message gardé, à réviser comme un mot. [language] : celle dans laquelle il est écrit. */
+@Serializable
+data class KeptReview(
+    val id: String,
+    @SerialName("body") val text: String,
+    val author: String,
+    val mine: Boolean = false,
+    val language: String = "",
+    val due: Boolean = false,
+)
+
 /** Ce qui change dans une proposition d'amélioration (maquette 27). */
 enum class NoteChange(
     val wire: String,
@@ -316,6 +327,14 @@ interface LearnService {
 
     /** Ce que les autres m'ont corrigé, le plus récent d'abord (my_corrections). */
     suspend fun myCorrections(): List<ReceivedCorrection>
+
+    /** Mes messages gardés, ceux à revoir d'abord. */
+    suspend fun keptReviews(): List<KeptReview>
+
+    suspend fun reviewKept(
+        messageId: String,
+        known: Boolean,
+    )
 }
 
 /** Les blocs d'une note, depuis le JSON de la base. Un bloc inconnu est ignoré. */
@@ -703,6 +722,23 @@ class SupabaseLearnService(
                 .rpc("my_corrections")
                 .decodeList<CorrectionRow>()
                 .map { ReceivedCorrection(it.id, it.original, it.corrected, it.note, it.author, it.language) }
+        }
+
+    override suspend fun keptReviews(): List<KeptReview> =
+        guard { client.postgrest.rpc("my_kept_reviews").decodeList<KeptReview>() }
+
+    override suspend fun reviewKept(
+        messageId: String,
+        known: Boolean,
+    ): Unit =
+        guard {
+            client.postgrest.rpc(
+                "review_kept_message",
+                buildJsonObject {
+                    put("p_message", messageId)
+                    put("p_known", known)
+                },
+            )
         }
 
     @Suppress("TooGenericExceptionCaught") // toute erreur serveur devient un message lisible

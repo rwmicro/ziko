@@ -54,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kiko.Languages
+import app.kiko.LocalAppConfig
 import app.kiko.chats.MediaFile
 import app.kiko.data.FeedService
 import app.kiko.data.NewPost
@@ -476,12 +477,14 @@ internal fun NewPostScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            AttachPill(
-                                icon = KikoIcons.Photo,
-                                label = stringResource(Res.string.post_kind_photo),
-                                active = photo != null,
-                                onClick = { pickPhoto.launch() },
-                            )
+                            if (LocalAppConfig.current.switches.photos) {
+                                AttachPill(
+                                    icon = KikoIcons.Photo,
+                                    label = stringResource(Res.string.post_kind_photo),
+                                    active = photo != null,
+                                    onClick = { pickPhoto.launch() },
+                                )
+                            }
                             AttachPill(
                                 icon = KikoIcons.Mic,
                                 label = stringResource(Res.string.post_kind_voice),
