@@ -101,6 +101,9 @@ WHERE conversation_id = :conversation AND state = 0 AND id NOT IN (
     ORDER BY created_at DESC LIMIT :keep
 );
 
+deleteMessage:
+DELETE FROM message WHERE id = ?;
+
 deleteMessagesIn:
 DELETE FROM message WHERE conversation_id = ?;
 

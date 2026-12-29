@@ -136,6 +136,7 @@ import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoCheckRow
 import app.kiko.ui.components.KikoChip
 import app.kiko.ui.components.KikoLevelPicker
+import app.kiko.ui.components.KikoFormPage
 import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoMascotNote
@@ -154,7 +155,6 @@ import app.kiko.ui.components.KikoTag
 import app.kiko.ui.components.KikoTagStyle
 import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.components.KikoTip
-import app.kiko.ui.components.kikoFormFrame
 import app.kiko.ui.theme.Kiko
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
@@ -405,54 +405,48 @@ private fun StepScaffold(
     notice: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .kikoFormFrame()
-            .padding(horizontal = 20.dp, vertical = 12.dp),
+    KikoFormPage(
+        header = {
+            KikoStepHeader(
+                current = state.step.number,
+                total = OnboardingStep.COUNTED_STEPS,
+                onBack = onBack,
+                label = headerLabel,
+            )
+        },
+        footer = {
+            if (problem != null) {
+                Text(
+                    problem,
+                    style = Kiko.type.captionStrong,
+                    color = Kiko.colors.error,
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
+            } else if (notice != null) {
+                Text(
+                    notice,
+                    style = Kiko.type.captionStrong,
+                    color = Kiko.colors.ok,
+                    modifier = Modifier.padding(bottom = 10.dp),
+                )
+            }
+            KikoButton(
+                if (busy) stringResource(Res.string.common_one_moment) else primaryLabel,
+                onClick = onPrimary,
+                enabled = state.canContinue(today) && !busy,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (secondaryLabel != null) {
+                KikoLinkButton(
+                    secondaryLabel,
+                    { if (!busy) onSecondary() },
+                    Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
+                )
+            }
+        },
     ) {
-        KikoStepHeader(
-            current = state.step.number,
-            total = OnboardingStep.COUNTED_STEPS,
-            onBack = onBack,
-            label = headerLabel,
-        )
-        Column(
-            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 20.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            KikoScreenTitle(title, subtitle = subtitle)
-            content()
-        }
-        if (problem != null) {
-            Text(
-                problem,
-                style = Kiko.type.captionStrong,
-                color = Kiko.colors.error,
-                modifier = Modifier.padding(bottom = 10.dp),
-            )
-        } else if (notice != null) {
-            Text(
-                notice,
-                style = Kiko.type.captionStrong,
-                color = Kiko.colors.ok,
-                modifier = Modifier.padding(bottom = 10.dp),
-            )
-        }
-        KikoButton(
-            if (busy) stringResource(Res.string.common_one_moment) else primaryLabel,
-            onClick = onPrimary,
-            enabled = state.canContinue(today) && !busy,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (secondaryLabel != null) {
-            KikoLinkButton(
-                secondaryLabel,
-                { if (!busy) onSecondary() },
-                Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
-            )
-        }
+        KikoScreenTitle(title, subtitle = subtitle)
+        content()
     }
 }
 

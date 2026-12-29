@@ -1285,9 +1285,7 @@
     <string name="search_messages_none">Tidak ada pesan dengan kata-kata ini.</string>
     <string name="search_message_too_old">Pesan ini terlalu lama untuk ditampilkan di sini.</string>
     <string name="msg_edited">%1$s · diedit</string>
-    <string name="msg_mine_title">Pesanmu</string>
     <string name="msg_edit">Edit</string>
-    <string name="msg_edit_detail">Selama satu jam setelah dikirim</string>
     <string name="msg_edit_save">Simpan</string>
     <string name="err_edit_too_late">Sudah terlambat untuk mengedit pesan ini.</string>
     <string name="err_edit_too_many">Kamu sudah beberapa kali mengedit pesan ini.</string>
@@ -1303,4 +1301,29 @@
     <string name="gate_signups_title">Pendaftaran dijeda</string>
     <string name="gate_signups_text">Kami akan segera menyambut anggota baru. Kalau sudah punya akun, kamu bisa masuk.</string>
     <string name="settings_version">Ziko, versi %1$s</string>
+
+    <!-- Menu d'un message -->
+    <string name="filter_kept">Disimpan</string>
+    <string name="msg_deleted">Pesan dihapus</string>
+    <string name="msg_menu_open">Buka menu pesan</string>
+    <string name="msg_menu_close">Tutup menu</string>
+    <string name="msg_menu_learn">Untuk belajar</string>
+    <string name="msg_reply">Balas</string>
+    <string name="msg_reply_to">Balasan untuk %1$s</string>
+    <string name="msg_reply_cancel">Batal membalas pesan ini</string>
+    <string name="msg_reply_unknown">Pesan yang lebih lama</string>
+    <string name="msg_copy">Salin</string>
+    <string name="msg_keep">Simpan</string>
+    <string name="msg_unkeep">Batal simpan</string>
+    <string name="msg_kept">Pesan disimpan.</string>
+    <string name="msg_kept_words">Kata-katanya ke buku</string>
+    <string name="msg_delete">Hapus</string>
+    <string name="msg_delete_confirm">Hapus untuk kalian berdua?</string>
+    <string name="msg_words">Pahami sebuah kata</string>
+    <string name="msg_reaction_mine">Reaksimu</string>
+    <string name="msg_correct_here">Perbaiki langsung kalimatnya, lalu kirim.</string>
+    <string name="msg_correct_more">Jelaskan</string>
+    <string name="kept_empty_title">Belum ada pesan yang disimpan</string>
+    <string name="kept_empty_message">Tekan lama sebuah pesan, lalu pilih « Simpan » untuk menemukannya di sini.</string>
+    <string name="err_message_action">Ini tidak bisa lagi dilakukan pada pesan ini.</string>
 </resources>

@@ -6,15 +6,20 @@
 
 package app.kiko.chats
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import app.kiko.data.ChatMessage
 import app.kiko.data.Conversation
 import app.kiko.data.MessageKind
@@ -38,15 +43,12 @@ import app.kiko.resources.chat_thanks_sent
 import app.kiko.resources.chat_you_corrected
 import app.kiko.resources.common_loading
 import app.kiko.resources.common_sending
-import app.kiko.resources.msg_edit
 import app.kiko.resources.msg_edited
 import app.kiko.resources.msg_failed
+import app.kiko.resources.msg_menu_open
 import app.kiko.resources.msg_queued
-import app.kiko.resources.msg_sheet_title
 import app.kiko.resources.msg_tap_retry
 import app.kiko.resources.photo_unreadable
-import app.kiko.resources.registers_action
-import app.kiko.resources.repeat_action
 import app.kiko.resources.you
 import app.kiko.ui.components.KikoCallCard
 import app.kiko.ui.components.KikoCorrectionCard
@@ -75,7 +77,7 @@ internal fun MessageItem(
     readUpTo: Instant?,
     playing: Boolean,
     onPlay: () -> Unit,
-    onLongPress: () -> Unit,
+    menu: MessageMenuState,
     translation: MessageTranslation?,
     /** Mon message traduit avant l'envoi : ce que j'avais écrit. */
     translatedFrom: String?,
@@ -83,10 +85,14 @@ internal fun MessageItem(
     onCallNow: (() -> Unit)? = null,
     onThreeRegisters: ((phrase: String, correction: String?, anchorId: String) -> Unit)? = null,
     modifier: Modifier = Modifier,
-    canEdit: Boolean = false,
     voice: VoiceTools? = null,
-) = Box(modifier) {
+    /** Le message auquel celui-ci répond. */
+    quote: Quote? = null,
+    /** Glisser vers la droite pour répondre ; null : pas possible ici. */
+    onReply: (() -> Unit)? = null,
+) = Column(modifier.swipeToReply(onReply)) {
     val mine = m.senderId == store.myId
+    val anchor = remember { MenuAnchor() }
     val time = when {
         m.failed -> stringResource(Res.string.msg_failed)
         m.pending -> stringResource(if (store.offline) Res.string.msg_queued else Res.string.common_sending)
@@ -94,8 +100,21 @@ internal fun MessageItem(
         else -> clockTime(m.createdAt, zone)
     }
     val read = mine && !m.pending && readUpTo != null && m.createdAt <= readUpTo
-    val retry = if (m.failed) Modifier.clickable(role = Role.Button) { store.retry(m) } else Modifier
+    if (m.deleted) {
+        DeletedBubble(mine, time)
+        return@Column
+    }
 
+    // Un seul appui long pour tous les messages ; un double toucher traduit, un toucher renvoie.
+    val press = Modifier.menuAnchor(menu, anchor, m.id).combinedClickable(
+        interactionSource = remember { MutableInteractionSource() },
+        indication = null,
+        onLongClickLabel = stringResource(Res.string.msg_menu_open),
+        onLongClick = { menu.open(m, anchor) },
+        onDoubleClick = onToggleTranslation.takeUnless { m.failed },
+        onClick = { if (m.failed) store.retry(m) },
+    )
+    if (quote != null && m.kind != MessageKind.Text) QuoteAbove(quote, mine)
     when (m.kind) {
         MessageKind.Photo -> {
             val path = m.mediaPath.orEmpty()
@@ -113,11 +132,8 @@ internal fun MessageItem(
                     decoded.failed -> stringResource(Res.string.photo_unreadable)
                     else -> stringResource(Res.string.common_loading)
                 },
-                onClick = when {
-                    m.failed -> ({ store.retry(m) })
-                    failed -> ({ store.loadMedia(path) })
-                    else -> null
-                },
+                onClick = if (failed && !m.failed) ({ store.loadMedia(path) }) else null,
+                modifier = press,
             )
         }
         MessageKind.Voice -> Column {
@@ -129,23 +145,14 @@ internal fun MessageItem(
                 time = time,
                 read = read,
                 speed = if (voice?.slow == true) SLOW_SPEED else 1f,
-                // Appui long sur un vocal de l'autre : écouter et répéter.
-                modifier = if (!mine && !m.failed && m.mediaPath != null) {
-                    Modifier.combinedClickable(
-                        onLongClickLabel = stringResource(Res.string.repeat_action),
-                        onLongClick = onLongPress,
-                        onClick = {},
-                    )
-                } else {
-                    retry
-                },
+                modifier = press,
             )
             if (!mine && m.mediaPath != null && voice != null) VoiceToolsRow(voice)
         }
         MessageKind.Correction -> {
             val fix = m.correction()
             if (fix == null) {
-                TextBubble(m, mine, time, read, null, retry)
+                TextBubble(m, mine, time, read, null, press)
             } else {
                 val thanked = m.id in store.thanked
                 KikoCorrectionCard(
@@ -171,7 +178,7 @@ internal fun MessageItem(
                     } else {
                         null
                     },
-                    modifier = retry,
+                    modifier = press,
                 )
             }
         }
@@ -179,7 +186,7 @@ internal fun MessageItem(
             val call = m.call()
             val at = call?.time
             if (call == null || at == null) {
-                TextBubble(m, mine, time, read, null, retry)
+                TextBubble(m, mine, time, read, null, press)
             } else {
                 val acceptance = store.acceptance(m)
                 val slotText = stringResource(
@@ -204,7 +211,7 @@ internal fun MessageItem(
                             ) else null,
                             onAction = { onCallNow?.invoke() },
                             confirmed = true,
-                            modifier = retry,
+                            modifier = press,
                         )
                     }
                     else -> KikoCallCard(
@@ -227,43 +234,24 @@ internal fun MessageItem(
                         ) else null,
                         onAction = { store.acceptCall(m) },
                         confirmed = acceptance != null,
-                        modifier = retry,
+                        modifier = press,
                     )
                 }
             }
         }
-        MessageKind.Text -> Column {
-            TextBubble(
-                m, mine, time, read, translation,
-                if (m.failed) {
-                    retry
-                } else if (!mine) {
-                    // Appui long : comprendre un mot, traduire, corriger.
-                    Modifier.combinedClickable(
-                        onLongClickLabel = stringResource(Res.string.msg_sheet_title),
-                        onLongClick = onLongPress,
-                        onDoubleClick = onToggleTranslation,
-                        onClick = {},
-                    )
-                } else if (canEdit || onThreeRegisters != null) {
-                    // Appui long sur mon message : le modifier, voir les trois registres.
-                    Modifier.combinedClickable(
-                        onLongClickLabel = stringResource(
-                            if (canEdit) Res.string.msg_edit else Res.string.registers_action,
-                        ),
-                        onLongClick = onLongPress,
-                        onDoubleClick = onToggleTranslation,
-                        onClick = {},
-                    )
-                } else if (onToggleTranslation != null) {
-                    Modifier.combinedClickable(onDoubleClick = onToggleTranslation, onClick = {})
-                } else {
-                    Modifier
-                },
-                translated = translatedFrom != null,
-            )
-        }
+        MessageKind.Text ->
+            TextBubble(m, mine, time, read, translation, press, translated = translatedFrom != null, quote = quote)
     }
+    ReactionsPill(m.reactions.values, mine) { menu.open(m, anchor) }
+}
+
+/** Au-dessus d'un vocal : le message auquel il répond. */
+@Composable
+private fun QuoteAbove(quote: Quote, mine: Boolean) = Box(
+    Modifier.fillMaxWidth().padding(bottom = 3.dp),
+    contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart,
+) {
+    QuoteView(quote, outgoing = false, Modifier.widthIn(max = 230.dp))
 }
 
 @Composable
@@ -275,6 +263,7 @@ internal fun TextBubble(
     translation: MessageTranslation?,
     modifier: Modifier,
     translated: Boolean = false,
+    quote: Quote? = null,
 ) {
     KikoMessageBubble(
         text = m.body,
@@ -282,6 +271,7 @@ internal fun TextBubble(
         time = time,
         read = read,
         modifier = modifier,
+        above = quote?.let { { QuoteView(it, outgoing = mine) } },
         below = if (translation == null && !translated) {
             null
         } else {
@@ -300,6 +290,7 @@ internal fun PhotoGroupItem(
     messages: List<ChatMessage>,
     zone: TimeZone,
     readUpTo: Instant?,
+    menu: MessageMenuState,
 ) {
     val last = messages.lastOrNull() ?: return
     val mine = last.senderId == store.myId
@@ -310,30 +301,43 @@ internal fun PhotoGroupItem(
         else -> clockTime(last.createdAt, zone)
     }
     val read = mine && !last.pending && readUpTo != null && last.createdAt <= readUpTo
-    val tiles = messages.map { m ->
-        val path = m.mediaPath.orEmpty()
-        val bytes = store.media[path]
-        LaunchedEffect(path) { if (path.isNotEmpty()) store.loadMedia(path) }
-        val decoded = rememberDecodedBitmapState(bytes)
-        val failed = path in store.mediaErrors
-        val status = when {
-            failed -> stringResource(Res.string.msg_tap_retry)
-            decoded.failed -> stringResource(Res.string.photo_unreadable)
-            else -> stringResource(Res.string.common_loading)
+    val tiles = messages.map { photoTile(store, it, menu) }
+    Column {
+        KikoPhotoGridBubble(tiles = tiles.map { it.first }, outgoing = mine, time = time, read = read)
+        ReactionsPill(messages.flatMap { it.reactions.values }, mine) {
+            val i = messages.indexOfFirst { it.reactions.isNotEmpty() }
+            if (i >= 0) menu.open(messages[i], tiles[i].second)
         }
-        val onClick: (() -> Unit)? = when {
-            m.failed -> ({ store.retry(m) })
-            failed -> ({ store.loadMedia(path) })
-            else -> null
-        }
-        KikoPhotoTile(image = decoded.image, status = status, onClick = onClick)
     }
-    KikoPhotoGridBubble(
-        tiles = tiles,
-        outgoing = mine,
-        time = time,
-        read = read,
+}
+
+/** Une photo de la mosaïque, et sa place pour ouvrir son menu. */
+@Composable
+private fun photoTile(store: ChatStore, m: ChatMessage, menu: MessageMenuState): Pair<KikoPhotoTile, MenuAnchor> {
+    val path = m.mediaPath.orEmpty()
+    val bytes = store.media[path]
+    LaunchedEffect(path) { if (path.isNotEmpty()) store.loadMedia(path) }
+    val decoded = rememberDecodedBitmapState(bytes)
+    val failed = path in store.mediaErrors
+    val status = when {
+        failed -> stringResource(Res.string.msg_tap_retry)
+        decoded.failed -> stringResource(Res.string.photo_unreadable)
+        else -> stringResource(Res.string.common_loading)
+    }
+    val onClick: (() -> Unit)? = when {
+        m.failed -> ({ store.retry(m) })
+        failed -> ({ store.loadMedia(path) })
+        else -> null
+    }
+    // Chaque photo a son menu : on répond à une photo, on n'en supprime qu'une.
+    val anchor = remember(m.id) { MenuAnchor() }
+    val press = Modifier.menuAnchor(menu, anchor, m.id).combinedClickable(
+        role = Role.Button,
+        onLongClickLabel = stringResource(Res.string.msg_menu_open),
+        onLongClick = { menu.open(m, anchor) },
+        onClick = { onClick?.invoke() },
     )
+    return KikoPhotoTile(image = decoded.image, status = status, modifier = press) to anchor
 }
 
 private const val SLOW_SPEED = 0.75f

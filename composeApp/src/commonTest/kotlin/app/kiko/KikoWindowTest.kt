@@ -21,6 +21,9 @@ class KikoWindowTest {
         assertTrue(phone.hasRail)
         assertFalse(phone.isTablet)
         assertFalse(phone.isLandscapeTablet)
+        // Couché, le formulaire défile en entier ; debout, son bouton reste en bas.
+        assertTrue(phone.isShort)
+        assertFalse(KikoWindow(412.dp, 640.dp).isShort)
     }
 
     @Test

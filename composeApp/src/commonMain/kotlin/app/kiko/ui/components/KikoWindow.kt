@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.sizeIn
@@ -25,6 +26,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -54,12 +57,16 @@ data class KikoWindow(val width: Dp, val height: Dp) {
     /** Tablette couchée : assez large pour poser deux blocs côte à côte. */
     val isLandscapeTablet: Boolean get() = isTablet && width >= ExpandedWidth && width > height
 
+    /** Téléphone couché : un titre et un bouton fixes ne laisseraient presque rien au formulaire. */
+    val isShort: Boolean get() = height < ShortHeight
+
     /** Une bulle de message s'élargit avec la place, sans devenir une ligne trop longue à lire. */
     val bubbleMax: Dp get() = if (isLandscapeTablet) 420.dp else 290.dp
 }
 
 private val MediumWidth = 600.dp
 private val ExpandedWidth = 840.dp
+private val ShortHeight = 480.dp
 
 /** La fenêtre de l'app ; sans [ProvideKikoWindow] (aperçus), celle d'un téléphone. */
 val LocalKikoWindow = compositionLocalOf { KikoWindow(width = 412.dp, height = 900.dp) }
@@ -98,6 +105,32 @@ fun Modifier.kikoFormFrame(): Modifier =
     } else {
         kikoCentered(480.dp)
     }
+
+/**
+ * Un écran à étapes : [header] en haut, [content] qui défile, [footer] (erreur, boutons) en bas.
+ * Sur un téléphone couché, tout défile ensemble : les champs gardent la place, même clavier ouvert.
+ */
+@Composable
+fun KikoFormPage(
+    header: @Composable () -> Unit,
+    footer: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val short = LocalKikoWindow.current.isShort
+    val scroll = rememberScrollState()
+    val page = Modifier.fillMaxSize().safeDrawingPadding().kikoFormFrame()
+    Column(
+        (if (short) page.verticalScroll(scroll) else page).padding(horizontal = 20.dp, vertical = 12.dp),
+    ) {
+        header()
+        Column(
+            (if (short) Modifier else Modifier.weight(1f).verticalScroll(scroll)).padding(top = 20.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            content = content,
+        )
+        footer()
+    }
+}
 
 /**
  * Une liste et ce qu'on y ouvre. Côte à côte quand il y a la place ; sinon l'un remplace l'autre.

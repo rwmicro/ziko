@@ -131,6 +131,16 @@ abstract class ChatCacheContract {
     }
 
     @Test
+    fun aRemovedMessageTakesItsFileAlong() = runTest {
+        val cache = newCache().apply { open("moi") }
+        cache.enqueue(msg("a"), MediaFile(byteArrayOf(1), "image/jpeg", "jpg"))
+        cache.enqueue(msg("b"))
+        cache.remove("a")
+        assertEquals(listOf("b"), cache.messages("ayu").map { it.id })
+        assertNull(cache.queuedMedia("a"))
+    }
+
+    @Test
     fun clearForgetsEverything() = runTest {
         val cache = newCache().apply { open("moi") }
         cache.saveConversations(listOf(conv("ayu")))

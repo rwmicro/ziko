@@ -8,6 +8,7 @@ package app.kiko.chats
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -43,6 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import app.kiko.calls.Calls
 import app.kiko.calls.rememberMicrophoneAccess
@@ -97,11 +100,14 @@ import app.kiko.resources.common_refuse
 import app.kiko.resources.common_report
 import app.kiko.resources.mic_denied_call
 import app.kiko.resources.mic_denied_voice
+import app.kiko.resources.msg_reply
+import app.kiko.resources.msg_reply_unknown
 import app.kiko.resources.photo_invalid
 import app.kiko.resources.post_translate_failed
 import app.kiko.resources.repeat_title
 import app.kiko.resources.time_at
 import app.kiko.resources.voice_too_short
+import app.kiko.resources.you
 import app.kiko.ui.components.KikoBackHandler
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonStyle
@@ -256,6 +262,33 @@ private fun BoxScope.OpenChat(
 private const val MAX_DRAFT = 4000
 private const val SLOW_SPEED = 0.75f
 private const val MAX_EXAMPLE = 500
+private const val KEPT_NOTE_MS = 6_000L
+
+/** La clé d'une traduction affichée : un message modifié en demande une nouvelle. */
+private val ChatMessage.textKey get() = if (edited) "$id:${body.hashCode()}" else id
+
+/** Le message que [m] cite, s'il répond à un autre (une correction ou un appel accepté le montrent déjà). */
+@Composable
+private fun quoteOf(
+    m: ChatMessage,
+    store: ChatStore,
+    partnerName: String,
+    now: Instant,
+    zone: TimeZone,
+    onOpen: (String) -> Unit,
+): Quote? {
+    val id = m.replyToId?.takeIf { m.kind == MessageKind.Text || m.kind == MessageKind.Voice } ?: return null
+    val cited = store.message(id)
+    return if (cited == null) {
+        Quote(stringResource(Res.string.msg_reply), stringResource(Res.string.msg_reply_unknown), onClick = null)
+    } else {
+        Quote(
+            author = if (cited.senderId == store.myId) stringResource(Res.string.you) else partnerName,
+            text = cited.snippet(now, zone).text(),
+            onClick = { onOpen(id) },
+        )
+    }
+}
 
 /** Une conversation : demande à accepter, demande en attente, ou chat ouvert. */
 @Composable
@@ -284,6 +317,21 @@ private fun ChatScreen(
     var confirmBlock by remember(conv.id) { mutableStateOf(false) }
     var sheet by remember(conv.id) { mutableStateOf<ChatSheet?>(null) }
     var localError by remember(conv.id) { mutableStateOf<StringResource?>(null) }
+    val menu = rememberMessageMenu()
+
+    @Suppress("DEPRECATION") // LocalClipboard demande un ClipEntry propre à chaque plateforme.
+    val clipboard = LocalClipboardManager.current
+    // Le message auquel je réponds, celui que je corrige dans sa bulle, celui que je viens de garder.
+    var replyingTo by remember(conv.id) { mutableStateOf<ChatMessage?>(null) }
+    var correcting by remember(conv.id) { mutableStateOf<ChatMessage?>(null) }
+    var correction by remember(conv.id) { mutableStateOf(correctionDraft("")) }
+    var justKept by remember(conv.id) { mutableStateOf<ChatMessage?>(null) }
+    fun startCorrecting(m: ChatMessage) {
+        sheet = null
+        replyingTo = null
+        correction = correctionDraft(m.body)
+        correcting = m
+    }
     val listState = rememberLazyListState()
     val groupedByDay = remember(store.messages, zone) {
         groupByDay(store.messages, zone).map { (day, msgs) -> day to groupChatItems(msgs) }
@@ -384,7 +432,10 @@ private fun ChatScreen(
             val length = Clock.System.now() - since
             when {
                 clip == null || length < 700.milliseconds -> localError = Res.string.voice_too_short
-                else -> store.sendVoice(clip, length.inWholeMilliseconds)
+                else -> {
+                    store.sendVoice(clip, length.inWholeMilliseconds, replyTo = replyingTo?.id)
+                    replyingTo = null
+                }
             }
         }
     }
@@ -433,6 +484,17 @@ private fun ChatScreen(
         snapshotFlow { listState.layoutInfo.viewportSize to listState.canScrollForward }.collect { (shown, more) ->
             if (shown == size) atEnd = !more else if (atEnd && more) listState.scrollToItem(lastItem)
             size = shown
+        }
+    }
+
+    // La bulle qu'on corrige grandit avec la phrase : elle reste entière au-dessus de la barre.
+    LaunchedEffect(correcting?.id) {
+        val id = correcting?.id ?: return@LaunchedEffect
+        fun bubble() = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == id }
+        // Seulement quand une taille change : on peut remonter relire la conversation.
+        snapshotFlow { bubble()?.size to listState.layoutInfo.viewportSize }.collect {
+            val hidden = bubble()?.let { it.offset + it.size - listState.layoutInfo.viewportEndOffset } ?: 0
+            if (hidden > 0) listState.scrollBy(hidden.toFloat())
         }
     }
 
@@ -504,12 +566,12 @@ private fun ChatScreen(
                                     messages = item.messages,
                                     zone = zone,
                                     readUpTo = readUpTo,
+                                    menu = menu,
                                 )
                                 is ChatFeedItem.Single -> {
                                     val m = item.message
                                     // Modifié : l'ancien texte d'origine et l'ancienne traduction ne valent plus.
-                                    val textKey = if (m.edited) "${m.id}:${m.body.hashCode()}" else m.id
-                                    val canEdit = accepted && m.canStillEdit(store.myId, now)
+                                    val textKey = m.textKey
                                     val translatedFrom = if (m.kind == MessageKind.Text && !m.edited) {
                                         m.originalText ?: originals.getOrPut(m.id) { TranslatedOriginals.get(m.id) }
                                     } else {
@@ -518,6 +580,12 @@ private fun ChatScreen(
                                     // Mon message traduit : le double toucher montre ce que j'avais écrit.
                                     // Le sien : mention « Traduit », double toucher traduit comme d'habitude.
                                     val original = translatedFrom?.takeIf { m.senderId == store.myId }
+                                    if (m.id == correcting?.id) {
+                                        CorrectingBubble(correction) {
+                                            if (it.text.length <= MAX_DRAFT) correction = it
+                                        }
+                                        return@items
+                                    }
                                     MessageItem(
                                         modifier = if (m.id == store.focusId) {
                                             Modifier.background(
@@ -543,24 +611,20 @@ private fun ChatScreen(
                                                 play(m)
                                             }
                                         },
-                                        onLongPress = {
-                                            when {
-                                                m.kind == MessageKind.Voice -> {
-                                                    player.stop()
-                                                    playing = null
-                                                    m.mediaPath?.let(store::loadMedia)
-                                                    sheet = ChatSheet.Repeat(m)
-                                                }
-                                                canEdit -> sheet = ChatSheet.Mine(m)
-                                                m.senderId == store.myId && m.kind == MessageKind.Text && threeRegisters != null -> {
-                                                    sheet = ChatSheet.ThreeRegisters(
-                                                        phrase = m.body,
-                                                        nativeCorrection = null,
-                                                        anchorId = m.id,
-                                                    )
-                                                }
-                                                else -> sheet = ChatSheet.Message(m)
+                                        menu = menu,
+                                        quote = quoteOf(m, store, conv.partnerName, now, zone) { id ->
+                                            store.focusOn(id)
+                                            feedIndexOf(groupedByDay.map { it.second }, id)?.let {
+                                                scope.launch { listState.scrollToItem(it) }
                                             }
+                                        },
+                                        onReply = if (accepted && m.sent && !m.deleted) {
+                                            {
+                                                correcting = null
+                                                replyingTo = m
+                                            }
+                                        } else {
+                                            null
                                         },
                                         translation = translations[textKey],
                                         // Double toucher sur une bulle : la traduction, puis l'original.
@@ -575,7 +639,6 @@ private fun ChatScreen(
                                             })
                                             else -> null
                                         },
-                                        canEdit = canEdit,
                                         voice = VoiceTools(
                                             slow = slowed[m.id] == true,
                                             onSlow = {
@@ -635,7 +698,42 @@ private fun ChatScreen(
                         ),
                     )
                 }
+                justKept?.let { m ->
+                    LaunchedEffect(m.id) {
+                        delay(KEPT_NOTE_MS)
+                        justKept = null
+                    }
+                    KeptNote(
+                        onWords = if (m.kind == MessageKind.Text && m.senderId != store.myId) {
+                            {
+                                justKept = null
+                                sheet = ChatSheet.Message(m)
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                }
+                replyingTo?.let { m ->
+                    ReplyBar(
+                        if (m.senderId == store.myId) stringResource(Res.string.you) else conv.partnerName,
+                        m.snippet(now, zone).text(),
+                    ) { replyingTo = null }
+                }
+                val target = correcting
                 when {
+                    target != null -> {
+                        KikoBackHandler { correcting = null }
+                        CorrectingBar(
+                            canSend = correction.text.isNotBlank() && correction.text.trim() != target.body.trim(),
+                            onCancel = { correcting = null },
+                            onExplain = { sheet = ChatSheet.Correct(target, correction.text) },
+                            onSend = {
+                                store.sendCorrection(target, correction.text, note = null, tags = emptyList())
+                                correcting = null
+                            },
+                        )
+                    }
                     conv.isIncomingRequest -> Column(
                         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -712,7 +810,8 @@ private fun ChatScreen(
                             val settings = composeSettings
                             val service = toneService
                             if (settings == null || service == null || draft.isBlank()) {
-                                store.send(draft)
+                                store.send(draft, replyTo = replyingTo?.id)
+                                replyingTo = null
                                 draft = ""
                                 return@send
                             }
@@ -727,7 +826,8 @@ private fun ChatScreen(
                                 if (out != null && draft == source) {
                                     val translated = out.take(MAX_DRAFT)
                                     val original = source.trim().takeIf { it != translated.trim() }
-                                    val id = store.send(translated, original)
+                                    val id = store.send(translated, original, replyTo = replyingTo?.id)
+                                    replyingTo = null
                                     if (id != null && original != null) originals[id] = original
                                     draft = ""
                                 }
@@ -755,6 +855,78 @@ private fun ChatScreen(
                             pickPhoto.launch()
                         },
                     )
+                }
+            }
+        }
+
+        menu.target?.let { target ->
+            // Relu à chaque fois : le message a pu changer pendant que le menu est ouvert.
+            val m = store.message(target.message.id)?.takeUnless { it.deleted }
+            if (m == null) {
+                LaunchedEffect(Unit) { menu.close() }
+                return@let
+            }
+            val mine = m.senderId == store.myId
+            MessageMenu(
+                menu = menu,
+                target = target.copy(message = m),
+                mine = mine,
+                actions = messageActions(
+                    m,
+                    MenuContext(
+                        mine = mine,
+                        accepted = accepted,
+                        canEdit = accepted && m.canStillEdit(store.myId, now),
+                        kept = store.isKept(m.id),
+                        canTranslate = translations.available,
+                        canRegisters = threeRegisters != null,
+                    ),
+                ),
+                reaction = m.reactions[store.myId],
+                onReact = if (accepted && m.sent) {
+                    {
+                        menu.close()
+                        store.react(m, it)
+                    }
+                } else {
+                    null
+                },
+            ) { action ->
+                menu.close()
+                when (action) {
+                    MessageAction.Retry -> store.retry(m)
+                    MessageAction.Reply -> {
+                        correcting = null
+                        replyingTo = m
+                    }
+                    MessageAction.Copy -> clipboard.setText(AnnotatedString(m.correction()?.corrected ?: m.body))
+                    MessageAction.Keep -> {
+                        store.toggleKept(m)
+                        justKept = m
+                    }
+                    MessageAction.Unkeep -> store.toggleKept(m)
+                    MessageAction.Edit -> sheet = ChatSheet.Edit(m)
+                    MessageAction.Delete -> {
+                        if (replyingTo?.id == m.id) replyingTo = null
+                        store.delete(m)
+                    }
+                    MessageAction.Translate -> {
+                        val original = m.originalText ?: originals[m.id]
+                        if (mine && original != null) {
+                            translations.toggleOriginal(m.textKey, original)
+                        } else {
+                            translations.toggle(m.textKey, m.body, theirLanguage, myLanguage, orReverse = mine)
+                        }
+                    }
+                    MessageAction.Correct -> startCorrecting(m)
+                    MessageAction.Words -> sheet = ChatSheet.Message(m)
+                    MessageAction.Registers -> sheet = ChatSheet.ThreeRegisters(m.body, null, m.id)
+                    MessageAction.Repeat -> {
+                        player.stop()
+                        playing = null
+                        m.mediaPath?.let(store::loadMedia)
+                        sheet = ChatSheet.Repeat(m)
+                    }
                 }
             }
         }
@@ -842,14 +1014,13 @@ private fun ChatScreen(
                             onTranslate = if (translations.available) {
                                 {
                                     val m = open.message
-                                    val textKey = if (m.edited) "${m.id}:${m.body.hashCode()}" else m.id
-                                    translations.toggle(textKey, m.body, theirLanguage, myLanguage)
+                                    translations.toggle(m.textKey, m.body, theirLanguage, myLanguage)
                                     sheet = null
                                 }
                             } else {
                                 null
                             },
-                            onCorrect = if (accepted) ({ sheet = ChatSheet.Correct(open.message) }) else null,
+                            onCorrect = if (accepted) ({ startCorrecting(open.message) }) else null,
                             onCancel = { sheet = null },
                         )
                         ChatSheet.WriteHelp -> if (toneService != null) {
@@ -894,14 +1065,6 @@ private fun ChatScreen(
                                 )
                             }
                         }
-                        is ChatSheet.Mine -> MyMessageSheet(
-                            onEdit = { sheet = ChatSheet.Edit(open.message) },
-                            onThreeRegisters = if (threeRegisters != null) {
-                                { sheet = ChatSheet.ThreeRegisters(open.message.body, null, open.message.id) }
-                            } else {
-                                null
-                            },
-                        )
                         is ChatSheet.Edit -> EditMessageSheet(
                             text = open.message.body,
                             maxLength = MAX_DRAFT,
@@ -913,8 +1076,10 @@ private fun ChatScreen(
                         is ChatSheet.Correct -> CorrectSheet(
                             message = open.message,
                             name = conv.partnerName,
+                            draft = open.draft,
                             onSend = { corrected, note, tags ->
                                 store.sendCorrection(open.message, corrected, note, tags)
+                                correcting = null
                                 sheet = null
                             },
                             onCancel = { sheet = null },

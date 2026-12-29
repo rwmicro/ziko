@@ -114,6 +114,8 @@ data class KikoPhotoTile(
     val image: ImageBitmap?,
     val status: String? = null,
     val onClick: (() -> Unit)? = null,
+    /** Ce que l'écran ajoute à la tuile : son appui long. */
+    val modifier: Modifier = Modifier,
 )
 
 /**
@@ -194,6 +196,7 @@ private fun PhotoTileBox(
     val c = Kiko.colors
     Box(
         modifier
+            .then(tile.modifier)
             .background(c.tint)
             .then(
                 if (tile.onClick != null) Modifier.clickable(role = Role.Button, onClick = tile.onClick) else Modifier,

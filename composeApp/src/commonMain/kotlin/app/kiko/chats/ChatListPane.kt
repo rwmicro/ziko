@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,12 +73,15 @@ internal fun ChatList(
 ) {
     var query by remember { mutableStateOf("") }
     val found = rememberMessageSearch(store, query)
-    var filter by remember { mutableStateOf(ChatFilter.All) }
+    val filter = store.filter
     val zone = remember { TimeZone.currentSystemDefault() }
     val now = Clock.System.now()
     val all = store.conversations
     val requests = remember(all) { all.count { it.isIncomingRequest } }
     val unread = remember(all) { all.count { it.unread > 0 } }
+
+    // Gardé ou retiré sur un autre appareil : on relit en ouvrant la liste.
+    LaunchedEffect(filter) { if (filter == ChatFilter.Kept) store.loadKept() }
 
     val names = ChatFilter.entries.associateWith { stringResource(it.label) }
     fun labelOf(f: ChatFilter) = when (f) {
@@ -121,7 +125,7 @@ internal fun ChatList(
         KikoFilterChips(
             options = chips.map(::labelOf),
             selected = labelOf(filter),
-            onSelect = { label -> filter = chips.first { labelOf(it) == label } },
+            onSelect = { label -> store.filter = chips.first { labelOf(it) == label } },
             modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
         )
         KikoPullToRefresh(store.refreshing, store::pullToRefresh, Modifier.weight(1f).fillMaxWidth()) {
@@ -157,7 +161,7 @@ internal fun ChatList(
                     LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
                         if (filter == ChatFilter.All && requests > 0 && query.isBlank()) {
                             item(key = "requests") {
-                                RequestsCard(incoming) { filter = ChatFilter.Requests }
+                                RequestsCard(incoming) { store.filter = ChatFilter.Requests }
                             }
                         }
                         items(shown, key = { it.id }) { conv ->
@@ -206,6 +210,12 @@ internal fun ChatList(
                                     onClick = { if (conv.id != selectedId) store.openConversation(conv.id) },
                                 )
                             }
+                        }
+                        if (filter == ChatFilter.Kept) {
+                            keptMessages(store.kept, query, all, store.myId, now, zone) {
+                                store.openConversation(it.conversationId, it)
+                            }
+                            return@LazyColumn
                         }
                         foundMessages(found, all, store.myId, now, zone) {
                             store.openConversation(it.conversationId, it)

@@ -80,7 +80,7 @@ class DemoChatService : ChatService {
             // Écrit en français, envoyé traduit (bulle « Traduit », l'original d'un double toucher).
             msg("ayu", myId, "Aku baru saja nonton « Coco » lagi, dan aku menangis lagi 😅", 6.minutes)
                 .copy(originalText = "Je viens de revoir « Coco », et j'ai encore pleuré 😅"),
-            msg("ayu", "ayu", "Ton indonésien est déjà bien !", 5.minutes),
+            msg("ayu", "ayu", "Ton indonésien est déjà bien !", 5.minutes).copy(reactions = mapOf(myId to "🙏")),
             msg("ayu", "ayu", "Kemarin saya makan nasi goreng di pasar, enak sekali!", 4.minutes),
             msg("ayu", "ayu", "Tu fais quoi ce soir ?", 3.minutes),
         ),
@@ -211,6 +211,40 @@ class DemoChatService : ChatService {
             val i = list.indexOfFirst { it.id == messageId }
             if (i >= 0) list[i] = list[i].copy(body = body.trim(), originalText = null, edited = true)
         }
+    }
+
+    /** Change un message sur place, dans la discussion où il se trouve. */
+    private fun change(messageId: String, transform: (ChatMessage) -> ChatMessage) {
+        messages.values.forEach { list ->
+            val i = list.indexOfFirst { it.id == messageId }
+            if (i >= 0) list[i] = transform(list[i])
+        }
+    }
+
+    override suspend fun react(messageId: String, emoji: String?) {
+        delay(200)
+        change(messageId) {
+            it.copy(reactions = if (emoji == null) it.reactions - myId else it.reactions + (myId to emoji))
+        }
+    }
+
+    override suspend fun delete(messageId: String) {
+        delay(300)
+        change(messageId) { it.asDeleted() }
+        keptIds -= messageId
+    }
+
+    private val keptIds = mutableListOf<String>()
+
+    override suspend fun keep(messageId: String, keep: Boolean) {
+        delay(200)
+        keptIds -= messageId
+        if (keep) keptIds.add(0, messageId)
+    }
+
+    override suspend fun kept(): List<ChatMessage> {
+        val all = messages.values.flatten().associateBy { it.id }
+        return keptIds.mapNotNull { all[it] }
     }
 
     override suspend fun send(message: ChatMessage): ChatMessage {

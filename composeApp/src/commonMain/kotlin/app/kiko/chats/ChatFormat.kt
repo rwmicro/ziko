@@ -18,11 +18,13 @@ import app.kiko.resources.common_photo
 import app.kiko.resources.common_voice_message
 import app.kiko.resources.filter_all_chats
 import app.kiko.resources.filter_corrections
+import app.kiko.resources.filter_kept
 import app.kiko.resources.filter_requests
 import app.kiko.resources.filter_streaks
 import app.kiko.resources.filter_unread
 import app.kiko.resources.kind_call
 import app.kiko.resources.kind_correction
+import app.kiko.resources.msg_deleted
 import app.kiko.resources.preview_call_planned
 import app.kiko.resources.preview_call_proposed
 import app.kiko.resources.preview_corrected_you
@@ -92,6 +94,8 @@ fun kindLabel(kind: MessageKind): StringResource? = when (kind) {
 /** Aperçu sous le prénom dans la liste. */
 fun Conversation.preview(): UiText {
     val last: Any? = kindLabel(lastMessageKind)?.ui() ?: lastMessage
+    // Un texte vide : le dernier message a été supprimé.
+    if (lastMessage?.isEmpty() == true && lastMessageKind == MessageKind.Text) return Res.string.msg_deleted.ui()
     return when {
         isIncomingRequest -> Res.string.preview_wants_to_talk.ui()
         last == null -> Res.string.preview_new_chat.ui()
@@ -142,6 +146,13 @@ private fun previewDetail(
         }
         else -> null
     }
+
+/** Un message en une ligne : dans une citation, ou parmi les messages gardés. */
+internal fun ChatMessage.snippet(now: Instant, zone: TimeZone): UiText = when (kind) {
+    MessageKind.Text -> if (deleted) Res.string.msg_deleted.ui() else UiText.Plain(body)
+    MessageKind.Correction -> correctionOf(body)?.let { UiText.Plain(it.corrected) }
+    else -> previewDetail(kind, body, mine = false, now, zone)
+} ?: kindLabel(kind)?.ui() ?: UiText.Plain(body)
 
 /** Durée d'un vocal : « 0:07 ». */
 fun voiceDuration(ms: Long): String {
@@ -282,7 +293,7 @@ internal fun feedIndexOf(days: List<List<ChatFeedItem>>, messageId: String): Int
 /** Mon texte, parti, il y a moins d'une heure. Le serveur a le dernier mot. */
 internal fun ChatMessage.canStillEdit(myId: String?, now: Instant): Boolean =
     senderId != null && senderId == myId && kind == MessageKind.Text &&
-        !pending && !failed && now - createdAt < EDIT_WINDOW
+        !deleted && !pending && !failed && now - createdAt < EDIT_WINDOW
 
 private val EDIT_WINDOW = 60.minutes
 
@@ -312,12 +323,15 @@ enum class ChatFilter(val label: StringResource) {
     Unread(Res.string.filter_unread),
     Corrections(Res.string.filter_corrections),
     Streaks(Res.string.filter_streaks),
+
+    /** Les messages que je garde, pas des discussions. */
+    Kept(Res.string.filter_kept),
     Requests(Res.string.filter_requests),
     ;
 
     companion object {
         /** Les pastilles affichées. */
-        val chips = listOf(All, Unread, Corrections, Streaks)
+        val chips = listOf(All, Unread, Corrections, Streaks, Kept)
     }
 }
 
@@ -329,6 +343,7 @@ fun List<Conversation>.filtered(filter: ChatFilter, query: String): List<Convers
             ChatFilter.Unread -> c.unread > 0
             ChatFilter.Corrections -> c.lastMessageKind == MessageKind.Correction
             ChatFilter.Streaks -> c.status == ConversationStatus.Accepted && c.streak > 0
+            ChatFilter.Kept -> false
             ChatFilter.Requests -> c.isIncomingRequest
         }
         byFilter && (q.isEmpty() || c.partnerName.contains(q, ignoreCase = true) || (c.lastMessage?.contains(q, ignoreCase = true) ?: false))

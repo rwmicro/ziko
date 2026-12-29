@@ -2,13 +2,9 @@ package app.kiko.onboarding
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,12 +38,12 @@ import app.kiko.resources.pw_rule_mix
 import app.kiko.ui.components.KikoBackHandler
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoErrorText
+import app.kiko.ui.components.KikoFormPage
 import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoScreenTitle
 import app.kiko.ui.components.KikoStepHeader
 import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.components.guarded
-import app.kiko.ui.components.kikoFormFrame
 import app.kiko.ui.theme.Kiko
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -106,58 +102,58 @@ fun ResetPasswordScreen(
     }
     KikoBackHandler(onBack = leave)
 
-    Column(Modifier.fillMaxSize().safeDrawingPadding().kikoFormFrame().padding(horizontal = 20.dp, vertical = 12.dp)) {
-        KikoStepHeader(current = null, total = 0, onBack = leave, label = stringResource(Res.string.pw_forgot))
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 20.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            KikoScreenTitle(
-                stringResource(Res.string.pw_reset_title),
-                subtitle = if (sent) {
-                    stringResource(Res.string.pw_reset_sent, email)
-                } else {
-                    stringResource(Res.string.pw_reset_ask)
+    KikoFormPage(
+        header = {
+            KikoStepHeader(current = null, total = 0, onBack = leave, label = stringResource(Res.string.pw_forgot))
+        },
+        footer = {
+            error?.let { KikoErrorText(it.text()) }
+            KikoButton(
+                stringResource(
+                    when {
+                        busy -> Res.string.common_one_moment
+                        sent -> Res.string.pw_reset_save
+                        else -> Res.string.pw_reset_send
+                    },
+                ),
+                onClick = {
+                    run { if (sent) save() else ask() }
                 },
+                enabled = ready,
+                modifier = Modifier.fillMaxWidth(),
             )
-            if (!sent) {
-                KikoTextField(
-                    value = email,
-                    onValueChange = { email = it.trim() },
-                    label = stringResource(Res.string.onb_email),
-                    placeholder = stringResource(Res.string.onb_email_placeholder),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
-                CodeAndPassword(
-                    code = code.takeUnless { codeAccepted },
-                    onCode = { code = it },
-                    password = password,
-                    onPassword = { password = it },
+            if (sent && !codeAccepted) {
+                KikoLinkButton(
+                    stringResource(Res.string.onb_resend_code),
+                    { run { account.sendPasswordResetCode(email) } },
+                    Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
                 )
             }
-        }
-        error?.let { KikoErrorText(it.text()) }
-        KikoButton(
-            stringResource(
-                when {
-                    busy -> Res.string.common_one_moment
-                    sent -> Res.string.pw_reset_save
-                    else -> Res.string.pw_reset_send
-                },
-            ),
-            onClick = {
-                run { if (sent) save() else ask() }
+        },
+    ) {
+        KikoScreenTitle(
+            stringResource(Res.string.pw_reset_title),
+            subtitle = if (sent) {
+                stringResource(Res.string.pw_reset_sent, email)
+            } else {
+                stringResource(Res.string.pw_reset_ask)
             },
-            enabled = ready,
-            modifier = Modifier.fillMaxWidth(),
         )
-        if (sent && !codeAccepted) {
-            KikoLinkButton(
-                stringResource(Res.string.onb_resend_code),
-                { run { account.sendPasswordResetCode(email) } },
-                Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp),
+        if (!sent) {
+            KikoTextField(
+                value = email,
+                onValueChange = { email = it.trim() },
+                label = stringResource(Res.string.onb_email),
+                placeholder = stringResource(Res.string.onb_email_placeholder),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            CodeAndPassword(
+                code = code.takeUnless { codeAccepted },
+                onCode = { code = it },
+                password = password,
+                onPassword = { password = it },
             )
         }
     }
