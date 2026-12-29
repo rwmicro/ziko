@@ -215,6 +215,34 @@ object KikoIcons {
         )
     }
 
+    /** Haut-parleur d'un appel. */
+    val Speaker: ImageVector by lazy {
+        line(
+            "i-speaker",
+            "M 4 9.5 H 7.5 L 12 5.5 V 18.5 L 7.5 14.5 H 4 Z",
+            "M 15.5 9 A 4.2 4.2 0 0 1 15.5 15 M 18 6.5 A 7.8 7.8 0 0 1 18 17.5",
+        )
+    }
+
+    /** Caméra des appels vidéo. */
+    val Video: ImageVector by lazy {
+        line(
+            "i-video",
+            "M 5.5 6 H 13 A 2.5 2.5 0 0 1 15.5 8.5 V 15.5 A 2.5 2.5 0 0 1 13 18 H 5.5 A 2.5 2.5 0 0 1 3 15.5" +
+                " V 8.5 A 2.5 2.5 0 0 1 5.5 6 Z",
+            "M 15.5 11 L 21 7.5 V 16.5 L 15.5 13",
+        )
+    }
+
+    /** Passer de la caméra avant à la caméra arrière. */
+    val SwitchCamera: ImageVector by lazy {
+        line(
+            "i-switch-camera",
+            "M 4 11 A 8 8 0 0 1 18.5 7.5 M 19 3.5 V 8 H 14.5",
+            "M 20 13 A 8 8 0 0 1 5.5 16.5 M 5 20.5 V 16 H 9.5",
+        )
+    }
+
     /** `i-wave` : l'onde de « Vocal » (maquette 33). */
     val Voice: ImageVector by lazy { line("i-wave", "M 4 10 v 4 M 8 7 v 10 M 12 4 v 16 M 16 8 v 8 M 20 11 v 2") }
 

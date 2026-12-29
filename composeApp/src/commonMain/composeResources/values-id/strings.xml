@@ -18,6 +18,16 @@
     <string name="bg_sky">Langitnya</string>
     <string name="call_action">Telepon</string>
     <string name="call_answer">Angkat</string>
+    <string name="call_camera">Kamera</string>
+    <string name="call_camera_on">Kamera nyala</string>
+    <string name="call_camera_switch">Ganti kamera</string>
+    <string name="call_camera_failed">Kamera tidak bisa dinyalakan. Periksa izinnya di pengaturan ponsel.</string>
+    <string name="call_partner_camera">%1$s menyalakan kamera</string>
+    <string name="call_partner_camera_body">Gambarnya hanya tampil kalau kamu mau. Kameramu tetap seperti sekarang.</string>
+    <string name="call_partner_show">Lihat</string>
+    <string name="call_partner_hide">Sembunyikan</string>
+    <string name="call_my_image">Gambarmu</string>
+    <string name="call_partner_image">Gambar %1$s</string>
     <string name="call_connecting">Menyambungkan…</string>
     <string name="call_connection_lost">Koneksi terputus.</string>
     <string name="call_declined">%1$s tidak bisa menjawab saat ini.</string>

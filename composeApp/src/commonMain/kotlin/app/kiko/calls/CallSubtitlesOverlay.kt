@@ -320,7 +320,7 @@ internal fun SouffleurCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            KikoIcons.Wave,
+                            KikoIcons.Speaker,
                             contentDescription = prop.texte,
                             tint = if (speaking) CallPrompterAmber else c.mid,
                             modifier = Modifier.size(18.dp),

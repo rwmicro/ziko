@@ -5,6 +5,8 @@ import app.kiko.calls.CallMedia
 import app.kiko.calls.CallMediaListener
 import app.kiko.calls.CallPlanChannel
 import app.kiko.calls.CallTranscriptChannel
+import app.kiko.calls.CallVideo
+import app.kiko.calls.CallVideoViews
 import io.livekit.android.AudioOptions
 import io.livekit.android.LiveKitOverrides
 import io.livekit.android.room.track.DataPublishReliability
@@ -20,13 +22,22 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
- * Le son de l'appel sur Android, avec le SDK LiveKit. Une salle par appel, micro seulement.
+ * L'appel sur Android, avec le SDK LiveKit. Une salle par appel : le micro, et l'image si on
+ * l'allume (voir [LiveKitVideo]).
  * L'audio passe par l'écouteur au départ (comme un appel téléphonique), ou par le casque
  * Bluetooth ou filaire s'il y en a un.
  */
-class LiveKitMedia(context: Context) : CallMedia, CallTranscriptChannel, CallPlanChannel {
-    private val app = context.applicationContext
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+class LiveKitMedia private constructor(
+    private val app: Context,
+    private val scope: CoroutineScope,
+    private val video: LiveKitVideo,
+) : CallMedia, CallTranscriptChannel, CallPlanChannel, CallVideo by video, CallVideoViews by video {
+    private constructor(app: Context, scope: CoroutineScope) : this(app, scope, LiveKitVideo(scope))
+    constructor(context: Context) : this(
+        context.applicationContext,
+        CoroutineScope(SupervisorJob() + Dispatchers.Main),
+    )
+
     private var room: Room? = null
     private var job: Job? = null
 
@@ -40,6 +51,7 @@ class LiveKitMedia(context: Context) : CallMedia, CallTranscriptChannel, CallPla
             close()
             val room = LiveKit.create(
                 app,
+                options = callRoomOptions,
                 overrides = LiveKitOverrides(
                     audioOptions = AudioOptions(
                         javaAudioDeviceModuleCustomizer = { builder ->
@@ -59,10 +71,12 @@ class LiveKitMedia(context: Context) : CallMedia, CallTranscriptChannel, CallPla
                 AudioDevice.Speakerphone::class.java,
             )
             this@LiveKitMedia.room = room
+            video.open(room, listener)
             var closing = false
             job = launch {
                 launch {
                     room.events.events.collect { event ->
+                        video.onEvent(event)
                         when (event) {
                             is RoomEvent.ParticipantConnected -> listener.onPartnerJoined()
                             is RoomEvent.ParticipantDisconnected -> listener.onPartnerLeft()
@@ -82,6 +96,8 @@ class LiveKitMedia(context: Context) : CallMedia, CallTranscriptChannel, CallPla
                     room.connect(url, token)
                     room.localParticipant.setMicrophoneEnabled(true)
                     listener.onConnected(room.remoteParticipants.isNotEmpty())
+                    // L'autre filmait peut-être déjà avant qu'on entre.
+                    video.refresh()
                 } catch (e: CancellationException) {
                     closing = true
                     throw e
@@ -141,6 +157,7 @@ class LiveKitMedia(context: Context) : CallMedia, CallTranscriptChannel, CallPla
     private fun close() {
         job?.cancel()
         job = null
+        video.close()
         room?.let {
             it.disconnect()
             it.release()

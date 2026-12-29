@@ -5,11 +5,15 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Messages vocaux du chat : le micro n'est demandé qu'au premier enregistrement. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Appels vidéo et selfie de vérification : demandée au premier usage. Un appareil sans caméra garde l'app. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <!-- Notifications (Android 13+) : demandées après le premier échange, jamais au lancement. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Mises à jour en direct d'Android 16 : appel qui approche, série en danger. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
-    <!-- Appels audio (LiveKit) : sonnerie plein écran, Telecom, micro gardé en arrière-plan pendant l'appel. -->
+    <!-- Appels (LiveKit) : sonnerie plein écran, Telecom, micro gardé en arrière-plan pendant l'appel. -->
     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

@@ -3,4 +3,4 @@
 "NSMicrophoneUsageDescription" = "Ziko utilise le micro pour les appels avec tes partenaires et pour enregistrer les messages vocaux que tu leur envoies.";
 "NSSpeechRecognitionUsageDescription" = "Ziko transcrit ta voix pendant un appel pour afficher les sous-titres, et les messages vocaux que tu veux lire. Tout se passe sur ton iPhone.";
 "NSPhotoLibraryUsageDescription" = "Ziko ouvre tes photos pour que tu choisisses celle à envoyer dans une discussion.";
-"NSCameraUsageDescription" = "Ziko ouvre la caméra pour le selfie de vérification. Il sert seulement à vérifier ton profil et n'est jamais affiché.";
+"NSCameraUsageDescription" = "Ziko utilise la caméra pour les appels vidéo, quand tu l'allumes, et pour le selfie de vérification, qui n'est jamais affiché.";

@@ -5,10 +5,11 @@ import PushKit
 import ComposeApp
 import LiveKit
 
-/// Les appels audio côté iPhone :
+/// Les appels côté iPhone :
 /// - PushKit reçoit le push VoIP « call_ring », même app fermée, et réveille l'app ;
 /// - CallKit fait sonner le téléphone comme un vrai appel (écran verrouillé, casque, voiture) ;
-/// - LiveKit transporte le son.
+/// - LiveKit transporte le son, et l'image si quelqu'un allume sa caméra (KikoCallVideo.swift). Pour
+///   CallKit, l'appel reste un appel audio : on ne filme jamais dès le décroché.
 ///
 /// Le déroulé de l'appel (sonnerie, décroché, raccroché) est dans le code Kotlin partagé
 /// (composeApp/.../calls/Calls.kt) : ce fichier n'en est que les mains.
@@ -223,9 +224,10 @@ extension KikoCalls: CXProviderDelegate {
 
 // MARK: - LiveKit
 
-/// Le son : une salle LiveKit par appel, micro seulement, plus deux canaux de messages : le minuteur
+/// Le son : une salle LiveKit par appel, plus deux canaux de messages : le minuteur
 /// moitié-moitié (« kiko-halves ») et les sous-titres (« kiko-subtitles »).
-final class KikoCallMedia: NSObject, CallMedia, CallPlanChannel, CallTranscriptChannel, RoomDelegate, @unchecked Sendable {
+final class KikoCallMedia: NSObject, CallMedia, CallPlanChannel, CallTranscriptChannel, CallVideo, CallVideoViews, RoomDelegate, @unchecked Sendable {
+    let video = KikoCallVideo()
     private var room: Room?
     private var listener: CallMediaListener?
     private var planListener: ((KotlinByteArray) -> Void)?
@@ -235,15 +237,20 @@ final class KikoCallMedia: NSObject, CallMedia, CallPlanChannel, CallTranscriptC
 
     func connect(url: String, token: String, listener: CallMediaListener) {
         disconnect()
-        let room = Room(delegate: self)
+        let room = Room(delegate: self, roomOptions: KikoCallVideo.roomOptions)
         self.room = room
         self.listener = listener
+        DispatchQueue.main.async { self.video.open(room: room, listener: listener) }
         Task {
             do {
                 try await room.connect(url: url, token: token)
                 try await room.localParticipant.setMicrophone(enabled: true)
                 let here = !room.remoteParticipants.isEmpty
-                await MainActor.run { listener.onConnected(partnerHere: here) }
+                await MainActor.run {
+                    listener.onConnected(partnerHere: here)
+                    // L'autre filmait peut-être déjà avant qu'on entre.
+                    self.video.refresh()
+                }
             } catch {
                 await MainActor.run { listener.onFailed(message: error.localizedDescription) }
             }
@@ -297,6 +304,7 @@ final class KikoCallMedia: NSObject, CallMedia, CallPlanChannel, CallTranscriptC
         let old = room
         room = nil
         listener = nil
+        DispatchQueue.main.async { self.video.close() }
         guard let old else { return }
         Task { await old.disconnect() }
     }

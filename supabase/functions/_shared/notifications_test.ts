@@ -319,6 +319,13 @@ Deno.test("appel : le jeton ouvre les données, sinon ni sous-titres ni minuteur
   assert.deepEqual(video.canPublishSources, ["microphone"]);
 });
 
+Deno.test("appel : la caméra s'ajoute au micro quand la vidéo est ouverte, jamais le partage d'écran", async () => {
+  const token = await callToken({ apiKey: "k", apiSecret: "s", identity: "u1", room: "call-1", camera: true });
+  const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+  const { video } = JSON.parse(atob(payload + "=".repeat((4 - payload.length % 4) % 4)));
+  assert.deepEqual(video.canPublishSources, ["microphone", "camera"]);
+});
+
 Deno.test("salon : jeton d'administration limité à la salle, adresse HTTP de l'API", () => {
   // deno-lint-ignore no-explicit-any
   const admin = adminClaims("k", "salon-1") as any;

@@ -157,4 +157,13 @@ select public.purge_calls();
 select pg_temp.check((select count(*) from public.calls where conversation_id = :'conv_budi') = 1, 'appel de plus de 30 jours oublié');
 select public.forget_account_data('00000000-0000-0000-0000-00000000000c');
 select pg_temp.check(not exists (select 1 from public.calls where conversation_id = :'conv_budi'), 'compte supprimé : ses appels aussi');
+\echo 'Vidéo : ouverte par défaut, l''interrupteur du tableau de bord la ferme, l''app ne peut pas demander'
+select pg_temp.check(public.video_open(), 'vidéo ouverte au départ');
+update public.app_settings set value = value || '{"video": false}' where key = 'kill_switches';
+select pg_temp.check(not public.video_open(), 'vidéo coupée');
+update public.app_settings set value = value - 'video' where key = 'kill_switches';
+select pg_temp.check(public.video_open(), 'sans réglage : ouverte');
+set role authenticated;
+select pg_temp.refused('select public.video_open()');
+reset role;
 \echo 'Scénario des appels : tout est bon'

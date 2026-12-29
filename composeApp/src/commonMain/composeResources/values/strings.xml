@@ -18,6 +18,16 @@
     <string name="bg_sky">Son ciel</string>
     <string name="call_action">Appeler</string>
     <string name="call_answer">Décrocher</string>
+    <string name="call_camera">Caméra</string>
+    <string name="call_camera_on">Caméra allumée</string>
+    <string name="call_camera_switch">Changer de caméra</string>
+    <string name="call_camera_failed">La caméra n'a pas pu s'allumer. Vérifie l'autorisation dans les réglages du téléphone.</string>
+    <string name="call_partner_camera">%1$s a allumé sa caméra</string>
+    <string name="call_partner_camera_body">Son image s'affiche seulement si tu le veux. Ta caméra reste comme elle est.</string>
+    <string name="call_partner_show">Voir</string>
+    <string name="call_partner_hide">Masquer</string>
+    <string name="call_my_image">Ton image</string>
+    <string name="call_partner_image">Image de %1$s</string>
     <string name="call_connecting">Connexion…</string>
     <string name="call_connection_lost">La connexion a été perdue.</string>
     <string name="call_declined">%1$s ne peut pas répondre pour l'instant.</string>

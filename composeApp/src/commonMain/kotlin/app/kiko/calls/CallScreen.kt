@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +44,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.kiko.Languages
+import app.kiko.chats.ReportSheet
+import app.kiko.chats.SheetOverlay
+import app.kiko.data.ReportReason
 import androidx.compose.runtime.snapshotFlow
 import app.kiko.data.CallPrompterRequest
 import app.kiko.data.SubtitleTranslateRequest
@@ -59,6 +64,8 @@ import app.kiko.data.PrompterResult
 import app.kiko.i18n.text
 import app.kiko.resources.Res
 import app.kiko.resources.call_answer
+import app.kiko.resources.call_camera
+import app.kiko.resources.call_camera_on
 import app.kiko.resources.call_connecting
 import app.kiko.resources.call_ended
 import app.kiko.resources.call_half
@@ -119,6 +126,8 @@ fun CallOverlay(
     onTalkEnded: (callId: String) -> Unit = {},
     /** Sous-titres et souffleur : réservés à Ziko Plus. */
     assistAllowed: Boolean = true,
+    /** Signaler l'autre pendant l'appel (vidéo) : l'appel s'arrête à l'envoi. */
+    onReport: ((conversationId: String, reason: ReportReason, details: String, block: Boolean) -> Unit)? = null,
 ) {
     val state by controller.state.collectAsState()
     val balance = LocalBalance.current
@@ -163,9 +172,21 @@ fun CallOverlay(
             talked = null
         }
     }
-    if (state.phase == CallPhase.Idle) return
-    CallScreen(
+    // La personne qu'on signale : la feuille reste ouverte même si l'autre raccroche.
+    var reported by remember { mutableStateOf<CallState?>(null) }
+    val video = rememberCallVideoActions(
+        controller,
+        state,
+        onReport = remember(controller, onReport != null) {
+            {
+                controller.showPartner(false)
+                reported = controller.state.value
+            }.takeIf { onReport != null }
+        },
+    )
+    if (state.phase != CallPhase.Idle) CallScreen(
         state = state,
+        video = video,
         onAnswer = { state.callId?.let(controller::answer) },
         onHangUp = { if (state.phase == CallPhase.Ended) controller.dismiss() else controller.hangUp() },
         onMute = controller::toggleMute,
@@ -192,6 +213,27 @@ fun CallOverlay(
             }
         },
     )
+    val target = reported
+    val conversation = target?.conversationId
+    if (onReport != null && conversation != null) {
+        Box(Modifier.fillMaxSize()) {
+            SheetOverlay(onDismiss = { reported = null }) {
+                ReportSheet(
+                    name = target.partnerName,
+                    busy = false,
+                    quote = null,
+                    onSend = { reason, details, block ->
+                        reported = null
+                        // Pas de « Comment s'est passé l'appel ? » après un signalement.
+                        talked = null
+                        if (controller.state.value.callId == target.callId) controller.hangUp()
+                        onReport(conversation, reason, details, block)
+                    },
+                    onCancel = { reported = null },
+                )
+            }
+        }
+    }
 }
 
 /**
@@ -223,19 +265,7 @@ private fun CallHelpers(
         if (plan != null) {
             val t = now.toEpochMilliseconds()
             val code = plan.languageAt(t)
-            val label = if (plan.isOver(t)) {
-                stringResource(Res.string.call_half_over)
-            } else {
-                stringResource(Res.string.call_half, Languages.byCode(code)?.inSentence() ?: code) + " · " +
-                    stringResource(Res.string.call_half_left, elapsed(plan.leftMillis(t) / 1000))
-            }
-            Text(
-                label,
-                style = Kiko.type.captionStrong,
-                color = Color.White,
-                modifier = Modifier.background(Color.White.copy(alpha = 0.2f), CircleShape)
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-            )
+            HalfPill(plan, t)
             if (!plan.isOver(t)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KikoButton(
@@ -288,6 +318,30 @@ private fun CallHelpers(
             }
         }
     }
+}
+
+/** « Moitié en indonésien · 4:12 » : la langue du moment et ce qu'il en reste. */
+@Composable
+private fun HalfPill(
+    plan: HalfPlan,
+    atMillis: Long,
+    modifier: Modifier = Modifier,
+    face: Color = Color.White.copy(alpha = 0.2f),
+) {
+    val code = plan.languageAt(atMillis)
+    val label = if (plan.isOver(atMillis)) {
+        stringResource(Res.string.call_half_over)
+    } else {
+        stringResource(Res.string.call_half, Languages.byCode(code)?.inSentence() ?: code) + " · " +
+            stringResource(Res.string.call_half_left, elapsed(plan.leftMillis(atMillis) / 1000))
+    }
+    Text(
+        label,
+        style = Kiko.type.captionStrong,
+        color = Color.White,
+        modifier = modifier.background(face, CircleShape)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    )
 }
 
 /**
@@ -384,7 +438,7 @@ private fun describe(person: CallPerson, fallbackName: String): String = buildLi
 }.joinToString(", ")
 
 @Composable
-fun CallScreen(
+internal fun CallScreen(
     state: CallState,
     onAnswer: () -> Unit,
     onHangUp: () -> Unit,
@@ -401,6 +455,8 @@ fun CallScreen(
     plan: HalfPlan? = null,
     /** À la fin : les secondes que j'ai parlées dans chaque langue, mesurées par la transcription. */
     onSpokenSeconds: (callId: String, seconds: Map<String, Int>) -> Unit = { _, _ -> },
+    /** L'image, quand le téléphone et le serveur le permettent. */
+    video: CallVideoActions? = null,
     extra: @Composable () -> Unit = {},
 ) {
     val c = Kiko.colors
@@ -558,7 +614,10 @@ fun CallScreen(
         }
     val a11y = stringResource(Res.string.call_status_a11y, state.partnerName, status)
     val showLiveAssist = state.phase == CallPhase.Active && (subtitlesOn || prompterOpen)
-    val sky = if (showLiveAssist) {
+    val talking = state.phase == CallPhase.Active || state.phase == CallPhase.Reconnecting
+    // Une image à montrer : la scène vidéo, avec le même en-tête et les mêmes boutons que les sous-titres.
+    val stage = video.takeIf { talking && state.video.onScreen }
+    val sky = if (showLiveAssist || stage != null) {
         Brush.verticalGradient(listOf(CallNavyTop, CallNavyBottom))
     } else {
         Brush.verticalGradient(listOf(c.primaryDark, c.primary))
@@ -599,7 +658,8 @@ fun CallScreen(
             // L'écran d'appel arrête les touchers destinés à l'app en dessous.
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = {}),
     ) {
-        if (showLiveAssist) {
+        if (stage != null) PartnerVideoBackdrop(state, stage)
+        if (showLiveAssist || stage != null) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -623,26 +683,44 @@ fun CallScreen(
                             modifier = Modifier.semantics { contentDescription = a11y },
                         )
                     }
-                    Text(
-                        stringResource(Res.string.call_subtitles_toggle),
-                        style = Kiko.type.captionStrong,
-                        color = Color.White,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(Color.White.copy(alpha = if (subtitlesOn) 0.22f else 0.12f))
-                            .clickable { if (subtitlesOn) turnSubtitlesOff() else subtitlesOn = true }
-                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                    )
+                    if (callAssist != null) {
+                        Text(
+                            stringResource(Res.string.call_subtitles_toggle),
+                            style = Kiko.type.captionStrong,
+                            color = Color.White,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(Color.White.copy(alpha = if (subtitlesOn) 0.22f else 0.12f))
+                                .clickable { if (subtitlesOn) turnSubtitlesOff() else subtitlesOn = true }
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                        )
+                    }
                 }
 
                 if (sharingUnseen) SharingVoicePill(turnSubtitlesOff, Modifier.align(Alignment.CenterHorizontally))
-                SubtitlesTranscriptList(
-                    lines = transcriptLines,
-                    partnerName = state.partnerName,
-                    onNoteWord = onNoteWord,
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    answer = subtitles.partner,
-                )
+                if (stage != null) {
+                    plan?.let {
+                        HalfPill(
+                            it,
+                            now.toEpochMilliseconds(),
+                            Modifier.align(Alignment.CenterHorizontally),
+                            face = OnVideo,
+                        )
+                    }
+                    VideoStageArea(state, stage, Modifier.weight(1f).fillMaxWidth())
+                }
+                if (showLiveAssist) {
+                    SubtitlesTranscriptList(
+                        lines = transcriptLines,
+                        partnerName = state.partnerName,
+                        onNoteWord = onNoteWord,
+                        modifier = Modifier.weight(1f).fillMaxWidth()
+                            .then(if (stage != null) OnVideoPanel else Modifier),
+                        answer = subtitles.partner,
+                    )
+                } else if (state.video.failed) {
+                    CameraFailedNote(Modifier.align(Alignment.CenterHorizontally))
+                }
 
                 if (prompterOpen) {
                     SouffleurCard(
@@ -656,6 +734,8 @@ fun CallScreen(
                     )
                 }
 
+                // Avec la caméra, cinq boutons : leurs noms ne tiennent plus, le lecteur d'écran les dit.
+                val labels = video == null
                 Row(
                     Modifier.fillMaxWidth().padding(top = 4.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
@@ -667,15 +747,20 @@ fun CallScreen(
                         onMute,
                         tint = if (state.muted) CallNavyTop else Color.White,
                         size = 58.dp,
+                        labelled = labels,
                     )
                     RoundButton(
-                        KikoIcons.Wave,
+                        KikoIcons.Speaker,
                         stringResource(Res.string.call_speaker),
                         if (state.speaker) Color.White else Color.White.copy(alpha = 0.18f),
                         onSpeaker,
                         tint = if (state.speaker) CallNavyTop else Color.White,
                         size = 58.dp,
+                        labelled = labels,
                     )
+                    if (video != null) {
+                        CameraButton(state.video.camera, video.toggleCamera, CallNavyTop, 58.dp, labels)
+                    }
                     if (callAssist != null) {
                         RoundButton(
                             KikoIcons.Lightbulb,
@@ -684,6 +769,7 @@ fun CallScreen(
                             togglePrompter,
                             tint = CallNavyTop,
                             size = 58.dp,
+                            labelled = labels,
                         )
                     }
                     RoundButton(
@@ -692,6 +778,7 @@ fun CallScreen(
                         c.error,
                         onHangUp,
                         size = 58.dp,
+                        labelled = labels,
                     )
                 }
             }
@@ -704,40 +791,52 @@ fun CallScreen(
                     .padding(horizontal = 28.dp, vertical = 36.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (state.phase == CallPhase.Active && callAssist != null) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        Text(
-                            stringResource(Res.string.call_subtitles_toggle),
-                            style = Kiko.type.captionStrong,
-                            color = Color.White,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(Color.White.copy(alpha = 0.2f))
-                                .clickable { subtitlesOn = true }
-                                .padding(horizontal = 14.dp, vertical = 8.dp),
-                        )
+                // Sur un petit écran, c'est le haut qui défile : « Raccrocher » reste toujours entier.
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    if (state.phase == CallPhase.Active && callAssist != null) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            Text(
+                                stringResource(Res.string.call_subtitles_toggle),
+                                style = Kiko.type.captionStrong,
+                                color = Color.White,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(18.dp))
+                                    .background(Color.White.copy(alpha = 0.2f))
+                                    .clickable { subtitlesOn = true }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                            )
+                        }
+                    } else {
+                        Spacer(Modifier.height(40.dp))
                     }
-                } else {
-                    Spacer(Modifier.height(40.dp))
+                    KikoAvatar(
+                        state.partnerName,
+                        size = if (tablet) 176.dp else 132.dp,
+                        ring = state.phase == CallPhase.Active,
+                    )
+                    Spacer(Modifier.height(22.dp))
+                    Text(state.partnerName, style = Kiko.type.title, color = Color.White, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        status,
+                        style = Kiko.type.body,
+                        color = Color.White.copy(alpha = 0.85f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { contentDescription = a11y },
+                    )
+                    if (sharingUnseen) SharingVoicePill(turnSubtitlesOff, Modifier.padding(top = 14.dp))
+                    if (talking && video != null && state.video.asksToShow) {
+                        PartnerCameraCard(state.partnerName, video.showPartner, Modifier.padding(top = 14.dp))
+                    }
+                    if (talking && state.video.failed) CameraFailedNote(Modifier.padding(top = 14.dp))
+                    extra()
                 }
-                KikoAvatar(
-                    state.partnerName,
-                    size = if (tablet) 176.dp else 132.dp,
-                    ring = state.phase == CallPhase.Active,
-                )
-                Spacer(Modifier.height(22.dp))
-                Text(state.partnerName, style = Kiko.type.title, color = Color.White, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    status,
-                    style = Kiko.type.body,
-                    color = Color.White.copy(alpha = 0.85f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.semantics { contentDescription = a11y },
-                )
-                if (sharingUnseen) SharingVoicePill(turnSubtitlesOff, Modifier.padding(top = 14.dp))
-                extra()
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.height(12.dp))
+                // Quatre boutons avec la caméra : un peu plus petits, pour tenir sur un petit téléphone.
+                val roundSize = if (video != null) 58.dp else 72.dp
                 when (state.phase) {
                     CallPhase.Incoming ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -763,14 +862,19 @@ fun CallScreen(
                                     if (state.muted) Color.White else Color.White.copy(alpha = 0.22f),
                                     onMute,
                                     tint = if (state.muted) c.primaryDark else Color.White,
+                                    size = roundSize,
                                 )
                                 RoundButton(
-                                    KikoIcons.Wave,
+                                    KikoIcons.Speaker,
                                     stringResource(Res.string.call_speaker),
                                     if (state.speaker) Color.White else Color.White.copy(alpha = 0.22f),
                                     onSpeaker,
                                     tint = if (state.speaker) c.primaryDark else Color.White,
+                                    size = roundSize,
                                 )
+                                if (video != null && talking) {
+                                    CameraButton(state.video.camera, video.toggleCamera, c.primaryDark, roundSize)
+                                }
                                 if (state.phase == CallPhase.Active && callAssist != null) {
                                     RoundButton(
                                         KikoIcons.Lightbulb,
@@ -778,6 +882,7 @@ fun CallScreen(
                                         CallPrompterAmber,
                                         togglePrompter,
                                         tint = CallNavyTop,
+                                        size = roundSize,
                                     )
                                 }
                             }
@@ -813,6 +918,25 @@ fun CallScreen(
 }
 
 @Composable
+private fun CameraButton(
+    on: Boolean,
+    onClick: () -> Unit,
+    onTint: Color,
+    size: androidx.compose.ui.unit.Dp,
+    labelled: Boolean = true,
+) {
+    RoundButton(
+        KikoIcons.Video,
+        stringResource(if (on) Res.string.call_camera_on else Res.string.call_camera),
+        if (on) Color.White else Color.White.copy(alpha = 0.2f),
+        onClick,
+        tint = if (on) onTint else Color.White,
+        size = size,
+        labelled = labelled,
+    )
+}
+
+@Composable
 private fun RoundButton(
     icon: ImageVector,
     label: String,
@@ -820,6 +944,7 @@ private fun RoundButton(
     onClick: () -> Unit,
     tint: Color = Color.White,
     size: androidx.compose.ui.unit.Dp = 72.dp,
+    labelled: Boolean = true,
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(
@@ -832,7 +957,7 @@ private fun RoundButton(
         ) {
             Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(size * 0.42f))
         }
-        Text(label, style = Kiko.type.micro, color = Color.White)
+        if (labelled) Text(label, style = Kiko.type.micro, color = Color.White)
     }
 }
 

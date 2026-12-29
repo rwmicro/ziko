@@ -60,9 +60,9 @@ Sans ce compte, l'iPhone n'a ni notifications, ni widgets qui lisent les donnée
    | `APNS_KEY_ID` | le Key ID |
    | `APNS_TEAM_ID` | le Team ID |
    | `BREVO_API_KEY` | la clé API de Brevo (étape 3.4) |
-   | `LIVEKIT_URL` | l'adresse du projet LiveKit, `wss://….livekit.cloud` (section « Appels audio ») |
-   | `LIVEKIT_API_KEY` | la clé d'API LiveKit (section « Appels audio ») |
-   | `LIVEKIT_API_SECRET` | le secret qui va avec (section « Appels audio »). **Secret.** |
+   | `LIVEKIT_URL` | l'adresse du projet LiveKit, `wss://….livekit.cloud` (section « Appels ») |
+   | `LIVEKIT_API_KEY` | la clé d'API LiveKit (section « Appels ») |
+   | `LIVEKIT_API_SECRET` | le secret qui va avec (section « Appels »). **Secret.** |
    | `ANTHROPIC_API_KEY` | clé de l'API Claude (section « Fonctions IA »). `ANTHROPIC_MODEL` et ses variantes sont facultatifs |
    | `SPEECHMATICS_API_KEY` | sous-titres des appels quand le téléphone ne sait pas transcrire |
    | `DEEPL_API_KEY` ou `GOOGLE_TRANSLATE_API_KEY` | traduction (section « Traduction ») |
@@ -83,12 +83,12 @@ Sans ce compte, l'iPhone n'a ni notifications, ni widgets qui lisent les donnée
    une nouvelle fonction doit y être ajoutée.
    En local, pour une seule : `supabase functions deploy <nom> --no-verify-jwt`.
 
-## Appels audio (LiveKit, CallKit, Telecom)
+## Appels (LiveKit, CallKit, Telecom)
 
 ```
 « Appeler » ──► start_call ──► push_outbox (call_ring) ──► push VoIP (iPhone, CallKit sonne)
                     │                                 └──► FCM prioritaire (Android, sonnerie plein écran)
-                    └──► fonction « livekit-token » ──► salle LiveKit « call-<id> », micro seulement
+                    └──► fonction « livekit-token » ──► salle LiveKit « call-<id> », micro (et caméra si la vidéo est ouverte)
 ```
 
 1. cloud.livekit.io → nouveau projet (offre gratuite suffisante pour la bêta). Choisis une région en
@@ -105,6 +105,11 @@ Sans ce compte, l'iPhone n'a ni notifications, ni widgets qui lisent les donnée
 Règles (dans `supabase/migrations/20261122000000_calls.sql`) : on n'appelle que dans une discussion
 acceptée, jamais quelqu'un qu'on a bloqué ; pas de sonnerie entre 22 h et 8 h chez l'autre, sauf pour un
 appel prévu ensemble ; 10 appels par heure au plus ; sans réponse au bout de 45 secondes, l'appel est manqué.
+
+Vidéo : un appel commence toujours en audio. Chacun allume sa caméra pendant l'appel, et l'image de l'autre
+n'est téléchargée et affichée qu'après « Voir ». L'interrupteur `video` du tableau de bord (`video_open()`,
+migration `20270103000000_video_calls.sql`) décide si le jeton ouvre la caméra ; il compte pour les appels qui
+commencent. La vidéo consomme bien plus de données LiveKit que le son : surveiller le quota du projet.
 
 ## Salons vocaux (LiveKit, sous-titres Deepgram et TinyASR)
 
@@ -173,7 +178,7 @@ Le reste de l'app (profil, discussions, signalements, comptes) suit les mêmes r
 - `push_outbox` : le contenu d'une notification est effacé dès l'envoi. Il reste la nature et la date
   (pour la règle « une relance par jour » et pour ne pas répéter un texte), 30 jours au plus.
 - `calls` : qui a appelé qui, quand, et l'issue (décroché, refusé, manqué), 30 jours au plus, puis effacé.
-  Le son passe par LiveKit, chiffré en transit, et n'est jamais enregistré. LiveKit ne reçoit que
+  Le son et l'image passent par LiveKit, chiffrés en transit, et ne sont jamais enregistrés. LiveKit ne reçoit que
   l'identifiant du compte, ni prénom ni e-mail. Les appels n'apparaissent pas dans l'historique
   « Récents » de l'iPhone, ni dans le journal d'appels d'Android.
 - Aucune mesure des ouvertures, aucun outil d'analyse ou de publicité (Firebase sert seulement à l'envoi).
