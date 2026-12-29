@@ -186,13 +186,15 @@ fun KikoMenuRow(
     icon: ImageVector? = null,
     value: String? = null,
     destructive: Boolean = false,
+    /** Une courte précision sous l'intitulé. */
+    detail: String? = null,
     onClick: () -> Unit = {},
 ) {
     val c = Kiko.colors
     val tint = if (destructive) c.error else c.ink
     Column(modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().height(58.dp).clickable(onClick = onClick),
+            Modifier.fillMaxWidth().heightIn(min = 58.dp).clickable(onClick = onClick).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
@@ -202,7 +204,10 @@ fun KikoMenuRow(
                 tint = if (destructive) c.error else c.mid,
                 modifier = Modifier.size(22.dp),
             )
-            Text(label, style = Kiko.type.bodyStrong, color = tint, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(label, style = Kiko.type.bodyStrong, color = tint)
+                if (detail != null) Text(detail, style = Kiko.type.micro, color = c.mid)
+            }
             if (value != null) Text(value, style = Kiko.type.caption, color = c.mid)
             if (!destructive) Icon(
                 KikoIcons.Chevron,

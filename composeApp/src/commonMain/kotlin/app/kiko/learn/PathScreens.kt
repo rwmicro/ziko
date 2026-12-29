@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kiko.Languages
@@ -59,14 +58,10 @@ import app.kiko.resources.notebook_all
 import app.kiko.resources.notebook_delete
 import app.kiko.resources.notebook_done
 import app.kiko.resources.notebook_empty
-import app.kiko.resources.notebook_from
-import app.kiko.resources.notebook_known
 import app.kiko.resources.notebook_meaning
-import app.kiko.resources.notebook_reveal
 import app.kiko.resources.notebook_review_count
 import app.kiko.resources.notebook_term
 import app.kiko.resources.notebook_title
-import app.kiko.resources.notebook_unknown
 import app.kiko.resources.path_call_test
 import app.kiko.resources.path_call_test_detail
 import app.kiko.resources.path_done
@@ -436,7 +431,6 @@ internal fun NotebookScreen(
     val scope = rememberCoroutineScope()
     var words by remember { mutableStateOf<List<NotebookEntry>?>(null) }
     var queue by remember { mutableStateOf<List<NotebookEntry>>(emptyList()) }
-    var revealed by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<UiText?>(null) }
     var term by remember { mutableStateOf("") }
     var meaning by remember { mutableStateOf("") }
@@ -474,72 +468,11 @@ internal fun NotebookScreen(
                                 style = Kiko.type.label,
                                 color = c.soft,
                             )
-                            Column(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .background(c.sunLight, RoundedCornerShape(26.dp))
-                                    .clickable(role = Role.Button) { revealed = true }
-                                    .padding(22.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Text(
-                                    card.term,
-                                    style = Kiko.type.display.copy(fontSize = 30.sp),
-                                    color = c.ink,
-                                    textAlign = TextAlign.Center,
-                                )
-                                if (revealed) {
-                                    card.meaning?.let {
-                                        Text(
-                                            it,
-                                            style = Kiko.type.body,
-                                            color = c.mid,
-                                            textAlign = TextAlign.Center,
-                                        )
-                                    }
-                                    card.example?.let {
-                                        Text(
-                                            "« $it »",
-                                            style = Kiko.type.caption,
-                                            color = c.mid,
-                                            textAlign = TextAlign.Center,
-                                        )
-                                    }
-                                    card.sourceName?.let {
-                                        Text(
-                                            stringResource(Res.string.notebook_from, it),
-                                            style = Kiko.type.micro,
-                                            color = c.soft,
-                                        )
-                                    }
-                                } else {
-                                    Text(
-                                        stringResource(Res.string.notebook_reveal),
-                                        style = Kiko.type.captionStrong,
-                                        color = c.primary,
-                                    )
-                                }
-                            }
-                            if (revealed) {
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    listOf(false, true).forEach { known ->
-                                        KikoButton(
-                                            stringResource(
-                                                if (known) Res.string.notebook_known else Res.string.notebook_unknown,
-                                            ),
-                                            {
-                                                revealed = false
-                                                queue = queue.drop(1)
-                                                scope.launch {
-                                                    guarded({ error = it }) { learn.reviewWord(card.id, known) }
-                                                    reload++
-                                                }
-                                            },
-                                            Modifier.weight(1f),
-                                            style = if (known) KikoButtonStyle.Primary else KikoButtonStyle.White,
-                                        )
-                                    }
+                            WordReviewCard(card) { known ->
+                                queue = queue.drop(1)
+                                scope.launch {
+                                    guarded({ error = it }) { learn.reviewWord(card.id, known) }
+                                    reload++
                                 }
                             }
                         } else if (words != null) {
