@@ -125,12 +125,22 @@ class CallController(
 
     val supported: Boolean get() = media != null
 
-    /** Appeler un partenaire depuis sa discussion. */
-    fun call(conversationId: String, partnerName: String) {
+    /** L'écran d'appel est devant les yeux. Sinon, la caméra attend qu'il revienne. */
+    private var screenVisible = false
+
+    /** Appeler un partenaire depuis sa discussion. [camera] : la mienne s'allumera quand il décroche. */
+    fun call(conversationId: String, partnerName: String, camera: Boolean = false) {
         if (current.value.busy) return
         val media = media ?: return finish(null, CallEndReason.Failed, Res.string.call_only_in_app.ui())
         closer?.cancel()
-        current.value = CallState(CallPhase.Calling, null, conversationId, partnerName, outgoing = true)
+        current.value = CallState(
+            CallPhase.Calling,
+            null,
+            conversationId,
+            partnerName,
+            outgoing = true,
+            video = VideoState(wanted = camera),
+        )
         scope.launch {
             val started = try {
                 service().start(conversationId, partnerName)
@@ -289,7 +299,17 @@ class CallController(
 
     /** L'app passe en arrière-plan ou revient : la caméra ne filme jamais sans l'écran d'appel. */
     fun onScreenVisible(visible: Boolean) {
+        screenVisible = visible
         if (current.value.busy && current.value.video.camera) (media as? CallVideo)?.setCamera(visible)
+        if (visible) startWantedCamera()
+    }
+
+    /** Appel vidéo : la caméra s'allume une seule fois, quand on se parle et que l'écran est visible. */
+    private fun startWantedCamera() {
+        val now = current.value
+        if (!now.video.wanted || !screenVisible || now.phase != CallPhase.Active) return
+        current.update { it.copy(video = it.video.copy(wanted = false)) }
+        setCamera(true)
     }
 
     private fun speakerForVideo(media: CallVideo) {
@@ -309,7 +329,11 @@ class CallController(
             return finish(callId, CallEndReason.Failed, e.uiText() ?: Res.string.call_failed.ui())
         }
         if (current.value.callId != callId || !current.value.busy) return
-        current.update { it.copy(video = VideoState(available = access.video && media is CallVideo)) }
+        val available = access.video && media is CallVideo
+        current.update {
+            val wanted = it.video.wanted
+            it.copy(video = VideoState(available, wanted = wanted && available, refused = wanted && !available))
+        }
         media.connect(access.url, access.token, Listener(callId))
     }
 
@@ -391,6 +415,7 @@ class CallController(
             watcher?.cancel()
             current.update { it.copy(phase = CallPhase.Active, startedAt = it.startedAt ?: clock.now()) }
             system?.reportConnected(callId)
+            startWantedCamera()
         }
     }
 

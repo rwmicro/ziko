@@ -39,6 +39,7 @@ import app.kiko.resources.call_partner_camera_body
 import app.kiko.resources.call_partner_hide
 import app.kiko.resources.call_partner_image
 import app.kiko.resources.call_partner_show
+import app.kiko.resources.call_video_off
 import app.kiko.resources.common_report
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoButton
@@ -166,11 +167,11 @@ internal fun PartnerCameraCard(name: String, onShow: (Boolean) -> Unit, modifier
     }
 }
 
-/** La caméra n'a pas pu s'allumer : l'appel continue, on dit quoi faire. */
+/** Pas de caméra, en panne ou vidéo coupée : l'appel continue, on dit pourquoi. */
 @Composable
-internal fun CameraFailedNote(modifier: Modifier = Modifier) {
+internal fun CameraMissingNote(video: VideoState, modifier: Modifier = Modifier) {
     Text(
-        stringResource(Res.string.call_camera_failed),
+        stringResource(if (video.refused) Res.string.call_video_off else Res.string.call_camera_failed),
         style = Kiko.type.caption,
         color = Color.White,
         modifier = modifier

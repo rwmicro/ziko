@@ -49,7 +49,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import app.kiko.LocalAppConfig
 import app.kiko.calls.Calls
-import app.kiko.calls.rememberMicrophoneAccess
+import app.kiko.calls.rememberStartCall
 import app.kiko.data.ChatBackground
 import app.kiko.data.ChatMessage
 import app.kiko.data.Conversation
@@ -67,7 +67,6 @@ import app.kiko.data.RegisterContextMessage
 import app.kiko.data.ThreeRegistersRequest
 import app.kiko.data.ThreeRegistersResult
 import app.kiko.data.WordSource
-import app.kiko.data.call
 import app.kiko.data.correction
 import app.kiko.data.voice
 import app.kiko.device.LocalReducedMotion
@@ -99,7 +98,6 @@ import app.kiko.resources.common_loading
 import app.kiko.resources.common_online
 import app.kiko.resources.common_refuse
 import app.kiko.resources.common_report
-import app.kiko.resources.mic_denied_call
 import app.kiko.resources.mic_denied_voice
 import app.kiko.resources.msg_reply
 import app.kiko.resources.msg_reply_unknown
@@ -357,23 +355,18 @@ private fun ChatScreen(
     val myLanguage = uiLanguage()
     val theirLanguage = conv.partnerNativeLanguage ?: if (myLanguage == "fr") "id" else "fr"
 
-    // Appel audio tout de suite (LiveKit) : le micro d'abord, puis ça sonne chez l'autre.
-    val microphone = rememberMicrophoneAccess()
-    val callNow: (() -> Unit)? = if (accepted && Calls.controller.supported) {
+    // Appel tout de suite (LiveKit) : le micro, et la caméra en vidéo, puis ça sonne chez l'autre.
+    val startCall = rememberStartCall(conv) { localError = it }
+    val canCall = accepted && Calls.controller.supported
+    val callNow: (() -> Unit)? = if (canCall) {
         {
             sheet = null
-            scope.launch {
-                if (microphone()) {
-                    localError = null
-                    Calls.controller.call(conv.id, conv.partnerName)
-                } else {
-                    localError = Res.string.mic_denied_call
-                }
-            }
+            startCall(false)
         }
     } else {
         null
     }
+    val videoCallNow: (() -> Unit)? = if (canCall) ({ startCall(true) }) else null
 
     // Vocaux : un seul enregistrement et une seule lecture à la fois.
     val recorder = rememberVoiceRecorder()
@@ -518,6 +511,7 @@ private fun ChatScreen(
                 online = online,
                 onBack = onBack,
                 onCall = if (accepted) ({ sheet = ChatSheet.Call }) else null,
+                onVideoCall = videoCallNow,
                 onMore = { sheet = ChatSheet.More },
                 onProfile = onProfile,
                 avatarPath = conv.partnerAvatarPath,

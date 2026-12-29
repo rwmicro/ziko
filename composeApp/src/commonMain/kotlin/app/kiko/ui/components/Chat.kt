@@ -58,6 +58,7 @@ import app.kiko.resources.chat_propose_call
 import app.kiko.resources.chat_send_photo
 import app.kiko.resources.chat_thanks
 import app.kiko.resources.chat_typing
+import app.kiko.resources.chat_video_call
 import app.kiko.resources.chat_wants_to_talk
 import app.kiko.resources.common_accept
 import app.kiko.resources.common_back
@@ -82,6 +83,8 @@ fun KikoChatHeader(
     /** null : la liste est à côté, il n'y a pas où revenir. */
     onBack: (() -> Unit)? = {},
     onCall: (() -> Unit)? = null,
+    /** Appel vidéo tout de suite. null : pas d'appel possible ici. */
+    onVideoCall: (() -> Unit)? = null,
     onMore: (() -> Unit)? = null,
     sky: Brush? = null,
     onDark: Boolean = false,
@@ -132,6 +135,15 @@ fun KikoChatHeader(
                         )
                     }
                 }
+            }
+            if (onVideoCall != null) {
+                KikoCircleButton(
+                    icon = KikoIcons.Video,
+                    contentDescription = stringResource(Res.string.chat_video_call),
+                    onClick = onVideoCall,
+                    onDark = onDark,
+                    size = 38.dp,
+                )
             }
             if (onCall != null) {
                 KikoCircleButton(
