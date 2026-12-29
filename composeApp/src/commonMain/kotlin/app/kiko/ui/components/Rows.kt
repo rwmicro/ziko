@@ -93,7 +93,7 @@ fun KikoConversationRow(
                                     style = Kiko.type.micro.copy(
                                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                                     ),
-                                    color = if (streakWarning != null) c.primary else c.apricotDark,
+                                    color = if (streakWarning != null) c.primaryDark else c.apricotDark,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -109,7 +109,7 @@ fun KikoConversationRow(
                                 androidx.compose.ui.text.font.FontWeight.Normal
                             },
                         ),
-                        color = if (unread > 0) c.primary else c.soft,
+                        color = if (unread > 0) c.primary else c.mid,
                     )
                 }
                 Row(
@@ -146,7 +146,7 @@ fun KikoConversationRow(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    if (unread > 0) KikoCountBadge(unread, color = c.primary)
+                    if (unread > 0) KikoCountBadge(unread, color = c.primaryFill, content = c.onPrimary)
                 }
             }
         }
@@ -160,7 +160,12 @@ fun KikoConversationRow(
  * primaire sur une discussion non lue (`.w2 .bd`).
  */
 @Composable
-fun KikoCountBadge(count: Int, modifier: Modifier = Modifier, color: Color = Kiko.colors.apricot) {
+fun KikoCountBadge(
+    count: Int,
+    modifier: Modifier = Modifier,
+    color: Color = Kiko.colors.apricot,
+    content: Color = Kiko.colors.onSun,
+) {
     Box(
         modifier.heightIn(min = 22.dp).widthIn(min = 22.dp).background(color, CircleShape).padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
@@ -168,7 +173,7 @@ fun KikoCountBadge(count: Int, modifier: Modifier = Modifier, color: Color = Kik
         Text(
             if (count > 99) "99+" else count.toString(),
             style = Kiko.type.micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
-            color = androidx.compose.ui.graphics.Color.White,
+            color = content,
         )
     }
 }

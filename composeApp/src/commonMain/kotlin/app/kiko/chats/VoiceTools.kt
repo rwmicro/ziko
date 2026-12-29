@@ -116,7 +116,7 @@ private fun ToolChip(text: String, action: Modifier, on: Boolean = false) {
     Row(
         Modifier
             .clip(shape)
-            .background(if (on) c.primary else c.surface.copy(alpha = 0.92f))
+            .background(if (on) c.primaryFill else c.surface.copy(alpha = 0.92f))
             .then(action)
             .heightIn(min = 32.dp)
             .padding(horizontal = 12.dp),

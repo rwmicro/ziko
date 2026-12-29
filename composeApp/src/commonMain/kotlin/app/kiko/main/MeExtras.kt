@@ -20,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kiko.Languages
@@ -133,7 +132,7 @@ internal fun WeekCard(week: WeekView) {
                         .then(if (i == week.today) Modifier.border(2.5.dp, c.ink, shape) else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(letter, style = Kiko.type.captionStrong, color = if (done) Color.White else c.mid)
+                    Text(letter, style = Kiko.type.captionStrong, color = if (done) c.onOk else c.mid)
                 }
             }
         }

@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
@@ -100,8 +99,8 @@ fun KikoStepList(
         steps.forEachIndexed { i, step ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 val (bg, fg) = when (step.state) {
-                    KikoStepState.Done -> c.ok to Color.White
-                    KikoStepState.Current -> c.sun to Color(0xFF2A1F1A)
+                    KikoStepState.Done -> c.ok to c.onOk
+                    KikoStepState.Current -> c.sun to c.onSun
                     KikoStepState.Todo -> c.hair to c.mid
                 }
                 Box(Modifier.size(28.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {

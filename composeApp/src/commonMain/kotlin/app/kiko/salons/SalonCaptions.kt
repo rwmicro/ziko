@@ -27,6 +27,7 @@ import app.kiko.resources.salon_captions_off
 import app.kiko.resources.salon_captions_waiting
 import app.kiko.resources.salon_translate
 import app.kiko.ui.theme.Kiko
+import app.kiko.ui.theme.LightPalette
 import org.jetbrains.compose.resources.stringResource
 
 /** Les sous-titres en direct, traduits sur l'appareil si on le demande. */
@@ -48,7 +49,7 @@ internal fun Captions(state: SalonState, room: SalonRoom) {
         }
     }
     Column(
-        Modifier.fillMaxWidth().background(c.ink, RoundedCornerShape(18.dp)).padding(14.dp),
+        Modifier.fillMaxWidth().background(CaptionsBack, RoundedCornerShape(18.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -57,7 +58,7 @@ internal fun Captions(state: SalonState, room: SalonRoom) {
                 Text(
                     stringResource(Res.string.salon_translate),
                     style = Kiko.type.micro,
-                    color = if (translate) c.sun else c.paper.copy(alpha = 0.7f),
+                    color = if (translate) c.sun else CaptionsText.copy(alpha = 0.7f),
                     modifier = Modifier.clickable { translate = !translate }.padding(4.dp),
                 )
             }
@@ -74,11 +75,15 @@ internal fun Captions(state: SalonState, room: SalonRoom) {
     }
 }
 
+// Les sous-titres restent clairs sur fond foncé dans les deux thèmes.
+private val CaptionsBack = LightPalette.ink
+private val CaptionsText = LightPalette.paper
+
 @Composable
 private fun CaptionLine(who: String?, text: String, dim: Boolean) {
     val c = Kiko.colors
     Column {
         who?.let { Text(it, style = Kiko.type.micro, color = c.sun) }
-        Text(text, style = Kiko.type.body, color = c.paper.copy(alpha = if (dim) 0.7f else 1f))
+        Text(text, style = Kiko.type.body, color = CaptionsText.copy(alpha = if (dim) 0.7f else 1f))
     }
 }

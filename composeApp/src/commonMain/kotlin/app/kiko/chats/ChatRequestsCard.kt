@@ -71,7 +71,7 @@ internal fun RequestsCard(requests: List<Conversation>, onClick: () -> Unit) {
                 )
             }
         }
-        KikoCountBadge(requests.size, color = c.apricotDark)
+        KikoCountBadge(requests.size)
         Icon(KikoIcons.Chevron, contentDescription = null, tint = c.apricotDark, modifier = Modifier.size(18.dp))
     }
 }

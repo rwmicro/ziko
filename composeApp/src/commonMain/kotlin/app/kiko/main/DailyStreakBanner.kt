@@ -187,8 +187,8 @@ internal fun WeekStrip(streak: DailyStreak) {
             val day = i + 1
             val gift = day == DailyStreak.WEEK
             val (bg, fg) = when {
-                day < streak.weekDay -> c.apricot to Color.White
-                day == streak.weekDay -> c.primary to Color.White
+                day < streak.weekDay -> c.apricot to c.onSun
+                day == streak.weekDay -> c.primaryFill to c.onPrimary
                 gift -> c.sunLight to c.sunInk
                 else -> c.tint to c.soft
             }
@@ -221,10 +221,10 @@ internal fun FlameBadge(days: Int, size: Dp = 46.dp, dim: Boolean = false, showC
             Text(
                 days.toString(),
                 style = Kiko.type.micro,
-                color = Color.White,
+                color = c.onPrimary,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .background(c.primary, RoundedCornerShape(8.dp))
+                    .background(c.primaryFill, RoundedCornerShape(8.dp))
                     .border(2.dp, c.surface, RoundedCornerShape(8.dp))
                     .padding(horizontal = 5.dp),
             )

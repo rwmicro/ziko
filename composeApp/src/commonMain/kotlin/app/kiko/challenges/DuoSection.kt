@@ -59,6 +59,7 @@ import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.theme.Kiko
+import app.kiko.ui.theme.LightPalette
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -139,7 +140,7 @@ private fun StreakCard(
                     Text(
                         stringResource(Res.string.challenges_streak_with, s.partnerName),
                         style = Kiko.type.caption,
-                        color = Color.White.copy(alpha = 0.85f),
+                        color = Color.White.copy(alpha = 0.95f),
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -167,25 +168,24 @@ private fun StreakCard(
     }
 }
 
-/** Fait : blanc plein, texte vert. En attente : blanc voilé sur le rouge. */
+/** Fait : blanc plein, texte vert foncé dans les deux thèmes. En attente : rouge assombri. */
 @Composable
 private fun Chip(
     text: String,
     done: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val c = Kiko.colors
     Text(
         text,
         style = Kiko.type.captionStrong,
-        color = if (done) c.okInk else Color.White,
+        color = if (done) LightPalette.okInk else Color.White,
         textAlign = TextAlign.Center,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier =
             modifier
                 .background(
-                    if (done) Color.White else Color.White.copy(alpha = 0.2f),
+                    if (done) Color.White else Color.Black.copy(alpha = 0.18f),
                     RoundedCornerShape(14.dp),
                 ).padding(horizontal = 10.dp, vertical = 11.dp),
     )
@@ -249,8 +249,8 @@ private fun QuestRow(
     val c = Kiko.colors
     val (bg, fg) =
         when {
-            done -> c.ok to Color.White
-            current -> c.sun to c.sunInk
+            done -> c.ok to c.onOk
+            current -> c.sun to c.onSun
             else -> c.hair to c.mid
         }
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -316,6 +316,6 @@ private fun OtherStreak(
             )
         }
         Icon(KikoIcons.Flame, null, tint = c.apricot, modifier = Modifier.size(18.dp))
-        Text(s.days.toString(), style = Kiko.type.name, color = c.apricot)
+        Text(s.days.toString(), style = Kiko.type.name, color = c.apricotDark)
     }
 }

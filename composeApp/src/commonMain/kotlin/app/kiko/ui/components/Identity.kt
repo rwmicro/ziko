@@ -33,6 +33,7 @@ import app.kiko.resources.badge_verified
 import app.kiko.resources.native_lower
 import app.kiko.ui.theme.AvatarTints
 import app.kiko.ui.theme.Kiko
+import app.kiko.ui.theme.initialOn
 import kotlin.math.abs
 import org.jetbrains.compose.resources.stringResource
 
@@ -78,7 +79,7 @@ fun KikoAvatar(
                 Text(
                     name.trim().take(1).uppercase(),
                     style = TextStyle(fontWeight = FontWeight.ExtraBold, fontSize = (size.value * 0.4f).sp),
-                    color = Color.White,
+                    color = initialOn(tint),
                 )
             }
         }
@@ -131,7 +132,7 @@ fun KikoLanguageBar(
         Text(stringResource(Res.string.native_lower), style = small, color = c.okInk, maxLines = 1)
         Text("⇄", style = small, color = c.soft)
         Text(learningCode.uppercase(), style = code, color = c.ink, maxLines = 1)
-        if (level != null) Text(level.uppercase(), style = code, color = c.primary, maxLines = 1)
+        if (level != null) Text(level.uppercase(), style = code, color = c.primaryDark, maxLines = 1)
     }
 }
 

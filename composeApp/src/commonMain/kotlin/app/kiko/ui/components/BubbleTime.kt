@@ -33,7 +33,7 @@ internal fun BubbleTime(time: String, outgoing: Boolean, read: Boolean, modifier
         Text(
             time,
             style = Kiko.type.micro.copy(fontSize = 11.sp),
-            color = if (outgoing) c.onPrimary.copy(alpha = 0.78f) else c.soft,
+            color = if (outgoing) c.onPrimary.copy(alpha = 0.92f) else c.soft,
         )
         if (outgoing && read) DoubleCheck(c.onPrimary.copy(alpha = 0.9f))
     }

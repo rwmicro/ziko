@@ -32,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -378,7 +377,7 @@ private fun Dock(state: SalonState, room: SalonRoom, controller: SalonController
         Text(
             "CC",
             style = Kiko.type.label,
-            color = if (state.captionsOn) Color.White else c.mid,
+            color = if (state.captionsOn) c.paper else c.mid,
             modifier = Modifier
                 .background(if (state.captionsOn) c.ink else c.tint, RoundedCornerShape(10.dp))
                 .clickable(onClick = controller::toggleCaptions)

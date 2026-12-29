@@ -240,8 +240,8 @@ private fun PathStepRow(
     ) {
         val (bg, fg) =
             when {
-                done -> c.ok to Color.White
-                current -> c.sun to c.sunInk
+                done -> c.ok to c.onOk
+                current -> c.sun to c.onSun
                 else -> c.hair to c.mid
             }
         Box(Modifier.size(34.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
@@ -356,7 +356,7 @@ internal fun MissionScreen(
                                         Icon(
                                             KikoIcons.Check,
                                             null,
-                                            tint = Color.White,
+                                            tint = c.onOk,
                                             modifier = Modifier.size(14.dp),
                                         )
                                     }
