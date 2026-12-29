@@ -176,7 +176,7 @@ data class ChatMessage(
     val pending: Boolean = false,
     /** L'envoi a échoué : on peut réessayer. */
     val failed: Boolean = false,
-    /** Une réaction par personne : identifiant → émoji, parmi [MessageReactions]. */
+    /** Une réaction par personne : identifiant → émoji, parmi [MessageReactions] et [MoreReactions]. */
     val reactions: Map<String, String> = emptyMap(),
     /** Reçu en temps réel parce qu'il a changé, pas parce qu'il est nouveau. */
     val changed: Boolean = false,
@@ -194,8 +194,18 @@ data class ChatMessage(
     )
 }
 
-/** Les réactions proposées, dans l'ordre ; la base n'en accepte pas d'autre (react_to_message). */
-val MessageReactions = listOf("❤️", "😂", "😮", "😢", "👏", "🙏")
+/** Les réactions rapides, dans l'ordre. La base n'accepte qu'elles et [MoreReactions] (is_message_reaction). */
+val MessageReactions = listOf("👍", "❤️", "😂", "😮", "😢", "👏", "🙏")
+
+/** Les autres, derrière le « + ». */
+val MoreReactions = listOf(
+    "😍", "🥰", "😘", "😊", "😁", "😅",
+    "🤣", "😉", "😎", "🤩", "🥳", "😋",
+    "🤔", "🙄", "😴", "😭", "😡", "🤯",
+    "😱", "🤗", "🤭", "😇", "🥺", "🤝",
+    "👌", "💪", "🙌", "👋", "🤞", "👀",
+    "🔥", "🎉", "✨", "💯", "💡", "✅",
+)
 
 /** Discussions et messages, côté serveur. */
 interface ChatService {
@@ -234,7 +244,14 @@ interface ChatService {
     suspend fun media(path: String): ByteArray
     suspend fun respond(conversationId: String, accept: Boolean)
     suspend fun block(partnerId: String)
-    suspend fun report(partnerId: String, conversationId: String?, reason: ReportReason, details: String?)
+    /** [messageId] : le message signalé, si c'en est un ; l'équipe le reçoit avec ce qui l'entoure. */
+    suspend fun report(
+        partnerId: String,
+        conversationId: String?,
+        reason: ReportReason,
+        details: String?,
+        messageId: String? = null,
+    )
     suspend fun setBackground(conversationId: String, background: ChatBackground)
     suspend fun markRead(conversationId: String)
 
@@ -404,6 +421,7 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
         conversationId: String?,
         reason: ReportReason,
         details: String?,
+        messageId: String?,
     ): Unit = guard {
         client.postgrest.rpc(
             "report_user",
@@ -412,6 +430,8 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
                 put("reason", reason.wire)
                 put("details", details?.trim()?.take(1000))
                 put("conv", conversationId)
+                // Seulement s'il y en a un : une base pas encore à jour accepte toujours l'autre signalement.
+                if (messageId != null) put("p_message", messageId)
             },
         )
     }

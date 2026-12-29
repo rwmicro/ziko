@@ -189,6 +189,7 @@ fun ChatsTab(
         detail = { wide ->
             open?.let { key(it.id) { OpenChat(store, learn, it, wide, partners, feed, profile, onOpenPost) } }
         },
+        roomyList = true,
     )
 }
 
@@ -769,7 +770,7 @@ private fun ChatScreen(
                             )
                             KikoLinkButton(
                                 stringResource(Res.string.common_report),
-                                { sheet = ChatSheet.Report },
+                                { sheet = ChatSheet.Report() },
                                 color = c.error,
                             )
                         }
@@ -869,7 +870,7 @@ private fun ChatScreen(
             // Relu à chaque fois : le message a pu changer pendant que le menu est ouvert.
             val m = store.message(target.message.id)?.takeUnless { it.deleted }
             if (m == null) {
-                LaunchedEffect(Unit) { menu.close() }
+                LaunchedEffect(Unit) { menu.closed() }
                 return@let
             }
             val mine = m.senderId == store.myId
@@ -926,6 +927,7 @@ private fun ChatScreen(
                     }
                     MessageAction.Correct -> startCorrecting(m)
                     MessageAction.Words -> sheet = ChatSheet.Message(m)
+                    MessageAction.Report -> sheet = ChatSheet.Report(m)
                     MessageAction.Registers -> sheet = ChatSheet.ThreeRegisters(m.body, null, m.id)
                     MessageAction.Repeat -> {
                         player.stop()
@@ -967,7 +969,7 @@ private fun ChatScreen(
                             name = conv.partnerName,
                             background = if (accepted) conv.background else null,
                             onBackground = { sheet = ChatSheet.Background },
-                            onReport = { sheet = ChatSheet.Report },
+                            onReport = { sheet = ChatSheet.Report() },
                             onBlock = {
                                 sheet = null
                                 store.block()
@@ -984,11 +986,12 @@ private fun ChatScreen(
                             },
                             onCancel = { sheet = null },
                         )
-                        ChatSheet.Report -> ReportSheet(
+                        is ChatSheet.Report -> ReportSheet(
                             name = conv.partnerName,
                             busy = store.busy,
+                            quote = open.message?.let { Quote(conv.partnerName, it.snippet(now, zone).text(), null) },
                             onSend = { reason, details, block ->
-                                store.report(reason, details, block)
+                                store.report(reason, details, block, open.message?.id)
                                 sheet = null
                             },
                             onCancel = { sheet = null },

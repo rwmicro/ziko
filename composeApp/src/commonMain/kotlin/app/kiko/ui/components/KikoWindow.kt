@@ -144,10 +144,12 @@ fun KikoTwoPane(
     list: @Composable BoxScope.(wide: Boolean) -> Unit,
     placeholder: @Composable BoxScope.() -> Unit,
     detail: @Composable BoxScope.(wide: Boolean) -> Unit,
+    /** Une liste qui a plus à montrer (l'aperçu des messages) prend un peu de la place du détail. */
+    roomyList: Boolean = false,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= KikoTwoPaneWidth
-        val listWidth = (maxWidth * LIST_SHARE).coerceIn(ListPaneMin, ListPaneMax)
+        val listWidth = listPaneWidth(maxWidth, roomyList)
         Row(Modifier.fillMaxSize()) {
             if (wide || !detailOpen) {
                 val pane =
@@ -177,6 +179,14 @@ fun KikoTwoPane(
         }
     }
 }
+
+/** La largeur de la liste dans [total] ; le détail garde toujours la largeur d'un petit téléphone. */
+internal fun listPaneWidth(total: Dp, roomy: Boolean): Dp =
+    if (roomy) {
+        (total * ROOMY_LIST_SHARE).coerceIn(RoomyListMin, RoomyListMax).coerceAtMost(total - DetailPaneMin)
+    } else {
+        (total * LIST_SHARE).coerceIn(ListPaneMin, ListPaneMax)
+    }
 
 /** Le filet entre deux panneaux. */
 @Composable
@@ -235,3 +245,7 @@ val KikoTwoPaneWidth = 680.dp
 private val ListPaneMin = 340.dp
 private val ListPaneMax = 400.dp
 private const val LIST_SHARE = 0.36f
+private val RoomyListMin = 360.dp
+private val RoomyListMax = 460.dp
+private const val ROOMY_LIST_SHARE = 0.4f
+private val DetailPaneMin = 340.dp

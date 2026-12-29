@@ -1,8 +1,11 @@
 package app.kiko
 
 import androidx.compose.ui.unit.dp
+import app.kiko.ui.components.KikoTwoPaneWidth
 import app.kiko.ui.components.KikoWindow
+import app.kiko.ui.components.listPaneWidth
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -37,5 +40,14 @@ class KikoWindowTest {
     @Test
     fun a_narrow_split_screen_on_a_tablet_is_a_phone() {
         assertFalse(KikoWindow(400.dp, 800.dp).hasRail)
+    }
+
+    @Test
+    fun the_chat_list_is_roomier_but_always_leaves_a_phone_to_the_chat() {
+        // Tablette couchée (1280 dp moins le rail), debout, et le plus étroit des écrans à deux panneaux.
+        assertEquals(460.dp, listPaneWidth(1192.dp, roomy = true))
+        assertEquals(400.dp, listPaneWidth(1192.dp, roomy = false))
+        assertEquals(360.dp, listPaneWidth(712.dp, roomy = true))
+        assertEquals(340.dp, listPaneWidth(KikoTwoPaneWidth, roomy = true))
     }
 }

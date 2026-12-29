@@ -677,11 +677,11 @@ class ChatStore(
         }
     }
 
-    /** Signale la personne de la conversation ouverte ; bloque aussi si [alsoBlock]. */
-    fun report(reason: ReportReason, details: String?, alsoBlock: Boolean) {
+    /** Signale la personne de la conversation ouverte, ou son message [messageId] ; bloque aussi si [alsoBlock]. */
+    fun report(reason: ReportReason, details: String?, alsoBlock: Boolean, messageId: String? = null) {
         val conv = open ?: return
         act {
-            service.report(conv.partnerId, conv.id, reason, details)
+            service.report(conv.partnerId, conv.id, reason, details, messageId)
             if (alsoBlock) {
                 service.block(conv.partnerId)
                 conversations = conversations.filterNot { it.id == conv.id }

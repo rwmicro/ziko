@@ -99,3 +99,33 @@ select pg_temp.as_user('a');
 select pg_temp.check(not public.can_remove_media('00000000-0000-0000-0000-0000000000c1/p.jpg'), 'fichier retenu');
 reset role;
 select pg_temp.check((select shared_messages::text like '%Le Répas etait bon%' from public.reports), 'texte supprimé partagé');
+
+\echo 'Réactions : la liste élargie, et rien d''autre'
+set role authenticated;
+select pg_temp.as_user('b');
+select public.react_to_message('00000000-0000-0000-0000-0000000000f2', '👍');
+select public.react_to_message('00000000-0000-0000-0000-0000000000f2', '🔥');
+select pg_temp.refused($$select public.react_to_message('00000000-0000-0000-0000-0000000000f2', '🍕')$$, 'invalid reaction');
+
+\echo 'Signaler un message : lui, et ce qui l''entoure'
+reset role;
+insert into public.messages (id, conversation_id, sender_id, body, created_at)
+select ('00000000-0000-0000-0000-0000000001' || lpad(n::text, 2, '0'))::uuid, '00000000-0000-0000-0000-0000000000c1',
+       '00000000-0000-0000-0000-00000000000a', 'suite ' || n, now() + n * interval '1 minute' from generate_series(1, 20) n;
+insert into public.messages (id, conversation_id, sender_id, kind, body, media_path, created_at) values
+ ('00000000-0000-0000-0000-0000000001ff', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000000a',
+  'photo', null, '00000000-0000-0000-0000-0000000000c1/q.jpg', now() + interval '1 hour');
+set role authenticated;
+select pg_temp.as_user('b');
+select pg_temp.refused($$select public.report_user('00000000-0000-0000-0000-00000000000a', 'spam', null, '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000f3')$$, 'invalid report');
+select pg_temp.refused($$select public.report_user('00000000-0000-0000-0000-00000000000a', 'spam', null, null, '00000000-0000-0000-0000-0000000000f2')$$, 'invalid report');
+select public.report_user('00000000-0000-0000-0000-00000000000a', 'harassment', null, '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-000000000105');
+select public.report_user('00000000-0000-0000-0000-00000000000a', 'inappropriate', null, '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000001ff');
+reset role;
+select pg_temp.check((select jsonb_array_length(shared_messages) = 8
+                         and shared_messages -> 5 ->> 'text' = 'suite 5' and shared_messages -> 7 ->> 'text' = 'suite 7'
+                         and (select count(*) = 1 from jsonb_array_elements(shared_messages) e where (e ->> 'reported')::boolean)
+                         and (shared_messages -> 5 ->> 'reported')::boolean
+                      from public.reports where reason = 'harassment'), 'le message signalé et son contexte');
+select pg_temp.check((select shared_messages -> -1 ->> 'text' = '[photo]' and (shared_messages -> -1 ->> 'reported')::boolean
+                      from public.reports where reason = 'inappropriate'), 'une photo signalée apparaît');
