@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -129,6 +131,7 @@ internal fun FeedPost(
     /** Toucher la publication l'ouvre avec ses commentaires (null : déjà ouverte). */
     onOpen: (() -> Unit)? = null,
     horizontalPadding: Dp = 0.dp,
+    showLanguage: Boolean = true,
 ) {
     val c = Kiko.colors
     val translation = rememberPostTranslation(post)
@@ -182,16 +185,18 @@ internal fun FeedPost(
                 }
             }
 
-            Text(
-                langLabel,
-                style = Kiko.type.micro.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
-                color = c.mid,
-                modifier =
-                    Modifier
-                        .clip(CircleShape)
-                        .background(c.tint)
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
-            )
+            if (showLanguage) {
+                Text(
+                    langLabel,
+                    style = Kiko.type.micro.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                    color = c.mid,
+                    modifier =
+                        Modifier
+                            .clip(CircleShape)
+                            .background(c.tint)
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
 
             post.prompt?.let { q ->
                 Row(
@@ -273,39 +278,57 @@ internal fun FeedPost(
                 }
             }
 
-            val correctable = post.kind != PostKind.Voice && !post.body.isNullOrBlank()
-            val canCorrect = post.allowCorrections && !post.mine && correctable
-            Row(
-                Modifier.fillMaxWidth().padding(top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                FeedCounter(
-                    icon = KikoIcons.Chat,
-                    count = post.comments,
-                    tint = c.mid,
-                    onClick = onComments,
-                )
-                FeedCounter(
-                    icon = KikoIcons.Pencil,
-                    count = post.corrections,
-                    tint = if (post.corrections > 0) c.okInk else c.mid,
-                    onClick =
-                        when {
-                            canCorrect -> onCorrect
-                            post.corrections > 0 -> onCorrections
-                            else -> null
-                        },
-                    label = if (canCorrect && post.corrections == 0) stringResource(Res.string.feed_correct) else null,
-                )
-                FeedCounter(
-                    icon = if (post.liked) KikoIcons.HeartFilled else KikoIcons.Heart,
-                    count = post.likes,
-                    tint = if (post.liked) c.primary else c.mid,
-                    onClick = onLike,
-                )
-                Spacer(Modifier.width(12.dp))
-            }
+            PostCounters(post, onLike, onCorrect, onCorrections, onComments)
+        }
+    }
+}
+
+/** Commentaires, corrections, j'aime : groupés à gauche, à la même place d'une publication à l'autre. */
+@Composable
+private fun PostCounters(
+    post: Post,
+    onLike: () -> Unit,
+    onCorrect: () -> Unit,
+    onCorrections: () -> Unit,
+    onComments: (() -> Unit)?,
+) {
+    val c = Kiko.colors
+    val correctable = post.kind != PostKind.Voice && !post.body.isNullOrBlank()
+    val canCorrect = post.allowCorrections && !post.mine && correctable
+    // Les 8 dp de la zone tactile débordent : le premier dessin s'aligne sur le texte.
+    Row(
+        Modifier.offset(x = (-8).dp).padding(top = 4.dp).widthIn(max = 340.dp).fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) {
+            FeedCounter(
+                icon = KikoIcons.Chat,
+                count = post.comments,
+                tint = c.mid,
+                onClick = onComments,
+            )
+        }
+        Box(Modifier.weight(1.4f)) {
+            FeedCounter(
+                icon = KikoIcons.Pencil,
+                count = post.corrections,
+                tint = if (post.corrections > 0) c.okInk else c.mid,
+                onClick =
+                    when {
+                        canCorrect -> onCorrect
+                        post.corrections > 0 -> onCorrections
+                        else -> null
+                    },
+                label = if (canCorrect && post.corrections == 0) stringResource(Res.string.feed_correct) else null,
+            )
+        }
+        Box(Modifier.weight(1f)) {
+            FeedCounter(
+                icon = if (post.liked) KikoIcons.HeartFilled else KikoIcons.Heart,
+                count = post.likes,
+                tint = if (post.liked) c.primary else c.mid,
+                onClick = onLike,
+            )
         }
     }
 }

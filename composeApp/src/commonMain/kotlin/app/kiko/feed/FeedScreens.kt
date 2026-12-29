@@ -82,7 +82,6 @@ import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoMascotNote
 import app.kiko.ui.components.KikoPaneDivider
 import app.kiko.ui.components.KikoPullToRefresh
-import app.kiko.ui.components.KikoReadingWidth
 import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.KikoTopTabs
 import app.kiko.ui.components.LocalKikoWindow
@@ -155,6 +154,8 @@ internal fun FeedTabScreen(
     fun PostCard(
         post: Post,
         inThread: Boolean,
+        /** Inutile quand l'onglet de langue la dit déjà. */
+        showLanguage: Boolean = true,
     ) {
         val path = post.mediaPath?.takeIf { post.kind == PostKind.Photo }
         LaunchedEffect(path) { if (path != null) vm.loadMedia(path) }
@@ -170,6 +171,7 @@ internal fun FeedTabScreen(
             onListen = { listen(post) },
             onOpen = if (inThread) null else ({ vm.openPost(post) }),
             horizontalPadding = if (inThread) 0.dp else 16.dp,
+            showLanguage = showLanguage,
         )
     }
 
@@ -196,6 +198,7 @@ internal fun FeedTabScreen(
     BoxWithConstraints(Modifier.fillMaxSize().background(c.paper)) {
         // Tablette couchée : le fil d'un côté, les commentaires (ou les salons en direct) de l'autre.
         val wide = maxWidth >= SidePaneFrom
+        val sideWidth = feedSideWidth(maxWidth)
         Row(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 KikoPullToRefresh(state.refreshing, vm::refresh, Modifier.fillMaxSize().kikoTabInsets()) {
@@ -209,7 +212,7 @@ internal fun FeedTabScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         item(key = "header") {
-                            Column(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth()) {
+                            Column(Modifier.widthIn(max = FeedWidth).fillMaxWidth()) {
                                 Column(
                                     Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                                     verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -245,7 +248,7 @@ internal fun FeedTabScreen(
                             item(key = "error") {
                                 Column(
                                     Modifier
-                                        .widthIn(max = KikoReadingWidth)
+                                        .widthIn(max = FeedWidth)
                                         .fillMaxWidth()
                                         .padding(horizontal = 16.dp, vertical = 12.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -275,7 +278,7 @@ internal fun FeedTabScreen(
                             items(list.orEmpty(), key = { it.id }) { note ->
                                 Box(
                                     Modifier
-                                        .widthIn(max = KikoReadingWidth)
+                                        .widthIn(max = FeedWidth)
                                         .fillMaxWidth()
                                         .padding(horizontal = 16.dp, vertical = 7.dp),
                                 ) {
@@ -284,11 +287,24 @@ internal fun FeedTabScreen(
                             }
                         } else {
                             val language = LearningTabs.selected(learningLanguage)
+                            // Dans la langue de mon profil : c'est celle de la publication qui y répond.
+                            val question = DailyQuestions.of(learningLanguage).takeIf { language == learningLanguage }
+                            if (state.tab == FilTab.ForYou && question != null) {
+                                item(key = "daily-question") {
+                                    CompactQuestionOfDay(
+                                        question,
+                                        onAnswer = { onNewPost(question) },
+                                        Modifier
+                                            .widthIn(max = FeedWidth)
+                                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                                    )
+                                }
+                            }
                             if (state.tab == FilTab.ForYou && salonStrip != null && !wide) {
                                 item(key = "salon-strip") {
                                     Box(
                                         Modifier
-                                            .widthIn(max = KikoReadingWidth)
+                                            .widthIn(max = FeedWidth)
                                             .fillMaxWidth()
                                             .padding(horizontal = 16.dp, vertical = 6.dp),
                                     ) { salonStrip(false) }
@@ -296,7 +312,7 @@ internal fun FeedTabScreen(
                             }
                             if (state.tab == FilTab.ForYou && firstDay) {
                                 item(key = "first-steps") {
-                                    Box(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth().padding(16.dp)) {
+                                    Box(Modifier.widthIn(max = FeedWidth).fillMaxWidth().padding(16.dp)) {
                                         FirstSteps(
                                             hasPartner = hasPartner,
                                             posted = (state.stats?.posts ?: 0) > 0,
@@ -306,15 +322,16 @@ internal fun FeedTabScreen(
                                     }
                                 }
                             }
+                            val byLanguage = state.tab == FilTab.ForYou || state.tab == FilTab.Partners
                             val list =
-                                if (state.tab == FilTab.ForYou || state.tab == FilTab.Partners) {
+                                if (byLanguage) {
                                     state.posts?.filter { it.language == language }
                                 } else {
                                     state.posts
                                 }
                             if (list == null && state.error == null) {
                                 items(3, key = { "skeleton-$it" }) {
-                                    Column(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth()) {
+                                    Column(Modifier.widthIn(max = FeedWidth).fillMaxWidth()) {
                                         FeedSkeletonPost()
                                         HorizontalDivider(color = c.hair, thickness = 0.75.dp)
                                     }
@@ -334,8 +351,8 @@ internal fun FeedTabScreen(
                                 }
                             }
                             items(list.orEmpty(), key = { it.id }) { post ->
-                                Column(Modifier.widthIn(max = KikoReadingWidth).fillMaxWidth()) {
-                                    PostCard(post, inThread = false)
+                                Column(Modifier.widthIn(max = FeedWidth).fillMaxWidth()) {
+                                    PostCard(post, inThread = false, showLanguage = !byLanguage)
                                     HorizontalDivider(color = c.hair, thickness = 0.75.dp)
                                 }
                             }
@@ -344,7 +361,10 @@ internal fun FeedTabScreen(
                 }
 
                 Box(
+                    // Au bord du fil, pas dans la marge.
                     Modifier
+                        .align(Alignment.TopCenter)
+                        .widthIn(max = FeedWidth)
                         .fillMaxSize()
                         .safeDrawingPadding()
                         .padding(end = 20.dp, bottom = fabBottom),
@@ -371,7 +391,7 @@ internal fun FeedTabScreen(
                 KikoPaneDivider()
                 Box(
                     Modifier
-                        .width(SidePaneWidth)
+                        .width(sideWidth)
                         .fillMaxHeight()
                         .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
                         .safeDrawingPadding(),
@@ -445,7 +465,12 @@ private fun FeedSide(salonStrip: (@Composable (stacked: Boolean) -> Unit)?) {
 
 /** Fil de 640 dp au plus et panneau : en dessous, les deux seraient à l'étroit. */
 private val SidePaneFrom = 960.dp
-private val SidePaneWidth = 420.dp
+
+/** Le fil : un peu plus large qu'un texte suivi, ses lignes commencent après la photo. */
+private val FeedWidth = 720.dp
+
+/** Le panneau des commentaires dans [total] : ils y respirent, et le fil garde la plus grande part. */
+internal fun feedSideWidth(total: Dp): Dp = (total * 0.4f).coerceIn(420.dp, 480.dp)
 
 private val FabSize = 56.dp
 private val FabGap = 16.dp

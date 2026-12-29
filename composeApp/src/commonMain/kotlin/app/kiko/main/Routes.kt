@@ -49,8 +49,11 @@ internal sealed interface Route {
         val id: String,
     ) : Restorable
 
+    /** [tab] : la page ouverte d'abord (mots, messages, corrections, exercices). */
     @Serializable
-    data object Notebook : Restorable
+    data class Notebook(
+        val tab: Int = 0,
+    ) : Restorable
 
     @Serializable
     data object Proposals : Restorable
@@ -147,7 +150,7 @@ internal fun RouteHost(
                 onOpenConversation = actions.openConversation,
                 onFindPartner = actions.findPartners,
             )
-        Route.Notebook -> NotebookScreen(learn, learning, actions.pop)
+        is Route.Notebook -> NotebookScreen(learn, learning, actions.pop, route.tab)
         Route.Proposals -> ProposalsScreen(learn, actions.pop)
         Route.MyProfile ->
             MyProfileScreen(services.partners, feed, profile, firstName, actions.pop) { actions.push(Route.Post(it)) }

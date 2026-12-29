@@ -77,8 +77,6 @@
     <string name="cancel_nothing_billed_until">Tidak ada tagihan. Plus aktif lagi pada %1$s.</string>
     <string name="cancel_pause_month">Jeda sebulan</string>
     <string name="cancel_switch_monthly">Pindah ke bulanan</string>
-    <string name="challenges_soon_message">Runtunan berdua dan misi akan terbuka setelah kamu punya partner pertama.</string>
-    <string name="challenges_soon_title">Tantangan segera hadir</string>
     <string name="chat_add_to_notebook">Simpan ke catatan</string>
     <string name="chat_background">Latar obrolan</string>
     <string name="chat_block_name">Blokir %1$s</string>
@@ -360,8 +358,6 @@
     </plurals>
     <string name="me_notebook_empty">Simpan koreksi dari partnermu, kamu bisa mengulanginya di sini.</string>
     <string name="me_notebook_review">Ulangi</string>
-    <string name="me_notebook_title">Catatanku</string>
-    <string name="me_notebook_up_to_date">tidak ada yang perlu diulang hari ini</string>
     <string name="me_settings">Pengaturan</string>
     <string name="me_sign_out">Keluar</string>
     <plurals name="me_stat_corrections">
@@ -549,7 +545,7 @@
     </plurals>
     <string name="streak_with">Dengan</string>
     <string name="streak_write_to">Kirim pesan ke %1$s</string>
-    <string name="tab_challenges">Tantangan</string>
+    <string name="tab_notebook">Catatan</string>
     <string name="tab_chats">Obrolan</string>
     <string name="tab_feed">Komunitas</string>
     <string name="tab_me">Saya</string>
@@ -736,6 +732,16 @@
     <string name="mission_find_partner">Cari partner lain</string>
     <string name="mission_validated">Misi divalidasi oleh %1$s ✓</string>
     <string name="notebook_title">Buku catatanku</string>
+    <string name="notebook_section_paths">Jalur belajarku</string>
+    <string name="notebook_section_collection">Koleksiku</string>
+    <string name="notebook_section_words">Kata</string>
+    <string name="notebook_section_kept">Pesan tersimpan</string>
+    <string name="notebook_section_corrections">Koreksi yang kuterima</string>
+    <string name="notebook_section_duo">Berdua</string>
+    <string name="notebook_today_nothing">Tidak ada yang perlu diulang</string>
+    <plurals name="notebook_today_kept">
+        <item quantity="other">%1$d pesan tersimpan</item>
+    </plurals>
     <string name="notebook_review_count">%1$d kata untuk diulang</string>
     <string name="notebook_reveal">Ketuk untuk melihat jawaban</string>
     <string name="notebook_from">Dicatat bersama %1$s</string>
@@ -748,7 +754,6 @@
     <string name="notebook_meaning">Arti</string>
     <string name="notebook_all">Semua kataku · %1$d</string>
     <string name="notebook_delete">Hapus dari buku catatan</string>
-    <string name="challenges_title">Tantangan</string>
     <string name="challenges_streak">Runtutan berdua</string>
     <string name="challenges_streak_with">bersama %1$s</string>
     <string name="challenges_me_done">✓ Kamu sudah menulis</string>
@@ -1286,7 +1291,7 @@
     <string name="partners_for_you_common">Kesamaan</string>
     <string name="feed_pick_detail">Sentuh sebuah postingan: komentarnya terbuka di samping linimasa.</string>
     <string name="unlock_title">Masih ada yang menunggumu</string>
-    <string name="unlock_message">Ruang ngobrol, tantangan, dan jalur belajarmu terbuka setelah obrolan pertamamu.</string>
+    <string name="unlock_message">Ruang ngobrol, jalur belajar, dan runtutan berdua terbuka setelah obrolan pertamamu.</string>
     <string name="voice_slow">0,75×</string>
     <string name="voice_slow_on">Dengarkan lebih lambat</string>
     <string name="voice_transcribe">Transkripsikan</string>

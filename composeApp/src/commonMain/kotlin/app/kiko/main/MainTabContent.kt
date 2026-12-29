@@ -13,9 +13,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.kiko.challenges.ChallengesTab
 import app.kiko.chats.ChatsTab
 import app.kiko.feed.FeedTabScreen
+import app.kiko.learn.NotebookActions
+import app.kiko.learn.NotebookTab
 import app.kiko.partners.LearningTabs
 import app.kiko.partners.PartnersTab
 import app.kiko.salons.SalonStrip
@@ -80,16 +81,23 @@ internal fun MainTabContent(session: MainSession, nav: MainNavigator, openConver
                 onOpenPost = { nav.push(Route.Post(it)) },
             )
         TAB_FEED -> FeedTab(session, nav, bar)
-        TAB_CHALLENGES -> {
-            ChallengesTab(
+        TAB_NOTEBOOK -> {
+            NotebookTab(
+                learn = services.learn,
                 profile = services.profile,
                 firstName = session.name,
-                refreshKey = session.chats.conversations.size,
+                languages = LearningTabs.all(session.learning),
+                unlocked = session.unlocked,
+                // Au retour d'une révision ou d'un parcours, les compteurs ont changé.
+                refreshKey = session.chats.conversations.size to nav.routes.isEmpty(),
                 bottomPadding = space,
-                onOpenConversation = openConversation,
-                onFindPartners = { nav.selectTab(TAB_PARTNERS) },
-                learningLanguage = session.learning,
-                onAnswerQuestion = { nav.push(Route.NewPost(it)) },
+                actions =
+                    NotebookActions(
+                        onReview = { nav.push(Route.Notebook(it)) },
+                        onPath = { nav.push(Route.Path(it, null)) },
+                        onOpenConversation = openConversation,
+                        onFindPartners = { nav.selectTab(TAB_PARTNERS) },
+                    ),
             )
             bar()
         }
@@ -105,10 +113,8 @@ internal fun MainTabContent(session: MainSession, nav: MainNavigator, openConver
                 onSettings = { nav.settings = it },
                 onPlus = { session.plusUi.route = it },
                 onTravel = { session.plusUi.travel = true },
-                onNotebook = { nav.push(Route.Notebook) },
                 profileService = services.profile,
                 learn = services.learn,
-                onPath = if (session.unlocked) ({ nav.push(Route.Path(session.learning, null)) }) else null,
                 onInvite = session::invite,
                 onMyProfile = { nav.push(Route.MyProfile) },
                 onProposals = { nav.push(Route.Proposals) },
@@ -156,13 +162,12 @@ private fun FeedTab(session: MainSession, nav: MainNavigator, bar: @Composable (
 
 /** Les onglets montrés ; Discussions porte le compteur des messages non lus, demandes comprises. */
 private class ShownTabs(session: MainSession, private val nav: MainNavigator) {
-    private val indices = KikoMainTabs.indices.filter { session.unlocked || it != TAB_CHALLENGES }
-    val tabs = indices.map { i ->
-        KikoMainTabs[i].let { if (i == TAB_CHATS) it.copy(badge = session.chats.unreadTotal) else it }
+    val tabs = KikoMainTabs.mapIndexed { i, tab ->
+        if (i == TAB_CHATS) tab.copy(badge = session.chats.unreadTotal) else tab
     }
-    val selected = indices.indexOf(nav.tab)
+    val selected = nav.tab
 
-    fun select(position: Int) = nav.selectTab(indices[position])
+    fun select(position: Int) = nav.selectTab(position)
 }
 
 /** La barre d'onglets du téléphone. */

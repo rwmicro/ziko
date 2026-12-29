@@ -2,12 +2,10 @@ package app.kiko.main
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,14 +21,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.kiko.Languages
 import app.kiko.data.FeedService
+import app.kiko.data.LearningLanguage
 import app.kiko.data.Partner
 import app.kiko.data.PartnerService
-import app.kiko.data.PathView
 import app.kiko.data.Post
 import app.kiko.data.ProfileService
 import app.kiko.data.ProfileStats
@@ -53,9 +50,6 @@ import app.kiko.resources.me_help
 import app.kiko.resources.me_help_value
 import app.kiko.resources.me_notifications
 import app.kiko.resources.me_notifications_value
-import app.kiko.resources.me_path_eta_hours
-import app.kiko.resources.me_path_eta_minutes
-import app.kiko.resources.me_path_next
 import app.kiko.resources.me_posts
 import app.kiko.resources.me_profile_title
 import app.kiko.resources.me_proposals
@@ -73,86 +67,35 @@ import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLevelBadge
 import app.kiko.ui.components.KikoMenuRow
 import app.kiko.ui.components.KikoNativeBadge
-import app.kiko.ui.components.KikoProgressBar
 import app.kiko.ui.components.guarded
 import app.kiko.ui.components.kikoCentered
 import app.kiko.ui.theme.Kiko
 import org.jetbrains.compose.resources.stringResource
 
-/**
- * Mes langues (maquette 31), sans encadré : la natale, puis l'apprise avec son niveau, l'étape du
- * parcours vers le niveau suivant et la barre de progression. Sans parcours, ni étape ni barre.
- */
+/** Mes langues, sans encadré : les natales, puis les apprises avec leur niveau. Le parcours est dans le Carnet. */
 @Composable
-internal fun MeLanguages(
-    natives: List<String>,
-    learnings: List<app.kiko.data.LearningLanguage>,
-    path: PathView?,
-    onPath: (() -> Unit)?,
-) {
-    val c = Kiko.colors
-    Column(
-        Modifier.fillMaxWidth().then(
-            if (onPath != null) Modifier.clickable(role = Role.Button, onClick = onPath) else Modifier,
-        ),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
+internal fun MeLanguages(natives: List<String>, learnings: List<LearningLanguage>) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         natives.forEach { code ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KikoFlag(code, width = 28.dp)
-                Text(
-                    Languages.byCode(code)?.displayName() ?: code,
-                    style = Kiko.type.bodyStrong,
-                    color = c.ink,
-                    modifier = Modifier.weight(1f),
-                )
-                KikoNativeBadge(text = stringResource(Res.string.badge_native))
-            }
+            LanguageLine(code) { KikoNativeBadge(text = stringResource(Res.string.badge_native)) }
         }
-        learnings.forEach { entry ->
-            val matchingPath = path?.takeIf { it.language == entry.code && it.total > 0 }
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                KikoFlag(entry.code, Modifier.padding(top = 2.dp), width = 28.dp)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Text(
-                            Languages.byCode(entry.code)?.displayName() ?: entry.code,
-                            style = Kiko.type.bodyStrong,
-                            color = c.ink,
-                        )
-                        KikoLevelBadge(matchingPath?.currentLevel ?: entry.level)
-                        Spacer(Modifier.weight(1f))
-                        matchingPath?.let {
-                            Text(
-                                pathEta(it),
-                                style = Kiko.type.micro,
-                                color = c.mid,
-                            )
-                        }
-                    }
-                    matchingPath?.let { KikoProgressBar(it.progress) }
-                }
-            }
-        }
+        learnings.forEach { entry -> LanguageLine(entry.code) { KikoLevelBadge(entry.level) } }
     }
 }
 
 @Composable
-internal fun MeLanguages(
-    native: String?,
-    learning: String?,
-    level: String?,
-    path: PathView?,
-    onPath: (() -> Unit)?,
-) = MeLanguages(
-    listOfNotNull(native),
-    listOfNotNull(learning?.let { app.kiko.data.LearningLanguage(it, level ?: "A1") }),
-    path,
-    onPath,
-)
+private fun LanguageLine(code: String, badge: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        KikoFlag(code, width = 28.dp)
+        Text(
+            Languages.byCode(code)?.displayName() ?: code,
+            style = Kiko.type.bodyStrong,
+            color = Kiko.colors.ink,
+            modifier = Modifier.weight(1f),
+        )
+        badge()
+    }
+}
 
 /**
  * Cette semaine (maquette 31) : le titre et le résumé sur une ligne, puis un carré par jour,
@@ -332,21 +275,3 @@ internal fun MyProfileScreen(
         }
     }
 }
-
-/** « B1 dans ~6 h de conversation » (maquette 31) ; sans mission restante, l'étape en cours. */
-@Composable
-private fun pathEta(path: PathView): String {
-    val minutes = path.conversationMinutesLeft
-    return when {
-        minutes >= MINUTES_PER_HOUR ->
-            stringResource(
-                Res.string.me_path_eta_hours,
-                path.nextLevel,
-                (minutes + MINUTES_PER_HOUR / 2) / MINUTES_PER_HOUR,
-            )
-        minutes > 0 -> stringResource(Res.string.me_path_eta_minutes, path.nextLevel, minutes)
-        else -> stringResource(Res.string.me_path_next, path.nextLevel, path.done, path.total)
-    }
-}
-
-private const val MINUTES_PER_HOUR = 60

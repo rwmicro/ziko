@@ -77,8 +77,6 @@
     <string name="cancel_nothing_billed_until">Rien n'est facturé. Plus revient le %1$s.</string>
     <string name="cancel_pause_month">Pause d'un mois</string>
     <string name="cancel_switch_monthly">Passer au mois</string>
-    <string name="challenges_soon_message">La série à deux et les quêtes se débloqueront avec tes premiers partenaires.</string>
-    <string name="challenges_soon_title">Les défis arrivent bientôt</string>
     <string name="chat_add_to_notebook">Ajouter au carnet</string>
     <string name="chat_background">Fond de la discussion</string>
     <string name="chat_block_name">Bloquer %1$s</string>
@@ -366,8 +364,6 @@
     </plurals>
     <string name="me_notebook_empty">Garde les corrections de tes partenaires, tu les réviseras ici.</string>
     <string name="me_notebook_review">Réviser</string>
-    <string name="me_notebook_title">Mon carnet</string>
-    <string name="me_notebook_up_to_date">rien à revoir aujourd'hui</string>
     <string name="me_settings">Réglages</string>
     <string name="me_sign_out">Me déconnecter</string>
     <plurals name="me_stat_corrections">
@@ -561,7 +557,7 @@
     </plurals>
     <string name="streak_with">Avec</string>
     <string name="streak_write_to">Écrire à %1$s</string>
-    <string name="tab_challenges">Défis</string>
+    <string name="tab_notebook">Carnet</string>
     <string name="tab_chats">Discussions</string>
     <string name="tab_feed">Communautés</string>
     <string name="tab_me">Moi</string>
@@ -750,6 +746,17 @@
     <string name="mission_find_partner">Trouver un autre partenaire</string>
     <string name="mission_validated">Mission validée par %1$s ✓</string>
     <string name="notebook_title">Mon carnet</string>
+    <string name="notebook_section_paths">Mes parcours</string>
+    <string name="notebook_section_collection">Ma collection</string>
+    <string name="notebook_section_words">Mots</string>
+    <string name="notebook_section_kept">Messages gardés</string>
+    <string name="notebook_section_corrections">Corrections reçues</string>
+    <string name="notebook_section_duo">À deux</string>
+    <string name="notebook_today_nothing">Rien à revoir</string>
+    <plurals name="notebook_today_kept">
+        <item quantity="one">%1$d message gardé</item>
+        <item quantity="other">%1$d messages gardés</item>
+    </plurals>
     <string name="notebook_review_count">%1$d mots à revoir</string>
     <string name="notebook_reveal">Touche pour voir la réponse</string>
     <string name="notebook_from">Noté avec %1$s</string>
@@ -762,7 +769,6 @@
     <string name="notebook_meaning">Sens</string>
     <string name="notebook_all">Tous mes mots · %1$d</string>
     <string name="notebook_delete">Retirer du carnet</string>
-    <string name="challenges_title">Défis</string>
     <string name="challenges_streak">Série à deux</string>
     <string name="challenges_streak_with">avec %1$s</string>
     <string name="challenges_me_done">✓ Tu as écrit</string>
@@ -1312,7 +1318,7 @@
     <string name="partners_for_you_common">En commun</string>
     <string name="feed_pick_detail">Touche une publication : ses commentaires s'ouvrent à côté du fil.</string>
     <string name="unlock_title">D'autres choses t'attendent</string>
-    <string name="unlock_message">Les salons, les défis et ton parcours s'ouvrent dès ta première discussion.</string>
+    <string name="unlock_message">Les salons, tes parcours et la série à deux s'ouvrent dès ta première discussion.</string>
     <string name="voice_slow">0,75×</string>
     <string name="voice_slow_on">Écouter plus lentement</string>
     <string name="voice_transcribe">Transcrire</string>

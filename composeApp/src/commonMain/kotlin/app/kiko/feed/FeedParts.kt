@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -40,7 +39,7 @@ import app.kiko.ui.theme.KikoDepth
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * La question du jour sur une ligne de 60 dp : Lézo, le libellé et la question coupée d'une ellipse,
+ * La question du jour en haut de « Pour toi » : la mascotte, la question sur deux lignes au plus,
  * puis « Répondre ». La version haute (KikoQuestionOfDay) reste celle de l'accueil.
  */
 @Composable
@@ -55,8 +54,8 @@ internal fun CompactQuestionOfDay(question: String, onAnswer: () -> Unit, modifi
                 c.primaryLightEdge,
                 KikoDepth.small,
                 borderColor = c.primaryLightEdge,
-            ).height(60.dp)
-            .padding(horizontal = 8.dp),
+            ).heightIn(min = 60.dp)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -73,7 +72,7 @@ internal fun CompactQuestionOfDay(question: String, onAnswer: () -> Unit, modifi
                 question,
                 style = Kiko.type.captionStrong,
                 color = c.ink,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
         }

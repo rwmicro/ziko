@@ -59,7 +59,7 @@ class SavedStateTest {
     @Test
     fun selectingATabClosesWhatCoveredIt() {
         val nav = MainNavigator(TAB_FEED)
-        nav.push(Route.Notebook)
+        nav.push(Route.Notebook())
         nav.selectTab(TAB_ME)
         assertEquals(0, nav.routes.size)
         nav.push(Route.NewPost(null))
