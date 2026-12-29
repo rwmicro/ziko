@@ -1,6 +1,8 @@
 package app.kiko
 
+import app.kiko.chats.MENU_ROWS
 import app.kiko.chats.MenuContext
+import app.kiko.chats.MenuPages
 import app.kiko.chats.MessageAction
 import app.kiko.chats.MessageAction.Copy
 import app.kiko.chats.MessageAction.Correct
@@ -10,14 +12,19 @@ import app.kiko.chats.MessageAction.Keep
 import app.kiko.chats.MessageAction.Registers
 import app.kiko.chats.MessageAction.Repeat
 import app.kiko.chats.MessageAction.Reply
+import app.kiko.chats.MessageAction.Report
 import app.kiko.chats.MessageAction.Retry
 import app.kiko.chats.MessageAction.Translate
 import app.kiko.chats.MessageAction.Unkeep
 import app.kiko.chats.MessageAction.Words
 import app.kiko.chats.menuMessageTop
+import app.kiko.chats.menuPages
 import app.kiko.chats.messageActions
+import app.kiko.chats.quickReactions
 import app.kiko.data.ChatMessage
 import app.kiko.data.MessageKind
+import app.kiko.data.MessageReactions
+import app.kiko.data.MoreReactions
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -32,24 +39,52 @@ class MessageMenuTest {
     private fun check(expected: List<MessageAction>, m: ChatMessage, ctx: MenuContext) =
         assertEquals(expected, messageActions(m, ctx))
 
+    private fun checkPages(first: List<MessageAction>, more: List<MessageAction>, m: ChatMessage, ctx: MenuContext) =
+        assertEquals(MenuPages(first, more), menuPages(messageActions(m, ctx)))
+
     @Test
     fun aMessageOffersWhatMakesSenseForItsAuthor() {
-        check(listOf(Reply, Copy, Keep, Translate, Correct, Words, Registers), text, theirs)
-        check(listOf(Reply, Copy, Keep, Edit, Delete, Translate, Registers), text, mine)
-        check(listOf(Reply, Copy, Unkeep, Translate, Correct, Words, Registers), text, theirs.copy(kept = true))
+        check(listOf(Reply, Translate, Correct, Copy, Keep, Words, Registers, Report), text, theirs)
+        check(listOf(Reply, Translate, Copy, Keep, Edit, Delete, Registers), text, mine)
+        check(listOf(Reply, Translate, Correct, Copy, Unkeep, Words, Registers, Report), text, theirs.copy(kept = true))
     }
 
     @Test
     fun voicePhotoAndCallHaveNoTextActions() {
         val voice = text.copy(kind = MessageKind.Voice, mediaPath = "ayu/a.m4a")
-        check(listOf(Reply, Keep, Repeat), voice, theirs)
+        check(listOf(Reply, Repeat, Keep, Report), voice, theirs)
         check(listOf(Reply, Keep, Delete), voice.copy(kind = MessageKind.Photo), mine.copy(canEdit = false))
         check(listOf(Reply), text.copy(kind = MessageKind.CallProposal), mine.copy(canEdit = false))
     }
 
     @Test
-    fun aRequestCanOnlyBeRead() {
-        check(listOf(Copy, Keep, Translate, Words), text, theirs.copy(accepted = false))
+    fun aRequestCanOnlyBeReadOrReported() {
+        check(listOf(Translate, Copy, Keep, Words, Report), text, theirs.copy(accepted = false))
+    }
+
+    @Test
+    fun theMenuStaysShort() {
+        checkPages(listOf(Reply, Translate, Correct, Copy, Keep), listOf(Words, Registers, Report), text, theirs)
+        // Modifier et Supprimer s'ajoutent sur les miens : Garder passe derrière « Plus… ».
+        checkPages(listOf(Reply, Translate, Copy, Edit, Delete), listOf(Keep, Registers), text, mine)
+        val kept = mine.copy(kept = true)
+        checkPages(listOf(Reply, Translate, Copy, Edit, Delete), listOf(Unkeep, Registers), text, kept)
+        // Une seule action derrière « Plus… » : autant la montrer.
+        val late = mine.copy(canEdit = false)
+        checkPages(listOf(Reply, Translate, Copy, Keep, Delete, Registers), emptyList(), text, late)
+        for (ctx in listOf(theirs, mine, late, theirs.copy(accepted = false))) {
+            val pages = menuPages(messageActions(text, ctx))
+            assertTrue(pages.first.size + (if (pages.more.isEmpty()) 0 else 1) <= MENU_ROWS)
+            assertEquals(messageActions(text, ctx).toSet(), (pages.first + pages.more).toSet())
+        }
+    }
+
+    @Test
+    fun myReactionIsAlwaysInTheBar() {
+        assertEquals(MessageReactions, quickReactions(null))
+        assertEquals(MessageReactions, quickReactions("👏"))
+        assertEquals(MessageReactions.dropLast(1) + "🔥", quickReactions("🔥"))
+        assertEquals(MessageReactions.size + MoreReactions.size, (MessageReactions + MoreReactions).toSet().size)
     }
 
     @Test

@@ -137,6 +137,7 @@ private class FakeChatService : ChatService {
         conversationId: String?,
         reason: ReportReason,
         details: String?,
+        messageId: String?,
     ) = Unit
     override suspend fun setBackground(conversationId: String, background: ChatBackground) = Unit
     override suspend fun markRead(conversationId: String) = Unit

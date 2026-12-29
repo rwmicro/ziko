@@ -298,7 +298,13 @@ class DemoChatService : ChatService {
         conversations.removeAll { it.partnerId == partnerId }
     }
 
-    override suspend fun report(partnerId: String, conversationId: String?, reason: ReportReason, details: String?) {
+    override suspend fun report(
+        partnerId: String,
+        conversationId: String?,
+        reason: ReportReason,
+        details: String?,
+        messageId: String?,
+    ) {
         delay(300)
     }
 

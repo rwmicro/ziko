@@ -1307,7 +1307,9 @@
     <string name="msg_deleted">Pesan dihapus</string>
     <string name="msg_menu_open">Buka menu pesan</string>
     <string name="msg_menu_close">Tutup menu</string>
-    <string name="msg_menu_learn">Untuk belajar</string>
+    <string name="msg_menu_more">Lainnya…</string>
+    <string name="msg_react_other">Pilih emoji lain</string>
+    <string name="report_message_shared">Tim akan menerima pesan ini dan beberapa pesan di sekitarnya, supaya paham konteksnya.</string>
     <string name="msg_reply">Balas</string>
     <string name="msg_reply_to">Balasan untuk %1$s</string>
     <string name="msg_reply_cancel">Batal membalas pesan ini</string>

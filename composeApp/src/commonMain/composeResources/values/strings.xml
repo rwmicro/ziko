@@ -1333,7 +1333,9 @@
     <string name="msg_deleted">Message supprimé</string>
     <string name="msg_menu_open">Ouvrir le menu du message</string>
     <string name="msg_menu_close">Fermer le menu</string>
-    <string name="msg_menu_learn">Pour apprendre</string>
+    <string name="msg_menu_more">Plus…</string>
+    <string name="msg_react_other">Choisir un autre émoji</string>
+    <string name="report_message_shared">L'équipe recevra ce message et quelques-uns autour, pour comprendre.</string>
     <string name="msg_reply">Répondre</string>
     <string name="msg_reply_to">Réponse à %1$s</string>
     <string name="msg_reply_cancel">Ne plus répondre à ce message</string>

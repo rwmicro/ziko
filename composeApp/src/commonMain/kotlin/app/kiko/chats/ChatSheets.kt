@@ -88,6 +88,7 @@ import app.kiko.resources.registers_action
 import app.kiko.resources.report_also_block
 import app.kiko.resources.report_anonymous
 import app.kiko.resources.report_details
+import app.kiko.resources.report_message_shared
 import app.kiko.resources.tag_grammar
 import app.kiko.resources.tag_natural
 import app.kiko.resources.tag_spelling
@@ -122,7 +123,8 @@ import org.jetbrains.compose.resources.stringResource
 internal sealed interface ChatSheet {
     data object More : ChatSheet
     data object Background : ChatSheet
-    data object Report : ChatSheet
+    /** Signaler la personne, ou un de ses messages. */
+    data class Report(val message: ChatMessage? = null) : ChatSheet
     data object Call : ChatSheet
     data object Availability : ChatSheet
     /** Corriger avec une explication ; [draft] : ce qui est déjà corrigé dans la bulle. */
@@ -336,6 +338,8 @@ internal fun BackgroundSheet(
 internal fun ReportSheet(
     name: String,
     busy: Boolean,
+    /** Le message signalé, cité en haut. */
+    quote: Quote?,
     onSend: (ReportReason, String, Boolean) -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -348,6 +352,10 @@ internal fun ReportSheet(
             style = Kiko.type.caption,
             color = Kiko.colors.mid,
         )
+        if (quote != null) {
+            QuoteView(quote, outgoing = false)
+            Text(stringResource(Res.string.report_message_shared), style = Kiko.type.caption, color = Kiko.colors.mid)
+        }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ReportReason.entries.forEach { r ->
                 KikoRadioOption(stringResource(r.label), selected = reason == r, onClick = { reason = r })
