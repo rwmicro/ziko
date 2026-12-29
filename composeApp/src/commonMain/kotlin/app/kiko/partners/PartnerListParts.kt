@@ -69,6 +69,7 @@ internal fun PartnerItem(
         onWave = { onGreet(partner) },
         avatarPath = partner.avatarPath,
         modifier = kikoSelectedRow(selected),
+        selected = selected,
     )
 }
 
@@ -76,7 +77,7 @@ internal fun PartnerItem(
 @Composable
 internal fun AvailableLabel(text: String) {
     Row(
-        Modifier.padding(top = 10.dp, bottom = 2.dp),
+        Modifier.padding(top = 10.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
