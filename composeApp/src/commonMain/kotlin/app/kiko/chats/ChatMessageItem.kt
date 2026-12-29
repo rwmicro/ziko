@@ -82,6 +82,7 @@ internal fun MessageItem(
     /** Mon message traduit avant l'envoi : ce que j'avais écrit. */
     translatedFrom: String?,
     onToggleTranslation: (() -> Unit)?,
+    onImproveTranslation: () -> Unit,
     onCallNow: (() -> Unit)? = null,
     onThreeRegisters: ((phrase: String, correction: String?, anchorId: String) -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -240,7 +241,17 @@ internal fun MessageItem(
             }
         }
         MessageKind.Text ->
-            TextBubble(m, mine, time, read, translation, press, translated = translatedFrom != null, quote = quote)
+            TextBubble(
+                m,
+                mine,
+                time,
+                read,
+                translation,
+                press,
+                translated = translatedFrom != null,
+                quote = quote,
+                onImprove = onImproveTranslation,
+            )
     }
     ReactionsPill(m.reactions.values, mine) { menu.open(m, anchor) }
 }
@@ -264,6 +275,7 @@ internal fun TextBubble(
     modifier: Modifier,
     translated: Boolean = false,
     quote: Quote? = null,
+    onImprove: () -> Unit = {},
 ) {
     KikoMessageBubble(
         text = m.body,
@@ -277,7 +289,7 @@ internal fun TextBubble(
         } else {
             {
                 if (translated) TranslatedTag(outgoing = mine)
-                translation?.let { BubbleTranslation(it, outgoing = mine) }
+                translation?.let { BubbleTranslation(it, outgoing = mine, onImprove = onImprove) }
             }
         },
     )

@@ -1073,6 +1073,7 @@
         <item quantity="other">%1$d orang</item>
     </plurals>
     <!-- Traduction des messages, carnet (corrections, exercices), écouter et répéter, salon en note. -->
+    <string name="translate_improve">Perbaiki terjemahan</string>
     <string name="translate_label">Terjemahan</string>
     <string name="translate_tag">Diterjemahkan</string>
     <string name="translate_original">Teks aslimu</string>

@@ -23,7 +23,17 @@ interface Translator {
         from: String,
         to: String,
     ): String
+
+    /** Comme [translate], en disant si [improve] peut faire mieux. */
+    suspend fun attempt(text: String, from: String, to: String): Translated =
+        Translated(translate(text, from, to), improvable = false)
+
+    /** Une nouvelle traduction par le serveur, après celle du téléphone. */
+    suspend fun improve(text: String, from: String, to: String): String = translate(text, from, to)
 }
+
+/** [improvable] : le téléphone a traduit seul, le serveur peut faire mieux si on le demande. */
+data class Translated(val text: String, val improvable: Boolean)
 
 /**
  * Le traducteur du téléphone, sans réseau : ML Kit sur Android, la traduction d'Apple sur iOS
@@ -56,11 +66,20 @@ class HybridTranslator private constructor(
         text: String,
         from: String,
         to: String,
-    ): String {
-        if (from == to) return text
-        return local?.let { tryLocal(it, text, from, to) }
-            ?: checkNotNull(remote) { "aucun traducteur" }.translate(text, from, to)
+    ): String = attempt(text, from, to).text
+
+    override suspend fun attempt(text: String, from: String, to: String): Translated {
+        if (from == to) return Translated(text, improvable = false)
+        val onDevice = local?.let { tryLocal(it, text, from, to) }
+        return if (onDevice != null) {
+            Translated(onDevice, improvable = remote != null)
+        } else {
+            Translated(improve(text, from, to), improvable = false)
+        }
     }
+
+    override suspend fun improve(text: String, from: String, to: String): String =
+        checkNotNull(remote) { "aucun traducteur" }.translate(text, from, to)
 
     /** La traduction du téléphone, ou null s'il ne sait pas et que le serveur peut prendre le relais. */
     private suspend fun tryLocal(local: Translator, text: String, from: String, to: String): String? =
@@ -98,6 +117,10 @@ internal class PostTranslation(
     var failed by mutableStateOf(false)
         private set
 
+    /** La traduction montrée vient du téléphone : on peut en demander une meilleure. */
+    var improvable by mutableStateOf(false)
+        private set
+
     /** Seulement pour un texte écrit dans une autre langue que celle de l'app. */
     val available: Boolean get() = translator != null && !original.isNullOrBlank() && from != to
 
@@ -112,11 +135,27 @@ internal class PostTranslation(
                 busy = true
                 failed = false
                 scope.launch {
-                    translated = guarded({ failed = true }) { translator.translate(original, from, to) }
+                    val out = guarded({ failed = true }) { translator.attempt(original, from, to) }
+                    translated = out?.text
+                    improvable = out?.improvable == true
                     showing = translated != null
                     busy = false
                 }
             }
+        }
+    }
+
+    /** Demande au serveur une meilleure traduction ; en cas d'échec, celle du téléphone reste. */
+    fun improve() {
+        if (busy || !improvable) return
+        busy = true
+        failed = false
+        scope.launch {
+            guarded({ failed = true }) { checkNotNull(translator).improve(original.orEmpty(), from, to) }?.let {
+                translated = it
+                improvable = false
+            }
+            busy = false
         }
     }
 }

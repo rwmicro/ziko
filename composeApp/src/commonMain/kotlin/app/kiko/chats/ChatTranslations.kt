@@ -20,12 +20,17 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.kiko.feed.Translator
 import app.kiko.i18n.UiText
 import app.kiko.i18n.text
 import app.kiko.learn.sameText
 import app.kiko.resources.Res
+import app.kiko.resources.translate_improve
 import app.kiko.resources.translate_label
 import app.kiko.resources.translate_original
 import app.kiko.resources.translate_tag
@@ -38,12 +43,27 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+/** Le sens d'une traduction, et où elle est gardée sur ce téléphone. */
+data class Direction(val from: String, val to: String, val cacheKey: String) {
+    /** Rempli quand la traduction gardée vient du téléphone, donc améliorable : son vrai sens, « id>fr ». */
+    val deviceKey: String get() = "$cacheKey:device"
+}
+
 /** L'état de la traduction d'un message, affichée sous la bulle. */
 sealed interface MessageTranslation {
     data object Loading : MessageTranslation
 
-    /** [same] : le message était déjà dans ma langue. */
-    data class Shown(val text: String, val same: Boolean) : MessageTranslation
+    /**
+     * [same] : le message était déjà dans ma langue. [better] : le téléphone a traduit seul, et voici
+     * dans quel sens redemander au serveur. [error] : ça n'a pas marché, la première traduction reste.
+     */
+    data class Shown(
+        val text: String,
+        val same: Boolean,
+        val better: Direction? = null,
+        val improving: Boolean = false,
+        val error: UiText? = null,
+    ) : MessageTranslation
 
     data class Failed(val error: UiText) : MessageTranslation
 
@@ -98,27 +118,66 @@ class ChatTranslations(private val translator: Translator?, private val scope: C
             MessageTranslation.Loading -> Unit
             null -> {
                 states[messageId] = MessageTranslation.Loading
-                scope.launch {
-                    val fail: (UiText) -> Unit = { states[messageId] = MessageTranslation.Failed(it) }
-
-                    val cacheKey = "msg-translation:$messageId:$from:$to:$orReverse"
-                    val cached = runCatching { app.kiko.notifications.LocalStore.get(cacheKey) }.getOrNull()
-
-                    if (cached != null) {
-                        states[messageId] = MessageTranslation.Shown(cached, sameText(cached, text))
-                        return@launch
-                    }
-
-                    var out = guarded(fail) { t.translate(text, from, to) } ?: return@launch
-                    if (orReverse && sameText(out, text)) {
-                        out = guarded(fail) { t.translate(text, to, from) } ?: return@launch
-                    }
-
-                    runCatching { app.kiko.notifications.LocalStore.set(cacheKey, out) }
-                    states[messageId] = MessageTranslation.Shown(out, sameText(out, text))
-                }
+                val direction = Direction(from, to, "msg-translation:$messageId:$from:$to:$orReverse")
+                scope.launch { states[messageId] = saved(text, direction) ?: ask(t, text, direction, orReverse) }
             }
         }
+    }
+
+    /** Déjà traduit sur ce téléphone. */
+    private fun saved(text: String, direction: Direction): MessageTranslation? =
+        stored(direction.cacheKey)?.let { out ->
+            val better = stored(direction.deviceKey)?.split('>')?.takeIf { it.size == 2 }
+                ?.let { (from, to) -> direction.copy(from = from, to = to) }
+            shown(out, text, better)
+        }
+
+    private suspend fun ask(t: Translator, text: String, asked: Direction, orReverse: Boolean): MessageTranslation {
+        var failure: MessageTranslation = MessageTranslation.Loading
+        val fail: (UiText) -> Unit = { failure = MessageTranslation.Failed(it) }
+        var direction = asked
+        var out = guarded(fail) { t.attempt(text, direction.from, direction.to) }
+        if (out != null && orReverse && sameText(out.text, text)) {
+            direction = asked.copy(from = asked.to, to = asked.from)
+            out = guarded(fail) { t.attempt(text, direction.from, direction.to) }
+        }
+        if (out == null) return failure
+        store(direction.cacheKey, out.text)
+        store(direction.deviceKey, if (out.improvable) "${direction.from}>${direction.to}" else null)
+        return shown(out.text, text, direction.takeIf { out.improvable })
+    }
+
+    /** « Améliorer » : le serveur retraduit [text]. Jamais tout seul, car le texte quitte le téléphone. */
+    fun improve(messageId: String, text: String) {
+        val before = (states[messageId] as? MessageTranslation.Shown)?.takeUnless { it.improving }
+        val direction = before?.better
+        if (translator == null || direction == null) return
+        val busy = before.copy(improving = true, error = null)
+        states[messageId] = busy
+        scope.launch {
+            var after = busy.copy(improving = false)
+            val fail: (UiText) -> Unit = { after = after.copy(error = it) }
+            guarded(fail) { translator.improve(text, direction.from, direction.to) }?.let {
+                store(direction.cacheKey, it)
+                store(direction.deviceKey, null)
+                after = shown(it, text, better = null)
+            }
+            // Cachée entre-temps : elle ne revient pas toute seule.
+            if (states[messageId] == busy) states[messageId] = after
+        }
+    }
+
+    private fun shown(out: String, text: String, better: Direction?): MessageTranslation.Shown {
+        val same = sameText(out, text)
+        return MessageTranslation.Shown(out, same, better.takeUnless { same })
+    }
+
+    // Sans stockage prêt (tests, démarrage), on retraduit.
+    private fun stored(key: String): String? =
+        runCatching { app.kiko.notifications.LocalStore.get(key) }.getOrNull()
+
+    private fun store(key: String, value: String?) {
+        runCatching { app.kiko.notifications.LocalStore.set(key, value) }
     }
 
     /** Double toucher sur mon message traduit : son texte d'origine, puis de nouveau rien. */
@@ -136,7 +195,7 @@ class ChatTranslations(private val translator: Translator?, private val scope: C
  * Toucher la bulle à nouveau revient à l'original.
  */
 @Composable
-internal fun BubbleTranslation(state: MessageTranslation, outgoing: Boolean) {
+internal fun BubbleTranslation(state: MessageTranslation, outgoing: Boolean, onImprove: () -> Unit) {
     val c = Kiko.colors
     val ink = if (outgoing) c.onPrimary else c.ink
     val accent = if (outgoing) c.onPrimary.copy(alpha = 0.92f) else c.primaryDark
@@ -165,12 +224,15 @@ internal fun BubbleTranslation(state: MessageTranslation, outgoing: Boolean) {
             )
         }
         when (state) {
-            is MessageTranslation.Shown -> Text(
-                if (state.same) stringResource(Res.string.translate_same) else state.text,
-                style = Kiko.type.body,
-                color = ink.copy(alpha = if (state.same) 0.7f else 0.92f),
-                fontStyle = FontStyle.Italic,
-            )
+            is MessageTranslation.Shown -> {
+                Text(
+                    if (state.same) stringResource(Res.string.translate_same) else state.text,
+                    style = Kiko.type.body,
+                    color = ink.copy(alpha = if (state.same) 0.7f else 0.92f),
+                    fontStyle = FontStyle.Italic,
+                )
+                if (state.better != null) ImproveTranslation(state, accent, onImprove)
+            }
             is MessageTranslation.Failed -> Text(
                 state.error.text(),
                 style = Kiko.type.caption,
@@ -185,6 +247,21 @@ internal fun BubbleTranslation(state: MessageTranslation, outgoing: Boolean) {
             MessageTranslation.Loading -> Unit
         }
     }
+}
+
+/** Sous une traduction faite par le téléphone : en demander une meilleure au serveur. */
+@Composable
+private fun ImproveTranslation(state: MessageTranslation.Shown, color: Color, onImprove: () -> Unit) {
+    state.error?.let { Text(it.text(), style = Kiko.type.caption, color = color) }
+    Text(
+        stringResource(if (state.improving) Res.string.translate_translating else Res.string.translate_improve),
+        style = Kiko.type.micro,
+        color = color,
+        textDecoration = TextDecoration.Underline.takeUnless { state.improving },
+        modifier = Modifier
+            .clickable(enabled = !state.improving, role = Role.Button, onClick = onImprove)
+            .padding(top = 8.dp, bottom = 8.dp, end = 12.dp),
+    )
 }
 
 /** Dans ma bulle : « Traduit », pour un message que j'ai fait traduire avant de l'envoyer. */

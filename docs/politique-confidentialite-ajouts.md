@@ -10,7 +10,7 @@ Ne garde que les prestataires réellement activés.
 | --- | --- |
 | Ta voix et sa transcription pendant un appel, si vous activez les sous-titres tous les deux | Afficher les sous-titres. Ton téléphone transcrit lui-même quand il sait le faire ; sinon le son est transcrit par notre prestataire, en direct. Ni le son ni le texte ne sont gardés par Ziko |
 | Ton image pendant un appel, si tu allumes ta caméra | La montrer à l'autre, qui choisit de l'afficher ou non. Elle n'est jamais enregistrée |
-| La voix des personnes sur scène dans un salon vocal | Afficher les sous-titres du salon, en direct |
+| La voix des personnes sur scène dans un salon vocal | Afficher les sous-titres du salon, en direct. Une personne qui écoute peut les faire traduire, au besoin par notre prestataire de traduction |
 | Les textes que tu demandes de traduire, de reformuler ou de compléter, avec les derniers messages ou phrases utiles au contexte | Te donner la traduction ou l'aide demandée |
 | Prénom, langues, niveau, centres d'intérêt et ville des deux partenaires, disponibilités, nombre de corrections et minutes d'appel | Proposer des sujets et des créneaux d'appel, et rappeler l'équilibre de l'échange |
 | Rapport de plantage, si tu acceptes de l'envoyer : endroit du code, version de l'app et du téléphone. Sans nom, sans identifiant et sans message d'erreur | Corriger Ziko. Effacé après 90 jours |
@@ -31,7 +31,7 @@ envoyé à personne. Le dire dans la page, puisque ce son est celui de quelqu'un
 | Speechmatics | Transcription des appels, quand le téléphone ne sait pas la faire | Serveur de l'Union européenne |
 | Deepgram | Sous-titres des salons vocaux | Serveur de l'Union européenne |
 | Anthropic (Claude) | Aide pendant les appels, reformulation, traduction selon le ton, sujets, créneaux | États-Unis (à confirmer au contrat) |
-| DeepL (ou Google Cloud Translation) | Traduction, quand le téléphone ne sait pas la faire | À confirmer au contrat |
+| DeepL (ou Google Cloud Translation) | Traduction, quand le téléphone ne sait pas la faire ou quand tu demandes de l'améliorer, y compris les sous-titres d'un salon | À confirmer au contrat |
 | Brevo | E-mail aux comptes inactifs | Union européenne |
 
 Modifier aussi la ligne LiveKit Cloud : « Transport du son **et de l'image** des appels, **et du son des salons vocaux**, en direct ».

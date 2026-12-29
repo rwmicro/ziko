@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -66,6 +67,7 @@ import app.kiko.resources.post_show_original
 import app.kiko.resources.post_translate
 import app.kiko.resources.post_translate_failed
 import app.kiko.resources.post_translating
+import app.kiko.resources.translate_improve
 import app.kiko.resources.unlock_message
 import app.kiko.resources.unlock_title
 import app.kiko.ui.components.KikoAvatar
@@ -221,27 +223,7 @@ internal fun FeedPost(
                 )
             }
 
-            if (translation.available) {
-                Text(
-                    stringResource(
-                        when {
-                            translation.busy -> Res.string.post_translating
-                            translation.showing -> Res.string.post_show_original
-                            else -> Res.string.post_translate
-                        },
-                    ),
-                    style = Kiko.type.micro.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (translation.showing) c.primary else c.mid,
-                    modifier =
-                        Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .clickable(role = Role.Button, onClick = translation::toggle)
-                            .padding(vertical = 2.dp),
-                )
-            }
-            if (translation.failed) {
-                Text(stringResource(Res.string.post_translate_failed), style = Kiko.type.micro, color = c.error)
-            }
+            PostTranslationActions(translation)
 
             if (post.kind == PostKind.Photo) {
                 val bitmap = rememberDecodedBitmap(image)
@@ -498,3 +480,43 @@ internal fun topicLabel(topic: NoteTopic): StringResource =
         NoteTopic.Vocabulary -> Res.string.note_topic_vocabulary
         NoteTopic.Pronunciation -> Res.string.note_topic_pronunciation
     }
+
+/** « Traduire » ou « Voir l'original », et « Améliorer » quand c'est le téléphone qui a traduit. */
+@Composable
+private fun PostTranslationActions(translation: PostTranslation) {
+    val c = Kiko.colors
+    if (translation.available) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            PostTranslationAction(
+                stringResource(
+                    when {
+                        translation.busy -> Res.string.post_translating
+                        translation.showing -> Res.string.post_show_original
+                        else -> Res.string.post_translate
+                    },
+                ),
+                if (translation.showing) c.primary else c.mid,
+                translation::toggle,
+            )
+            if (translation.showing && translation.improvable && !translation.busy) {
+                PostTranslationAction(stringResource(Res.string.translate_improve), c.primary, translation::improve)
+            }
+        }
+    }
+    if (translation.failed) {
+        Text(stringResource(Res.string.post_translate_failed), style = Kiko.type.micro, color = c.error)
+    }
+}
+
+@Composable
+private fun PostTranslationAction(label: String, color: Color, onClick: () -> Unit) {
+    Text(
+        label,
+        style = Kiko.type.micro.copy(fontWeight = FontWeight.SemiBold),
+        color = color,
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 2.dp),
+    )
+}

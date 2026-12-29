@@ -1100,6 +1100,7 @@
         <item quantity="other">%1$d personnes</item>
     </plurals>
     <!-- Traduction des messages, carnet (corrections, exercices), écouter et répéter, salon en note. -->
+    <string name="translate_improve">Améliorer la traduction</string>
     <string name="translate_label">Traduction</string>
     <string name="translate_tag">Traduit</string>
     <string name="translate_original">Ton texte d'origine</string>

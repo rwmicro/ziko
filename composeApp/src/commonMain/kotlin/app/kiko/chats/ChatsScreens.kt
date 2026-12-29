@@ -636,6 +636,7 @@ private fun ChatScreen(
                                             })
                                             else -> null
                                         },
+                                        onImproveTranslation = { translations.improve(textKey, m.body) },
                                         voice = VoiceTools(
                                             slow = slowed[m.id] == true,
                                             onSlow = {

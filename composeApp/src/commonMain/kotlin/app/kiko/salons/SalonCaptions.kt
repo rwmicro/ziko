@@ -12,15 +12,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.kiko.data.SalonRoom
-import app.kiko.feed.rememberLocalTranslator
+import app.kiko.feed.rememberTranslator
+import app.kiko.i18n.text
 import app.kiko.i18n.uiLanguage
 import app.kiko.resources.Res
 import app.kiko.resources.salon_captions_off
@@ -30,23 +32,23 @@ import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.LightPalette
 import org.jetbrains.compose.resources.stringResource
 
-/** Les sous-titres en direct, traduits sur l'appareil si on le demande. */
+/** Les sous-titres en direct, traduits si on le demande. */
 @Suppress("CyclomaticComplexMethod") // trois états et la traduction à la demande
 @Composable
 internal fun Captions(state: SalonState, room: SalonRoom) {
     val c = Kiko.colors
-    // Sur le téléphone seulement : un salon entier passerait vite le quota du serveur.
-    val translator = rememberLocalTranslator()
+    val translator = rememberTranslator()
     val to = uiLanguage()
     val from = room.info.language
+    val captions by rememberUpdatedState(state.captions)
     var translate by remember { mutableStateOf(false) }
-    val translated = remember { mutableStateMapOf<String, String>() }
-    val canTranslate = translator != null && from != to
-    LaunchedEffect(translate, state.captions) {
-        if (!translate || translator == null || from == to) return@LaunchedEffect
-        state.captions.filter { it.final && it.segment !in translated }.forEach { cap ->
-            runCatching { translator.translate(cap.text, from, to) }.getOrNull()?.let { translated[cap.segment] = it }
-        }
+    val translations = remember(translator, from, to) {
+        translator?.takeIf { from != to }?.let { CaptionTranslations(it, from, to) }
+    }
+    LaunchedEffect(translate, state.captionsOn, translations) {
+        if (!translate || !state.captionsOn || translations == null) return@LaunchedEffect
+        translations.follow(snapshotFlow { captions })
+        translate = false
     }
     Column(
         Modifier.fillMaxWidth().background(CaptionsBack, RoundedCornerShape(18.dp)).padding(14.dp),
@@ -54,7 +56,7 @@ internal fun Captions(state: SalonState, room: SalonRoom) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("CC", style = Kiko.type.label, color = c.sun, modifier = Modifier.weight(1f))
-            if (canTranslate && state.captionsOn) {
+            if (translations != null && state.captionsOn) {
                 Text(
                     stringResource(Res.string.salon_translate),
                     style = Kiko.type.micro,
@@ -68,9 +70,12 @@ internal fun Captions(state: SalonState, room: SalonRoom) {
             state.captions.isEmpty() -> CaptionLine(null, stringResource(Res.string.salon_captions_waiting), dim = true)
             else -> state.captions.forEach { cap ->
                 val who = room.members.firstOrNull { it.id == cap.speakerId }?.name
-                val text = translated[cap.segment]?.takeIf { translate } ?: cap.text
+                val text = translations?.get(cap.segment)?.takeIf { translate } ?: cap.text
                 CaptionLine(who, text, dim = !cap.final)
             }
+        }
+        translations?.error?.takeIf { state.captionsOn }?.let {
+            Text(it.text(), style = Kiko.type.caption, color = c.sun)
         }
     }
 }

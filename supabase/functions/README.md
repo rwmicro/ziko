@@ -63,7 +63,7 @@ Sans ce compte, l'iPhone n'a ni notifications, ni widgets qui lisent les donnée
    | `LIVEKIT_URL` | l'adresse du projet LiveKit, `wss://….livekit.cloud` (section « Appels ») |
    | `LIVEKIT_API_KEY` | la clé d'API LiveKit (section « Appels ») |
    | `LIVEKIT_API_SECRET` | le secret qui va avec (section « Appels »). **Secret.** |
-   | `ANTHROPIC_API_KEY` | clé de l'API Claude (section « Fonctions IA »). `ANTHROPIC_MODEL` et ses variantes sont facultatifs |
+   | `ANTHROPIC_API_KEY` | clé de l'API Claude (section « Fonctions IA »). `ANTHROPIC_MODEL` et ses variantes sont facultatifs. Les sous-titres d'appel ne suivent que `ANTHROPIC_SUBTITLE_MODEL` (défaut : Haiku 5.5) ; `_shared/compare_subtitle_models.ts` compare deux modèles |
    | `SPEECHMATICS_API_KEY` | sous-titres des appels quand le téléphone ne sait pas transcrire |
    | `DEEPL_API_KEY` ou `GOOGLE_TRANSLATE_API_KEY` | traduction (section « Traduction ») |
    | `APPLE_SIGNIN_KEY`, `APPLE_SIGNIN_KEY_ID` | clé `.p8` « Sign in with Apple » et son Key ID, pour révoquer l'accès à la suppression du compte |
@@ -128,7 +128,8 @@ Règles (dans `supabase/migrations/20261212000000_salons.sql`) : tout le monde �
 scène ; ouvrir un salon demande Ziko Plus ; 6 personnes sur scène, 200 dans la salle ; 10 salons par jour et
 3 prévus au plus ; un salon s'arrête si l'animateur part ou disparaît 2 minutes, et au bout de 4 heures.
 Les personnes qui suivent l'animateur ou ont demandé un rappel sont prévenues (`salon_live`, `salon_soon`).
-Traductions des sous-titres : sur le téléphone seulement (un salon entier passerait vite le quota du serveur).
+Traductions des sous-titres, à la demande : sur le téléphone, sinon par le serveur, décomptées du quota de la
+personne. Au premier échec (quota, réseau), elles s'arrêtent et l'écran dit pourquoi.
 
 ## Traduction (DeepL ou Google)
 
