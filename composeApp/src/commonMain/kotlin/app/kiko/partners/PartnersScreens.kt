@@ -406,7 +406,7 @@ private fun PartnerRows(
             item(key = "later-label") {
                 KikoSectionLabel(
                     stringResource(Res.string.partners_later),
-                    Modifier.padding(top = 18.dp, bottom = 2.dp),
+                    Modifier.padding(top = 18.dp, bottom = 8.dp),
                 )
             }
         }

@@ -98,6 +98,8 @@ fun KikoPartnerRow(
     onClick: () -> Unit = {},
     onWave: (() -> Unit)? = null,
     avatarPath: String? = null,
+    /** Ouverte à côté, sur fond rose : la main passe sur du blanc pour rester un bouton. */
+    selected: Boolean = false,
 ) {
     Column(modifier.fillMaxWidth()) {
         Row(
@@ -132,7 +134,7 @@ fun KikoPartnerRow(
                     }
                 }
             }
-            if (onWave != null) WaveButton(onWave)
+            if (onWave != null) WaveButton(onWave, onTint = selected)
         }
         // 54 dp d'avatar et 14 dp d'espacement.
         KikoThinDivider(start = 68.dp)
@@ -151,17 +153,19 @@ private fun MetaText(text: String) {
 }
 
 @Composable
-private fun WaveButton(onWave: () -> Unit) {
+private fun WaveButton(onWave: () -> Unit, onTint: Boolean) {
     val c = Kiko.colors
     Box(
         Modifier
             .pressableRelief(
                 RoundedCornerShape(14.dp),
-                c.primaryLight,
+                if (onTint) c.surface else c.primaryLight,
                 c.primaryLightEdge,
                 KikoDepth.small,
                 true,
                 onWave,
+                borderColor = c.primaryLightEdge.takeIf { onTint },
+                borderWidth = 1.5.dp,
             )
             .size(44.dp),
         contentAlignment = Alignment.Center,
