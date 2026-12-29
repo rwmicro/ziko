@@ -83,6 +83,7 @@ import app.kiko.resources.path_toward
 import app.kiko.resources.path_validated_by
 import app.kiko.resources.practice_tab_corrections
 import app.kiko.resources.practice_tab_drills
+import app.kiko.resources.practice_tab_messages
 import app.kiko.resources.practice_tab_words
 import app.kiko.ui.components.KikoBackHeader
 import app.kiko.ui.components.KikoButton
@@ -450,15 +451,17 @@ internal fun NotebookScreen(
         Column(Modifier.fillMaxSize()) {
             KikoBackHeader(stringResource(Res.string.notebook_title), onBack)
             KikoScrollColumn(Modifier.weight(1f)) {
-                // Mots, corrections à réviser, exercices : trois façons de revoir.
+                // Mots, messages gardés, corrections, exercices : quatre façons de revoir.
                 val tabs =
                     listOf(
                         stringResource(Res.string.practice_tab_words),
+                        stringResource(Res.string.practice_tab_messages),
                         stringResource(Res.string.practice_tab_corrections),
                         stringResource(Res.string.practice_tab_drills),
                     )
                 KikoTopTabs(tabs, tabs[tab], { tab = tabs.indexOf(it).coerceAtLeast(0) })
                 when (tab) {
+                    TAB_MESSAGES -> KeptMessagesReview(learn)
                     TAB_CORRECTIONS -> CorrectionsReview(learn)
                     TAB_DRILLS -> DrillsPanel(learn)
                     else -> {
@@ -643,5 +646,6 @@ internal fun NotebookScreen(
 
 private const val MAX_PARTNER_BUTTONS = 3
 private const val MAX_TERM = 120
-private const val TAB_CORRECTIONS = 1
-private const val TAB_DRILLS = 2
+private const val TAB_MESSAGES = 1
+private const val TAB_CORRECTIONS = 2
+private const val TAB_DRILLS = 3

@@ -7,17 +7,20 @@ import app.kiko.i18n.ui
 import app.kiko.i18n.uiLanguage
 import app.kiko.resources.Res
 import app.kiko.resources.common_session_expired
+import app.kiko.resources.err_account_closed
 import app.kiko.resources.err_account_exists
 import app.kiko.resources.err_bad_code
 import app.kiko.resources.err_bad_credentials
 import app.kiko.resources.err_email_not_confirmed
 import app.kiko.resources.err_no_connection
 import app.kiko.resources.err_permission_denied
+import app.kiko.resources.err_photos_disabled
 import app.kiko.resources.err_provider_disabled
 import app.kiko.resources.err_rate_limit
 import app.kiko.resources.err_sign_in_failed
 import app.kiko.resources.err_sign_in_with_failed
 import app.kiko.resources.err_token_unverified
+import app.kiko.resources.err_too_fast
 import app.kiko.resources.err_too_many_exports
 import app.kiko.resources.err_unknown
 import app.kiko.resources.err_weak_password
@@ -398,6 +401,9 @@ internal fun friendlyMessage(e: Throwable): UiText {
             Res.string.err_account_exists.ui()
         "invalid login credentials" in raw || "invalid_credentials" in raw ->
             Res.string.err_bad_credentials.ui()
+        "banned" in raw -> Res.string.err_account_closed.ui()
+        "message rate limit" in raw -> Res.string.err_too_fast.ui()
+        "photos_disabled" in raw -> Res.string.err_photos_disabled.ui()
         "too many exports" in raw -> Res.string.err_too_many_exports.ui()
         "email not confirmed" in raw || "email_not_confirmed" in raw ->
             Res.string.err_email_not_confirmed.ui()

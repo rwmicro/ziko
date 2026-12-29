@@ -459,7 +459,8 @@ private fun NotebookCard(
     val c = Kiko.colors
     val shape = RoundedCornerShape(24.dp)
     val edge = c.sunEdge.copy(alpha = 0.45f)
-    val empty = summary.words == 0
+    // Un carnet sans mot peut avoir des messages gardés à revoir.
+    val empty = summary.words == 0 && summary.wordsDueToday == 0
     // Maquette 31 : « 47 mots · 8 à revoir aujourd'hui ».
     val words = pluralStringResource(Res.plurals.me_notebook_words, summary.words, summary.words)
     val detail =

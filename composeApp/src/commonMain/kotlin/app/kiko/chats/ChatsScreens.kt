@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import app.kiko.LocalAppConfig
 import app.kiko.calls.Calls
 import app.kiko.calls.rememberMicrophoneAccess
 import app.kiko.data.ChatBackground
@@ -440,6 +441,7 @@ private fun ChatScreen(
         }
     }
 
+    val photosOpen = LocalAppConfig.current.switches.photos
     val pickPhoto = rememberFilePickerLauncher(
         type = FileKitType.Image,
         mode = FileKitMode.Multiple(),
@@ -850,9 +852,13 @@ private fun ChatScreen(
                                 }
                             }
                         },
-                        onAttach = {
-                            localError = null
-                            pickPhoto.launch()
+                        onAttach = if (photosOpen) {
+                            {
+                                localError = null
+                                pickPhoto.launch()
+                            }
+                        } else {
+                            null
                         },
                     )
                 }

@@ -50,6 +50,8 @@ object KikoNotifier {
     const val ChannelCalls = "calls"
     const val ChannelReminders = "reminders"
     const val ChannelLive = "live"
+    const val ChannelReactions = "reactions"
+    const val ChannelTeam = "team"
     private const val Group = "app.kiko.chats"
     private const val SummaryId = 1
     private const val ReminderId = 2
@@ -87,6 +89,20 @@ object KikoNotifier {
                 setSound(null, null)
             },
             NotificationChannel(
+                ChannelReactions,
+                context.getString(R.string.channel_reactions),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.channel_reactions_desc)
+            },
+            NotificationChannel(
+                ChannelTeam,
+                context.getString(R.string.channel_team),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.channel_team_desc)
+            },
+            NotificationChannel(
                 ChannelReminders,
                 context.getString(R.string.channel_reminders),
                 NotificationManager.IMPORTANCE_DEFAULT,
@@ -106,6 +122,10 @@ object KikoNotifier {
             "streak_risk" -> liveStreak(context, data)
             "milestone" -> milestone(context, data)
             "reengage", "anniversary" -> simple(context, data, ChannelReminders, ReminderId)
+            "reaction" -> simple(context, data, ChannelReactions, chatId(data) + 4)
+            // Une décision, une réponse du support, une annonce, un salon, et tout type ajouté plus tard côté
+            // serveur : mieux vaut une notification simple que le silence.
+            else -> if (!data["title"].isNullOrBlank()) simple(context, data, ChannelTeam, data["outbox_id"].hashCode())
         }
         updateWidgets(context, data)
     }
@@ -343,6 +363,7 @@ object KikoNotifier {
             .setAutoCancel(true)
             .setSilent(data["quiet"] == "true")
             .setPriority(if (data["quiet"] == "true") NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH)
+        if (conv == null) builder.setContentIntent(openApp(context, data))
         if (conv != null) builder.setContentIntent(openChat(context, conv, data["outbox_id"], data["type"], chatId(data) + (data["type"]?.hashCode() ?: 0)))
         return builder
     }
@@ -366,6 +387,18 @@ object KikoNotifier {
     fun chatId(data: Map<String, String>): Int = chatId(data["conversation_id"] ?: data["type"].orEmpty())
 
     fun chatId(conversationId: String): Int = (conversationId.hashCode() and 0x0FFFFFF0) + 16
+
+    /** Sans discussion à ouvrir : l'app, et « Aide et contact » pour ce qui vient de l'équipe. */
+    private fun openApp(context: Context, data: Map<String, String>): PendingIntent =
+        PendingIntent.getActivity(
+            context,
+            data["outbox_id"].hashCode(),
+            Intent(context, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(MainActivity.ExtraOutbox, data["outbox_id"])
+                .putExtra(MainActivity.ExtraType, data["type"]),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
     private fun openChat(context: Context, conv: String, outbox: String?, type: String?, request: Int): PendingIntent =
         PendingIntent.getActivity(

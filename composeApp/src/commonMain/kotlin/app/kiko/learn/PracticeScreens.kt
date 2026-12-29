@@ -269,7 +269,7 @@ internal fun DrillsPanel(learn: LearnService) {
 }
 
 @Composable
-private fun MascotLine(mood: KikoMascotMood, text: String) {
+internal fun MascotLine(mood: KikoMascotMood, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         KikoMascot(size = 56.dp, mood = mood)
         Text(text, style = Kiko.type.body, color = Kiko.colors.mid, modifier = Modifier.weight(1f))

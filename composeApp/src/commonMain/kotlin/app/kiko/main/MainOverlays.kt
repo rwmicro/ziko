@@ -64,6 +64,7 @@ internal fun BoxScope.SettingsLayer(
             },
             onDeleteAccount = { deleting = true },
             profileService = session.services.profile,
+            help = session.services.help,
             isPlus = session.plus.isMember,
             onOpenPlus = {
                 nav.settings = null

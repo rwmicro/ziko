@@ -30,9 +30,9 @@ private val Generic = listOf(
     idea(null, "Tu me conseillerais quel endroit dans ta ville ?", "Ada tempat di kotamu yang kamu rekomendasikan untukku?"),
 )
 
-/** Idées pour saluer : d'abord celles des intérêts communs, puis des questions pour tous. */
-fun icebreakersFor(commonInterests: List<String>): List<Icebreaker> =
-    ByInterest.filter { it.topic in commonInterests } + Generic
+/** Idées pour saluer : intérêts communs, puis idées de l'équipe ([fromTeam]), puis des questions pour tous. */
+fun icebreakersFor(commonInterests: List<String>, fromTeam: List<Map<String, String>> = emptyList()): List<Icebreaker> =
+    ByInterest.filter { it.topic in commonInterests } + fromTeam.map { Icebreaker(null, it) } + Generic
 
 /** Le texte d'une idée dans une langue, avec repli sur le français. */
 fun Icebreaker.textIn(language: String): String = text[language] ?: text.getValue("fr")

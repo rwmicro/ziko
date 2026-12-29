@@ -556,6 +556,12 @@ fun Throwable.isTemporaryFailure(): Boolean {
     return fromOutside
 }
 
+/** Trop de messages en une minute : la connexion va bien, il faut seulement attendre un peu. */
+fun Throwable.isRateLimited(): Boolean =
+    generateSequence(this) { it.cause }.any {
+        (it is RestException && it.statusCode == 429) || "message rate limit" in it.message.orEmpty()
+    }
+
 /** Lit un horodatage Postgres, avec ou sans « T », et avec un décalage court (+00). */
 fun parseTimestamp(raw: String): Instant? {
     var s = raw.trim().replace(' ', 'T')

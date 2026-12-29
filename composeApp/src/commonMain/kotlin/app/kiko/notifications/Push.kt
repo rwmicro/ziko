@@ -87,7 +87,15 @@ object PushRegistry {
 }
 
 /** Une notification touchée : la discussion à ouvrir. Rien n'est mesuré ni renvoyé au serveur. */
-data class NotificationTap(val conversationId: String?, val outboxId: Long?, val type: String?)
+data class NotificationTap(val conversationId: String?, val outboxId: Long?, val type: String?) {
+    /** Une décision de l'équipe ou sa réponse : elle se lit dans « Aide et contact ». */
+    val opensHelp: Boolean get() = type in HelpTypes
+
+    companion object {
+        /** Voir les notifications de supabase/functions/_shared/copy.ts. */
+        val HelpTypes = setOf("sanction", "sanction_lifted", "support_reply")
+    }
+}
 
 object DeepLinks {
     private val pending = MutableStateFlow<NotificationTap?>(null)

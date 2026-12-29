@@ -71,11 +71,15 @@ internal fun MainEffects(session: MainSession, nav: MainNavigator, openConversat
         snapshotFlow { chats.openId }.collect { AppVisibility.openConversation = it }
     }
 
-    // Une notification touchée ouvre sa discussion.
+    // Une notification touchée ouvre sa discussion, ou « Aide et contact ».
     val tap by DeepLinks.taps.collectAsState()
     LaunchedEffect(tap) {
         val t = tap ?: return@LaunchedEffect
         DeepLinks.consume()
+        if (t.opensHelp) {
+            nav.selectTab(TAB_ME)
+            nav.settings = SettingsSection.Help
+        }
         val conv = t.conversationId ?: return@LaunchedEffect
         nav.selectTab(TAB_CHATS)
         if (chats.conversations.none { it.id == conv }) chats.refresh()

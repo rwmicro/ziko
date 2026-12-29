@@ -43,6 +43,9 @@ private class FakeChatService : ChatService {
     val uploads = mutableListOf<String>()
     val server = mutableListOf<ChatMessage>()
 
+    /** Trente messages en une minute : la base demande d'attendre. */
+    var tooFast = false
+
     private fun network() {
         if (!online) throw AccountException("Connexion impossible.", RuntimeException("Unable to resolve host"))
     }
@@ -115,6 +118,7 @@ private class FakeChatService : ChatService {
     override suspend fun send(message: ChatMessage): ChatMessage {
         network()
         // Refus du serveur (règles RLS) : pas de cause réseau, c'est définitif.
+        if (tooFast) throw AccountException("Trop vite.", RuntimeException("message rate limit"))
         if (message.body in refused) throw AccountException("Ce message n'a pas pu partir.")
         if (sent.none { it.id == message.id }) sent += message
         return message.copy(pending = false, failed = false)
@@ -174,6 +178,22 @@ class ChatOutboxTest {
         assertTrue(store.messages.none { it.pending || it.failed })
         assertTrue(cache.queued().isEmpty())
         assertFalse(store.offline)
+    }
+
+    @Test
+    fun writingTooFastWaitsWithoutSayingOffline() = runTest {
+        val store = openStore()
+        store.start()
+        runCurrent()
+        service.tooFast = true
+        store.send("Halo")
+        runCurrent()
+        assertTrue(store.messages.single().pending)
+        assertFalse(store.offline)
+
+        service.tooFast = false
+        assertTrue(store.flushOutbox())
+        assertEquals(listOf("Halo"), service.sent.map { it.body })
     }
 
     @Test

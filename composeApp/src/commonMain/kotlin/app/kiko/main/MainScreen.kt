@@ -1,12 +1,14 @@
 package app.kiko.main
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -71,7 +73,7 @@ fun MainScreen(
                     }
                 Box(Modifier.weight(1f).fillMaxHeight().then(inset)) {
                     CompositionLocalProvider(LocalKikoSheetHost provides sheets) {
-                        MainTabContent(session, nav, openConversation)
+                        TabsWithAnnouncement(session, nav, openConversation)
                         SettingsLayer(session, nav, askSystem, onSignOut, onDeleteAccount)
                         RouteLayer(session, nav, openConversation)
                     }
@@ -97,5 +99,23 @@ fun MainScreen(
                 onTalkEnded = { nav.push(Route.CallEnd(it)) },
             )
         }
+    }
+}
+
+/** L'onglet, sous l'annonce de l'équipe s'il y en a une. Une discussion ou une fiche ouverte la cache. */
+@Composable
+private fun TabsWithAnnouncement(session: MainSession, nav: MainNavigator, openConversation: (String) -> Unit) {
+    val announcement = rememberAnnouncement(session.native)
+        ?.takeIf { session.chats.openId == null && nav.openedPartner == null }
+    Column(Modifier.fillMaxSize()) {
+        announcement?.let { AnnouncementBanner(it) }
+        val inset =
+            if (announcement == null) {
+                Modifier
+            } else {
+                // Le bandeau a déjà pris la place de la barre d'état.
+                Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            }
+        Box(Modifier.weight(1f).fillMaxWidth().then(inset)) { MainTabContent(session, nav, openConversation) }
     }
 }

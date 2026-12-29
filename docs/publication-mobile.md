@@ -82,7 +82,7 @@ L'app lit `app_config()` au démarrage, puis à chaque retour au premier plan si
 
 ## Lire un rapport de plantage
 
-Les rapports acceptés arrivent dans la table `crash_reports` (un par plantage différent, version et jour, avec un
+Ils se lisent dans le tableau de bord (Retours des membres > Plantages). Les rapports acceptés arrivent dans la table `crash_reports` (un par plantage différent, version et jour, avec un
 compteur), lisible par l'équipe seulement (`admin_can_read`). Sur Android, R8 a raccourci les noms : garder le
 `mapping.txt` de chaque version publiée (il est dans l'AAB) et lancer
 `retrace mapping.txt rapport.txt`. Sur iOS, seules les erreurs Kotlin sont captées ; un plantage du code Swift ou du

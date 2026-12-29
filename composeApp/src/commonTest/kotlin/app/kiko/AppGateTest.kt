@@ -1,11 +1,14 @@
 package app.kiko
 
+import app.kiko.data.AppBanner
 import app.kiko.data.AppConfig
 import app.kiko.data.AppGate
 import app.kiko.data.AppSwitches
 import app.kiko.data.AppVersionRange
 import app.kiko.data.appGate
 import app.kiko.data.isOlderThan
+import app.kiko.onboarding.InterestChoices
+import app.kiko.onboarding.interestChoices
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -59,6 +62,31 @@ class AppGateTest {
         assertTrue(config.signupsOpen(setOf("fr")))
         assertFalse(config.signupsOpen(setOf("fr", "id")))
         assertFalse(AppConfig(AppSwitches(signups = false)).signupsOpen(setOf("fr")))
+    }
+
+    @Test
+    fun theBannerReachesOnlyItsAudience() {
+        val all = AppBanner("b1", "Bonjour", "Halo")
+        assertTrue(all.isFor("fr") && all.isFor("id"))
+        assertEquals("Halo", all.textIn("id"))
+        assertEquals("Bonjour", all.copy(id = " ").textIn("id"))
+        assertFalse(all.copy(audience = "id").isFor("fr"))
+        assertFalse(all.copy(key = "").isFor("fr"))
+    }
+
+    @Test
+    fun interestsAndTopicsSurviveAStrangeAnswer() {
+        val config = AppConfig.parse(
+            """{"interests":["Cuisine","Cuisine"," ",3,"K-pop"],"banner":{"key":"b","fr":"x","id":"y","audience":"all"},
+                "topics":[{"fr":"Ta chanson ?","id":"Lagumu?"},{"fr":"Sans traduction"},"rien"]}""",
+        )
+        assertEquals(listOf("Cuisine", "3", "K-pop"), config.interests)
+        assertEquals(listOf(mapOf("fr" to "Ta chanson ?", "id" to "Lagumu?")), config.topics)
+        assertEquals("b", config.banner?.key)
+        assertTrue(config.switches.photos)
+        assertFalse(AppConfig.parse(server).switches.photos)
+        assertEquals(InterestChoices, interestChoices(AppConfig.parse("""{"interests":"?"}""").interests))
+        assertEquals(config.interests, interestChoices(config.interests))
     }
 
     @Test

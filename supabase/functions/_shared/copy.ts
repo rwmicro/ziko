@@ -342,6 +342,24 @@ export interface Rendered {
   body: string;
 }
 
+/** La décision, sans détail : une notification se lit sur l'écran verrouillé. */
+function sanctionTitle(kind: unknown, lang: Lang = "fr"): string {
+  const fr: Record<string, string> = {
+    warning: "Un avertissement de l'équipe Ziko",
+    hide: "Un de tes contenus a été masqué",
+    suspension: "Ton compte est suspendu",
+    ban: "Ton compte est fermé",
+  };
+  const id: Record<string, string> = {
+    warning: "Peringatan dari tim Ziko",
+    hide: "Salah satu kontenmu disembunyikan",
+    suspension: "Akunmu ditangguhkan",
+    ban: "Akunmu ditutup",
+  };
+  const texts = lang === "id" ? id : fr;
+  return texts[String(kind)] ?? (lang === "id" ? "Keputusan tentang akunmu" : "Une décision sur ton compte");
+}
+
 // deno-lint-ignore no-explicit-any
 type Payload = Record<string, any>;
 
@@ -384,6 +402,14 @@ export function render(kind: string, payload: Payload, tz: string, now: Date, la
         title: `Salon dans 10 min : ${payload.title ?? ""}`,
         body: `Avec ${payload.host_name ?? who}, à ${payload.at ? formatTime(payload.at, tz) : "l'heure prévue"} chez toi`,
       };
+    case "reaction":
+      return { title: `${who} a réagi ${payload.emoji ?? ""} à ton message`, body: payload.preview ?? "" };
+    case "sanction":
+      return { title: sanctionTitle(payload.sanction), body: "Ouvre l'app pour lire pourquoi, et contester si tu n'es pas d'accord." };
+    case "sanction_lifted":
+      return { title: "Une décision a été annulée", body: "La sanction sur ton compte est levée. Merci de ta patience." };
+    case "support_reply":
+      return { title: "L'équipe Ziko t'a répondu", body: "Ouvre l'app pour lire la réponse." };
     default:
       return null;
   }
@@ -423,6 +449,14 @@ function renderId(kind: string, payload: Payload, tz: string, now: Date): Render
         title: `Ruang dalam 10 menit: ${payload.title ?? ""}`,
         body: `Bersama ${payload.host_name ?? who}, pukul ${payload.at ? formatTime(payload.at, tz) : "yang dijadwalkan"} di tempatmu`,
       };
+    case "reaction":
+      return { title: `${who} bereaksi ${payload.emoji ?? ""} pada pesanmu`, body: payload.preview ?? "" };
+    case "sanction":
+      return { title: sanctionTitle(payload.sanction, "id"), body: "Buka aplikasi untuk membaca alasannya, dan ajukan keberatan jika tidak setuju." };
+    case "sanction_lifted":
+      return { title: "Sebuah keputusan dibatalkan", body: "Sanksi pada akunmu sudah dicabut. Terima kasih atas kesabaranmu." };
+    case "support_reply":
+      return { title: "Tim Ziko membalas pesanmu", body: "Buka aplikasi untuk membaca balasannya." };
     default:
       return null;
   }

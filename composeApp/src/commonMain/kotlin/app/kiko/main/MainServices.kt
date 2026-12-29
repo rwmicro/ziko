@@ -9,6 +9,7 @@ import app.kiko.data.DemoChatService
 import app.kiko.data.DemoDailyStreakService
 import app.kiko.data.DemoFeedService
 import app.kiko.data.DemoFeedbackService
+import app.kiko.data.DemoHelpService
 import app.kiko.data.DemoLearnService
 import app.kiko.data.DemoMeService
 import app.kiko.data.DemoPartnerService
@@ -16,6 +17,7 @@ import app.kiko.data.DemoProfileService
 import app.kiko.data.DemoSalonService
 import app.kiko.data.FeedService
 import app.kiko.data.FeedbackService
+import app.kiko.data.HelpService
 import app.kiko.data.LearnService
 import app.kiko.data.MeService
 import app.kiko.data.PartnerService
@@ -25,6 +27,7 @@ import app.kiko.data.SupabaseChatService
 import app.kiko.data.SupabaseDailyStreakService
 import app.kiko.data.SupabaseFeedService
 import app.kiko.data.SupabaseFeedbackService
+import app.kiko.data.SupabaseHelpService
 import app.kiko.data.SupabaseLearnService
 import app.kiko.data.SupabaseMeService
 import app.kiko.data.SupabasePartnerService
@@ -67,6 +70,7 @@ class MainServices(
     /** Le son des salons (LiveKit) ; null : la salle sans le son. */
     val salonMedia: SalonMedia?,
     val feedback: FeedbackService,
+    val help: HelpService,
 ) {
     companion object {
         /** Une personne connectée. */
@@ -90,6 +94,7 @@ class MainServices(
                 salons = SupabaseSalonService(client),
                 salonMedia = Salons.media,
                 feedback = SupabaseFeedbackService(client),
+                help = SupabaseHelpService(client),
             )
 
         /** L'app avec des partenaires d'exemple, sans compte ni serveur. */
@@ -109,6 +114,7 @@ class MainServices(
                 salons = DemoSalonService(),
                 salonMedia = DemoSalonMedia(),
                 feedback = DemoFeedbackService(),
+                help = DemoHelpService(),
             )
     }
 }

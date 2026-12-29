@@ -49,6 +49,10 @@
     <string name="channel_calls_desc">Ajakan telepon dan telepon yang diterima.</string>
     <string name="channel_live">Langsung</string>
     <string name="channel_live_desc">Telepon yang segera dimulai, streak yang hampir hilang.</string>
+    <string name="channel_reactions">Reaksi</string>
+    <string name="channel_reactions_desc">Seseorang bereaksi pada salah satu pesanmu.</string>
+    <string name="channel_team">Tim Ziko</string>
+    <string name="channel_team_desc">Jawaban atas pertanyaanmu, keputusan tentang akunmu, pengumuman, dan ruang.</string>
     <string name="channel_reminders">Pengingat</string>
     <string name="channel_reminders_desc">Streak, hari jadi pertemanan. Paling banyak satu per hari, tidak pernah di malam hari.</string>
     <string name="notif_mark_read">Tandai sudah dibaca</string>
