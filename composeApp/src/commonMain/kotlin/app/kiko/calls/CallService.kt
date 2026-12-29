@@ -38,8 +38,8 @@ enum class CallStatus(val wire: String) {
 /** Un appel créé (ou décroché, si l'autre appelait au même moment). */
 data class StartedCall(val id: String, val status: CallStatus)
 
-/** De quoi entrer dans la salle LiveKit de l'appel. */
-data class CallAccess(val url: String, val token: String)
+/** De quoi entrer dans la salle LiveKit de l'appel. [video] : le jeton permet d'allumer sa caméra. */
+data class CallAccess(val url: String, val token: String, val video: Boolean = false)
 
 /** Un refus que la personne peut comprendre, en français, prêt à afficher. */
 class CallException(text: UiText, cause: Throwable? = null) : AccountException(text, cause)
@@ -78,7 +78,7 @@ class SupabaseCallService(private val client: SupabaseClient = SupabaseProvider.
     override suspend fun access(callId: String): CallAccess = guard {
         val response = client.functions.invoke("livekit-token", buildJsonObject { put("call_id", callId) })
         val body = json.decodeFromString(TokenRow.serializer(), response.bodyAsText())
-        CallAccess(body.url ?: throw CallException(Res.string.call_not_configured.ui()), body.token)
+        CallAccess(body.url ?: throw CallException(Res.string.call_not_configured.ui()), body.token, body.video)
     }
 
     private fun scalar(raw: String): String? =
@@ -119,4 +119,4 @@ private data class StartRow(@SerialName("call_id") val callId: String, val statu
 private data class StateRow(val status: String)
 
 @Serializable
-private data class TokenRow(val url: String? = null, val token: String)
+private data class TokenRow(val url: String? = null, val token: String, val video: Boolean = false)

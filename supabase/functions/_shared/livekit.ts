@@ -1,7 +1,8 @@
 // Jetons d'accès LiveKit (JWT signé en HS256 avec la clé d'API du projet LiveKit).
 // Secrets de la fonction : LIVEKIT_URL (wss://…), LIVEKIT_API_KEY, LIVEKIT_API_SECRET.
 //
-// Un jeton ne donne droit qu'à une salle et qu'au micro : pas de caméra, pas de partage d'écran.
+// Un jeton ne donne droit qu'à une salle et qu'au micro, plus la caméra pour un appel si l'interrupteur
+// « video » est ouvert (jamais dans un salon). Pas de partage d'écran.
 // Il expire au bout de 10 minutes (il ne sert qu'à entrer : on reste tant que la salle est ouverte).
 // Appel : deux personnes, le micro et des messages de données (sous-titres, minuteur). Salon :
 // jusqu'à 200 personnes, le micro pour celles sur scène seulement, des messages de données
@@ -25,6 +26,8 @@ export interface TokenRequest {
   canPublish?: boolean;
   /** Messages de données (sous-titres d'un appel, applaudissements d'un salon). Par défaut false. */
   canPublishData?: boolean;
+  /** La caméra en plus du micro : seulement pour un appel, si la vidéo est ouverte. Par défaut false. */
+  camera?: boolean;
   /** Réglages de la salle à sa création. Par défaut : celle d'un appel. */
   roomConfig?: RoomConfig;
 }
@@ -55,7 +58,7 @@ export function claims(req: TokenRequest): Record<string, unknown> {
       canPublish: req.canPublish ?? true,
       canSubscribe: true,
       canPublishData: req.canPublishData ?? false,
-      canPublishSources: ["microphone"],
+      canPublishSources: req.camera ? ["microphone", "camera"] : ["microphone"],
       canUpdateOwnMetadata: false,
     },
     // La salle se crée à la première entrée, avec ces réglages.

@@ -23,11 +23,17 @@ Deno.serve(async (req) => {
   // Appel fini, refusé, pas encore décroché, ou pas le sien : même réponse, sans détail.
   if (typeof room !== "string") return json({ error: "call_unavailable" }, 403);
 
+  // L'interrupteur « video » du tableau de bord. En cas de doute, l'appel reste en audio.
+  const { data: open, error: videoError } = await db.rpc("video_open");
+  if (videoError) console.error("video_open", videoError.message);
+  const video = open === true;
+
   const token = await callToken({
     apiKey: Deno.env.get("LIVEKIT_API_KEY")!,
     apiSecret: Deno.env.get("LIVEKIT_API_SECRET")!,
     identity: auth.user.id,
     room,
+    camera: video,
   });
-  return json({ url: Deno.env.get("LIVEKIT_URL"), token, room });
+  return json({ url: Deno.env.get("LIVEKIT_URL"), token, room, video });
 });

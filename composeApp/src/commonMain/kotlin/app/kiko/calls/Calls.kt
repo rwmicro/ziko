@@ -50,6 +50,10 @@ interface CallMediaListener {
     fun onReconnected()
     /** Connexion perdue ou refusée : l'appel s'arrête. */
     fun onFailed(message: String)
+    /** L'autre a allumé ou coupé sa caméra (son image n'est pas reçue tant qu'on n'a pas dit « Voir »). */
+    fun onPartnerCamera(on: Boolean)
+    /** Ma caméra n'a pas pu s'allumer : l'appel continue en audio. */
+    fun onCameraFailed()
 }
 
 /** Pourquoi un appel s'arrête, pour l'écran du système (CallKit, Telecom). */
@@ -94,6 +98,7 @@ data class CallState(
     val speaker: Boolean = false,
     val startedAt: Instant? = null,
     val message: UiText? = null,
+    val video: VideoState = VideoState(),
 ) {
     val busy: Boolean get() = phase != CallPhase.Idle && phase != CallPhase.Ended
 }
@@ -255,6 +260,42 @@ class CallController(
         media?.setSpeaker(on)
     }
 
+    /** Allume ou coupe ma caméra. L'autorisation du téléphone a déjà été demandée par l'écran. */
+    fun setCamera(on: Boolean) {
+        val now = current.value
+        val media = media as? CallVideo ?: return
+        val allowed = !on || (now.video.available && now.phase == CallPhase.Active)
+        if (!allowed || now.video.camera == on) return
+        current.update { it.copy(video = it.video.copy(camera = on, failed = false)) }
+        media.setCamera(on)
+        if (on) speakerForVideo(media)
+    }
+
+    /** Caméra refusée ou introuvable : on le dit, l'appel continue en audio. */
+    fun cameraUnavailable() = current.update { it.copy(video = it.video.copy(camera = false, failed = true)) }
+
+    fun switchCamera() {
+        if (current.value.video.camera) (media as? CallVideo)?.switchCamera()
+    }
+
+    /** « Voir » ou « Masquer » l'image de l'autre. L'accord vaut jusqu'à la fin de l'appel. */
+    fun showPartner(show: Boolean) {
+        val media = media as? CallVideo ?: return
+        if (!current.value.busy) return
+        current.update { it.copy(video = it.video.copy(accepted = show)) }
+        media.showPartner(show)
+        if (show) speakerForVideo(media)
+    }
+
+    /** L'app passe en arrière-plan ou revient : la caméra ne filme jamais sans l'écran d'appel. */
+    fun onScreenVisible(visible: Boolean) {
+        if (current.value.busy && current.value.video.camera) (media as? CallVideo)?.setCamera(visible)
+    }
+
+    private fun speakerForVideo(media: CallVideo) {
+        if (!current.value.speaker && media.speakerForVideo()) current.update { it.copy(speaker = true) }
+    }
+
     /** Fermer tout de suite l'écran « appel terminé ». */
     fun dismiss() {
         if (current.value.phase == CallPhase.Ended) current.value = CallState()
@@ -268,6 +309,7 @@ class CallController(
             return finish(callId, CallEndReason.Failed, e.uiText() ?: Res.string.call_failed.ui())
         }
         if (current.value.callId != callId || !current.value.busy) return
+        current.update { it.copy(video = VideoState(available = access.video && media is CallVideo)) }
         media.connect(access.url, access.token, Listener(callId))
     }
 
@@ -335,6 +377,14 @@ class CallController(
             finish(callId, CallEndReason.Failed, Res.string.call_connection_lost.ui())
         }
 
+        override fun onPartnerCamera(on: Boolean) {
+            if (mine()) current.update { it.copy(video = it.video.copy(partnerCamera = on)) }
+        }
+
+        override fun onCameraFailed() {
+            if (mine()) cameraUnavailable()
+        }
+
         private fun live() {
             if (current.value.phase == CallPhase.Active) return
             ringTimer?.cancel()
@@ -351,7 +401,7 @@ class CallController(
         if (wasBusy) media?.disconnect()
         if (tellSystem && callId != null) system?.reportEnded(callId, reason)
         current.update {
-            it.copy(phase = CallPhase.Ended, message = message, muted = false, speaker = false)
+            it.copy(phase = CallPhase.Ended, message = message, muted = false, speaker = false, video = VideoState())
         }
         closer?.cancel()
         closer = scope.launch {

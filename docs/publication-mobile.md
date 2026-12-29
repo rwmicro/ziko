@@ -75,8 +75,8 @@ L'app lit `app_config()` au démarrage, puis à chaque retour au premier plan si
 - Les versions antérieures à cette fonction (builds 0.2.0 envoyés avant) ne lisent rien : elles ne se bloquent pas.
 - `signups` ferme l'écran, pas le serveur : une première connexion Apple ou Google depuis « J'ai déjà un compte »
   crée encore un compte. Pour tout fermer : Supabase > Authentication > « Allow new users to sign up ».
-- `video` et `photos` n'ont aucun effet : pas de vidéo dans l'app, et `photos` vaut `false` depuis l'origine alors
-  que les photos sont ouvertes.
+- `photos` coupe l'envoi de photos (discussions et Fil), et `video` la caméra dans les appels qui commencent. L'app
+  et la base (ou le jeton LiveKit) refusent toutes les deux.
 - iPhone : remplir `APP_STORE_URL` dans `Legal.kt` quand la fiche App Store existe ; d'ici là, l'écran dit d'ouvrir
   l'App Store ou TestFlight, sans bouton.
 

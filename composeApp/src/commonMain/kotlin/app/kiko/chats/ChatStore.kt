@@ -679,15 +679,32 @@ class ChatStore(
 
     /** Signale la personne de la conversation ouverte, ou son message [messageId] ; bloque aussi si [alsoBlock]. */
     fun report(reason: ReportReason, details: String?, alsoBlock: Boolean, messageId: String? = null) {
-        val conv = open ?: return
+        reportIn(open ?: return, reason, details, alsoBlock, messageId)
+    }
+
+    /** Signaler pendant un appel : la discussion n'est pas forcément ouverte. */
+    fun reportFromCall(conversationId: String, reason: ReportReason, details: String, alsoBlock: Boolean) {
+        val conv = conversations.firstOrNull { it.id == conversationId } ?: return
+        reportIn(conv, reason, details, alsoBlock, null)
+    }
+
+    private fun reportIn(
+        conv: Conversation,
+        reason: ReportReason,
+        details: String?,
+        alsoBlock: Boolean,
+        messageId: String?,
+    ) {
         act {
             service.report(conv.partnerId, conv.id, reason, details, messageId)
             if (alsoBlock) {
                 service.block(conv.partnerId)
                 conversations = conversations.filterNot { it.id == conv.id }
                 local(Unit) { saveConversations(conversations) }
-                openId = null
-                stopTyping()
+                if (openId == conv.id) {
+                    openId = null
+                    stopTyping()
+                }
             }
             showNotice(
                 if (alsoBlock) {

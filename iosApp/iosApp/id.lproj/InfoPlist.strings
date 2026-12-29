@@ -3,4 +3,4 @@
 "NSMicrophoneUsageDescription" = "Ziko menggunakan mikrofon untuk telepon dengan partnermu dan untuk merekam pesan suara yang kamu kirim.";
 "NSSpeechRecognitionUsageDescription" = "Ziko mentranskripsikan suaramu selama panggilan untuk menampilkan teks, dan pesan suara yang ingin kamu baca. Semuanya diproses di iPhone-mu.";
 "NSPhotoLibraryUsageDescription" = "Ziko membuka fotomu agar kamu bisa memilih foto yang akan dikirim di obrolan.";
-"NSCameraUsageDescription" = "Ziko membuka kamera untuk swafoto verifikasi. Swafoto ini hanya dipakai untuk memverifikasi profilmu dan tidak pernah ditampilkan.";
+"NSCameraUsageDescription" = "Ziko menggunakan kamera untuk panggilan video, saat kamu menyalakannya, dan untuk swafoto verifikasi, yang tidak pernah ditampilkan.";

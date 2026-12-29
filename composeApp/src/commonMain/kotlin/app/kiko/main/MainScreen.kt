@@ -90,13 +90,14 @@ fun MainScreen(
             CrashReportLayer(session)
             MainPlusLayer(session, nav, openConversation)
             DailyStreakLayer(session)
-            // Un appel audio, entrant ou sortant, passe par-dessus tout le reste ; à la fin, son résumé.
+            // Un appel, entrant ou sortant, passe par-dessus tout le reste ; à la fin, son résumé.
             CallOverlay(
                 languages = session.learning to session.native,
                 // Sous-titres et souffleur : Ziko Plus seulement.
                 assistAllowed = FeatureFlags.PLUS_ENABLED && session.plus.isMember,
                 onNoteWord = session::noteCallWord,
                 onTalkEnded = { nav.push(Route.CallEnd(it)) },
+                onReport = session.chats::reportFromCall,
             )
         }
     }

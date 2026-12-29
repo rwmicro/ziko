@@ -9,6 +9,7 @@ Ne garde que les prestataires réellement activés.
 | Donnée | Pourquoi |
 | --- | --- |
 | Ta voix et sa transcription pendant un appel, si vous activez les sous-titres tous les deux | Afficher les sous-titres. Ton téléphone transcrit lui-même quand il sait le faire ; sinon le son est transcrit par notre prestataire, en direct. Ni le son ni le texte ne sont gardés par Ziko |
+| Ton image pendant un appel, si tu allumes ta caméra | La montrer à l'autre, qui choisit de l'afficher ou non. Elle n'est jamais enregistrée |
 | La voix des personnes sur scène dans un salon vocal | Afficher les sous-titres du salon, en direct |
 | Les textes que tu demandes de traduire, de reformuler ou de compléter, avec les derniers messages ou phrases utiles au contexte | Te donner la traduction ou l'aide demandée |
 | Prénom, langues, niveau, centres d'intérêt et ville des deux partenaires, disponibilités, nombre de corrections et minutes d'appel | Proposer des sujets et des créneaux d'appel, et rappeler l'équilibre de l'échange |
@@ -33,7 +34,7 @@ envoyé à personne. Le dire dans la page, puisque ce son est celui de quelqu'un
 | DeepL (ou Google Cloud Translation) | Traduction, quand le téléphone ne sait pas la faire | À confirmer au contrat |
 | Brevo | E-mail aux comptes inactifs | Union européenne |
 
-Modifier aussi la ligne LiveKit Cloud : « Transport du son des appels **et des salons vocaux**, en direct ».
+Modifier aussi la ligne LiveKit Cloud : « Transport du son **et de l'image** des appels, **et du son des salons vocaux**, en direct ».
 
 ## « Sur quelle base »
 
