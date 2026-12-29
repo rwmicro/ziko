@@ -189,6 +189,7 @@ fun ChatsTab(
         detail = { wide ->
             open?.let { key(it.id) { OpenChat(store, learn, it, wide, partners, feed, profile, onOpenPost) } }
         },
+        roomyList = true,
     )
 }
 
