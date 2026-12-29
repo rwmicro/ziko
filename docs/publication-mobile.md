@@ -52,6 +52,34 @@ Tant que les secrets d'un store manquent, son job est simplement sauté.
 L'environnement `production` reçoit aussi `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY` du projet de prod
 (déjà demandés par « Déploiement de la base ») : le build de prod les intègre à l'app.
 
+## Changer de version
+
+La version s'écrit à un seul endroit : `iosApp/Version.xcconfig`. Xcode la lit pour iOS, Gradle pour Android. En
+production, le tag la remplace (`v1.2.0` donne 1.2.0). Le numéro de build est celui du run GitHub, toujours croissant.
+Les deux s'affichent en bas des Réglages de l'app : « Ziko, version 0.2.0 (37) ».
+
+## Fermer l'app ou les inscriptions à distance
+
+L'app lit `app_config()` au démarrage, puis à chaque retour au premier plan si la dernière lecture a plus de
+10 minutes. Sans réponse du serveur, elle reste comme elle est.
+
+| Réglage du tableau de bord | Effet dans l'app |
+| --- | --- |
+| Version minimale (`admin_set_version`) | En dessous, écran « Mets Ziko à jour » |
+| `maintenance` | Écran de pause, avec `maintenance_message` (les téléphones en indonésien gardent le texte de l'app) |
+| `signups` | Le formulaire d'inscription est remplacé par « Inscriptions en pause » |
+| `signups_id` | Pareil, seulement pour les personnes de langue maternelle indonésienne |
+
+- **Ne monter le minimum qu'une fois la version disponible dans les deux stores**, sinon les gens sont bloqués sans
+  pouvoir se mettre à jour. La base refuse un minimum au-dessus de la dernière version.
+- Les versions antérieures à cette fonction (builds 0.2.0 envoyés avant) ne lisent rien : elles ne se bloquent pas.
+- `signups` ferme l'écran, pas le serveur : une première connexion Apple ou Google depuis « J'ai déjà un compte »
+  crée encore un compte. Pour tout fermer : Supabase > Authentication > « Allow new users to sign up ».
+- `video` et `photos` n'ont aucun effet : pas de vidéo dans l'app, et `photos` vaut `false` depuis l'origine alors
+  que les photos sont ouvertes.
+- iPhone : remplir `APP_STORE_URL` dans `Legal.kt` quand la fiche App Store existe ; d'ici là, l'écran dit d'ouvrir
+  l'App Store ou TestFlight, sans bouton.
+
 ## Lire un rapport de plantage
 
 Les rapports acceptés arrivent dans la table `crash_reports` (un par plantage différent, version et jour, avec un

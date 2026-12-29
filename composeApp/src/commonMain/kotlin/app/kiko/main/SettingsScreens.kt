@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.kiko.Languages
 import app.kiko.data.AccountSecurityInfo
@@ -29,6 +30,7 @@ import app.kiko.data.ProfileService
 import app.kiko.device.CrashConsent
 import app.kiko.device.CrashReports
 import app.kiko.device.Sharing
+import app.kiko.device.appVersionLabel
 import app.kiko.i18n.UiText
 import app.kiko.i18n.manualUiLanguage
 import app.kiko.i18n.setUiLanguage
@@ -112,6 +114,7 @@ import app.kiko.resources.set_password_updated
 import app.kiko.resources.set_sending
 import app.kiko.resources.set_update
 import app.kiko.resources.set_updating
+import app.kiko.resources.settings_version
 import app.kiko.ui.components.KikoBackHandler
 import app.kiko.ui.components.KikoBackHeader
 import app.kiko.ui.components.KikoButton
@@ -303,6 +306,13 @@ private fun SettingsHubContent(
             onDeleteAccount,
             Modifier.fillMaxWidth(),
             style = KikoButtonStyle.Soft,
+        )
+        Text(
+            stringResource(Res.string.settings_version, appVersionLabel()),
+            style = Kiko.type.micro,
+            color = Kiko.colors.soft,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         )
     }
 }

@@ -1,0 +1,3 @@
+// Version de Ziko, écrite ici seulement : Xcode la lit pour iOS, Gradle pour Android.
+// Une publication en production prend celle du tag (v1.2.0). Voir docs/publication-mobile.md.
+MARKETING_VERSION = 0.2.0

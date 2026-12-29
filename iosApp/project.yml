@@ -10,10 +10,13 @@ packages:
   LiveKit:
     url: https://github.com/livekit/client-sdk-swift
     exactVersion: "2.19.0"
-# Une seule version pour l'app et ses extensions (Apple l'exige). La CI de publication remplace les deux.
+# Une seule version pour l'app et ses extensions (Apple l'exige), partagée avec Android.
+configFiles:
+  Debug: Version.xcconfig
+  Release: Version.xcconfig
+# La CI de publication remplace le numéro de build.
 settings:
   base:
-    MARKETING_VERSION: "0.2.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   iosApp:

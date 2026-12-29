@@ -1319,4 +1319,14 @@
     <string name="err_edit_too_many">Tu as déjà modifié ce message plusieurs fois.</string>
     <string name="err_edit_not_allowed">Ce message ne peut pas être modifié.</string>
     <string name="err_too_many_exports">Tu as déjà téléchargé tes données plusieurs fois aujourd'hui. Réessaie demain.</string>
+    <!-- Mise à jour obligatoire, maintenance, inscriptions fermées, version -->
+    <string name="gate_update_title">Mets Ziko à jour</string>
+    <string name="gate_update_text">Cette version est trop ancienne pour continuer. Installe la dernière : tes discussions t'attendent.</string>
+    <string name="gate_update_button">Mettre à jour</string>
+    <string name="gate_update_store">Ouvre l'App Store ou TestFlight et mets Ziko à jour.</string>
+    <string name="gate_maintenance_title">Petite pause</string>
+    <string name="gate_maintenance_text">Ziko fait une petite pause, retour très vite.</string>
+    <string name="gate_signups_title">Inscriptions en pause</string>
+    <string name="gate_signups_text">On accueille de nouvelles personnes très bientôt. Si tu as déjà un compte, tu peux te connecter.</string>
+    <string name="settings_version">Ziko, version %1$s</string>
 </resources>

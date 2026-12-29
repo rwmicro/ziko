@@ -224,7 +224,7 @@ jobs:
           RUN_NUMBER: ${{ github.run_number }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          version="0.2.0"
+          version="$(sed -n 's/^MARKETING_VERSION *= *//p' Version.xcconfig)"
           if [ "$IS_PROD" = "true" ]; then version="${REF_NAME#v}"; fi
           xcodebuild archive \
             -project iosApp.xcodeproj -scheme iosApp -configuration Release \

@@ -7,6 +7,8 @@ import androidx.compose.runtime.remember
 
 actual fun appVersion(): String = "web"
 
+actual fun appBuild(): String = ""
+
 actual object Sharing {
     actual fun text(text: String) = jsShare(text)
 
