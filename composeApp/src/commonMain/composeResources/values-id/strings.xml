@@ -55,6 +55,8 @@
     <string name="call_planned">Telepon terjadwal</string>
     <string name="call_reconnecting">Koneksi terputus, mencoba lagi…</string>
     <string name="call_ringing">Memanggil %1$s…</string>
+    <string name="call_ringing_video">Panggilan video: berdering di %1$s…</string>
+    <string name="call_video_off">Panggilan video sedang dimatikan. Kalian tetap bisa mengobrol.</string>
     <string name="call_sheet_minutes">15 menit</string>
     <string name="call_slot_detail">%1$s · pukul %2$s di tempat %3$s</string>
     <string name="call_slot_past">Waktunya sudah lewat</string>
@@ -91,6 +93,7 @@
     <string name="chat_intro_wants_to_talk">%1$s ingin mengobrol denganmu</string>
     <string name="chat_offline">Offline. Pesanmu akan terkirim begitu jaringan kembali.</string>
     <string name="chat_propose_call">Ajak telepon</string>
+    <string name="chat_video_call">Panggilan video</string>
     <string name="chat_read">Dibaca</string>
     <string name="chat_report_name">Laporkan %1$s</string>
     <string name="chat_request_read_note">Selama kamu belum menerima, %1$s tidak tahu apakah kamu sudah membaca pesannya.</string>

@@ -55,6 +55,8 @@
     <string name="call_planned">Appel prévu</string>
     <string name="call_reconnecting">Connexion perdue, on réessaie…</string>
     <string name="call_ringing">Ça sonne chez %1$s…</string>
+    <string name="call_ringing_video">Appel vidéo : ça sonne chez %1$s…</string>
+    <string name="call_video_off">Les appels vidéo sont coupés pour l'instant. Vous pouvez continuer à parler.</string>
     <string name="call_sheet_minutes">15 min</string>
     <string name="call_slot_detail">%1$s · %2$s chez %3$s</string>
     <string name="call_slot_past">Créneau passé</string>
@@ -91,6 +93,7 @@
     <string name="chat_intro_wants_to_talk">%1$s veut discuter avec toi</string>
     <string name="chat_offline">Hors ligne. Tes messages partiront dès que le réseau revient.</string>
     <string name="chat_propose_call">Proposer un appel</string>
+    <string name="chat_video_call">Appel vidéo</string>
     <string name="chat_read">Lu</string>
     <string name="chat_report_name">Signaler %1$s</string>
     <string name="chat_request_read_note">Tant que tu n'as pas accepté, %1$s ne voit pas si tu as lu ses messages.</string>

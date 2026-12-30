@@ -152,4 +152,54 @@ class CallVideoTest {
         media.listener.onPartnerCamera(true)
         assertEquals(VideoState(), calls.state.value.video)
     }
+
+    private fun TestScope.outgoingVideo(media: VideoMedia, open: Boolean = true): CallController {
+        val calls = CallController({ VideoService(open) }, backgroundScope)
+        calls.media = media
+        calls.call("conv-ayu", "Ayu", camera = true)
+        runCurrent()
+        return calls
+    }
+
+    @Test
+    fun appelVideoLaCameraAttendQueLAutreDecroche() = runTest {
+        val media = VideoMedia()
+        val calls = outgoingVideo(media)
+        calls.onScreenVisible(true)
+        media.listener.onConnected(partnerHere = false)
+        assertEquals(CallPhase.Calling, calls.state.value.phase)
+        assertTrue(media.events.isEmpty(), "rien ne filme pendant la sonnerie")
+
+        media.listener.onPartnerJoined()
+        assertTrue(calls.state.value.video.camera)
+        // Coupée à la main, elle ne se rallume pas toute seule.
+        calls.setCamera(false)
+        calls.onScreenVisible(false)
+        calls.onScreenVisible(true)
+        assertEquals(listOf("camera:true", "camera:false"), media.events)
+    }
+
+    @Test
+    fun appelVideoEcranCacheLaCameraAttend() = runTest {
+        val media = VideoMedia()
+        val calls = outgoingVideo(media)
+        calls.onScreenVisible(false)
+        media.listener.onConnected(partnerHere = true)
+        assertEquals(CallPhase.Active, calls.state.value.phase)
+        assertTrue(media.events.isEmpty())
+        calls.onScreenVisible(true)
+        assertEquals(listOf("camera:true"), media.events)
+    }
+
+    @Test
+    fun appelVideoCoupeParLeServeurResteEnAudio() = runTest {
+        val media = VideoMedia()
+        val calls = outgoingVideo(media, open = false)
+        calls.onScreenVisible(true)
+        media.listener.onConnected(partnerHere = true)
+        assertEquals(CallPhase.Active, calls.state.value.phase)
+        assertTrue(calls.state.value.video.refused)
+        assertFalse(calls.state.value.video.camera)
+        assertTrue(media.events.isEmpty())
+    }
 }

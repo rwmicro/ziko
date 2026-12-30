@@ -80,6 +80,7 @@ import app.kiko.resources.call_note_word
 import app.kiko.resources.call_prompter_button
 import app.kiko.resources.call_reconnecting
 import app.kiko.resources.call_ringing
+import app.kiko.resources.call_ringing_video
 import app.kiko.resources.call_speaker
 import app.kiko.resources.call_status_a11y
 import app.kiko.resources.call_subtitles_toggle
@@ -601,7 +602,10 @@ internal fun CallScreen(
     }
     val status =
         when (state.phase) {
-            CallPhase.Calling -> stringResource(Res.string.call_ringing, state.partnerName)
+            CallPhase.Calling -> stringResource(
+                if (state.video.wanted) Res.string.call_ringing_video else Res.string.call_ringing,
+                state.partnerName,
+            )
             CallPhase.Incoming -> stringResource(Res.string.call_incoming)
             CallPhase.Connecting -> stringResource(Res.string.call_connecting)
             CallPhase.Active ->
@@ -718,8 +722,8 @@ internal fun CallScreen(
                             .then(if (stage != null) OnVideoPanel else Modifier),
                         answer = subtitles.partner,
                     )
-                } else if (state.video.failed) {
-                    CameraFailedNote(Modifier.align(Alignment.CenterHorizontally))
+                } else if (state.video.missing) {
+                    CameraMissingNote(state.video, Modifier.align(Alignment.CenterHorizontally))
                 }
 
                 if (prompterOpen) {
@@ -831,7 +835,7 @@ internal fun CallScreen(
                     if (talking && video != null && state.video.asksToShow) {
                         PartnerCameraCard(state.partnerName, video.showPartner, Modifier.padding(top = 14.dp))
                     }
-                    if (talking && state.video.failed) CameraFailedNote(Modifier.padding(top = 14.dp))
+                    if (talking && state.video.missing) CameraMissingNote(state.video, Modifier.padding(top = 14.dp))
                     extra()
                 }
                 Spacer(Modifier.height(12.dp))

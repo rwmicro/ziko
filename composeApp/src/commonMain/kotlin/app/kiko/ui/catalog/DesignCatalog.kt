@@ -298,7 +298,15 @@ private fun ListsSection() = Section("Listes") {
 @Composable
 private fun ChatSection() = Section("Discussion") {
     var draft by remember { mutableStateOf("") }
-    KikoChatHeader("Ayu", "En ligne · 04:41 chez elle", verified = true, online = true, onCall = {}, onMore = {})
+    KikoChatHeader(
+        "Ayu",
+        "En ligne · 04:41 chez elle",
+        verified = true,
+        online = true,
+        onCall = {},
+        onVideoCall = {},
+        onMore = {},
+    )
     Column(
         Modifier.fillMaxWidth().background(Kiko.colors.tint, RoundedCornerShape(20.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
