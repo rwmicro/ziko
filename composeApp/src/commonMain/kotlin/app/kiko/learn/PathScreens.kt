@@ -430,6 +430,7 @@ internal fun NotebookScreen(
     learn: LearnService,
     language: String,
     onBack: () -> Unit,
+    startTab: Int = TAB_WORDS,
 ) {
     val c = Kiko.colors
     val scope = rememberCoroutineScope()
@@ -440,7 +441,7 @@ internal fun NotebookScreen(
     var term by remember { mutableStateOf("") }
     var meaning by remember { mutableStateOf("") }
     var reload by remember { mutableStateOf(0) }
-    var tab by remember { mutableStateOf(0) }
+    var tab by remember { mutableStateOf(startTab) }
     LaunchedEffect(reload) {
         val all = guarded({ error = it }) { learn.notebook() } ?: emptyList()
         words = all
@@ -646,6 +647,9 @@ internal fun NotebookScreen(
 
 private const val MAX_PARTNER_BUTTONS = 3
 private const val MAX_TERM = 120
-private const val TAB_MESSAGES = 1
-private const val TAB_CORRECTIONS = 2
-private const val TAB_DRILLS = 3
+
+/** Les pages du carnet, dans l'ordre de ses onglets. */
+internal const val TAB_WORDS = 0
+internal const val TAB_MESSAGES = 1
+internal const val TAB_CORRECTIONS = 2
+internal const val TAB_DRILLS = 3

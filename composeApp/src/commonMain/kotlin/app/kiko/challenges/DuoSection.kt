@@ -4,28 +4,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,13 +29,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kiko.data.DuoStreak
 import app.kiko.data.DuoView
-import app.kiko.data.ProfileService
-import app.kiko.i18n.UiText
 import app.kiko.i18n.text
 import app.kiko.resources.Res
 import app.kiko.resources.challenges_call
@@ -63,96 +53,45 @@ import app.kiko.resources.challenges_partner_waiting
 import app.kiko.resources.challenges_quest
 import app.kiko.resources.challenges_streak
 import app.kiko.resources.challenges_streak_with
-import app.kiko.resources.challenges_title
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoAvatarPair
-import app.kiko.ui.components.KikoColumns
-import app.kiko.ui.components.KikoEmptyState
-import app.kiko.ui.components.KikoErrorText
+import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoIcons
-import app.kiko.ui.components.KikoQuestionOfDay
-import app.kiko.ui.components.KikoMascotMood
-import app.kiko.ui.components.KikoReadingWidth
 import app.kiko.ui.components.KikoSectionLabel
-import app.kiko.ui.components.KikoTwoColumnsMax
-import app.kiko.ui.components.KikoTwoColumnsWidth
-import app.kiko.ui.components.guarded
-import app.kiko.feed.DailyQuestions
-import app.kiko.ui.components.kikoCentered
-import app.kiko.ui.components.kikoTabInsets
 import app.kiko.ui.theme.Kiko
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Défis à deux (maquette 30) : deux mécaniques seulement, la série à deux et la quête de la
- * semaine à finir ensemble. Pas de ligue, pas de points.
+ * « À deux », dans le Carnet : la série avec un partenaire et la quête de la semaine à finir ensemble.
+ * Pas de ligue, pas de points. Sans série, une seule carte dit comment en commencer une.
  */
 @Composable
-internal fun ChallengesTab(
-    profile: ProfileService,
+internal fun DuoSection(
+    duo: DuoView,
     firstName: String,
-    /** Change quand on revient sur l'onglet : les compteurs se rechargent. */
-    refreshKey: Any,
-    bottomPadding: Dp,
     onOpenConversation: (String) -> Unit,
     onFindPartners: () -> Unit,
-    /** La langue apprise : la question du jour est posée dans cette langue. */
-    learningLanguage: String,
-    /** Répondre à la question du jour : ouvre une publication avec la question. */
-    onAnswerQuestion: (String) -> Unit,
 ) {
-    val c = Kiko.colors
-    val question = remember(learningLanguage) { DailyQuestions.of(learningLanguage) }
-    var duo by remember { mutableStateOf<DuoView?>(null) }
-    var error by remember { mutableStateOf<UiText?>(null) }
-    LaunchedEffect(refreshKey) { duo = guarded({ error = it }) { profile.duo() } ?: duo }
-
-    BoxWithConstraints(Modifier.fillMaxSize().background(c.paper).kikoTabInsets()) {
-        val main = duo?.main
-        // Sans série en cours, il n'y a de quoi remplir qu'une colonne.
-        val wide = maxWidth >= KikoTwoColumnsWidth && main != null
-        Column(
-            Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .kikoCentered(if (wide) KikoTwoColumnsMax else KikoReadingWidth)
-                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = bottomPadding + 16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
+    val main = duo.main
+    if (main == null) {
+        KikoCard(Modifier.fillMaxWidth(), onClick = onFindPartners) {
+            Text(stringResource(Res.string.challenges_empty_title), style = Kiko.type.name, color = Kiko.colors.ink)
             Text(
-                stringResource(Res.string.challenges_title),
-                style = Kiko.type.title.copy(fontSize = 34.sp, lineHeight = 38.sp),
-                color = c.ink,
+                stringResource(Res.string.challenges_empty_message),
+                style = Kiko.type.caption,
+                color = Kiko.colors.mid,
             )
-            question?.let { q -> KikoQuestionOfDay(q, onAnswer = { onAnswerQuestion(q) }) }
-            error?.let { KikoErrorText(it.text()) }
-            val d = duo
-            if (d != null && main == null) {
-                KikoEmptyState(
-                    stringResource(Res.string.challenges_empty_title),
-                    stringResource(Res.string.challenges_empty_message),
-                    action = stringResource(Res.string.challenges_empty_action),
-                    onAction = onFindPartners,
-                    mood = KikoMascotMood.Sleep,
-                )
-            }
-            if (d != null && main != null) {
-                // Côte à côte : ma série et les autres à gauche, la quête de la semaine à droite.
-                KikoColumns(
-                    wide,
-                    18.dp,
-                    start = {
-                        StreakCard(firstName, main) { onOpenConversation(main.conversationId) }
-                        if (wide) OtherStreaks(d.others, onOpenConversation)
-                    },
-                    end = {
-                        Quest(d, main.partnerName)
-                        if (!wide) OtherStreaks(d.others, onOpenConversation)
-                    },
-                )
-            }
+            Text(
+                stringResource(Res.string.challenges_empty_action),
+                style = Kiko.type.captionStrong,
+                color = Kiko.colors.primaryDark,
+            )
         }
+        return
     }
+    StreakCard(firstName, main) { onOpenConversation(main.conversationId) }
+    Quest(duo, main.partnerName)
+    OtherStreaks(duo.others, onOpenConversation)
 }
 
 @Composable

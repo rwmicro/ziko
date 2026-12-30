@@ -47,10 +47,10 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.kiko.resources.Res
 import app.kiko.resources.common_back
-import app.kiko.resources.tab_challenges
 import app.kiko.resources.tab_chats
 import app.kiko.resources.tab_feed
 import app.kiko.resources.tab_me
+import app.kiko.resources.tab_notebook
 import app.kiko.resources.tab_partners
 import app.kiko.ui.theme.Kiko
 import org.jetbrains.compose.resources.StringResource
@@ -118,7 +118,7 @@ val KikoMainTabs = listOf(
     KikoTab(Res.string.tab_partners, KikoIcons.Partners),
     KikoTab(Res.string.tab_chats, KikoIcons.Chat),
     KikoTab(Res.string.tab_feed, KikoIcons.Feed),
-    KikoTab(Res.string.tab_challenges, KikoIcons.Trophy),
+    KikoTab(Res.string.tab_notebook, KikoIcons.Notebook),
     KikoTab(Res.string.tab_me, KikoIcons.Me),
 )
 

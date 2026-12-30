@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -38,7 +37,6 @@ import androidx.compose.ui.unit.sp
 import app.kiko.data.DailyStreak
 import app.kiko.data.LearnService
 import app.kiko.data.MeSummary
-import app.kiko.data.PathView
 import app.kiko.data.ProfilePhotoChanges
 import app.kiko.data.ProfileService
 import app.kiko.data.ProfileStats
@@ -54,12 +52,6 @@ import app.kiko.partners.HandleTag
 import app.kiko.resources.Res
 import app.kiko.resources.me_city_time
 import app.kiko.resources.me_edit_profile
-import app.kiko.resources.me_notebook_due
-import app.kiko.resources.me_notebook_empty
-import app.kiko.resources.me_notebook_review
-import app.kiko.resources.me_notebook_title
-import app.kiko.resources.me_notebook_up_to_date
-import app.kiko.resources.me_notebook_words
 import app.kiko.resources.me_settings
 import app.kiko.resources.me_stat_corrections
 import app.kiko.resources.me_stat_streaks
@@ -82,7 +74,6 @@ import app.kiko.ui.components.KikoButtonSize
 import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoColumns
 import app.kiko.ui.components.KikoIcons
-import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoMenuRow
 import app.kiko.ui.components.KikoReadingWidth
 import app.kiko.ui.components.KikoTwoColumnsMax
@@ -90,10 +81,8 @@ import app.kiko.ui.components.KikoTwoColumnsWidth
 import app.kiko.ui.components.guarded
 import app.kiko.ui.components.kikoCentered
 import app.kiko.ui.components.kikoTabInsets
-import app.kiko.ui.components.relief
 import app.kiko.ui.components.rememberPhoto
 import app.kiko.ui.theme.Kiko
-import app.kiko.ui.theme.KikoDepth
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.delay
@@ -105,7 +94,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * L'onglet Moi (maquette 10) : en-tête et réglages, photo, ville et heure, compteurs,
- * la carte Plus (ou l'essai pour qui n'est pas membre), le carnet, les visites et l'abonnement.
+ * la carte Plus (ou l'essai pour qui n'est pas membre), les visites et l'abonnement.
+ * Ce qu'on apprend (mots, parcours) a son onglet : le Carnet.
  */
 @Suppress("CyclomaticComplexMethod") // l'onglet à plat, dans l'ordre de la maquette
 @OptIn(ExperimentalTime::class)
@@ -121,11 +111,8 @@ internal fun MeTab(
     onSettings: (SettingsSection) -> Unit,
     onPlus: (PlusRoute) -> Unit,
     onTravel: () -> Unit,
-    onNotebook: () -> Unit,
     profileService: ProfileService,
     learn: LearnService,
-    /** null : le parcours n'est pas encore ouvert (première discussion). */
-    onPath: (() -> Unit)?,
     onInvite: () -> Unit,
     onMyProfile: () -> Unit,
     onProposals: () -> Unit,
@@ -140,14 +127,12 @@ internal fun MeTab(
     val member = plus.isMember
     var stats by remember { mutableStateOf<ProfileStats?>(null) }
     var week by remember { mutableStateOf<WeekView?>(null) }
-    var path by remember { mutableStateOf<PathView?>(null) }
     var toReview by remember { mutableStateOf(false) }
     // Une photo changée dans « Modifier le profil » : on relit le résumé (qui donne la photo).
     val photoChanges by ProfilePhotoChanges.count.collectAsState()
     LaunchedEffect(profileService, learn, summary, photoChanges) {
         stats = guarded({}) { profileService.stats() } ?: stats
         week = guarded({}) { profileService.week() } ?: week
-        path = guarded({}) { learn.path(summary.learningLanguage) } ?: path
         toReview = guarded({}) { learn.proposalsToReview().isNotEmpty() } ?: false
     }
     // Le carnet vit maintenant côté serveur : ses compteurs passent avant ceux du résumé.
@@ -164,7 +149,7 @@ internal fun MeTab(
             wide,
             MeSpacing,
             start = {
-                // Ordre de la maquette 31 : identité, deux boutons, langues, carnet, semaine, lignes.
+                // Ordre de la maquette 31 : identité, deux boutons, langues, semaine, lignes.
                 MeIdentity(firstName.trim(), withWords, streaks, member, stats?.avatarPath, myTag)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     KikoButton(
@@ -200,10 +185,7 @@ internal fun MeTab(
                 MeLanguages(
                     summary.nativeLanguages.ifEmpty { listOfNotNull(summary.nativeLanguage) },
                     summary.allLearningLanguages,
-                    path.takeIf { onPath != null },
-                    onPath,
                 )
-                NotebookCard(withWords, onNotebook)
                 if (!wide) week?.let { WeekCard(it) }
                 MeProfileRows(stats, toReview, onMyProfile, onProposals, onSettings, onInvite)
                 if (app.kiko.FeatureFlags.PLUS_ENABLED) MeLinks(plus, profile, onPlus, onTravel)
@@ -448,57 +430,7 @@ private fun MeHighlightsRow(
 }
 
 /**
- * « Mon carnet » : la mascotte, les révisions du jour et le bouton Réviser.
- * Tant que le carnet est vide, la carte explique d'où viendront les mots et mène aux discussions.
- */
-@Composable
-private fun NotebookCard(
-    summary: MeSummary,
-    onOpen: () -> Unit,
-) {
-    val c = Kiko.colors
-    val shape = RoundedCornerShape(24.dp)
-    val edge = c.sunEdge.copy(alpha = 0.45f)
-    // Un carnet sans mot peut avoir des messages gardés à revoir.
-    val empty = summary.words == 0 && summary.wordsDueToday == 0
-    // Maquette 31 : « 47 mots · 8 à revoir aujourd'hui ».
-    val words = pluralStringResource(Res.plurals.me_notebook_words, summary.words, summary.words)
-    val detail =
-        when {
-            empty -> stringResource(Res.string.me_notebook_empty)
-            summary.wordsDueToday > 0 ->
-                "$words · " +
-                    pluralStringResource(Res.plurals.me_notebook_due, summary.wordsDueToday, summary.wordsDueToday)
-            else -> "$words · " + stringResource(Res.string.me_notebook_up_to_date)
-        }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .relief(shape, c.sunLight, edge, KikoDepth.large, borderColor = edge)
-            .padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        KikoMascot(size = 64.dp)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                stringResource(Res.string.me_notebook_title),
-                style = Kiko.type.name.copy(fontSize = 20.sp),
-                color = c.ink,
-            )
-            Text(detail, style = Kiko.type.caption, color = c.mid)
-        }
-        KikoButton(
-            stringResource(Res.string.me_notebook_review),
-            onOpen,
-            size = KikoButtonSize.Small,
-            keepCase = true,
-        )
-    }
-}
-
-/**
- * Les lignes sous le carnet. Membre : visites de la semaine et abonnement, comme sur la maquette.
+ * Les lignes de Plus. Membre : visites de la semaine et abonnement, comme sur la maquette.
  * Sinon : l'essai gratuit d'abord, puis les visites. Le mode voyage et le cadeau suivent.
  */
 @Composable

@@ -17,7 +17,7 @@ import kotlinx.serialization.json.Json
 internal const val TAB_PARTNERS = 0
 internal const val TAB_CHATS = 1
 internal const val TAB_FEED = 2
-internal const val TAB_CHALLENGES = 3
+internal const val TAB_NOTEBOOK = 3
 internal const val TAB_ME = 4
 
 /**

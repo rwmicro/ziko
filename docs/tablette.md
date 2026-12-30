@@ -7,7 +7,7 @@ Une seule app pour téléphone et tablette. La mise en page suit la **place disp
 | Fenêtre de 600 dp de large ou plus | Les onglets passent dans un rail à gauche |
 | 600 dp dans les deux sens | Les feuilles du bas deviennent des fenêtres au centre |
 | Contenu de 680 dp ou plus | Partenaires, Discussions et Réglages : la liste à gauche, ce qu'on ouvre à droite |
-| Contenu de 840 dp ou plus | Défis et Moi sur deux colonnes |
+| Contenu de 840 dp ou plus | Carnet et Moi sur deux colonnes |
 | Contenu de 960 dp ou plus | Communautés : les commentaires s'ouvrent à côté du fil |
 
 « Contenu » : la largeur qui reste une fois le rail retiré.
