@@ -288,15 +288,6 @@
     <string name="gift_three_months">3 bulan</string>
     <string name="gift_title">Hadiahkan</string>
     <string name="greet_title">Sapa %1$s</string>
-    <string name="home_first_steps">Langkah pertamamu</string>
-    <string name="home_progress">1 dari 3 · sekitar 5 menit</string>
-    <string name="home_question">Makanan apa dari negaramu yang ingin kamu kenalkan ke partnermu?</string>
-    <string name="home_step_greet">Sapa seorang partner</string>
-    <string name="home_step_profile">Buat profilmu</string>
-    <string name="home_step_question">Jawab pertanyaan hari ini</string>
-    <string name="home_subtitle">Profilmu sudah siap. Tinggal menyapa.</string>
-    <string name="home_tip">Buka Partner untuk menemukan seseorang yang bisa disapa. Obrolan hadir di tahap prototipe berikutnya.</string>
-    <string name="home_welcome">Selamat datang, %1$s</string>
     <string name="impact_greetings">sapaan terkirim</string>
     <string name="impact_streaks">runtunan terselamatkan</string>
     <string name="impact_travel">partner berkat mode perjalanan</string>
@@ -441,8 +432,8 @@
     <string name="onb_mm">BB</string>
     <string name="onb_my_city">Kotaku</string>
     <string name="onb_my_city_named">Kotaku: %1$s</string>
-    <string name="onb_native_subtitle">Bahasa yang kamu pakai sejak kecil. Bahasa inilah yang akan kamu kenalkan.</string>
-    <string name="onb_native_title">Apa bahasa ibumu?</string>
+    <string name="onb_native_subtitle">Bahasa yang kamu pakai sejak kecil. Boleh pilih lebih dari satu: bahasa inilah yang akan kamu kenalkan.</string>
+    <string name="onb_native_title">Bahasa ibumu</string>
     <string name="onb_only_country">Hanya negaraku</string>
     <string name="onb_password">Kata sandi</string>
     <string name="onb_password_placeholder">10 karakter, Aa dan angka</string>
@@ -455,7 +446,6 @@
     <string name="onb_take_selfie">Ambil swafoto</string>
     <string name="onb_target_subtitle">Bahasa atau dialek: kami akan mengenalkanmu pada penutur aslinya.</string>
     <string name="onb_target_title">Bahasa apa yang ingin kamu kuasai?</string>
-    <string name="onb_use_location">Gunakan lokasiku</string>
     <string name="onb_validate">Konfirmasi</string>
     <string name="onb_visible_note">Nama depan dan usiamu akan terlihat, tapi tanggal lahirmu tidak pernah.</string>
     <string name="onb_what_others_see">Yang dilihat orang lain</string>
@@ -652,8 +642,6 @@
     <string name="feed_first_greet">Sapa</string>
     <string name="feed_partners_online">Penutur asli menunggumu</string>
     <string name="feed_partners_online_detail">Mereka belajar bahasamu, seperti kamu belajar bahasa mereka</string>
-    <string name="feed_first_notebook_title">Buku catatanmu masih kosong</string>
-    <string name="feed_first_notebook_message">Kata yang dikoreksi dan yang kamu catat saat panggilan akan muncul di sini.</string>
     <string name="note_topic_grammar">Tata bahasa</string>
     <string name="note_topic_culture">Budaya</string>
     <string name="note_topic_expressions">Ungkapan</string>

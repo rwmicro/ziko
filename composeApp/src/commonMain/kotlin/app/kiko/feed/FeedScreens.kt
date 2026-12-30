@@ -289,7 +289,7 @@ internal fun FeedTabScreen(
                             val language = LearningTabs.selected(learningLanguage)
                             // Dans la langue de mon profil : c'est celle de la publication qui y répond.
                             val question = DailyQuestions.of(learningLanguage).takeIf { language == learningLanguage }
-                            if (state.tab == FilTab.ForYou && question != null) {
+                            if (state.tab == FilTab.ForYou && question != null && !firstDay) {
                                 item(key = "daily-question") {
                                     CompactQuestionOfDay(
                                         question,
@@ -318,7 +318,9 @@ internal fun FeedTabScreen(
                                             posted = (state.stats?.posts ?: 0) > 0,
                                             onGreet = onFindPartners,
                                             modifier = Modifier.fillMaxWidth(),
-                                        )
+                                        ) {
+                                            question?.let { CompactQuestionOfDay(it, onAnswer = { onNewPost(it) }) }
+                                        }
                                     }
                                 }
                             }

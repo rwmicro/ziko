@@ -291,15 +291,6 @@
     <string name="gift_three_months">3 mois</string>
     <string name="gift_title">Offrir</string>
     <string name="greet_title">Saluer %1$s</string>
-    <string name="home_first_steps">Tes premiers pas</string>
-    <string name="home_progress">1 sur 3 · environ 5 minutes</string>
-    <string name="home_question">Quel plat de ton pays ferais-tu goûter à ton partenaire ?</string>
-    <string name="home_step_greet">Saluer un partenaire</string>
-    <string name="home_step_profile">Créer ton profil</string>
-    <string name="home_step_question">Répondre à la question du jour</string>
-    <string name="home_subtitle">Ton profil est prêt. Il ne reste qu'à dire bonjour.</string>
-    <string name="home_tip">Va dans Partenaires pour trouver quelqu'un à saluer. Le chat arrive à la prochaine étape du prototype.</string>
-    <string name="home_welcome">Bienvenue, %1$s</string>
     <string name="impact_greetings">saluts envoyés</string>
     <string name="impact_streaks">séries sauvées</string>
     <string name="impact_travel">partenaires grâce au voyage</string>
@@ -452,8 +443,8 @@
     <string name="onb_mm">MM</string>
     <string name="onb_my_city">Ma ville</string>
     <string name="onb_my_city_named">Ma ville : %1$s</string>
-    <string name="onb_native_subtitle">Celle que tu parles depuis toujours. C'est elle que tu feras découvrir.</string>
-    <string name="onb_native_title">Quelle est ta langue natale ?</string>
+    <string name="onb_native_subtitle">Celles que tu parles depuis toujours. Tu peux en cocher plusieurs : ce sont elles que tu feras découvrir.</string>
+    <string name="onb_native_title">Tes langues natales</string>
     <string name="onb_only_country">Seulement mon pays</string>
     <string name="onb_password">Mot de passe</string>
     <string name="onb_password_placeholder">10 caractères, Aa et chiffres</string>
@@ -466,7 +457,6 @@
     <string name="onb_take_selfie">Prendre le selfie</string>
     <string name="onb_target_subtitle">Une langue ou un dialecte : on te présentera des gens qui la parlent depuis toujours.</string>
     <string name="onb_target_title">Quelle langue veux-tu parler ?</string>
-    <string name="onb_use_location">Utiliser ma position</string>
     <string name="onb_validate">Valider</string>
     <string name="onb_visible_note">Ton prénom et ton âge seront visibles, jamais ta date de naissance.</string>
     <string name="onb_what_others_see">Ce que les autres voient</string>
@@ -666,8 +656,6 @@
     <string name="feed_first_greet">Saluer</string>
     <string name="feed_partners_online">Des natifs t'attendent</string>
     <string name="feed_partners_online_detail">Ils apprennent ta langue, comme toi la leur</string>
-    <string name="feed_first_notebook_title">Ton carnet est vide</string>
-    <string name="feed_first_notebook_message">Les mots qu'on te corrige et ceux que tu notes pendant un appel arriveront ici.</string>
     <string name="note_topic_grammar">Grammaire</string>
     <string name="note_topic_culture">Culture</string>
     <string name="note_topic_expressions">Expressions</string>
