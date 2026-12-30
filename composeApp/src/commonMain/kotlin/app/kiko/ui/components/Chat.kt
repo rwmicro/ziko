@@ -320,7 +320,7 @@ fun KikoCorrectionCard(
                 Text(
                     stringResource(Res.string.chat_important),
                     style = Kiko.type.micro.copy(fontWeight = FontWeight.ExtraBold),
-                    color = Color.White,
+                    color = c.onError,
                     modifier = Modifier.background(
                         c.error,
                         RoundedCornerShape(6.dp),

@@ -328,7 +328,7 @@ fun KikoVoiceBubble(
                         Text(
                             time,
                             style = Kiko.type.micro,
-                            color = if (outgoing) c.onPrimary.copy(alpha = 0.78f) else c.soft,
+                            color = if (outgoing) c.onPrimary.copy(alpha = 0.92f) else c.soft,
                         )
                         if (outgoing && read) DoubleCheck(c.onPrimary.copy(alpha = 0.9f))
                     }

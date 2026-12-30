@@ -209,7 +209,7 @@ private fun BoxScope.TabFace(tab: KikoTab, on: Boolean, avatarName: String?, pho
             Icon(
                 tab.icon,
                 contentDescription = null,
-                tint = if (on) c.primary else c.soft,
+                tint = if (on) c.primaryDark else c.soft,
                 modifier = Modifier.size(24.dp),
             )
         }
@@ -220,7 +220,7 @@ private fun BoxScope.TabFace(tab: KikoTab, on: Boolean, avatarName: String?, pho
                 fontSize = 10.sp,
                 letterSpacing = (-0.01).em,
             ),
-            color = if (on) c.primary else c.soft,
+            color = if (on) c.primaryDark else c.soft,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,

@@ -139,7 +139,7 @@ class ChatTranslations(private val translator: Translator?, private val scope: C
 internal fun BubbleTranslation(state: MessageTranslation, outgoing: Boolean) {
     val c = Kiko.colors
     val ink = if (outgoing) c.onPrimary else c.ink
-    val accent = if (outgoing) c.onPrimary.copy(alpha = 0.8f) else c.primaryDark
+    val accent = if (outgoing) c.onPrimary.copy(alpha = 0.92f) else c.primaryDark
     Column(
         // Aussi large que son contenu : le trait ne doit pas étirer la bulle jusqu'au bord.
         Modifier.width(IntrinsicSize.Max).widthIn(min = 120.dp).padding(top = 6.dp),
@@ -191,7 +191,7 @@ internal fun BubbleTranslation(state: MessageTranslation, outgoing: Boolean) {
 @Composable
 internal fun TranslatedTag(outgoing: Boolean) {
     val c = Kiko.colors
-    val tint = if (outgoing) c.onPrimary.copy(alpha = 0.75f) else c.soft
+    val tint = if (outgoing) c.onPrimary.copy(alpha = 0.92f) else c.soft
     Row(
         Modifier.padding(top = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
