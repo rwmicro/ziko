@@ -17,8 +17,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import app.kiko.FeatureFlags
 import app.kiko.calls.CallOverlay
+import app.kiko.learn.BookmarkToast
+import app.kiko.learn.LocalBookmarks
 import app.kiko.notifications.rememberPushPermissionRequest
 import app.kiko.salons.SalonLayer
 import app.kiko.ui.components.KikoSheetHost
@@ -58,7 +61,7 @@ fun MainScreen(
     // Les photos de profil se téléchargent comme les médias du fil (même bucket).
     val loadPhoto: suspend (String) -> ByteArray =
         remember(services) { { path -> services.feed.media(path) } }
-    CompositionLocalProvider(LocalPhotoLoader provides loadPhoto) {
+    CompositionLocalProvider(LocalPhotoLoader provides loadPhoto, LocalBookmarks provides session.bookmarks) {
         val sheets = remember { KikoSheetHost() }
         val rail = LocalKikoWindow.current.hasRail && nav.routes.lastOrNull()?.hidesRail != true
         Box(Modifier.fillMaxSize()) {
@@ -77,6 +80,8 @@ fun MainScreen(
                         SettingsLayer(session, nav, askSystem, onSignOut, onDeleteAccount)
                         RouteLayer(session, nav, openConversation)
                     }
+                    // Au-dessus de la barre du bas d'une note.
+                    BookmarkToast(session.bookmarks, barSpace() + 56.dp)
                     nav.toast?.let {
                         KikoToast(it, Modifier.align(Alignment.BottomCenter).padding(bottom = barSpace()))
                     }

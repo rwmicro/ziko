@@ -766,7 +766,7 @@ internal fun learnMessage(e: Throwable): UiText {
 }
 
 @Serializable
-private data class NoteRow(
+internal data class NoteRow(
     val id: String,
     val language: String,
     val topic: String? = null,

@@ -94,6 +94,7 @@ internal fun MainTabContent(session: MainSession, nav: MainNavigator, openConver
                 actions =
                     NotebookActions(
                         onReview = { nav.push(Route.Notebook(it)) },
+                        onSaved = { nav.push(Route.Saved) },
                         onPath = { nav.push(Route.Path(it, null)) },
                         onOpenConversation = openConversation,
                         onFindPartners = { nav.selectTab(TAB_PARTNERS) },

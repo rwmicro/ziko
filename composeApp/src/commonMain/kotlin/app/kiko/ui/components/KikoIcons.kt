@@ -298,6 +298,12 @@ object KikoIcons {
 
     val Bookmark: ImageVector by lazy { line("bookmark", "M 6.5 4 h 11 v 16 L 12 15.5 L 6.5 20 Z") }
 
+    val BookmarkFilled: ImageVector by lazy {
+        ImageVector.Builder("i-bookmark-filled", 24.dp, 24.dp, 24f, 24f)
+            .addPath(addPathNodes("M 6.5 4 h 11 v 16 L 12 15.5 L 6.5 20 Z"), fill = SolidColor(Color.Black), fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+            .build()
+    }
+
     val Trash: ImageVector by lazy { line("trash", "M 4 7 h 16", "M 9 7 V 4.5 h 6 V 7", "M 6 7 l 1 13 h 10 l 1 -13") }
 
     /** Absent des maquettes : traduire (un « A » et un caractère, comme les claviers). */
