@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -36,7 +34,6 @@ import androidx.compose.ui.unit.sp
 import app.kiko.Languages
 import app.kiko.data.LearnService
 import app.kiko.data.MissionDetail
-import app.kiko.data.NotebookEntry
 import app.kiko.data.PathPartner
 import app.kiko.data.PathStep
 import app.kiko.data.PathView
@@ -53,15 +50,6 @@ import app.kiko.resources.mission_kicker
 import app.kiko.resources.mission_start_with
 import app.kiko.resources.mission_step
 import app.kiko.resources.mission_validated
-import app.kiko.resources.notebook_add
-import app.kiko.resources.notebook_all
-import app.kiko.resources.notebook_delete
-import app.kiko.resources.notebook_done
-import app.kiko.resources.notebook_empty
-import app.kiko.resources.notebook_meaning
-import app.kiko.resources.notebook_review_count
-import app.kiko.resources.notebook_term
-import app.kiko.resources.notebook_title
 import app.kiko.resources.path_call_test
 import app.kiko.resources.path_call_test_detail
 import app.kiko.resources.path_done
@@ -76,10 +64,6 @@ import app.kiko.resources.path_step_of
 import app.kiko.resources.path_title
 import app.kiko.resources.path_toward
 import app.kiko.resources.path_validated_by
-import app.kiko.resources.practice_tab_corrections
-import app.kiko.resources.practice_tab_drills
-import app.kiko.resources.practice_tab_messages
-import app.kiko.resources.practice_tab_words
 import app.kiko.ui.components.KikoBackHeader
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
@@ -91,11 +75,10 @@ import app.kiko.ui.components.KikoErrorText
 import app.kiko.ui.components.KikoFullScreen
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoMascot
-import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.components.KikoProgressBar
 import app.kiko.ui.components.KikoScrollColumn
-import app.kiko.ui.components.KikoTextField
-import app.kiko.ui.components.KikoTopTabs
+import app.kiko.ui.components.KikoStepDisc
+import app.kiko.ui.components.KikoStepState
 import app.kiko.ui.components.guarded
 import app.kiko.ui.theme.Kiko
 import kotlinx.coroutines.launch
@@ -233,19 +216,13 @@ private fun PathStepRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val (bg, fg) =
+        val state =
             when {
-                done -> c.ok to c.onOk
-                current -> c.sun to c.onSun
-                else -> c.hair to c.mid
+                done -> KikoStepState.Done
+                current -> KikoStepState.Current
+                else -> KikoStepState.Todo
             }
-        Box(Modifier.size(34.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
-            if (done) {
-                Icon(KikoIcons.Check, null, tint = fg, modifier = Modifier.size(18.dp))
-            } else {
-                Text(step.position.toString(), style = Kiko.type.captionStrong, color = fg)
-            }
-        }
+        KikoStepDisc(step.position, state, size = 34.dp)
         Column(Modifier.weight(1f)) {
             Text(title, style = Kiko.type.bodyStrong, color = if (done) c.mid else c.ink)
             Text(detail, style = Kiko.type.micro, color = c.mid)
@@ -415,174 +392,4 @@ internal fun MissionScreen(
     }
 }
 
-/**
- * Le carnet : les mots à revoir passent un par un (je savais / à revoir, en révisions espacées),
- * puis la liste de tous les mots. On peut aussi en noter un à la main.
- */
-@Suppress("CyclomaticComplexMethod") // révision, ajout et liste dans un même écran
-@Composable
-internal fun NotebookScreen(
-    learn: LearnService,
-    language: String,
-    onBack: () -> Unit,
-    startTab: Int = TAB_WORDS,
-) {
-    val c = Kiko.colors
-    val scope = rememberCoroutineScope()
-    var words by remember { mutableStateOf<List<NotebookEntry>?>(null) }
-    var queue by remember { mutableStateOf<List<NotebookEntry>>(emptyList()) }
-    var error by remember { mutableStateOf<UiText?>(null) }
-    var term by remember { mutableStateOf("") }
-    var meaning by remember { mutableStateOf("") }
-    var reload by remember { mutableStateOf(0) }
-    var tab by remember { mutableStateOf(startTab) }
-    LaunchedEffect(reload) {
-        val all = guarded({ error = it }) { learn.notebook() } ?: emptyList()
-        words = all
-        if (reload == 0) queue = all.filter { it.due }
-    }
-
-    KikoFullScreen {
-        Column(Modifier.fillMaxSize()) {
-            KikoBackHeader(stringResource(Res.string.notebook_title), onBack)
-            KikoScrollColumn(Modifier.weight(1f)) {
-                // Mots, messages gardés, corrections, exercices : quatre façons de revoir.
-                val tabs =
-                    listOf(
-                        stringResource(Res.string.practice_tab_words),
-                        stringResource(Res.string.practice_tab_messages),
-                        stringResource(Res.string.practice_tab_corrections),
-                        stringResource(Res.string.practice_tab_drills),
-                    )
-                KikoTopTabs(tabs, tabs[tab], { tab = tabs.indexOf(it).coerceAtLeast(0) })
-                when (tab) {
-                    TAB_MESSAGES -> KeptMessagesReview(learn)
-                    TAB_CORRECTIONS -> CorrectionsReview(learn)
-                    TAB_DRILLS -> DrillsPanel(learn)
-                    else -> {
-                        error?.let { KikoErrorText(it.text()) }
-                        val card = queue.firstOrNull()
-                        if (card != null) {
-                            Text(
-                                stringResource(Res.string.notebook_review_count, queue.size),
-                                style = Kiko.type.label,
-                                color = c.soft,
-                            )
-                            WordReviewCard(card) { known ->
-                                queue = queue.drop(1)
-                                scope.launch {
-                                    guarded({ error = it }) { learn.reviewWord(card.id, known) }
-                                    reload++
-                                }
-                            }
-                        } else if (words != null) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            ) {
-                                KikoMascot(
-                                    size = 56.dp,
-                                    mood = if (words.isNullOrEmpty()) KikoMascotMood.Sleep else KikoMascotMood.Yay,
-                                )
-                                Text(
-                                    stringResource(
-                                        if (words.isNullOrEmpty()) {
-                                            Res.string.notebook_empty
-                                        } else {
-                                            Res.string.notebook_done
-                                        },
-                                    ),
-                                    style = Kiko.type.body,
-                                    color = c.mid,
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-
-                        Text(stringResource(Res.string.notebook_add), style = Kiko.type.label, color = c.soft)
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            KikoTextField(term, {
-                                term = it.take(MAX_TERM)
-                            }, Modifier.weight(1f), placeholder = stringResource(Res.string.notebook_term))
-                            KikoTextField(
-                                meaning,
-                                { meaning = it.take(MAX_TERM) },
-                                Modifier.weight(1f),
-                                placeholder = stringResource(Res.string.notebook_meaning),
-                            )
-                        }
-                        KikoButton(
-                            stringResource(Res.string.notebook_add),
-                            {
-                                val t = term.trim()
-                                val m = meaning.trim().ifEmpty { null }
-                                term = ""
-                                meaning = ""
-                                scope.launch {
-                                    guarded({ error = it }) { learn.addWord(t, language, m) }
-                                    reload++
-                                }
-                            },
-                            size = KikoButtonSize.Small,
-                            style = KikoButtonStyle.White,
-                            enabled = term.isNotBlank(),
-                        )
-
-                        val all = words.orEmpty()
-                        if (all.isNotEmpty()) {
-                            Text(
-                                stringResource(Res.string.notebook_all, all.size),
-                                style = Kiko.type.label,
-                                color = c.soft,
-                            )
-                            Column {
-                                all.forEachIndexed { i, w ->
-                                    if (i > 0) HorizontalDivider(color = c.hair)
-                                    Row(
-                                        Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text(w.term, style = Kiko.type.bodyStrong, color = c.ink)
-                                            w.meaning?.let { Text(it, style = Kiko.type.caption, color = c.mid) }
-                                        }
-                                        if (w.due) Box(Modifier.size(8.dp).background(c.sun, CircleShape))
-                                        Spacer(Modifier.size(8.dp))
-                                        Box(
-                                            Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button) {
-                                                words = words?.filterNot { it.id == w.id }
-                                                queue = queue.filterNot { it.id == w.id }
-                                                scope.launch { guarded({ error = it }) { learn.deleteWord(w.id) } }
-                                            },
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Icon(
-                                                KikoIcons.Trash,
-                                                stringResource(Res.string.notebook_delete),
-                                                tint = c.soft,
-                                                modifier = Modifier.size(18.dp),
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-            }
-        }
-    }
-}
-
 private const val MAX_PARTNER_BUTTONS = 3
-private const val MAX_TERM = 120
-
-/** Les pages du carnet, dans l'ordre de ses onglets. */
-internal const val TAB_WORDS = 0
-internal const val TAB_MESSAGES = 1
-internal const val TAB_CORRECTIONS = 2
-internal const val TAB_DRILLS = 3

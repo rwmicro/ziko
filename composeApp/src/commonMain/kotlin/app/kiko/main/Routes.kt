@@ -7,14 +7,18 @@ import app.kiko.data.PathPartner
 import app.kiko.feed.NewPostScreen
 import app.kiko.feed.PostScreen
 import app.kiko.learn.ImproveNoteScreen
-import app.kiko.data.LearnService
 import app.kiko.learn.MissionScreen
 import app.kiko.learn.NoteScreen
+import app.kiko.learn.NotebookPage
+import app.kiko.learn.NotebookPageActions
 import app.kiko.learn.NotebookScreen
+import app.kiko.learn.NotebookState
 import app.kiko.learn.PathScreen
 import app.kiko.learn.ProposalsScreen
 import app.kiko.learn.ReviewScreen
 import app.kiko.learn.SavedScreen
+import app.kiko.learn.WordStage
+import app.kiko.partners.LearningTabs
 import app.kiko.salons.SalonsScreen
 import kotlinx.serialization.Serializable
 
@@ -52,10 +56,11 @@ internal sealed interface Route {
         val id: String,
     ) : Restorable
 
-    /** [tab] : la page ouverte d'abord (mots, messages, corrections, exercices). */
+    /** [stage] : la marche montrée d'abord dans « Tes mots ». */
     @Serializable
     data class Notebook(
-        val tab: Int = 0,
+        val page: NotebookPage = NotebookPage.Words,
+        val stage: WordStage? = null,
     ) : Restorable
 
     /** La révision du jour : mots puis messages, d'une traite. */
@@ -105,6 +110,8 @@ internal class RouteActions(
     val joinSalon: (String) -> Unit = {},
     /** L'abonnement Plus, pour animer un salon. */
     val openPlus: () -> Unit = {},
+    /** Un mot vient d'être noté. */
+    val onNoted: () -> Unit = {},
 )
 
 @Composable
@@ -112,6 +119,7 @@ internal fun RouteHost(
     route: Route,
     actions: RouteActions,
     services: MainServices,
+    notebook: NotebookState,
     firstName: String,
     learning: String,
     native: String,
@@ -161,7 +169,7 @@ internal fun RouteHost(
                 onOpenConversation = actions.openConversation,
                 onFindPartner = actions.findPartners,
             )
-        is Route.Notebook, Route.Review -> NotebookRoute(route, learn, learning, actions.pop)
+        is Route.Notebook, Route.Review -> NotebookRoute(route, notebook, learning, actions)
         Route.Saved ->
             SavedScreen(
                 actions.pop,
@@ -197,10 +205,21 @@ internal fun RouteHost(
 
 /** Le carnet à l'une de ses pages, ou la révision du jour. */
 @Composable
-private fun NotebookRoute(route: Route, learn: LearnService, learning: String, onBack: () -> Unit) {
+private fun NotebookRoute(route: Route, notebook: NotebookState, learning: String, actions: RouteActions) {
     if (route is Route.Notebook) {
-        NotebookScreen(learn, learning, onBack, route.tab)
+        NotebookScreen(
+            notebook,
+            route.page,
+            route.stage,
+            LearningTabs.all(learning),
+            NotebookPageActions(
+                onBack = actions.pop,
+                onReview = { actions.push(Route.Review) },
+                onOpenConversation = actions.openConversation,
+                onNoted = actions.onNoted,
+            ),
+        )
     } else {
-        ReviewScreen(learn, onBack)
+        ReviewScreen(notebook, actions.pop)
     }
 }

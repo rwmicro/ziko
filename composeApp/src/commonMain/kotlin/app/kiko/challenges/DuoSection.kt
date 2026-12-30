@@ -53,7 +53,8 @@ import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoAvatarPair
 import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoIcons
-import app.kiko.ui.components.KikoSectionLabel
+import app.kiko.ui.components.KikoStepDisc
+import app.kiko.ui.components.KikoStepState
 import app.kiko.ui.theme.Kiko
 import org.jetbrains.compose.resources.stringResource
 
@@ -91,9 +92,14 @@ internal fun DuoSection(
 }
 
 @Composable
+private fun SubHeading(text: String) {
+    Text(text, style = Kiko.type.name, color = Kiko.colors.ink, modifier = Modifier.padding(top = 6.dp))
+}
+
+@Composable
 private fun OtherStreaks(others: List<DuoStreak>, onOpenConversation: (String) -> Unit) {
     if (others.isEmpty()) return
-    KikoSectionLabel(stringResource(Res.string.challenges_others))
+    SubHeading(stringResource(Res.string.challenges_others))
     Column {
         others.forEachIndexed { i, s ->
             if (i > 0) HorizontalDivider(color = Kiko.colors.hair)
@@ -180,7 +186,7 @@ private fun Quest(
     val messagesDone = d.messages >= DuoView.GOAL_MESSAGES
     val correctionsDone = d.corrections >= DuoView.GOAL_CORRECTIONS
     val callDone = d.callSeconds >= DuoView.GOAL_CALL_SECONDS
-    KikoSectionLabel(stringResource(Res.string.challenges_quest))
+    SubHeading(stringResource(Res.string.challenges_quest))
     // Maquette 30 : pas de carte, trois pastilles reliées par un trait ; l'étape en cours a sa barre.
     Column {
         QuestRow(
@@ -227,21 +233,15 @@ private fun QuestRow(
     last: Boolean = false,
 ) {
     val c = Kiko.colors
-    val (bg, fg) =
+    val state =
         when {
-            done -> c.ok to c.onOk
-            current -> c.sun to c.onSun
-            else -> c.hair to c.mid
+            done -> KikoStepState.Done
+            current -> KikoStepState.Current
+            else -> KikoStepState.Todo
         }
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(36.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
-                if (done) {
-                    Icon(KikoIcons.Check, null, tint = fg, modifier = Modifier.size(17.dp))
-                } else {
-                    Text("$n", style = Kiko.type.bodyStrong, color = fg)
-                }
-            }
+            KikoStepDisc(n, state)
             if (!last) Box(Modifier.width(4.dp).weight(1f).background(if (done) c.ok else c.hair))
         }
         Column(Modifier.weight(1f).padding(top = 6.dp, bottom = if (last) 4.dp else 18.dp)) {

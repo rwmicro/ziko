@@ -26,11 +26,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kiko.chats.changedRanges
-import app.kiko.data.LearnService
 import app.kiko.data.ReceivedCorrection
 import app.kiko.data.WordSource
-import app.kiko.i18n.UiText
-import app.kiko.i18n.text
+import app.kiko.feed.CorrectionBlock
 import app.kiko.resources.Res
 import app.kiko.resources.corrections_added
 import app.kiko.resources.corrections_by
@@ -39,6 +37,7 @@ import app.kiko.resources.corrections_empty
 import app.kiko.resources.corrections_how
 import app.kiko.resources.corrections_next
 import app.kiko.resources.corrections_restart
+import app.kiko.resources.corrections_practice
 import app.kiko.resources.corrections_reveal
 import app.kiko.resources.corrections_review_count
 import app.kiko.resources.corrections_try
@@ -52,41 +51,46 @@ import app.kiko.resources.drills_progress
 import app.kiko.resources.drills_right
 import app.kiko.resources.drills_score
 import app.kiko.resources.drills_wrong
+import app.kiko.ui.components.KikoBackHandler
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoCorrectionCard
-import app.kiko.ui.components.KikoErrorText
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.components.KikoTextField
-import app.kiko.ui.components.guarded
 import app.kiko.ui.theme.Kiko
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+
+/** Mes corrections reçues : les relire, ou refaire ces phrases une par une. */
+@Composable
+internal fun CorrectionsPage(notebook: NotebookState) {
+    var from by remember { mutableStateOf<Int?>(null) }
+    KikoBackHandler(enabled = from != null) { from = null }
+    val list = notebook.corrections ?: return
+    val start = from
+    when {
+        list.isEmpty() -> MascotLine(KikoMascotMood.Sleep, stringResource(Res.string.corrections_empty))
+        start != null -> CorrectionsReview(notebook, list, start)
+        else -> {
+            KikoButton(stringResource(Res.string.corrections_practice), { from = 0 }, Modifier.fillMaxWidth())
+            list.forEachIndexed { i, correction -> CorrectionBlock(correction.preview()) { from = i } }
+        }
+    }
+}
 
 /**
  * Réviser ses corrections : la phrase que j'avais écrite, je tente ma version, puis la
  * correction reçue s'affiche, changements surlignés. Une phrase utile va au carnet.
  */
-@Suppress("ReturnCount") // un écran par état : chargement, vide, fini, correction à revoir
 @Composable
-internal fun CorrectionsReview(learn: LearnService) {
+private fun CorrectionsReview(notebook: NotebookState, list: List<ReceivedCorrection>, start: Int) {
     val c = Kiko.colors
     val scope = rememberCoroutineScope()
-    var all by remember { mutableStateOf<List<ReceivedCorrection>?>(null) }
-    var index by remember { mutableStateOf(0) }
+    var index by remember { mutableStateOf(start) }
     var attempt by remember { mutableStateOf("") }
     var revealed by remember { mutableStateOf(false) }
     val saved = remember { mutableStateMapOf<String, Boolean>() }
-    var error by remember { mutableStateOf<UiText?>(null) }
-    LaunchedEffect(Unit) { all = guarded({ error = it }) { learn.myCorrections() } ?: emptyList() }
-
-    error?.let { KikoErrorText(it.text()) }
-    val list = all ?: return
-    if (list.isEmpty()) {
-        MascotLine(KikoMascotMood.Sleep, stringResource(Res.string.corrections_empty))
-        return
-    }
     val item = list.getOrNull(index)
     if (item == null) {
         MascotLine(KikoMascotMood.Yay, stringResource(Res.string.corrections_done))
@@ -95,8 +99,8 @@ internal fun CorrectionsReview(learn: LearnService) {
     }
     Text(
         stringResource(Res.string.corrections_review_count, index + 1, list.size),
-        style = Kiko.type.label,
-        color = c.soft,
+        style = Kiko.type.captionStrong,
+        color = c.mid,
     )
     Column(
         Modifier.fillMaxWidth().background(c.sunLight, RoundedCornerShape(26.dp)).padding(20.dp),
@@ -137,17 +141,15 @@ internal fun CorrectionsReview(learn: LearnService) {
                         saved[item.id] = true
                         scope.launch {
                             val ok =
-                                guarded({ error = it }) {
-                                    learn.addWord(
-                                        item.corrected.take(MAX_TERM),
-                                        item.language,
-                                        item.note?.take(MAX_MEANING),
-                                        example = item.original.take(MAX_EXAMPLE),
-                                        source = WordSource.Correction,
-                                        sourceName = item.author,
-                                    )
-                                }
-                            if (ok == null) saved.remove(item.id)
+                                notebook.addWord(
+                                    item.corrected.take(MAX_TERM),
+                                    item.language,
+                                    item.note?.take(MAX_MEANING),
+                                    example = item.original.take(MAX_EXAMPLE),
+                                    source = WordSource.Correction,
+                                    sourceName = item.author,
+                                )
+                            if (!ok) saved.remove(item.id)
                         }
                     }
                 },
@@ -166,11 +168,12 @@ internal fun CorrectionsReview(learn: LearnService) {
 
 /**
  * Les exercices du carnet : dix questions (retrouver le mot, compléter la phrase). Chaque
- * réponse compte comme une révision : juste, le mot monte d'une boîte ; faux, il revient vite.
+ * réponse fausse fait revenir le mot vite ; une juste ne le fait monter que s'il était à revoir : on
+ * n'acquiert pas un mot en le répétant dix fois le même jour.
  */
 @Suppress("ReturnCount", "CyclomaticComplexMethod") // chargement, vide, score, question et réponse
 @Composable
-internal fun DrillsPanel(learn: LearnService) {
+internal fun DrillsPanel(notebook: NotebookState) {
     val c = Kiko.colors
     val scope = rememberCoroutineScope()
     var round by remember { mutableStateOf(0) }
@@ -178,15 +181,14 @@ internal fun DrillsPanel(learn: LearnService) {
     var index by remember { mutableStateOf(0) }
     var picked by remember { mutableStateOf<Int?>(null) }
     var score by remember { mutableStateOf(0) }
-    var error by remember { mutableStateOf<UiText?>(null) }
     LaunchedEffect(round) {
-        drills = buildDrills(guarded({ error = it }) { learn.notebook() } ?: emptyList())
+        notebook.loadCards()
+        drills = buildDrills(notebook.words.orEmpty())
         index = 0
         picked = null
         score = 0
     }
 
-    error?.let { KikoErrorText(it.text()) }
     val list = drills ?: return
     if (list.isEmpty()) {
         MascotLine(KikoMascotMood.Sleep, stringResource(Res.string.drills_empty))
@@ -201,7 +203,11 @@ internal fun DrillsPanel(learn: LearnService) {
         KikoButton(stringResource(Res.string.drills_again), { round++ }, Modifier.fillMaxWidth())
         return
     }
-    Text(stringResource(Res.string.drills_progress, index + 1, list.size), style = Kiko.type.label, color = c.soft)
+    Text(
+        stringResource(Res.string.drills_progress, index + 1, list.size),
+        style = Kiko.type.captionStrong,
+        color = c.mid,
+    )
     Column(
         Modifier.fillMaxWidth().background(c.sunLight, RoundedCornerShape(26.dp)).padding(22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -242,7 +248,8 @@ internal fun DrillsPanel(learn: LearnService) {
                         picked = i
                         val right = i == q.answer
                         if (right) score++
-                        scope.launch { guarded({ error = it }) { learn.reviewWord(q.entryId, right) } }
+                        val word = notebook.words?.firstOrNull { it.id == q.entryId }
+                        if (word != null && (word.due || !right)) scope.launch { notebook.answer(word, right) }
                     }
                     .padding(horizontal = 18.dp, vertical = 14.dp),
         )
@@ -277,6 +284,3 @@ internal fun MascotLine(mood: KikoMascotMood, text: String) {
 }
 
 private const val MAX_ATTEMPT = 500
-private const val MAX_TERM = 200
-private const val MAX_MEANING = 300
-private const val MAX_EXAMPLE = 500

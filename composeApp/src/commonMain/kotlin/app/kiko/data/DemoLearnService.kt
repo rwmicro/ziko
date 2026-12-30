@@ -1,5 +1,9 @@
 package app.kiko.data
 
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 import kotlinx.coroutines.delay
 
 /** La démo : le parcours A2 d'indonésien des maquettes, en cours à l'étape 3. */
@@ -59,50 +63,51 @@ class DemoLearnService : LearnService {
             attempt = MissionAttempt("a1", "ayu", "Ayu", "c-ayu", setOf(0, 1), validated = false),
         )
 
+    private val start = Clock.System.now()
+
+    @Suppress("LongParameterList") // les colonnes d'un mot
+    private fun word(
+        id: String,
+        term: String,
+        meaning: String?,
+        example: String?,
+        from: String,
+        box: Int = 0,
+        addedDaysAgo: Int = 0,
+        source: WordSource = WordSource.Chat,
+    ) = NotebookEntry(
+        id,
+        "id",
+        term,
+        meaning,
+        example,
+        from,
+        due = box == 0,
+        box = box,
+        addedAt = start - addedDaysAgo.days,
+        dueAt = if (box == 0) start else start + (1 shl box).days,
+        source = source,
+    )
+
     private val words =
         mutableListOf(
-            NotebookEntry("w1", "id", "seru banget", "c'était génial", "Konsernya seru banget!", "Ayu", due = true),
-            NotebookEntry("w2", "id", "kemarin", "hier", "Kemarin hujan deras.", "Budi", due = true),
-            NotebookEntry(
-                "w3",
-                "id",
-                "akhirnya",
-                "finalement",
-                "Akhirnya saya sampai di rumah.",
+            word("w1", "seru banget", "c'était génial", "Konsernya seru banget!", "Ayu"),
+            word("w2", "kemarin", "hier", "Kemarin hujan deras.", "Budi", addedDaysAgo = 1),
+            word("w3", "akhirnya", "finalement", "Akhirnya saya sampai di rumah.", "Ayu", box = 1, addedDaysAgo = 2),
+            word("w4", "pasar", "marché", "Ibu pergi ke pasar pagi-pagi.", "Ayu", box = 3, addedDaysAgo = 20),
+            word("w5", "enak", "bon, délicieux", "Nasi gorengnya enak sekali.", "Budi", box = 4, addedDaysAgo = 31),
+            word("w7", "sebentar lagi", null, null, "Budi", addedDaysAgo = 3, source = WordSource.Call),
+            word(
+                "w8",
+                "Saya sangat suka film itu.",
+                "« Sangat » se place avant ce qu'il renforce.",
+                "Saya suka film itu sangat.",
                 "Ayu",
-                due = false,
                 box = 1,
+                addedDaysAgo = 4,
+                source = WordSource.Correction,
             ),
-            NotebookEntry(
-                "w4",
-                "id",
-                "pasar",
-                "marché",
-                "Ibu pergi ke pasar pagi-pagi.",
-                "Ayu",
-                due = false,
-                box = 3,
-            ),
-            NotebookEntry(
-                "w5",
-                "id",
-                "enak",
-                "bon, délicieux",
-                "Nasi gorengnya enak sekali.",
-                "Budi",
-                due = false,
-                box = 4,
-            ),
-            NotebookEntry(
-                "w6",
-                "id",
-                "pedas",
-                "épicé",
-                "Sambal ini terlalu pedas.",
-                "Nadia",
-                due = false,
-                box = 2,
-            ),
+            word("w6", "pedas", "épicé", "Sambal ini terlalu pedas.", "Nadia", box = 2, addedDaysAgo = 9),
         )
 
     override suspend fun notes(): List<NoteSummary> {
@@ -155,7 +160,12 @@ class DemoLearnService : LearnService {
 
     override suspend fun note(id: String): NoteDetail = kamuAnda.copy(id = id)
 
-    override suspend fun markRead(noteId: String) = Unit
+    /** Les notes lues pendant la démo : leur étape avance, comme sur le serveur. */
+    private val readAt = mutableMapOf<String, Instant>()
+
+    override suspend fun markRead(noteId: String) {
+        readAt[noteId] = Clock.System.now()
+    }
 
     override suspend fun likeNote(
         noteId: String,
@@ -236,7 +246,9 @@ class DemoLearnService : LearnService {
                         null,
                     ),
                     PathStep("s6", 6, StepKind.CallTest, null, null, null, 10, StepStatus.Todo, null),
-                )
+                ).map { step ->
+                    readAt[step.noteId]?.let { step.copy(status = StepStatus.Done, updatedAt = it) } ?: step
+                }
             }
         return PathView(
             "id",
@@ -276,8 +288,29 @@ class DemoLearnService : LearnService {
         source: WordSource,
         sourceName: String?,
     ) {
-        if (words.none { it.term.equals(term, ignoreCase = true) }) {
-            words.add(0, NotebookEntry("w${words.size + 1}", language, term, meaning, example, sourceName, due = true))
+        // Comme sur le serveur : un mot déjà noté garde sa marche, on complète seulement son sens et son exemple.
+        val known = words.indexOfFirst { it.language == language && it.term.equals(term.trim(), ignoreCase = true) }
+        if (known >= 0) {
+            val entry = words[known]
+            words[known] = entry.copy(meaning = meaning ?: entry.meaning, example = example ?: entry.example)
+        } else {
+            val now = Clock.System.now()
+            val id = "n${words.size}-${now.toEpochMilliseconds()}"
+            words.add(
+                0,
+                NotebookEntry(
+                    id,
+                    language,
+                    term.trim(),
+                    meaning,
+                    example,
+                    sourceName,
+                    due = true,
+                    addedAt = now,
+                    dueAt = now,
+                    source = source,
+                ),
+            )
         }
     }
 
@@ -286,7 +319,11 @@ class DemoLearnService : LearnService {
         known: Boolean,
     ) {
         val i = words.indexOfFirst { it.id == id }
-        if (i >= 0) words[i] = words[i].copy(due = !known, box = if (known) words[i].box + 1 else 0)
+        if (i < 0) return
+        val box = if (known) (words[i].box + 1).coerceAtMost(5) else 0
+        // Raté, il reste à revoir : dans la démo, on n'attend pas les dix minutes.
+        val dueAt = Clock.System.now() + if (known) (1 shl box).days else 10.minutes
+        words[i] = words[i].copy(due = !known, box = box, dueAt = dueAt)
     }
 
     override suspend fun deleteWord(id: String) {
@@ -295,8 +332,22 @@ class DemoLearnService : LearnService {
 
     private var kept =
         listOf(
-            KeptReview("k1", "Jangan lupa bawa payung, nanti sore hujan!", "Ayu", language = "id", due = true),
-            KeptReview("k2", "Semoga harimu menyenangkan 🌿", "Budi", language = "id", due = true),
+            KeptReview(
+                "k1",
+                "Jangan lupa bawa payung, nanti sore hujan!",
+                "Ayu",
+                language = "id",
+                due = true,
+                conversationId = "c-ayu",
+            ),
+            KeptReview(
+                "k2",
+                "Semoga harimu menyenangkan 🌿",
+                "Budi",
+                language = "id",
+                due = true,
+                conversationId = "c-budi",
+            ),
         )
 
     override suspend fun keptReviews(): List<KeptReview> = kept

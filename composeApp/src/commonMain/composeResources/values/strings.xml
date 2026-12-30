@@ -348,15 +348,10 @@
     <string name="manage_trial">Essai gratuit jusqu'au %1$s, puis %2$s.</string>
     <string name="me_city_time">%1$s · il est %2$s</string>
     <string name="me_delete_account">Supprimer mon compte</string>
-    <plurals name="me_notebook_due">
-        <item quantity="one">%1$d à revoir aujourd'hui</item>
-        <item quantity="other">%1$d à revoir aujourd'hui</item>
-    </plurals>
     <plurals name="me_notebook_words">
         <item quantity="one">%1$d mot</item>
         <item quantity="other">%1$d mots</item>
     </plurals>
-    <string name="me_notebook_empty">Garde les corrections de tes partenaires, tu les réviseras ici.</string>
     <string name="me_notebook_review">Réviser</string>
     <string name="me_settings">Réglages</string>
     <string name="me_sign_out">Me déconnecter</string>
@@ -734,10 +729,7 @@
     <string name="mission_start_with">Commencer avec %1$s</string>
     <string name="mission_find_partner">Trouver un autre partenaire</string>
     <string name="mission_validated">Mission validée par %1$s ✓</string>
-    <string name="notebook_title">Mon carnet</string>
-    <string name="notebook_section_paths">Mes parcours</string>
-    <string name="notebook_section_collection">Ma collection</string>
-    <string name="notebook_section_words">Mots</string>
+    <string name="notebook_section_collection">Ta collection</string>
     <string name="notebook_section_kept">Messages gardés</string>
     <string name="notebook_section_saved">Signets</string>
     <string name="bookmark_action">Garder dans le Carnet</string>
@@ -751,10 +743,7 @@
     <string name="err_too_many_saved">Tu as déjà 200 signets. Retires-en pour en garder un nouveau.</string>
     <string name="notebook_section_corrections">Corrections reçues</string>
     <string name="notebook_train">S'entraîner</string>
-    <string name="notebook_train_detail">Des exercices courts avec tes mots</string>
-    <string name="notebook_latest">Tes derniers mots</string>
     <string name="notebook_remember">À retenir</string>
-    <string name="notebook_words_detail">%1$d acquis sur %2$d</string>
     <string name="notebook_kept_detail">Depuis tes discussions</string>
     <string name="notebook_saved_detail">Publications et notes</string>
     <string name="notebook_corrections_detail">Ce que tes partenaires ont repris</string>
@@ -771,17 +760,104 @@
         <item quantity="one">%1$d message gardé</item>
         <item quantity="other">%1$d messages gardés</item>
     </plurals>
-    <string name="notebook_review_count">%1$d mots à revoir</string>
-    <string name="notebook_reveal">Touche pour voir la réponse</string>
+    <!-- La journée du Carnet : revoir, avancer, s'en servir -->
+    <string name="plan_title">Aujourd'hui</string>
+    <string name="plan_finished">C'est fait pour aujourd'hui !</string>
+    <plurals name="plan_review">
+        <item quantity="one">Revois %1$d carte</item>
+        <item quantity="other">Revois %1$d cartes</item>
+    </plurals>
+    <string name="plan_and">%1$s et %2$s</string>
+    <string name="plan_next_card">Prochaine carte %1$s</string>
+    <string name="plan_read">Lis « %1$s »</string>
+    <string name="plan_mission">Fais la mission « %1$s »</string>
+    <string name="plan_call">Passe ton appel test</string>
+    <string name="plan_call_name">ton appel test</string>
+    <string name="plan_step_detail">%1$d min, étape %2$d sur %3$d vers le %4$s</string>
+    <string name="plan_step_done">Une étape de faite</string>
+    <string name="plan_step_next">Ensuite : %1$s</string>
+    <string name="plan_path_finished">Parcours %1$s terminé</string>
+    <string name="plan_write">Écris à %1$s</string>
+    <string name="plan_write_word">Essaie de placer « %1$s »</string>
+    <plurals name="plan_write_streak">
+        <item quantity="one">Pour garder votre série de %1$d jour</item>
+        <item quantity="other">Pour garder votre série de %1$d jours</item>
+    </plurals>
+    <string name="plan_write_simple">Un petit message suffit</string>
+    <string name="plan_write_action">Écrire</string>
+    <string name="plan_written">Tu as écrit à %1$s</string>
+    <plurals name="plan_streak">
+        <item quantity="one">Série de %1$d jour</item>
+        <item quantity="other">Série de %1$d jours</item>
+    </plurals>
+    <string name="plan_find">Trouve un partenaire</string>
+    <string name="plan_find_detail">Ton parcours et la série à deux s'ouvrent dès ta première discussion.</string>
+    <string name="plan_find_action">Chercher</string>
+    <string name="plan_first_word">Note ton premier mot</string>
+    <string name="plan_first_word_detail">Touche un mot dans une discussion, ou écris-le ici.</string>
+    <!-- Tes mots : les trois marches, la fiche d'un mot, la liste -->
+    <string name="words_title">Tes mots</string>
+    <string name="words_rule">Un mot retrouvé monte et revient plus tard. Oublié, il repart d'en bas et revient vite.</string>
+    <string name="words_rule_empty">Note un premier mot : il commence en bas, puis monte chaque fois que tu le retrouves.</string>
+    <string name="words_new">Nouveaux</string>
+    <string name="words_see_all">Voir tous tes mots</string>
+    <plurals name="words_train_locked">
+        <item quantity="one">Encore %1$d mot avec son sens, et les exercices s'ouvrent.</item>
+        <item quantity="other">Encore %1$d mots avec leur sens, et les exercices s'ouvrent.</item>
+    </plurals>
+    <string name="words_filter_all">Tous</string>
+    <string name="words_filter_due">À revoir</string>
+    <string name="words_search">Chercher un mot ou son sens</string>
+    <string name="words_none">Aucun mot ne correspond.</string>
+    <string name="words_new_rule">Pas encore retrouvés, ou oubliés la dernière fois.</string>
+    <string name="words_learning_rule">Retrouvés une ou deux fois de suite. Ils reviennent après 2 à 4 jours.</string>
+    <string name="words_known_rule">Retrouvés au moins trois fois de suite. Ils ne reviennent qu'après 8 jours ou plus.</string>
+    <string name="word_hidden">Touche pour voir le sens</string>
+    <string name="word_note">Noter un mot</string>
+    <string name="word_meaning_label">Ce que ça veut dire</string>
+    <string name="word_example_label">Une phrase avec ce mot (facultatif)</string>
+    <string name="word_note_action">Noter ce mot</string>
+    <string name="word_noted">C'est noté. Tu le reverras aujourd'hui.</string>
+    <string name="word_no_meaning">Tu n'as pas encore noté son sens.</string>
+    <string name="word_add_meaning">Ajouter le sens</string>
+    <string name="word_suggested">Proposé par la traduction</string>
+    <string name="word_sentence">Phrase à retenir</string>
+    <string name="word_from_salon">Noté dans le salon « %1$s »</string>
+    <string name="word_due">À revoir maintenant</string>
+    <string name="word_back">Revient %1$s</string>
+    <string name="word_remove_confirm">Confirmer : retirer « %1$s »</string>
+    <string name="back_soon">dans quelques minutes</string>
+    <string name="back_later_today">plus tard aujourd'hui</string>
+    <string name="back_tomorrow">demain</string>
+    <plurals name="back_in_days">
+        <item quantity="one">dans %1$d jour</item>
+        <item quantity="other">dans %1$d jours</item>
+    </plurals>
+    <string name="back_in_minutes">dans %1$d min</string>
+    <!-- Le parcours, la collection et la fin d'une révision -->
+    <string name="path_yours">Ton parcours</string>
+    <string name="path_yours_several">Tes parcours</string>
+    <string name="path_where">Étape %1$d sur %2$d vers le %3$s</string>
+    <string name="notebook_kept_how">Dans une discussion, garde un message d'un appui long</string>
+    <string name="notebook_saved_how">Dans Communautés, touche le signet d'une publication ou d'une note</string>
+    <string name="notebook_corrections_how">Écris à tes partenaires : leurs corrections arrivent ici</string>
+    <string name="review_climbed">Montés d'une marche</string>
+    <plurals name="review_retry">
+        <item quantity="one">Refaire la carte oubliée</item>
+        <item quantity="other">Refaire les %1$d cartes oubliées</item>
+    </plurals>
+    <plurals name="kept_practice">
+        <item quantity="one">Revoir %1$d message</item>
+        <item quantity="other">Revoir %1$d messages</item>
+    </plurals>
+    <string name="kept_open_chat">Ouvrir la discussion</string>
+    <string name="corrections_practice">Refaire ces phrases</string>
+    <string name="notebook_reveal">Voir la réponse</string>
     <string name="notebook_from">Noté avec %1$s</string>
     <string name="notebook_known">Je savais</string>
     <string name="notebook_unknown">À revoir</string>
-    <string name="notebook_empty">Ton carnet est vide. Les mots qu'on te corrige et ceux que tu notes pendant un appel arriveront ici.</string>
     <string name="notebook_done">Rien à revoir aujourd'hui. Bravo !</string>
-    <string name="notebook_add">Ajouter un mot</string>
     <string name="notebook_term">Mot ou expression</string>
-    <string name="notebook_meaning">Sens</string>
-    <string name="notebook_all">Tous mes mots · %1$d</string>
     <string name="notebook_delete">Retirer du carnet</string>
     <string name="challenges_streak">Série à deux</string>
     <string name="challenges_streak_with">avec %1$s</string>
@@ -837,7 +913,6 @@
     <string name="balance_propose_call">Proposer un appel</string>
     <string name="balance_leave_half_done">Le prochain appel commencera par sa langue.</string>
     <string name="balance_dismiss">Fermer</string>
-    <string name="me_path_next">Vers le %1$s · étape %2$d sur %3$d</string>
     <string name="me_week">Cette semaine</string>
     <string name="me_week_detail">%1$d jours sur 7 · %2$s à parler</string>
     <string name="me_view_profile">Voir mon profil</string>
@@ -1137,9 +1212,6 @@
     <string name="repeat_mine">Réécouter mon essai</string>
     <string name="repeat_send">Envoyer mon essai à %1$s</string>
     <string name="repeat_action">Écouter et répéter</string>
-    <string name="practice_tab_words">Mots</string>
-    <string name="practice_tab_corrections">Fautes</string>
-    <string name="practice_tab_drills">Exercices</string>
     <string name="corrections_empty">Pas encore de corrections. Écris à tes partenaires : chaque correction reçue arrive ici pour être révisée.</string>
     <string name="corrections_review_count">Correction %1$d sur %2$d</string>
     <string name="corrections_you_wrote">Tu avais écrit</string>
@@ -1423,7 +1495,6 @@
     <string name="banner_close">Fermer l'annonce</string>
     <string name="notif_reactions">Réactions</string>
     <string name="notif_reactions_detail">Quelqu'un réagit à un de tes messages.</string>
-    <string name="practice_tab_messages">Messages</string>
     <string name="kept_review_count">Messages à revoir : %1$d</string>
     <string name="kept_review_by">%1$s t'a écrit</string>
     <string name="kept_review_mine">Tu as écrit</string>
@@ -1431,7 +1502,6 @@
     <string name="kept_review_show">Voir la traduction</string>
     <string name="kept_review_no_translation">Pas de traduction ici. Demande à ton partenaire !</string>
     <string name="kept_review_empty">Garde un message dans une discussion (appui long, puis « Garder ») : tu le réviseras ici dès le lendemain.</string>
-    <string name="kept_review_done">Rien à revoir pour l'instant. Tes messages gardés reviendront au bon moment.</string>
     <string name="kept_review_all">Tout revoir quand même</string>
     <string name="err_account_closed">Ce compte est suspendu ou fermé. Pour savoir pourquoi, ou contester, écris à contact@ziko.help.</string>
     <string name="err_too_fast">Tu vas un peu vite ! Tes messages partiront dans une minute.</string>

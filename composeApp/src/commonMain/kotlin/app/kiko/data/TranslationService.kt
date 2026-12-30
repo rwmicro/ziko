@@ -86,6 +86,10 @@ class DemoTranslator : Translator {
                 "Hier j'ai mangé du riz frit au marché, c'était délicieux !",
             "aku suka sekali makan pedas" to "J'adore manger épicé",
             "terima kasih banyak!" to "Merci beaucoup !",
+            "sebentar lagi" to "bientôt",
+            "jangan lupa bawa payung, nanti sore hujan!" to
+                "N'oublie pas ton parapluie, il va pleuvoir cet après-midi !",
+            "semoga harimu menyenangkan 🌿" to "Passe une bonne journée 🌿",
             "bonjour, je veux apprendre l'indonésien" to "Halo, saya mau belajar bahasa Indonesia",
             "tu fais quoi ce soir ?" to "Kamu ngapain malam ini?",
             "kamu ngapain malam ini?" to "Tu fais quoi ce soir ?",

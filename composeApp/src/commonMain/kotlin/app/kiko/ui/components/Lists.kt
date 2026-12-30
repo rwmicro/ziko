@@ -2,6 +2,7 @@ package app.kiko.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
@@ -81,6 +83,38 @@ fun KikoSelectRow(
 
 enum class KikoStepState { Done, Current, Todo }
 
+/**
+ * La pastille d'une étape, la même partout : son numéro, gris avant, soleil quand c'est son tour, puis une
+ * coche verte. [outline] : sur une carte de couleur, où le gris se perdrait, elle est blanche et cerclée.
+ * [doneLabel] : ce que lit le lecteur d'écran sur la coche, quand le texte à côté ne le dit pas.
+ */
+@Composable
+fun KikoStepDisc(
+    number: Int,
+    state: KikoStepState,
+    modifier: Modifier = Modifier,
+    size: Dp = 36.dp,
+    outline: Color? = null,
+    doneLabel: String? = null,
+) {
+    val c = Kiko.colors
+    val (bg, fg) = when (state) {
+        KikoStepState.Done -> c.ok to c.onOk
+        KikoStepState.Current -> c.sun to c.onSun
+        KikoStepState.Todo -> (if (outline == null) c.hair else c.surface) to c.mid
+    }
+    val ringed = outline != null && state == KikoStepState.Todo
+    val ring = if (ringed) Modifier.border(2.dp, outline, CircleShape) else Modifier
+    Box(modifier.size(size).background(bg, CircleShape).then(ring), contentAlignment = Alignment.Center) {
+        if (state == KikoStepState.Done) {
+            Icon(KikoIcons.Check, contentDescription = doneLabel, tint = fg, modifier = Modifier.size(size * 0.5f))
+        } else {
+            val style = if (size < 32.dp) Kiko.type.micro else Kiko.type.body
+            Text("$number", style = style.copy(fontWeight = FontWeight.ExtraBold), color = fg)
+        }
+    }
+}
+
 /** Une étape d'une liste de progression. */
 data class KikoStep(val title: String, val state: KikoStepState, val detail: String? = null)
 
@@ -98,23 +132,7 @@ fun KikoStepList(
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         steps.forEachIndexed { i, step ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                val (bg, fg) = when (step.state) {
-                    KikoStepState.Done -> c.ok to c.onOk
-                    KikoStepState.Current -> c.sun to c.onSun
-                    KikoStepState.Todo -> c.hair to c.mid
-                }
-                Box(Modifier.size(28.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
-                    if (step.state == KikoStepState.Done) {
-                        Icon(
-                            KikoIcons.Check,
-                            contentDescription = stringResource(Res.string.lesson_done),
-                            tint = fg,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    } else {
-                        Text("${i + 1}", style = Kiko.type.micro.copy(fontWeight = FontWeight.ExtraBold), color = fg)
-                    }
-                }
+                KikoStepDisc(i + 1, step.state, size = 28.dp, doneLabel = stringResource(Res.string.lesson_done))
                 Column(Modifier.weight(1f)) {
                     Text(
                         step.title,

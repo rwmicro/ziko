@@ -1,6 +1,7 @@
 package app.kiko
 
 import androidx.compose.runtime.saveable.SaverScope
+import app.kiko.learn.WordStage
 import app.kiko.main.MainNavigator
 import app.kiko.main.Route
 import app.kiko.main.SettingsSection
@@ -50,10 +51,11 @@ class SavedStateTest {
         nav.settings = SettingsSection.Account
         nav.push(Route.Path("id", null))
         nav.push(Route.Note("n1"))
+        nav.push(Route.Notebook(stage = WordStage.Known))
         val back = assertNotNull(MainNavigator.restore(nav.save()))
         assertEquals(TAB_ME, back.tab)
         assertEquals(SettingsSection.Account, back.settings)
-        assertEquals(listOf<Route>(Route.Path("id", null), Route.Note("n1")), back.routes.toList())
+        assertEquals(nav.routes.toList(), back.routes.toList())
     }
 
     @Test
