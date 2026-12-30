@@ -654,7 +654,7 @@
     <string name="notes_read">✓ Lue</string>
     <string name="notes_all_read">Tu as tout lu !</string>
     <string name="notes_all_read_detail">Relis une note quand tu veux, ou essaie ce que tu as appris avec un partenaire.</string>
-    <string name="notes_about">Des notes courtes, relues par des natifs. Celles de ton parcours comptent dès que tu les ouvres.</string>
+    <string name="notes_about">Des notes courtes, que des natifs peuvent relire et améliorer. Celles de ton parcours comptent dès que tu les ouvres.</string>
     <string name="notes_language_empty">Pas encore de notes pour cette langue.</string>
     <string name="feed_first_title">Tes premiers pas</string>
     <string name="feed_first_progress">%1$d sur 3 · environ 5 minutes</string>
@@ -695,7 +695,9 @@
     <string name="post_allow_corrections">Autoriser les corrections</string>
     <string name="post_allow_corrections_detail">Tout le monde peut te corriger</string>
     <string name="post_partners_only">Visible par mes partenaires seulement</string>
-    <string name="note_by">%1$s · natif·ve</string>
+    <string name="note_team">Équipe Ziko</string>
+    <string name="note_not_reviewed">pas encore relue par un natif</string>
+    <string name="note_reviewed_none">Pas encore relue par un natif · %1$d min</string>
     <string name="note_reviewed">✓ Relue par %1$d natifs · %2$d contributeurs · %3$d min</string>
     <string name="note_step">Étape %1$d du parcours %2$s</string>
     <string name="note_improve">Améliorer</string>
