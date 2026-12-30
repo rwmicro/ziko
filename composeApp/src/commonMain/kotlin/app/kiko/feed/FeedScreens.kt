@@ -65,11 +65,10 @@ import app.kiko.resources.common_retry
 import app.kiko.resources.feed_empty_message
 import app.kiko.resources.feed_empty_title
 import app.kiko.resources.feed_new_post
-import app.kiko.resources.feed_notes_empty
 import app.kiko.resources.feed_pick_detail
-import app.kiko.resources.feed_tab_notes
 import app.kiko.resources.feed_title
 import app.kiko.resources.feed_welcome
+import app.kiko.resources.notes_about
 import app.kiko.ui.components.KikoBottomBarHeight
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
@@ -121,6 +120,7 @@ internal fun FeedTabScreen(
     val state by vm.uiState.collectAsStateWithLifecycle()
     val player = rememberVoicePlayer()
     var playing by remember { mutableStateOf<String?>(null) }
+    val notesFilter = remember { NotesFilter() }
 
     // Au retour sur l'onglet, et après une publication envoyée.
     LaunchedEffect(refreshKey) { vm.onShown() }
@@ -264,25 +264,20 @@ internal fun FeedTabScreen(
                             }
                         }
                         if (state.tab == FilTab.Notes) {
-                            val list = state.notes
-                            if (list != null && list.isEmpty()) {
-                                item(key = "notes-empty") {
-                                    Box(Modifier.padding(16.dp)) {
-                                        KikoEmptyState(
-                                            stringResource(Res.string.feed_tab_notes),
-                                            stringResource(Res.string.feed_notes_empty),
-                                        )
-                                    }
+                            val notes = state.notes
+                            if (notes != null) {
+                                notesPage(
+                                    notes,
+                                    state.path,
+                                    LearningTabs.selected(learningLanguage),
+                                    notesFilter,
+                                ) { id ->
+                                    vm.noteOpened(id)
+                                    onOpenNote(id)
                                 }
-                            }
-                            items(list.orEmpty(), key = { it.id }) { note ->
-                                Box(
-                                    Modifier
-                                        .widthIn(max = FeedWidth)
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 7.dp),
-                                ) {
-                                    NoteCard(note, Modifier.fillMaxWidth()) { onOpenNote(note.id) }
+                            } else if (state.error == null) {
+                                items(3, key = { "notes-skeleton-$it" }) {
+                                    Box(Modifier.widthIn(max = FeedWidth)) { FeedSkeletonPost() }
                                 }
                             }
                         } else {
@@ -362,22 +357,25 @@ internal fun FeedTabScreen(
                     }
                 }
 
-                Box(
-                    // Au bord du fil, pas dans la marge.
-                    Modifier
-                        .align(Alignment.TopCenter)
-                        .widthIn(max = FeedWidth)
-                        .fillMaxSize()
-                        .safeDrawingPadding()
-                        .padding(end = 20.dp, bottom = fabBottom),
-                ) {
-                    KikoFab(
-                        KikoIcons.Pencil,
-                        stringResource(Res.string.feed_new_post),
-                        { onNewPost(null) },
-                        Modifier.align(Alignment.BottomEnd),
-                        size = DpSize(FabSize, FabSize),
-                    )
+                // Les notes ne s'écrivent pas ici : le crayon publie dans le fil.
+                if (state.tab != FilTab.Notes) {
+                    Box(
+                        // Au bord du fil, pas dans la marge.
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .widthIn(max = FeedWidth)
+                            .fillMaxSize()
+                            .safeDrawingPadding()
+                            .padding(end = 20.dp, bottom = fabBottom),
+                    ) {
+                        KikoFab(
+                            KikoIcons.Pencil,
+                            stringResource(Res.string.feed_new_post),
+                            { onNewPost(null) },
+                            Modifier.align(Alignment.BottomEnd),
+                            size = DpSize(FabSize, FabSize),
+                        )
+                    }
                 }
 
                 bottomBar()
@@ -399,7 +397,7 @@ internal fun FeedTabScreen(
                         .safeDrawingPadding(),
                 ) {
                     val opened = state.opened
-                    if (opened != null) key(opened.id) { Thread(opened) } else FeedSide(salonStrip)
+                    if (opened != null) key(opened.id) { Thread(opened) } else FeedSide(salonStrip, state.tab)
                 }
             }
         }
@@ -455,13 +453,14 @@ internal fun FeedTabScreen(
 
 /** Le panneau de droite tant qu'aucune publication n'est ouverte : les salons, et à quoi il sert. */
 @Composable
-private fun FeedSide(salonStrip: (@Composable (stacked: Boolean) -> Unit)?) {
+private fun FeedSide(salonStrip: (@Composable (stacked: Boolean) -> Unit)?, tab: FilTab) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         salonStrip?.invoke(true)
-        KikoMascotNote(stringResource(Res.string.feed_pick_detail))
+        val hint = if (tab == FilTab.Notes) Res.string.notes_about else Res.string.feed_pick_detail
+        KikoMascotNote(stringResource(hint))
     }
 }
 
@@ -469,7 +468,7 @@ private fun FeedSide(salonStrip: (@Composable (stacked: Boolean) -> Unit)?) {
 private val SidePaneFrom = 960.dp
 
 /** Le fil : un peu plus large qu'un texte suivi, ses lignes commencent après la photo. */
-private val FeedWidth = 720.dp
+internal val FeedWidth = 720.dp
 
 /** Le panneau des commentaires dans [total] : ils y respirent, et le fil garde la plus grande part. */
 internal fun feedSideWidth(total: Dp): Dp = (total * 0.4f).coerceIn(420.dp, 480.dp)

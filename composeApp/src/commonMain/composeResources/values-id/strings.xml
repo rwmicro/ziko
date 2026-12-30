@@ -633,6 +633,15 @@
     <string name="feed_empty_message">Jadilah yang pertama mengunggah hari ini: teks, foto, atau pesan suara.</string>
     <string name="feed_notes_empty">Catatan pertama segera hadir.</string>
     <string name="feed_note_minutes">%1$d mnt</string>
+    <string name="notes_next">Baca sekarang</string>
+    <string name="notes_all">Semua</string>
+    <string name="notes_level">Level %1$s</string>
+    <string name="notes_my_level">Levelmu</string>
+    <string name="notes_level_read">%1$d dari %2$d dibaca</string>
+    <string name="notes_read">✓ Sudah dibaca</string>
+    <string name="notes_all_read">Semua sudah kamu baca!</string>
+    <string name="notes_all_read_detail">Baca ulang kapan saja, atau coba yang kamu pelajari bersama partner.</string>
+    <string name="notes_about">Catatan singkat yang diperiksa penutur asli. Catatan di jalur belajarmu langsung dihitung saat kamu buka.</string>
     <string name="feed_first_title">Langkah pertamamu</string>
     <string name="feed_first_progress">%1$d dari 3 · sekitar 5 menit</string>
     <string name="feed_first_step_profile">Verifikasi profilmu</string>

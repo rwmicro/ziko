@@ -70,14 +70,15 @@ internal class Bookmarks(
         }) { service.savePost(post.id, save) }
     }
 
-    fun toggle(note: NoteDetail) {
-        val summary = note.toSummary()
+    fun toggle(note: NoteDetail) = toggle(note.toSummary())
+
+    fun toggle(note: NoteSummary) {
         val save = !hasNote(note.id)
         val rest = notes.orEmpty().filterNot { it.id == note.id }
-        notes = if (save) listOf(summary) + rest else rest
+        notes = if (save) listOf(note) + rest else rest
         send(save, undo = {
             val now = notes.orEmpty().filterNot { it.id == note.id }
-            notes = if (save) now else listOf(summary) + now
+            notes = if (save) now else listOf(note) + now
         }) { service.saveNote(note.id, save) }
     }
 
