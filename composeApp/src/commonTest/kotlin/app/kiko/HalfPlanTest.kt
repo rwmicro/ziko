@@ -50,4 +50,14 @@ class HalfPlanTest {
         assertEquals(mapOf("id" to 600, "fr" to 180), plan.timerSeconds(13 * min))
         assertEquals(mapOf("id" to 240), plan.timerSeconds(4 * min))
     }
+
+    @Test
+    fun aNotedWordGoesToTheLanguageOfTheCall() {
+        assertEquals("id", plan.noteLanguage(0, native = "fr"))
+        // Pendant ma moitié, le mot que je note est celui qui me manque : dans l'autre langue.
+        assertEquals("id", plan.noteLanguage(plan.switchAt, native = "fr"))
+        assertEquals("fr", plan.noteLanguage(0, native = "id"))
+        // Deux langues que j'apprends : celle du moment.
+        assertEquals("fr", plan.noteLanguage(plan.switchAt, native = "en"))
+    }
 }

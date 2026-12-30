@@ -3,6 +3,7 @@ package app.kiko.learn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -11,7 +12,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -31,13 +34,18 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kiko.Languages
+import app.kiko.chats.SheetOverlay
 import app.kiko.data.LearnService
 import app.kiko.data.NoteBlock
 import app.kiko.data.NoteChange
 import app.kiko.data.NoteDetail
 import app.kiko.data.NoteExample
 import app.kiko.data.NoteProposal
+import app.kiko.data.NoteSummary
+import app.kiko.data.PathPartner
+import app.kiko.data.WordSource
 import app.kiko.feed.FeedCounter
+import app.kiko.feed.noteAfter
 import app.kiko.feed.noteAuthor
 import app.kiko.feed.topicLabel
 import app.kiko.i18n.UiText
@@ -50,10 +58,15 @@ import app.kiko.resources.note_change_culture
 import app.kiko.resources.note_change_example
 import app.kiko.resources.note_change_spelling
 import app.kiko.resources.note_changes_label
+import app.kiko.resources.note_example_keep
+import app.kiko.resources.note_example_kept
 import app.kiko.resources.note_explanation
+import app.kiko.resources.note_finished
+import app.kiko.resources.note_finished_step
 import app.kiko.resources.note_history
 import app.kiko.resources.note_improve
 import app.kiko.resources.note_improve_title
+import app.kiko.resources.note_next
 import app.kiko.resources.note_paragraph
 import app.kiko.resources.note_practice
 import app.kiko.resources.note_proposals_empty
@@ -77,6 +90,7 @@ import app.kiko.ui.components.KikoFlag
 import app.kiko.ui.components.KikoFullScreen
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLevelBadge
+import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.components.KikoScrollColumn
 import app.kiko.ui.components.KikoTag
 import app.kiko.ui.components.KikoTextField
@@ -85,24 +99,25 @@ import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.guarded
 import app.kiko.ui.components.richText
 import app.kiko.ui.theme.Kiko
+import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Une note du blog (maquette 26) : écrite par un·e natif·ve, relue par d'autres. On l'aime, on la
- * garde au carnet, on l'améliore si c'est sa langue, et « Pratiquer » mène à une vraie conversation.
+ * Une note du blog (maquette 26). On garde ses exemples au Carnet, on répond à deux ou trois questions pour finir
+ * l'étape, puis on passe à la suivante. « Pratiquer » mène à une vraie conversation. Dans ma langue, je peux
+ * seulement l'améliorer : rien à apprendre.
  */
 @Suppress("CyclomaticComplexMethod") // en-tête, blocs et barre d'actions de la maquette
 @Composable
 internal fun NoteScreen(
     learn: LearnService,
+    notebook: NotebookState,
     noteId: String,
-    onBack: () -> Unit,
-    onImprove: (NoteDetail) -> Unit,
-    onPractice: () -> Unit,
-    onOpenPath: (language: String, level: String) -> Unit,
+    partners: List<PathPartner>,
+    actions: NoteActions,
 ) {
     val c = Kiko.colors
     val scope = rememberCoroutineScope()
@@ -113,6 +128,23 @@ internal fun NoteScreen(
         note = guarded({ error = it }) { learn.note(noteId) }
         guarded({}) { learn.markRead(noteId) }
     }
+    var answered by remember(noteId) { mutableStateOf(false) }
+    var stepDone by remember(noteId) { mutableStateOf(false) }
+    var next by remember(noteId) { mutableStateOf<NoteSummary?>(null) }
+    var practicing by remember(noteId) { mutableStateOf(false) }
+    val questions =
+        remember(note?.id) {
+            note?.takeIf { !it.canImprove }?.let { noteQuestions(it.blocks, Random.Default) }.orEmpty()
+        }
+    // Sans question possible, lire suffit : la note est finie dès qu'elle s'affiche.
+    val finished = note?.takeIf { answered || questions.isEmpty() }
+    LaunchedEffect(finished?.id) {
+        val current = finished ?: return@LaunchedEffect
+        val saved = guarded({ toast = it }) { learn.finishNote(current.id) } != null
+        stepDone = saved && current.stepLevel != null
+        val step = guarded({}) { learn.path(current.language) }?.takeIf { it.language == current.language }?.current
+        next = guarded({}) { learn.notes() }?.let { noteAfter(current, it, step?.noteId) }
+    }
     LaunchedEffect(toast) {
         if (toast != null) {
             delay(TOAST_MS)
@@ -121,7 +153,7 @@ internal fun NoteScreen(
     }
     KikoFullScreen {
         Column(Modifier.fillMaxSize()) {
-            KikoBackHeader(null, onBack)
+            KikoBackHeader(null, actions.onBack)
             val n = note
             KikoScrollColumn(Modifier.weight(1f)) {
                 error?.let { KikoErrorText(it.text()) }
@@ -143,9 +175,33 @@ internal fun NoteScreen(
                             color = if (n.reviewers > 0) c.ok else c.mid,
                         )
                     }
-                    NoteBlocks(n.blocks, n.language)
+                    NoteBlocks(
+                        n.blocks,
+                        n.language,
+                        isKept = { notebook.has(it.text, n.language) },
+                        onKeep =
+                            if (n.canImprove) {
+                                null
+                            } else {
+                                { example ->
+                                    scope.launch {
+                                        if (!notebook.keepExample(example, n)) toast = notebook.error
+                                    }
+                                }
+                            },
+                    )
+                    if (questions.isNotEmpty() && !answered) NoteQuiz(questions) { answered = true }
+                    if (answered) {
+                        MascotLine(
+                            KikoMascotMood.Yay,
+                            stringResource(
+                                if (stepDone) Res.string.note_finished_step else Res.string.note_finished,
+                            ),
+                        )
+                    }
+                    next?.let { NextNote(it) { actions.onNext(it.id) } }
                     if (n.stepLevel != null && n.stepPosition != null) {
-                        KikoCard(onClick = { onOpenPath(n.language, n.stepLevel) }) {
+                        KikoCard(onClick = { actions.onOpenPath(n.language, n.stepLevel) }) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     stringResource(Res.string.note_step, n.stepPosition, n.stepLevel),
@@ -189,22 +245,53 @@ internal fun NoteScreen(
                     if (n.canImprove) {
                         KikoButton(
                             stringResource(Res.string.note_improve),
-                            { onImprove(n) },
+                            { actions.onImprove(n) },
                             size = KikoButtonSize.Small,
                             style = KikoButtonStyle.White,
                             keepCase = true,
                         )
+                    } else {
+                        KikoButton(
+                            stringResource(Res.string.note_practice),
+                            { practicing = true },
+                            size = KikoButtonSize.Small,
+                            keepCase = true,
+                        )
                     }
-                    KikoButton(
-                        stringResource(Res.string.note_practice),
-                        onPractice,
-                        size = KikoButtonSize.Small,
-                        keepCase = true,
-                    )
                 }
             }
         }
         toast?.let { KikoToast(it.text(), Modifier.align(Alignment.BottomCenter).padding(bottom = 80.dp)) }
+        val n = note
+        if (practicing && n != null) {
+            SheetOverlay(onDismiss = { practicing = false }) {
+                NotePracticeSheet(n, partners, actions.onPractice, actions.onFindPartners)
+            }
+        }
+    }
+}
+
+/** Un exemple devient une carte : la phrase, et son sens. */
+private suspend fun NotebookState.keepExample(example: NoteExample, note: NoteDetail): Boolean =
+    addWord(
+        example.text.take(MAX_TERM),
+        note.language,
+        example.detail.take(MAX_MEANING).ifBlank { null },
+        source = WordSource.Note,
+        sourceName = note.title.take(MAX_SOURCE),
+    )
+
+@Composable
+private fun NextNote(note: NoteSummary, onOpen: () -> Unit) {
+    val c = Kiko.colors
+    KikoCard(onClick = onOpen) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(Res.string.note_next), style = Kiko.type.captionStrong, color = c.mid)
+                Text(note.title, style = Kiko.type.bodyStrong, color = c.ink)
+            }
+            Icon(KikoIcons.Chevron, null, tint = c.mid)
+        }
     }
 }
 
@@ -220,11 +307,13 @@ private fun NoteHeader(n: NoteDetail) {
     Text(n.title, style = Kiko.type.display.copy(fontSize = 30.sp, lineHeight = 34.sp), color = c.ink)
 }
 
-/** Paragraphes, exemples et conseil de Lézo. */
+/** Paragraphes, exemples et conseil de Lézo. [onKeep] : garder un exemple au Carnet ; null, on ne le propose pas. */
 @Composable
 internal fun NoteBlocks(
     blocks: List<NoteBlock>,
     language: String,
+    isKept: (NoteExample) -> Boolean = { false },
+    onKeep: ((NoteExample) -> Unit)? = null,
 ) {
     val c = Kiko.colors
     blocks.forEach { block ->
@@ -242,13 +331,34 @@ internal fun NoteBlocks(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             KikoFlag(language)
-                            Text(row.text, style = Kiko.type.bodyStrong, color = c.ink, modifier = Modifier.weight(1f))
-                            Text(row.detail, style = Kiko.type.caption, color = c.mid)
+                            // L'un sous l'autre : un sens long ne serre plus la phrase, et le bouton a sa place.
+                            Column(Modifier.weight(1f)) {
+                                Text(row.text, style = Kiko.type.bodyStrong, color = c.ink)
+                                Text(row.detail, style = Kiko.type.caption, color = c.mid)
+                            }
+                            onKeep?.let { keep -> KeepExampleButton(isKept(row)) { keep(row) } }
                         }
                     }
                 }
             is NoteBlock.Tip -> KikoTip(block.text)
         }
+    }
+}
+
+/** « + » : l'exemple devient une carte du Carnet ; ensuite, une coche. */
+@Composable
+private fun KeepExampleButton(kept: Boolean, onKeep: () -> Unit) {
+    val c = Kiko.colors
+    Box(
+        Modifier.size(44.dp).clip(CircleShape).clickable(enabled = !kept, role = Role.Button, onClick = onKeep),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            if (kept) KikoIcons.Check else KikoIcons.Plus,
+            stringResource(if (kept) Res.string.note_example_kept else Res.string.note_example_keep),
+            tint = if (kept) c.okInk else c.primary,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
@@ -476,3 +586,6 @@ internal fun ProposalsScreen(
 
 internal const val TOAST_MS = 2500L
 private const val MAX_EXPLANATION = 500
+
+/** « source_name » : 40 caractères au plus en base. */
+private const val MAX_SOURCE = 40

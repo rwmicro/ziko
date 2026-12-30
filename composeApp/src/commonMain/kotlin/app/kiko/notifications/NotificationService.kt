@@ -19,7 +19,13 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** Ce que la personne veut recevoir (réglages, onglet Moi). */
-data class NotificationPrefs(val messages: Boolean = true, val reminders: Boolean = true, val reactions: Boolean = true)
+data class NotificationPrefs(
+    val messages: Boolean = true,
+    val reminders: Boolean = true,
+    val reactions: Boolean = true,
+    /** Le Carnet à revoir. */
+    val reviews: Boolean = true,
+)
 
 /** Un appel accepté, à venir ou en cours : widgets et activités en direct. */
 data class UpcomingCall(
@@ -63,7 +69,7 @@ class SupabaseNotificationService(private val client: SupabaseClient) : Notifica
 
     override suspend fun prefs(): NotificationPrefs = guard {
         client.postgrest.rpc("my_notification_prefs").decodeList<PrefsRow>().firstOrNull()
-            ?.let { NotificationPrefs(it.messages, it.reminders, it.reactions) } ?: NotificationPrefs()
+            ?.let { NotificationPrefs(it.messages, it.reminders, it.reactions, it.reviews) } ?: NotificationPrefs()
     }
 
     override suspend fun setPrefs(prefs: NotificationPrefs) = guard {
@@ -73,6 +79,7 @@ class SupabaseNotificationService(private val client: SupabaseClient) : Notifica
                 put("p_messages", prefs.messages)
                 put("p_reminders", prefs.reminders)
                 put("p_reactions", prefs.reactions)
+                put("p_reviews", prefs.reviews)
             },
         )
         Unit
@@ -94,7 +101,12 @@ class SupabaseNotificationService(private val client: SupabaseClient) : Notifica
 }
 
 @Serializable
-private data class PrefsRow(val messages: Boolean = true, val reminders: Boolean = true, val reactions: Boolean = true)
+private data class PrefsRow(
+    val messages: Boolean = true,
+    val reminders: Boolean = true,
+    val reactions: Boolean = true,
+    val reviews: Boolean = true,
+)
 
 @Serializable
 private data class CallRow(

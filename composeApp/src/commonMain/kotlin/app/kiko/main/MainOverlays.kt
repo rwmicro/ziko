@@ -137,6 +137,10 @@ internal fun RouteLayer(session: MainSession, nav: MainNavigator, openConversati
             },
             joinSalon = session.salon::join,
             openPlus = { session.plusUi.route = PlusRoute.Paywall },
+            practice = { conversation, phrase ->
+                session.practice(conversation, phrase)
+                openConversation(conversation)
+            },
             onNoted = { nav.toast = noted },
         )
     // Le retour du téléphone ferme l'écran du dessus, comme sa flèche.

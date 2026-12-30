@@ -167,10 +167,17 @@ private fun FeedTab(session: MainSession, nav: MainNavigator, bar: @Composable (
     )
 }
 
-/** Les onglets montrés ; Discussions porte le compteur des messages non lus, demandes comprises. */
+/**
+ * Les onglets montrés ; Discussions porte le compteur des messages non lus, demandes comprises, et Carnet celui
+ * des cartes à revoir.
+ */
 private class ShownTabs(session: MainSession, private val nav: MainNavigator) {
     val tabs = KikoMainTabs.mapIndexed { i, tab ->
-        if (i == TAB_CHATS) tab.copy(badge = session.chats.unreadTotal) else tab
+        when (i) {
+            TAB_CHATS -> tab.copy(badge = session.chats.unreadTotal)
+            TAB_NOTEBOOK -> tab.copy(badge = session.notebook.dueTotal)
+            else -> tab
+        }
     }
     val selected = nav.tab
 

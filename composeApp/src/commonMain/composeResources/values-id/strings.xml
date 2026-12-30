@@ -1484,4 +1484,19 @@
     <string name="err_account_closed">Akun ini ditangguhkan atau ditutup. Untuk tahu alasannya atau mengajukan keberatan, tulis ke contact@ziko.help.</string>
     <string name="err_too_fast">Kamu terlalu cepat! Pesanmu akan terkirim sebentar lagi.</string>
     <string name="err_photos_disabled">Pengiriman foto sedang dijeda untuk sementara.</string>
+    <string name="notif_reviews">Mengulang Catatan</string>
+    <string name="notif_reviews_detail">Sekitar pukul 19.00, jika ada minimal 3 kartu untuk diulang dan kamu belum mengulang hari ini.</string>
+    <string name="note_quiz_title">Sudah paham semuanya?</string>
+    <string name="note_quiz_ask">Contoh mana yang cocok dengan « %1$s »?</string>
+    <string name="note_quiz_retry">Nanti kita ulang di akhir.</string>
+    <string name="note_quiz_finish">Selesai</string>
+    <string name="note_finished">Catatan selesai, bagus!</string>
+    <string name="note_finished_step">Catatan selesai: jalurmu maju!</string>
+    <string name="note_next">Catatan berikutnya</string>
+    <string name="note_example_keep">Simpan ke Catatan</string>
+    <string name="note_example_kept">Sudah ada di Catatanmu</string>
+    <string name="note_practice_title">Pakai satu kalimat dalam obrolan</string>
+    <string name="note_practice_how">Pilih satu kalimat, lalu dengan siapa mencobanya. Kamu bisa mengubahnya sebelum mengirim.</string>
+    <string name="note_practice_none">Kamu belum punya partner yang berbicara bahasa ini.</string>
+    <string name="note_practice_with">Dengan %1$s</string>
 </resources>

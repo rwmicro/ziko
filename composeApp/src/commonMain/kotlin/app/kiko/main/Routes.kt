@@ -8,6 +8,7 @@ import app.kiko.feed.NewPostScreen
 import app.kiko.feed.PostScreen
 import app.kiko.learn.ImproveNoteScreen
 import app.kiko.learn.MissionScreen
+import app.kiko.learn.NoteActions
 import app.kiko.learn.NoteScreen
 import app.kiko.learn.NotebookPage
 import app.kiko.learn.NotebookPageActions
@@ -110,6 +111,8 @@ internal class RouteActions(
     val joinSalon: (String) -> Unit = {},
     /** L'abonnement Plus, pour animer un salon. */
     val openPlus: () -> Unit = {},
+    /** Ouvrir une discussion avec une phrase déjà dans la saisie. */
+    val practice: (conversationId: String, phrase: String) -> Unit = { _, _ -> },
     /** Un mot vient d'être noté. */
     val onNoted: () -> Unit = {},
 )
@@ -143,11 +146,21 @@ internal fun RouteHost(
         is Route.Note ->
             NoteScreen(
                 learn,
+                notebook,
                 route.id,
-                onBack = actions.pop,
-                onImprove = { actions.push(Route.ImproveNote(it)) },
-                onPractice = actions.findPartners,
-                onOpenPath = { language, level -> actions.push(Route.Path(language, level)) },
+                partners,
+                NoteActions(
+                    onBack = actions.pop,
+                    onImprove = { actions.push(Route.ImproveNote(it)) },
+                    onOpenPath = { language, level -> actions.push(Route.Path(language, level)) },
+                    // La note suivante prend la place de celle-ci : le retour ramène d'où l'on venait.
+                    onNext = {
+                        actions.pop()
+                        actions.push(Route.Note(it))
+                    },
+                    onPractice = actions.practice,
+                    onFindPartners = actions.findPartners,
+                ),
             )
         is Route.ImproveNote -> ImproveNoteScreen(learn, route.note, actions.pop, actions.onProposalSent)
         is Route.Path ->

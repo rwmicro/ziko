@@ -121,7 +121,7 @@ object KikoNotifier {
             "call_soon" -> liveCall(context, data)
             "streak_risk" -> liveStreak(context, data)
             "milestone" -> milestone(context, data)
-            "reengage", "anniversary" -> simple(context, data, ChannelReminders, ReminderId)
+            "reengage", "anniversary", "review" -> simple(context, data, ChannelReminders, ReminderId)
             "reaction" -> simple(context, data, ChannelReactions, chatId(data) + 4)
             // Une décision, une réponse du support, une annonce, un salon, et tout type ajouté plus tard côté
             // serveur : mieux vaut une notification simple que le silence.

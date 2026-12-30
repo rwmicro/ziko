@@ -24,6 +24,10 @@ data class HalfPlan(
     /** Qui a fait le dernier changement : départage deux changements simultanés. */
     val by: String = "",
 ) {
+    /** La langue d'un mot noté à l'instant [now] : celle du moment ; dans ma langue, on note un mot de l'autre. */
+    fun noteLanguage(now: Long, native: String?): String =
+        languageAt(now).takeIf { it != native } ?: if (first != native) first else second
+
     fun inSecondHalf(now: Long): Boolean = now >= switchAt
 
     fun languageAt(now: Long): String = if (inSecondHalf(now)) second else first

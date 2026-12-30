@@ -65,6 +65,13 @@ internal class NotebookState(
         due.groupingBy(::tab).eachCount()
     }
 
+    /** Toutes les cartes à revoir, pour la pastille de l'onglet. */
+    val dueTotal: Int by derivedStateOf { dueByLanguage.values.sum() }
+
+    /** Vrai si [term] est déjà dans le Carnet. */
+    fun has(term: String, language: String): Boolean =
+        allWords.orEmpty().any { it.language == language && it.term.equals(term.trim(), ignoreCase = true) }
+
     /** L'onglet où ranger une langue ; inconnue ou sans onglet, c'est le premier : rien ne se perd. */
     private fun tab(code: String): String = code.takeIf { it in languages } ?: learning
 

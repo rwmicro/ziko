@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import app.kiko.calls.CallWord
 import app.kiko.chats.ChatStore
 import app.kiko.data.AccountException
 import app.kiko.data.Conversation
@@ -98,7 +99,7 @@ internal class MainSession(
     }
 
     val pathPartners: List<PathPartner>
-        get() = accepted.map { PathPartner(it.partnerId, it.partnerName, it.id) }
+        get() = accepted.map { PathPartner(it.partnerId, it.partnerName, it.id, it.partnerNativeLanguage) }
 
     /** Ce que les écrans Plus savent de la personne : le premier partenaire accepté sert au Duo. */
     val plusProfile: PlusProfile
@@ -125,11 +126,21 @@ internal class MainSession(
         summary = runCatching { services.me.summary() }.getOrDefault(summary)
     }
 
-    fun noteCallWord(word: String, partnerName: String) {
+    /** Dans la langue de l'appel, pas celle du profil : on peut en apprendre deux. */
+    fun noteCallWord(word: CallWord) {
         scope.launch {
-            runCatching { services.learn.addWord(word, learning, source = WordSource.Call, sourceName = partnerName) }
+            notebook.addWord(
+                word.term,
+                word.language ?: learning,
+                word.meaning,
+                source = WordSource.Call,
+                sourceName = word.partnerName,
+            )
         }
     }
+
+    /** Pratiquer une note : la discussion s'ouvre avec [phrase] dans la saisie, rien n'est envoyé. */
+    fun practice(conversationId: String, phrase: String) = chats.suggestDraft(conversationId, phrase)
 
     /** « Rejoins-moi sur Ziko », avec mon identifiant pour qu'on me retrouve. */
     fun invite() {

@@ -22,6 +22,7 @@ const base: Candidate = {
   days_inactive: 1,
   months: null,
   online_partners: 0,
+  cards: 8,
 };
 
 Deno.test("les textes envoyés disent Ziko, jamais Kiko ou Lézo", () => {
@@ -116,6 +117,18 @@ Deno.test("la mascotte panique dans les 90 dernières minutes et boude après tr
   assert.equal(late[0].payload.mood, "panic");
   const away = plan([{ ...base, kind: "reengage", days_inactive: 7, dedupe_key: "r" }], new Map(), now);
   assert.equal(away[0].payload.mood, "sulk");
+});
+
+Deno.test("le rappel de révision dit combien de cartes, sans parler d'un partenaire", () => {
+  const now = new Date("2026-11-21T18:00:00Z");
+  const c: Candidate = { ...base, kind: "review", conversation_id: null, partner_name: null, days_inactive: null, dedupe_key: "v" };
+  const [row] = plan([c], new Map(), now);
+  assert.equal(row.kind, "review");
+  assert.equal(row.payload.title, "8 cartes t'attendent");
+  assert.equal(row.payload.mood, "happy");
+  assert.equal(plan([{ ...c, ui_language: "id" }], new Map(), now)[0].payload.title, "8 kartu menunggumu");
+  // Trois variantes, l'une après l'autre.
+  assert.equal(plan([c], new Map([["u1", new Map([["review_waiting", now]])]]), now)[0].template, "review_remember");
 });
 
 Deno.test("heures et jours à l'heure de la personne", () => {
