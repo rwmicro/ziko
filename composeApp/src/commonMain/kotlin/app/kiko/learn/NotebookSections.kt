@@ -40,7 +40,6 @@ import app.kiko.resources.notebook_train
 import app.kiko.resources.path_empty
 import app.kiko.resources.path_where
 import app.kiko.resources.path_yours
-import app.kiko.resources.path_yours_several
 import app.kiko.resources.words_rule
 import app.kiko.resources.words_rule_empty
 import app.kiko.resources.words_see_all
@@ -121,15 +120,16 @@ private fun SmallButton(text: String, style: KikoButtonStyle, onClick: () -> Uni
     KikoButton(text, onClick, style = style, size = KikoButtonSize.Small, keepCase = true)
 }
 
-/** Une carte par langue : où j'en suis vers le niveau suivant. L'étape à faire est dans la journée. */
+/** Où j'en suis vers le niveau suivant, dans la langue montrée. L'étape à faire est dans la journée. */
 @Composable
-internal fun PathsSection(paths: List<PathView>, loaded: Boolean, onPath: (language: String) -> Unit) {
-    if (paths.isEmpty() && !loaded) return
-    NotebookSection(stringResource(if (paths.size > 1) Res.string.path_yours_several else Res.string.path_yours)) {
-        if (paths.isEmpty()) {
+internal fun PathSection(path: PathView?, loaded: Boolean, onPath: (language: String) -> Unit) {
+    if (path == null && !loaded) return
+    NotebookSection(stringResource(Res.string.path_yours)) {
+        if (path == null) {
             Text(stringResource(Res.string.path_empty), style = Kiko.type.caption, color = Kiko.colors.mid)
+        } else {
+            PathCard(path) { onPath(path.language) }
         }
-        paths.forEach { path -> PathCard(path) { onPath(path.language) } }
     }
 }
 

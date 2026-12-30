@@ -25,6 +25,7 @@ import app.kiko.ui.components.guarded
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,8 +50,8 @@ internal data class FeedUiState(
     val tab: FilTab = FilTab.ForYou,
     val posts: List<Post>? = null,
     val notes: List<NoteSummary>? = null,
-    /** Mon parcours : il dit mon niveau et la note à lire maintenant. */
-    val path: PathView? = null,
+    /** Mon parcours dans chaque langue des notes : il dit mon niveau et la note à lire maintenant. */
+    val paths: Map<String, PathView> = emptyMap(),
     val stats: ProfileStats? = null,
     val error: UiText? = null,
     val toast: UiText? = null,
@@ -116,11 +117,13 @@ internal class FeedViewModel(
         loadJob = scope.launch {
             _uiState.update { it.copy(error = null) }
             if (tab == FilTab.Notes) {
-                // Le parcours ne sert qu'à ranger : sans lui, les notes s'affichent quand même.
-                val path = async { guarded({}) { learn.path() } }
                 val list = guarded({ err -> _uiState.update { it.copy(error = err) } }) { learn.notes() }
-                val known = path.await()
-                _uiState.update { it.copy(notes = list ?: it.notes, path = known ?: it.path) }
+                // Les parcours ne servent qu'à ranger : sans eux, les notes s'affichent quand même.
+                val paths =
+                    list.orEmpty().map { it.language }.distinct()
+                        .map { code -> async { guarded({}) { learn.path(code) }?.takeIf { it.language == code } } }
+                        .awaitAll().filterNotNull().associateBy { it.language }
+                _uiState.update { it.copy(notes = list ?: it.notes, paths = it.paths + paths) }
             } else {
                 val wire =
                     when (tab) {

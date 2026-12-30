@@ -655,6 +655,7 @@
     <string name="notes_all_read">Tu as tout lu !</string>
     <string name="notes_all_read_detail">Relis une note quand tu veux, ou essaie ce que tu as appris avec un partenaire.</string>
     <string name="notes_about">Des notes courtes, relues par des natifs. Celles de ton parcours comptent dès que tu les ouvres.</string>
+    <string name="notes_language_empty">Pas encore de notes pour cette langue.</string>
     <string name="feed_first_title">Tes premiers pas</string>
     <string name="feed_first_progress">%1$d sur 3 · environ 5 minutes</string>
     <string name="feed_first_step_profile">Vérifier ton profil</string>
@@ -845,7 +846,6 @@
     <string name="back_in_minutes">dans %1$d min</string>
     <!-- Le parcours, la collection et la fin d'une révision -->
     <string name="path_yours">Ton parcours</string>
-    <string name="path_yours_several">Tes parcours</string>
     <string name="path_where">Étape %1$d sur %2$d vers le %3$s</string>
     <string name="notebook_kept_how">Dans une discussion, garde un message d'un appui long</string>
     <string name="notebook_saved_how">Dans Communautés, touche le signet d'une publication ou d'une note</string>
@@ -1324,7 +1324,7 @@
     <!-- Onglets de langue (Partenaires, Fil) -->
     <string name="learning_tabs_add">Ajouter une langue</string>
     <string name="learning_tabs_title">Les langues que tu apprends</string>
-    <string name="learning_tabs_hint">Chaque langue cochée devient un onglet, dans Partenaires et dans le Fil.</string>
+    <string name="learning_tabs_hint">Chaque langue cochée devient un onglet, dans Partenaires, Communautés et le Carnet.</string>
     <!-- Saluer, dans un écran de discussion -->
     <string name="greet_wave">Envoyer un coucou</string>
     <string name="greet_chat_hint">%1$s verra ton message dans ses demandes.</string>

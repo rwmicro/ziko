@@ -45,6 +45,7 @@ import app.kiko.ui.components.KikoCircleButton
 import app.kiko.ui.components.KikoEmptyState
 import app.kiko.ui.components.KikoErrorText
 import app.kiko.ui.components.KikoFilterChips
+import app.kiko.ui.components.KikoFlag
 import app.kiko.ui.components.KikoFullScreen
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoScrollColumn
@@ -75,7 +76,6 @@ internal fun NotebookScreen(
     notebook: NotebookState,
     page: NotebookPage,
     stage: WordStage?,
-    languages: List<String>,
     actions: NotebookPageActions,
 ) {
     var sheet by remember { mutableStateOf<NotebookSheet?>(null) }
@@ -86,6 +86,7 @@ internal fun NotebookScreen(
     KikoFullScreen {
         Column(Modifier.fillMaxSize()) {
             KikoBackHeader(stringResource(page.title), actions.onBack) {
+                NotebookFlag(notebook)
                 if (page == NotebookPage.Words) {
                     KikoCircleButton(
                         KikoIcons.Plus,
@@ -107,8 +108,14 @@ internal fun NotebookScreen(
                 }
             }
         }
-        NotebookSheetLayer(sheet, notebook, languages, onClose = { sheet = null }, onNoted = actions.onNoted)
+        NotebookSheetLayer(sheet, notebook, onClose = { sheet = null }, onNoted = actions.onNoted)
     }
+}
+
+/** Avec plusieurs langues, un drapeau rappelle celle qu'on regarde. */
+@Composable
+internal fun NotebookFlag(notebook: NotebookState) {
+    if (notebook.languages.size > 1) KikoFlag(notebook.language, width = 28.dp)
 }
 
 /** Tous mes mots : chercher, filtrer par marche, ouvrir une fiche. */

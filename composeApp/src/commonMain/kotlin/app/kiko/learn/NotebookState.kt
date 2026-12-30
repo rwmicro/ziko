@@ -1,6 +1,7 @@
 package app.kiko.learn
 
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +15,7 @@ import app.kiko.data.ProfileService
 import app.kiko.data.ReceivedCorrection
 import app.kiko.data.WordSource
 import app.kiko.i18n.UiText
+import app.kiko.partners.LearningTabs
 import app.kiko.ui.components.guarded
 import kotlin.time.Clock
 import kotlinx.coroutines.coroutineScope
@@ -28,14 +30,44 @@ import kotlinx.coroutines.launch
 internal class NotebookState(
     private val learn: LearnService,
     private val profile: ProfileService,
+    /** La langue apprise du profil : le premier onglet. */
+    private val profileLanguage: () -> String,
+    /** Ma langue : un mot noté dedans ne lui ouvre pas un onglet. */
+    private val native: () -> String?,
 ) {
     /** null tant que rien n'est arrivé ; ensuite, une erreur laisse ce qui était affiché. */
-    var words by mutableStateOf<List<NotebookEntry>?>(null)
-        private set
-    var kept by mutableStateOf<List<KeptReview>?>(null)
-        private set
-    var corrections by mutableStateOf<List<ReceivedCorrection>?>(null)
-        private set
+    private var allWords by mutableStateOf<List<NotebookEntry>?>(null)
+    private var allKept by mutableStateOf<List<KeptReview>?>(null)
+    private var allCorrections by mutableStateOf<List<ReceivedCorrection>?>(null)
+
+    val learning: String get() = profileLanguage()
+
+    /** Les langues de mes mots, en plus de celles des onglets. */
+    val wordLanguages: List<String> by derivedStateOf {
+        allWords.orEmpty().map { it.language }.distinct().filter { it != native() }
+    }
+    val languages: List<String> by derivedStateOf { LearningTabs.all(learning, wordLanguages) }
+
+    /** La langue montrée. Tout le Carnet la suit : mots, révision, exercices, corrections et parcours. */
+    val language: String by derivedStateOf { LearningTabs.selected(learning, wordLanguages) }
+
+    val words: List<NotebookEntry>? by derivedStateOf { allWords?.filter { tab(it.language) == language } }
+    val kept: List<KeptReview>? by derivedStateOf { allKept?.filter { tab(it.language) == language } }
+    val corrections: List<ReceivedCorrection>? by derivedStateOf {
+        allCorrections?.filter { tab(it.language) == language }
+    }
+
+    /** Les cartes à revoir de chaque langue : on voit celles qui attendent dans un autre onglet. */
+    val dueByLanguage: Map<String, Int> by derivedStateOf {
+        val due =
+            allWords.orEmpty().filter { it.due }.map { it.language } +
+                allKept.orEmpty().filter { it.due }.map { it.language }
+        due.groupingBy(::tab).eachCount()
+    }
+
+    /** L'onglet où ranger une langue ; inconnue ou sans onglet, c'est le premier : rien ne se perd. */
+    private fun tab(code: String): String = code.takeIf { it in languages } ?: learning
+
     var duo by mutableStateOf<DuoView?>(null)
         private set
     var error by mutableStateOf<UiText?>(null)
@@ -47,10 +79,10 @@ internal class NotebookState(
 
     private val paths = mutableStateMapOf<String, PathView>()
 
-    /** Les parcours qui existent pour [languages], dans leur ordre. */
-    fun paths(languages: List<String>): List<PathView> = languages.mapNotNull { paths[it] }.filter { it.total > 0 }
+    /** Le parcours de la langue montrée ; null s'il n'y en a pas encore. */
+    val path: PathView? get() = paths[language]?.takeIf { it.total > 0 }
 
-    suspend fun load(languages: List<String>, unlocked: Boolean) {
+    suspend fun load(unlocked: Boolean) {
         coroutineScope {
             launch { loadCards() }
             launch { loadCorrections() }
@@ -68,13 +100,13 @@ internal class NotebookState(
     suspend fun loadCards() {
         error = null
         coroutineScope {
-            launch { words = ask { learn.notebook() } ?: words }
-            launch { kept = ask { learn.keptReviews() } ?: kept }
+            launch { allWords = ask { learn.notebook() } ?: allWords }
+            launch { allKept = ask { learn.keptReviews() } ?: allKept }
         }
     }
 
     suspend fun loadCorrections() {
-        corrections = ask { learn.myCorrections() } ?: corrections
+        allCorrections = ask { learn.myCorrections() } ?: allCorrections
     }
 
     /** Note un mot, ou complète un mot déjà noté. Faux si le serveur a refusé : [error] dit pourquoi. */
@@ -89,25 +121,25 @@ internal class NotebookState(
     ): Boolean {
         error = null
         val saved = ask { learn.addWord(term, language, meaning, example, source, sourceName) } != null
-        if (saved) words = ask { learn.notebook() } ?: words
+        if (saved) allWords = ask { learn.notebook() } ?: allWords
         return saved
     }
 
     /** Le mot disparaît tout de suite ; il revient si le serveur refuse. */
     suspend fun delete(word: NotebookEntry) {
-        words = words?.filterNot { it.id == word.id }
+        allWords = allWords?.filterNot { it.id == word.id }
         send { learn.deleteWord(word.id) }
     }
 
     /** Ma réponse compte tout de suite, selon la même règle que le serveur : la page est à jour au retour. */
     suspend fun answer(word: NotebookEntry, known: Boolean) {
         val after = word.answered(known, Clock.System.now())
-        words = words?.map { if (it.id == word.id) after else it }
+        allWords = allWords?.map { if (it.id == word.id) after else it }
         send { learn.reviewWord(word.id, known) }
     }
 
     suspend fun answer(message: KeptReview, known: Boolean) {
-        kept = kept?.map { if (it.id == message.id) it.copy(due = false) else it }
+        allKept = allKept?.map { if (it.id == message.id) it.copy(due = false) else it }
         send { learn.reviewKept(message.id, known) }
     }
 

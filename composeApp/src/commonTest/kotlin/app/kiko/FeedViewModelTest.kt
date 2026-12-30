@@ -56,7 +56,7 @@ class FeedViewModelTest {
         advanceUntilIdle()
         assertEquals(FilTab.Notes, vm.uiState.value.tab)
         assertNotNull(vm.uiState.value.notes)
-        assertEquals("A2", vm.uiState.value.path?.currentLevel)
+        assertEquals("A2", vm.uiState.value.paths["id"]?.currentLevel)
 
         // Une note ouverte est lue dans la liste, sans recharger
         val unread = vm.uiState.value.notes!!.first { !it.read }

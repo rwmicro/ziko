@@ -642,6 +642,7 @@
     <string name="notes_all_read">Semua sudah kamu baca!</string>
     <string name="notes_all_read_detail">Baca ulang kapan saja, atau coba yang kamu pelajari bersama partner.</string>
     <string name="notes_about">Catatan singkat yang diperiksa penutur asli. Catatan di jalur belajarmu langsung dihitung saat kamu buka.</string>
+    <string name="notes_language_empty">Belum ada catatan untuk bahasa ini.</string>
     <string name="feed_first_title">Langkah pertamamu</string>
     <string name="feed_first_progress">%1$d dari 3 · sekitar 5 menit</string>
     <string name="feed_first_step_profile">Verifikasi profilmu</string>
@@ -826,7 +827,6 @@
     <string name="back_in_minutes">%1$d mnt lagi</string>
     <!-- Le parcours, la collection et la fin d'une révision -->
     <string name="path_yours">Jalur belajarmu</string>
-    <string name="path_yours_several">Jalur belajarmu</string>
     <string name="path_where">Langkah %1$d dari %2$d menuju %3$s</string>
     <string name="notebook_kept_how">Di obrolan, tekan lama sebuah pesan lalu simpan</string>
     <string name="notebook_saved_how">Di Komunitas, ketuk penanda di unggahan atau catatan</string>
@@ -1291,7 +1291,7 @@
     <!-- Onglets de langue (Partenaires, Fil) -->
     <string name="learning_tabs_add">Tambah bahasa</string>
     <string name="learning_tabs_title">Bahasa yang kamu pelajari</string>
-    <string name="learning_tabs_hint">Setiap bahasa yang dicentang menjadi tab, di Partner dan di Linimasa.</string>
+    <string name="learning_tabs_hint">Setiap bahasa yang dicentang menjadi tab, di Partner, Komunitas, dan Catatan.</string>
     <!-- Saluer, dans un écran de discussion -->
     <string name="greet_wave">Kirim lambaian</string>
     <string name="greet_chat_hint">%1$s akan melihat pesanmu di daftar permintaannya.</string>
