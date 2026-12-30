@@ -9,6 +9,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.kiko.chats.kindLabel
 import app.kiko.data.MessageKind
 import app.kiko.data.ProfilePhotoChanges
+import app.kiko.ui.components.guarded
+import app.kiko.i18n.uiLanguage
 import app.kiko.notifications.AppVisibility
 import app.kiko.notifications.DeepLinks
 import app.kiko.notifications.PushRegistry
@@ -40,6 +42,9 @@ internal fun MainEffects(session: MainSession, nav: MainNavigator, openConversat
     }
 
     LaunchedEffect(session) { services.partners.markActive() }
+    // La langue du téléphone a pu changer depuis la dernière fois : les notifications la suivent.
+    val language = uiLanguage()
+    LaunchedEffect(session, language) { guarded({}) { services.profile.setUiLanguage(language) } }
     LaunchedEffect(session) { session.plus.load() }
     LaunchedEffect(session, session.unlocked) { if (session.unlocked) session.rememberUnlocked() }
     LaunchedEffect(session) { chats.start() }

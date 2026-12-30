@@ -1,14 +1,20 @@
 package app.kiko
 
+import app.kiko.i18n.setUiLanguage
 import app.kiko.notifications.MascotMood
 import app.kiko.notifications.MoodMoment
 import app.kiko.notifications.WidgetStreak
 import app.kiko.notifications.mascotMood
 import app.kiko.notifications.remainingLabel
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class MascotMoodTest {
+    /** Les textes attendus ici sont en français, quelle que soit la langue de la machine. */
+    @BeforeTest
+    fun inFrench() = setUiLanguage("fr")
+
     private val waiting = WidgetStreak("c1", "Ayu", days = 6, waitingForMe = true)
 
     @Test

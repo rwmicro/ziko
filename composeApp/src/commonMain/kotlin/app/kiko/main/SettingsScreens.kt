@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.kiko.Languages
 import app.kiko.data.AccountSecurityInfo
 import app.kiko.data.BlockedUser
 import app.kiko.data.ContactPolicy
@@ -32,11 +31,9 @@ import app.kiko.device.CrashConsent
 import app.kiko.device.CrashReports
 import app.kiko.device.Sharing
 import app.kiko.device.appVersionLabel
+import app.kiko.i18n.AppLanguage
 import app.kiko.i18n.UiText
-import app.kiko.i18n.manualUiLanguage
-import app.kiko.i18n.setUiLanguage
 import app.kiko.i18n.text
-import app.kiko.i18n.uiLanguage
 import app.kiko.notifications.NotificationController
 import app.kiko.notifications.NotificationSettings
 import app.kiko.onboarding.MAX_CODE_LENGTH
@@ -45,7 +42,6 @@ import app.kiko.onboarding.MIN_PASSWORD_LENGTH
 import app.kiko.onboarding.PasswordRule
 import app.kiko.onboarding.PasswordRules
 import app.kiko.onboarding.passwordProblem
-import app.kiko.partners.countryFlag
 import app.kiko.resources.Res
 import app.kiko.resources.common_cancel
 import app.kiko.resources.common_loading
@@ -99,14 +95,6 @@ import app.kiko.resources.set_email_note
 import app.kiko.resources.set_email_provider
 import app.kiko.resources.set_email_section
 import app.kiko.resources.set_email_sent
-import app.kiko.resources.set_language_follow
-import app.kiko.resources.set_language_follow_detail
-import app.kiko.resources.set_language_fr_detail
-import app.kiko.resources.set_language_id_detail
-import app.kiko.resources.set_language_phone
-import app.kiko.resources.set_language_saved
-import app.kiko.resources.set_language_scope
-import app.kiko.resources.set_language_section
 import app.kiko.resources.set_password_change
 import app.kiko.resources.set_password_current
 import app.kiko.resources.set_password_current_placeholder
@@ -196,7 +184,7 @@ internal fun MeSettingsScreen(
                 when (section) {
                     SettingsSection.Hub -> Unit
                     SettingsSection.Notifications -> NotificationSettings(alerts, onEnable = onEnableAlerts)
-                    SettingsSection.AppLanguage -> AppLanguageSettingsContent(profileService)
+                    SettingsSection.AppLanguage -> AppLanguageSettingsContent()
                     SettingsSection.AppIcon -> AppIconSettingsContent(
                         isPlus = isPlus,
                         onOpenPlus = onOpenPlus,
@@ -261,8 +249,7 @@ private fun SettingsHubContent(
     /** La rubrique ouverte à côté. */
     selected: SettingsSection?,
 ) {
-    val ui = uiLanguage()
-    val langLabel = countryFlag(if (ui == "id") "ID" else "FR") + " " + (Languages.byCode(ui)?.displayName() ?: ui)
+    val langLabel = appLanguageLabel()
     val iconLabel = remember { AppIconManager.current() }.displayName()
     Column {
         KikoMenuRow(
@@ -329,62 +316,6 @@ private fun SettingsHubContent(
             modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
         )
     }
-}
-
-/** Choix de la langue de l'interface (strictement les langues supportées par l'app : français et indonésien). */
-@Composable
-private fun AppLanguageSettingsContent(profileService: ProfileService?) {
-    val scope = rememberCoroutineScope()
-    val manual = manualUiLanguage()
-    var saved by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<UiText?>(null) }
-
-    fun applyChoice(code: String?) {
-        setUiLanguage(code)
-        saved = true
-        val effective = uiLanguage()
-        profileService?.let { svc ->
-            scope.launch {
-                guarded({ error = it }) { svc.setUiLanguage(effective) }
-            }
-        }
-    }
-
-    KikoSectionLabel(stringResource(Res.string.set_language_section))
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        KikoRadioOption(
-            text = stringResource(Res.string.set_language_follow),
-            detail = stringResource(Res.string.set_language_follow_detail),
-            selected = manual == null,
-            onClick = { applyChoice(null) },
-        )
-        KikoRadioOption(
-            text = "${countryFlag("FR")} $FRENCH",
-            detail = stringResource(Res.string.set_language_fr_detail),
-            selected = manual == "fr",
-            onClick = { applyChoice("fr") },
-        )
-        KikoRadioOption(
-            text = "${countryFlag("ID")} $INDONESIAN",
-            detail = stringResource(Res.string.set_language_id_detail),
-            selected = manual == "id",
-            onClick = { applyChoice("id") },
-        )
-    }
-    error?.let { KikoErrorText(it.text()) }
-    if (saved) {
-        val label = when (manual) {
-            "fr" -> FRENCH
-            "id" -> INDONESIAN
-            else -> stringResource(Res.string.set_language_phone)
-        }
-        KikoTip(stringResource(Res.string.set_language_saved, label))
-    }
-    Text(
-        stringResource(Res.string.set_language_scope),
-        style = Kiko.type.caption,
-        color = Kiko.colors.mid,
-    )
 }
 
 /** Sécurité et confidentialité : préférences de correction, qui peut écrire, et comptes bloqués. */
@@ -855,9 +786,5 @@ private fun PasswordFields(
         password = true,
     )
 }
-
-/** Le nom des langues, écrit dans leur propre langue : ils ne se traduisent pas. */
-private const val FRENCH = "Français"
-private const val INDONESIAN = "Bahasa Indonesia"
 
 private val SettingsEmailPattern = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$")

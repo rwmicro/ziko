@@ -8,12 +8,14 @@
 // Secret requis : ANTHROPIC_API_KEY (503 si absent). Modèle surchargeable via ANTHROPIC_MODEL.
 import { askClaudeJson } from "../_shared/claude.ts";
 import { adminClient, json } from "../_shared/db.ts";
+import { promptLang, UI_LANGS } from "../_shared/langs.ts";
 
 const MAX_PHRASE = 1000;
 const MAX_RELATION = 200;
 const MAX_LEVEL = 16;
 const MAX_CONTEXT_ITEMS = 6;
 const MAX_CONTEXT_TEXT = 300;
+/** Les langues apprises ; celles de l'interface sont dans langs.ts. */
 const LANGS = new Set(["fr", "id"]);
 
 const SYSTEM_PROMPT = `Tu es le moteur « Trois façons de le dire » de Ziko, une app d'échange linguistique entre francophones et Indonésiens.
@@ -132,7 +134,7 @@ Deno.serve(async (req) => {
   const langueInterface = typeof body.langue_interface === "string" ? body.langue_interface.trim() : "";
   const phraseApprenant = typeof body.phrase_apprenant === "string" ? body.phrase_apprenant.trim() : "";
   if (!LANGS.has(langueApprise)) return json({ error: "langue_apprise_invalid" }, 400);
-  if (!LANGS.has(langueInterface)) return json({ error: "langue_interface_invalid" }, 400);
+  if (!UI_LANGS.has(langueInterface)) return json({ error: "langue_interface_invalid" }, 400);
   if (!phraseApprenant || phraseApprenant.length > MAX_PHRASE) {
     return json({ error: "phrase_length" }, 400);
   }
@@ -163,7 +165,7 @@ Deno.serve(async (req) => {
   const userPrompt = [
     "<entree>",
     `langue_apprise: ${langueApprise}`,
-    `langue_interface: ${langueInterface}`,
+    `langue_interface: ${promptLang(langueInterface)}`,
     `niveau: ${niveau || "non précisé"}`,
     `relation: ${relation || "partenaire"}`,
     "contexte (derniers messages, du plus ancien au plus récent):",

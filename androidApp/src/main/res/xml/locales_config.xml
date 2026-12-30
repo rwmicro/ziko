@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Langues de l'app, proposées par Android 13+ dans Réglages > Applis > Ziko > Langue. -->
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
     <locale android:name="fr" />
     <locale android:name="id" />
+    <locale android:name="es" />
+    <locale android:name="pt-BR" />
+    <locale android:name="ja" />
 </locale-config>

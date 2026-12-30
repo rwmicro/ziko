@@ -1,7 +1,7 @@
 package app.kiko
 
 import androidx.compose.runtime.Immutable
-import app.kiko.i18n.uiLanguage
+import app.kiko.i18n.AppLanguage
 
 /** Niveaux du Cadre européen commun de référence, utilisés pour les langues apprises. */
 enum class CefrLevel { A1, A2, B1, B2, C1, C2 }
@@ -18,11 +18,24 @@ data class Language(
     val nativeName: String,
     val flag: String = "",
 ) {
-    /** Le nom de la langue dans la langue de l'appareil : « Indonésien », ou « Bahasa Prancis » en indonésien. */
-    fun displayName(): String = if (uiLanguage() == "id") nameId else nameFr
+    /** Le nom de la langue dans la langue de l'app : « Indonésien », ou « Bahasa Prancis » en indonésien. */
+    fun displayName(): String = nameIn(AppLanguage.current()).replaceFirstChar { it.uppercase() }
 
-    /** Le nom au milieu d'une phrase : « indonésien » en français, inchangé en indonésien. */
-    fun inSentence(): String = if (uiLanguage() == "id") nameId else nameFr.lowercase()
+    /** Le nom au milieu d'une phrase : « indonésien » en français, « Indonesian » en anglais. */
+    fun inSentence(): String {
+        val language = AppLanguage.current()
+        return nameIn(language).let { if (language == AppLanguage.French) it.lowercase() else it }
+    }
+
+    private fun nameIn(language: AppLanguage): String =
+        when (language) {
+            AppLanguage.French -> nameFr
+            AppLanguage.Indonesian -> nameId
+            AppLanguage.English -> LanguageNamesEnglish[code]
+            AppLanguage.Spanish -> LanguageNamesSpanish[code]
+            AppLanguage.Portuguese -> LanguageNamesPortuguese[code]
+            AppLanguage.Japanese -> LanguageNamesJapanese[code]
+        } ?: nativeName
 }
 
 object Languages {
@@ -36,27 +49,23 @@ object Languages {
     /** La paire de départ de Ziko : français ↔ indonésien (accueil, salons). */
     val beta: List<Language> = listOf(French, Indonesian)
 
-    private val sortedFr: List<Language> by lazy {
-        val betaSet = beta.toSet()
-        beta + all.filterNot { it in betaSet }.sortedBy { it.nameFr.lowercase() }
-    }
-
-    private val sortedId: List<Language> by lazy {
-        val betaSet = beta.toSet()
-        beta + all.filterNot { it in betaSet }.sortedBy { it.nameId.lowercase() }
-    }
+    /** Triées une fois par langue de l'app : la liste sert à chaque frappe dans une recherche. */
+    private val sortedBy = mutableMapOf<AppLanguage, List<Language>>()
 
     fun byCode(code: String): Language? = byCodes[code]
 
     /** Pour une liste à choisir : français et indonésien d'abord, puis les autres par nom (mis en cache). */
-    fun sorted(): List<Language> = if (uiLanguage() == "id") sortedId else sortedFr
+    fun sorted(): List<Language> = sortedBy.getOrPut(AppLanguage.current()) {
+        beta + (all - beta.toSet()).sortedBy { it.displayName().lowercase() }
+    }
 }
 
-/** La langue correspond-elle à la recherche (code, nom en français, en indonésien ou natif) ? */
+/** Correspond-elle à la recherche (code, nom dans la langue de l'app, en français, en indonésien ou natif) ? */
 fun Language.matches(query: String): Boolean {
     val q = query.trim()
     return q.isEmpty() ||
         code.equals(q, ignoreCase = true) ||
+        displayName().contains(q, ignoreCase = true) ||
         nameFr.contains(q, ignoreCase = true) ||
         nameId.contains(q, ignoreCase = true) ||
         nativeName.contains(q, ignoreCase = true)

@@ -1,0 +1,6 @@
+/* Nom de l'app et textes des demandes d'autorisation (es). Première version, à faire relire. */
+"CFBundleDisplayName" = "Ziko";
+"NSMicrophoneUsageDescription" = "Ziko usa el micrófono para las llamadas con tus compañeros y para grabar los mensajes de voz que les envías.";
+"NSSpeechRecognitionUsageDescription" = "Ziko transcribe tu voz durante una llamada para mostrar los subtítulos, y los mensajes de voz que quieras leer. Todo ocurre en tu iPhone.";
+"NSPhotoLibraryUsageDescription" = "Ziko abre tus fotos para que elijas la que quieres enviar en un chat.";
+"NSCameraUsageDescription" = "Ziko usa la cámara para las videollamadas, cuando la enciendes, y para el selfi de verificación, que nunca se muestra.";

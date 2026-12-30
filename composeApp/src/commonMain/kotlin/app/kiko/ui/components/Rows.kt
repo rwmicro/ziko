@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kiko.resources.Res
@@ -204,11 +205,21 @@ fun KikoMenuRow(
                 tint = if (destructive) c.error else c.mid,
                 modifier = Modifier.size(22.dp),
             )
-            Column(Modifier.weight(1f)) {
+            // L'intitulé d'abord, en entier : c'est la valeur qui se raccourcit s'il manque de la place.
+            val labelFirst = value != null && detail == null
+            Column(if (labelFirst) Modifier else Modifier.weight(1f)) {
                 Text(label, style = Kiko.type.bodyStrong, color = tint)
                 if (detail != null) Text(detail, style = Kiko.type.micro, color = c.mid)
             }
-            if (value != null) Text(value, style = Kiko.type.caption, color = c.mid)
+            if (value != null) Text(
+                value,
+                style = Kiko.type.caption,
+                color = c.mid,
+                textAlign = TextAlign.End,
+                maxLines = if (labelFirst) 1 else Int.MAX_VALUE,
+                overflow = TextOverflow.Ellipsis,
+                modifier = if (labelFirst) Modifier.weight(1f) else Modifier,
+            )
             if (!destructive) Icon(
                 KikoIcons.Chevron,
                 contentDescription = null,

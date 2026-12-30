@@ -405,7 +405,7 @@ internal fun WhenToTalkSheet(
                                     verticalArrangement = Arrangement.spacedBy(2.dp),
                                 ) {
                                     Text(
-                                        "${dateWords.shortDay(d.dayOfWeek).uppercase()} ${d.day}",
+                                        dateWords.shortDayDate(d).uppercase(),
                                         style = Kiko.type.caption.copy(fontSize = 11.sp),
                                         color = c.mid,
                                     )
@@ -646,7 +646,7 @@ private fun GoldenHeroCard(
 ) {
     val c = Kiko.colors
     val myLocal = slot.start.toLocalDateTime(mine)
-    val dayLabel = "${dateWords.longDay(myLocal.date.dayOfWeek).uppercase()} ${myLocal.date.day}"
+    val dayLabel = dateWords.longDayDate(myLocal.date).uppercase()
     val shape = RoundedCornerShape(18.dp)
 
     Column(

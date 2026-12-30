@@ -28,6 +28,7 @@ import app.kiko.data.encode
 import app.kiko.data.mediaPath
 import app.kiko.data.parseTimestamp
 import app.kiko.i18n.UiText
+import app.kiko.i18n.setUiLanguage
 import app.kiko.i18n.ui
 import app.kiko.resources.Res
 import app.kiko.resources.common_photo
@@ -39,6 +40,7 @@ import app.kiko.resources.preview_mine
 import app.kiko.resources.preview_request_sent
 import app.kiko.resources.preview_voice
 import app.kiko.resources.preview_wants_to_talk
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -53,6 +55,10 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 
 class ChatsTest {
+    /** Les textes attendus ici sont en français, quelle que soit la langue de la machine. */
+    @BeforeTest
+    fun inFrench() = setUiLanguage("fr")
+
     private val now = Instant.parse("2026-11-18T15:00:00Z") // un mercredi
 
     private fun conv(

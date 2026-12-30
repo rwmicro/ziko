@@ -1307,8 +1307,6 @@
     <string name="set_language_follow">Ikuti bahasa ponsel</string>
     <string name="set_language_follow_detail">Otomatis, sesuai pengaturan perangkatmu</string>
     <string name="set_language_phone">bahasa ponsel</string>
-    <string name="set_language_fr_detail">Bahasa Prancis</string>
-    <string name="set_language_id_detail">Bahasa Indonesia</string>
     <string name="set_language_saved">Bahasa diatur ke: %1$s</string>
     <string name="set_language_scope">Pengaturan ini berlaku untuk tanggal, terjemahan, notifikasi, dan pesan dari tim.</string>
     <string name="set_data_section">Data dan sesi</string>

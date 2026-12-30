@@ -2,16 +2,16 @@
 
 package app.kiko
 
+import app.kiko.data.DemoPartnerService
 import app.kiko.data.Partner
 import app.kiko.data.partnerMessage
+import app.kiko.i18n.setUiLanguage
 import app.kiko.i18n.ui
-import app.kiko.data.DemoPartnerService
 import app.kiko.partners.Availability
 import app.kiko.partners.PartnerFilter
 import app.kiko.partners.PartnerSheetFilter
 import app.kiko.partners.PartnersLoad
 import app.kiko.partners.PartnersViewModel
-import kotlinx.coroutines.test.runTest
 import app.kiko.partners.clockAt
 import app.kiko.partners.filtered
 import app.kiko.partners.icebreakersFor
@@ -25,6 +25,7 @@ import app.kiko.resources.Res
 import app.kiko.resources.err_already_greeted
 import app.kiko.resources.err_partner_migration
 import app.kiko.ui.components.KikoTimeOfDay
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -32,9 +33,14 @@ import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
+import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 
 class PartnersTest {
+    /** Les textes attendus ici sont en français, quelle que soit la langue de la machine. */
+    @BeforeTest
+    fun inFrench() = setUiLanguage("fr")
+
     private val now = Instant.parse("2026-11-18T15:00:00Z")
 
     private fun partner(

@@ -32,11 +32,12 @@ import app.kiko.data.ProfileService
 import app.kiko.data.ProfileStats
 import app.kiko.data.WeekView
 import app.kiko.feed.ProfileActivity
+import app.kiko.i18n.DateWords
 import app.kiko.i18n.UiText
+import app.kiko.i18n.decimalLabel
 import app.kiko.i18n.text
-import app.kiko.i18n.uiLanguage
 import app.kiko.partners.PartnerProfile
-import app.kiko.partners.countryFlag
+import app.kiko.notifications.remainingLabel
 import app.kiko.resources.Res
 import app.kiko.resources.badge_native
 import app.kiko.resources.invite_action
@@ -103,9 +104,7 @@ private fun LanguageLine(code: String, badge: @Composable () -> Unit) {
 @Composable
 internal fun WeekCard(week: WeekView) {
     val c = Kiko.colors
-    val hours = week.talkSeconds / 3600
-    val minutes = (week.talkSeconds % 3600) / 60
-    val talk = if (hours > 0) "$hours h ${minutes.toString().padStart(2, '0')}" else "$minutes min"
+    val talk = remainingLabel(week.talkSeconds / 60)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -122,7 +121,7 @@ internal fun WeekCard(week: WeekView) {
         }
         // Sept carrés de taille fixe répartis sur la ligne : sur tablette, ils ne grossissent pas.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            WeekLetters.forEachIndexed { i, letter ->
+            DateWords.current().shortDays.map { it.take(1) }.forEachIndexed { i, letter ->
                 val done = week.days.getOrElse(i) { false }
                 val shape = RoundedCornerShape(12.dp)
                 Box(
@@ -138,8 +137,6 @@ internal fun WeekCard(week: WeekView) {
         }
     }
 }
-
-private val WeekLetters = listOf("L", "M", "M", "J", "V", "S", "D")
 
 /**
  * Les lignes de l'onglet Moi (maquette 31) : avis, publications, relectures, puis les entrées des
@@ -195,11 +192,10 @@ internal fun MeProfileRows(
             value = stringResource(Res.string.me_notifications_value),
             onClick = { onSettings(SettingsSection.Notifications) },
         )
-        val ui = uiLanguage()
         KikoMenuRow(
             stringResource(Res.string.me_app_language),
             icon = KikoIcons.Flag,
-            value = countryFlag(if (ui == "id") "ID" else "FR") + " " + (Languages.byCode(ui)?.displayName() ?: ui),
+            value = appLanguageLabel(),
             onClick = { onSettings(SettingsSection.AppLanguage) },
         )
         KikoMenuRow(
@@ -229,11 +225,7 @@ internal fun MeProfileRows(
     }
 }
 
-private fun ratingLabel(rating: Double?): String {
-    val r = rating ?: return "–"
-    val tenth = (r * 10).toInt()
-    return "${tenth / 10},${tenth % 10}"
-}
+private fun ratingLabel(rating: Double?): String = rating?.let(::decimalLabel) ?: "–"
 
 /**
  * Mon profil tel que les autres le voient : la même fiche que celle d'un partenaire

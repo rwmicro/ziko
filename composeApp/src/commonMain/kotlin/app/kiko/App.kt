@@ -23,6 +23,7 @@ import app.kiko.data.SignedInUser
 import app.kiko.data.SupabaseAccountService
 import app.kiko.data.SupabaseProvider
 import app.kiko.device.appVersionLabel
+import app.kiko.i18n.ProvideAppLanguage
 import app.kiko.i18n.uiLanguage
 import app.kiko.main.AssistServices
 import app.kiko.main.MainScreen
@@ -52,10 +53,10 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
 
-/** Le thème et la taille de la fenêtre, lus par tous les écrans. */
+/** La langue, le thème et la taille de la fenêtre, lus par tous les écrans. */
 @Composable
 private fun KikoApp(content: @Composable () -> Unit) {
-    KikoTheme { ProvideKikoWindow(content) }
+    ProvideAppLanguage { KikoTheme { ProvideKikoWindow(content) } }
 }
 
 @OptIn(ExperimentalTime::class)

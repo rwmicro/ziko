@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { choose } from "./variants.ts";
 import { mediaPaths } from "./forget.ts";
 import { CONTACT, inactivityWarning } from "./mail.ts";
-import { type Candidate, cityOf, eligible, formatDay, formatTime, indonesian, render, templates, textOf } from "./copy.ts";
+import { type Candidate, cityOf, eligible, formatDay, formatTime, indonesian, type Lang, langOf, render, templates, textOf } from "./copy.ts";
+import { words } from "./copy_langs.ts";
+import { promptLang, UI_LANGS } from "./langs.ts";
 import { deliveries, type OutboxRow } from "./payloads.ts";
 import { plan } from "./plan.ts";
 import { adminClaims, apiBase, callToken, claims, isUuid, livekitToken } from "./livekit.ts";
@@ -30,7 +32,7 @@ Deno.test("les textes envoyés disent Ziko, jamais Kiko ou Lézo", () => {
   for (const t of templates) {
     for (const partner_name of ["Ayu", null]) {
       const c = { ...base, partner_name };
-      for (const text of [t, indonesian[t.id]]) {
+      for (const text of [t, indonesian[t.id], ...Object.values(words).map((w) => w.templates[t.id])]) {
         if (!text) continue;
         assert.ok(!old.test(`${text.title(c)} ${text.body(c)}`), t.id);
       }
@@ -159,6 +161,48 @@ Deno.test("textes des messages, corrections et appels en indonésien", () => {
   assert.deepEqual(soon, { title: "Telepon dengan Martin dalam 9 menit", body: "17:09 di tempatmu · 11:09 di Paris" });
   assert.equal(render("milestone", { partner_name: "Martin", streak: 7 }, "UTC", now, "id")?.title, "7 hari dengan Martin!");
   assert.equal(formatDay("2026-11-24T19:00:00Z", "UTC", now, "id"), "Selasa, 24 November");
+});
+
+Deno.test("les six langues de l'app ont chaque relance et chaque notification, sans trou ni français oublié", () => {
+  const now = new Date("2026-11-21T10:00:00Z");
+  assert.deepEqual([...UI_LANGS].sort(), ["fr", "id", ...Object.keys(words)].sort());
+  const at = "2026-11-21T10:09:00Z";
+  const payload = { sender_name: "Ayu", host_name: "Ayu", title: "Rendang", emoji: "👏", at, streak: 30, sanction: "ban", partner_time_zone: "Asia/Jakarta" };
+  const kinds = ["request", "correction", "call", "call_accepted", "call_soon", "milestone", "salon_live", "salon_soon", "reaction", "sanction", "sanction_lifted", "support_reply"];
+  for (const lang of Object.keys(words) as Lang[]) {
+    assert.deepEqual(Object.keys(words[lang]!.templates).sort(), templates.map((t) => t.id).sort(), lang);
+    for (const t of templates) {
+      for (const partner_name of ["Ayu", null]) {
+        const c = { ...base, kind: t.kind, partner_name, days_inactive: t.day ?? 1, minutes_left: 47, months: 14, ui_language: lang };
+        const { title, body } = textOf(t, c);
+        assert.ok(title && body && !/undefined|null|NaN/.test(title + body), `${lang} ${t.id}`);
+        assert.notEqual(title + body, t.title(c) + t.body(c), `${lang} ${t.id}`);
+      }
+    }
+    for (const kind of kinds) {
+      const text = render(kind, payload, "Europe/Paris", now, lang)!;
+      assert.ok(text.title && !/undefined|null|NaN/.test(text.title + text.body), `${lang} ${kind}`);
+      assert.notEqual(text.title, render(kind, payload, "Europe/Paris", now, "fr")!.title, `${lang} ${kind}`);
+    }
+    const bodies = [7, 30, 100, 365].map((streak) => render("milestone", { ...payload, streak }, "UTC", now, lang)!.body);
+    assert.equal(new Set(bodies).size, 4, lang);
+  }
+});
+
+Deno.test("jours, durées et pluriels dans les nouvelles langues", () => {
+  const now = new Date("2026-11-21T10:00:00Z");
+  const call = (lang: Lang, at = "2026-11-22T11:00:00Z") => render("call", { sender_name: "Ayu", at }, "Europe/Paris", now, lang)!.body;
+  assert.equal(call("en"), "Tomorrow at 12:00");
+  assert.equal(call("es"), "Mañana, 12:00");
+  assert.equal(call("pt"), "Amanhã, 12:00");
+  assert.equal(call("ja"), "明日 12:00");
+  assert.equal(call("en", "2026-11-24T19:00:00Z"), "Tuesday 24 November at 20:00");
+  assert.equal(call("ja", "2026-11-24T19:00:00Z"), "11月24日火曜日 20:00");
+  const flame = templates.find((t) => t.id === "streak_flame")!;
+  assert.equal(textOf(flame, { ...base, streak: 1, ui_language: "en" }).title, "🔥 1 day with Ayu");
+  assert.equal(textOf(flame, { ...base, ui_language: "pt" }).title, "🔥 6 dias com Ayu");
+  assert.equal(langOf("ko"), "fr");
+  assert.equal(promptLang("pt"), "pt (portugais du Brésil)");
 });
 
 const devices = [

@@ -9,9 +9,9 @@
 import { askClaudeJson } from "../_shared/claude.ts";
 import { adminClient, json } from "../_shared/db.ts";
 import { sanitizeAvailabilityResult } from "../_shared/golden_slot.ts";
+import { langOf, promptLang, UI_LANGS } from "../_shared/langs.ts";
 
 const MAX_PHRASE = 500;
-const LANGS = new Set(["fr", "id"]);
 
 const SYSTEM_PROMPT = `Tu transformes une phrase où un membre de Ziko décrit quand il est libre pour un appel en une liste de plages horaires hebdomadaires.
 
@@ -79,17 +79,14 @@ Deno.serve(async (req) => {
     ? body.langue_interface.trim()
     : "";
 
-  if (!fuseau || !LANGS.has(langueInterface)) {
+  if (!fuseau || !UI_LANGS.has(langueInterface)) {
     const { data: profile } = await db
       .from("profiles")
       .select("time_zone, ui_language")
       .eq("id", auth.user.id)
       .maybeSingle();
     if (!fuseau) fuseau = profile?.time_zone || "UTC";
-    if (!LANGS.has(langueInterface)) {
-      const langueProfil = profile?.ui_language;
-      langueInterface = langueProfil && LANGS.has(langueProfil) ? langueProfil : "fr";
-    }
+    if (!UI_LANGS.has(langueInterface)) langueInterface = langOf(profile?.ui_language);
   }
 
   const { data: allowed, error: quotaError } = await db.rpc("use_ai_quota", {
@@ -102,7 +99,7 @@ Deno.serve(async (req) => {
   const userPrompt = [
     "<entree>",
     `fuseau: ${fuseau}`,
-    `langue_interface: ${langueInterface}`,
+    `langue_interface: ${promptLang(langueInterface)}`,
     `phrase: ${phrase}`,
     "</entree>",
   ].join("\n");
