@@ -1280,6 +1280,10 @@
     <string name="chats_pick_detail">Obrolannya akan terbuka di sini.</string>
     <string name="partners_pick">Pilih seseorang</string>
     <string name="partners_pick_detail">Profilnya muncul di sini, di samping daftar.</string>
+    <string name="partners_for_you_now">Untukmu sekarang</string>
+    <string name="partners_for_you">Untukmu</string>
+    <string name="partners_for_you_detail">Ketuk kartu untuk melihat profilnya.</string>
+    <string name="partners_for_you_common">Kesamaan</string>
     <string name="feed_pick_detail">Sentuh sebuah postingan: komentarnya terbuka di samping linimasa.</string>
     <string name="unlock_title">Masih ada yang menunggumu</string>
     <string name="unlock_message">Ruang ngobrol, tantangan, dan jalur belajarmu terbuka setelah obrolan pertamamu.</string>

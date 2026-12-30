@@ -1306,6 +1306,10 @@
     <string name="chats_pick_detail">Elle s'ouvrira ici.</string>
     <string name="partners_pick">Choisis une personne</string>
     <string name="partners_pick_detail">Sa fiche s'affiche ici, à côté de la liste.</string>
+    <string name="partners_for_you_now">Pour toi maintenant</string>
+    <string name="partners_for_you">Pour toi</string>
+    <string name="partners_for_you_detail">Touche une carte pour voir la fiche.</string>
+    <string name="partners_for_you_common">En commun</string>
     <string name="feed_pick_detail">Touche une publication : ses commentaires s'ouvrent à côté du fil.</string>
     <string name="unlock_title">D'autres choses t'attendent</string>
     <string name="unlock_message">Les salons, les défis et ton parcours s'ouvrent dès ta première discussion.</string>

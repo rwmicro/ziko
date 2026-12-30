@@ -25,12 +25,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.kiko.resources.Res
-import app.kiko.resources.common_greet
 import app.kiko.resources.common_listen
 import app.kiko.resources.corrections_count
 import app.kiko.resources.row_translate
 import app.kiko.ui.theme.Kiko
-import app.kiko.ui.theme.KikoDepth
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -38,118 +36,6 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun KikoDivider(modifier: Modifier = Modifier) {
     HorizontalDivider(modifier, thickness = 2.5.dp, color = Kiko.colors.hair)
-}
-
-/** Une étiquette sous un nom de partenaire. */
-data class KikoTagData(val text: String, val style: KikoTagStyle = KikoTagStyle.Neutral)
-
-/**
- * Ligne de partenaire (`.lrow`) : avatar avec présence, prénom et âge, badge vérifié,
- * heure locale à droite (pastille colorée selon le moment de la journée), ligne de méta
- * précédée du drapeau (le pays de la personne), étiquettes facultatives (intérêts communs),
- * et un bouton « saluer » discret à droite : la main sur un fond clair, pas un gros bouton jaune.
- */
-@Composable
-fun KikoPartnerRow(
-    name: String,
-    meta: String,
-    modifier: Modifier = Modifier,
-    age: Int? = null,
-    verified: Boolean = false,
-    online: Boolean = false,
-    tags: List<KikoTagData> = emptyList(),
-    flag: String? = null,
-    nativeLanguage: String? = null,
-    learningLanguage: String? = null,
-    learningLevel: String? = null,
-    localTime: String? = null,
-    timeOfDay: KikoTimeOfDay = KikoTimeOfDay.Night,
-    onClick: () -> Unit = {},
-    onWave: (() -> Unit)? = null,
-    avatarPath: String? = null,
-) {
-    val c = Kiko.colors
-    Column(modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            KikoAvatar(name, size = 54.dp, online = online, image = rememberPhoto(avatarPath), flagCode = flag)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { NameLine(name + (age?.let { ", $it" } ?: ""), verified) }
-                    if (localTime != null) {
-                        Box(Modifier.size(8.dp).background(timeOfDay.color, CircleShape))
-                        Text(
-                            " $localTime",
-                            style = Kiko.type.micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
-                            color = c.soft,
-                        )
-                    }
-                }
-                if (nativeLanguage != null && learningLanguage != null) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        KikoLanguageBar(nativeLanguage, learningLanguage, learningLevel)
-                        if (meta.isNotBlank()) {
-                            Text(
-                                "· $meta",
-                                style = Kiko.type.micro,
-                                color = c.mid,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                } else {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        if (flag != null) KikoFlag(flag)
-                        Text(
-                            meta,
-                            style = Kiko.type.caption,
-                            color = c.mid,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                if (tags.isNotEmpty()) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    ) { tags.take(3).forEach { KikoTag(it.text, style = it.style) } }
-                }
-            }
-            if (onWave != null) {
-                Box(
-                    Modifier
-                        .pressableRelief(
-                            RoundedCornerShape(14.dp),
-                            c.primaryLight,
-                            c.primaryLightEdge,
-                            KikoDepth.small,
-                            true,
-                            onWave,
-                        )
-                        .size(44.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        KikoIcons.Wave,
-                        contentDescription = stringResource(Res.string.common_greet),
-                        tint = c.primaryDark,
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
-            }
-        }
-        KikoDivider()
-    }
 }
 
 /**
@@ -264,14 +150,8 @@ fun KikoConversationRow(
                 }
             }
         }
-        // Séparateur fin aligné sur le début du texte (56 dp d'avatar + 14 dp d'espacement), jamais sous la photo.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 70.dp)
-                .height(0.5.dp)
-                .background(c.hair.copy(alpha = 0.75f)),
-        )
+        // Aligné sur le début du texte (56 dp d'avatar + 14 dp d'espacement), jamais sous la photo.
+        KikoThinDivider(start = 70.dp)
     }
 }
 
@@ -471,12 +351,4 @@ fun KikoPostCard(
         }
         KikoDivider()
     }
-}
-
-/** Moment de la journée chez le partenaire : la couleur de la pastille à côté de son heure. */
-enum class KikoTimeOfDay(val color: Color) {
-    Dawn(Color(0xFFFFA36B)),
-    Day(Color(0xFF5DB5E8)),
-    Dusk(Color(0xFFF0764F)),
-    Night(Color(0xFF3A3F86)),
 }

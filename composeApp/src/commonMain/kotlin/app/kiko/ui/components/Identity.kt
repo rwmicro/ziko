@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -31,6 +30,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import app.kiko.resources.Res
 import app.kiko.resources.badge_verified
+import app.kiko.resources.native_lower
 import app.kiko.ui.theme.AvatarTints
 import app.kiko.ui.theme.Kiko
 import kotlin.math.abs
@@ -109,8 +109,8 @@ fun KikoAvatar(
 }
 
 /**
- * Indicateur de langues compact façon « ID ━━ ⇄ FR ••• » : langue maternelle (barre verte pleine)
- * face à la langue apprise et son niveau CECRL sur 5 points.
+ * Les deux langues de quelqu'un, en clair : « ID natif ⇄ FR B1 ». Sa langue natale en vert,
+ * face à celle qu'il apprend et son niveau CECRL (rien si le niveau est inconnu).
  */
 @Composable
 fun KikoLanguageBar(
@@ -120,53 +120,20 @@ fun KikoLanguageBar(
     modifier: Modifier = Modifier,
 ) {
     val c = Kiko.colors
-    val filled = cefrLevelDots(level)
+    val small = Kiko.type.micro.copy(fontSize = 11.sp)
+    val code = small.copy(fontWeight = FontWeight.ExtraBold)
     Row(
         modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(
-            nativeCode.uppercase(),
-            style = Kiko.type.micro.copy(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold),
-            color = c.okInk,
-        )
-        Box(
-            Modifier
-                .width(16.dp)
-                .height(4.dp)
-                .clip(CircleShape)
-                .background(c.ok),
-        )
-        Text("⇄", style = Kiko.type.micro.copy(fontSize = 11.sp), color = c.soft)
-        Text(
-            learningCode.uppercase(),
-            style = Kiko.type.micro.copy(fontSize = 11.sp, fontWeight = FontWeight.ExtraBold),
-            color = c.ink,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-            repeat(5) { idx ->
-                Box(
-                    Modifier
-                        .size(4.5.dp)
-                        .clip(CircleShape)
-                        .background(if (idx < filled) c.primary else c.hair),
-                )
-            }
-        }
+        Text(nativeCode.uppercase(), style = code, color = c.okInk, maxLines = 1)
+        Text(stringResource(Res.string.native_lower), style = small, color = c.okInk, maxLines = 1)
+        Text("⇄", style = small, color = c.soft)
+        Text(learningCode.uppercase(), style = code, color = c.ink, maxLines = 1)
+        if (level != null) Text(level.uppercase(), style = code, color = c.primary, maxLines = 1)
     }
 }
-
-/** Traduit un niveau CECRL (A1..C2) en nombre de points de 1 à 5. */
-internal fun cefrLevelDots(level: String?): Int =
-    when (level?.uppercase()) {
-        "A1" -> 1
-        "A2" -> 2
-        "B1" -> 3
-        "B2" -> 4
-        "C1", "C2" -> 5
-        else -> 2
-    }
 
 /** Deux avatars qui se chevauchent (`.pair .avs`) : un binôme, une série à deux. */
 @Composable

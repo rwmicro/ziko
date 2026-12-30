@@ -3,6 +3,8 @@
 package app.kiko.partners
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -10,10 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
@@ -21,8 +26,10 @@ import app.kiko.data.GreetingQuota
 import app.kiko.data.Partner
 import app.kiko.i18n.interestLabel
 import app.kiko.resources.Res
+import app.kiko.resources.partners_filter
 import app.kiko.resources.partners_greetings_left
 import app.kiko.resources.partners_greetings_left_desc
+import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoPartnerRow
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.KikoTagData
@@ -62,6 +69,7 @@ internal fun PartnerItem(
         onWave = { onGreet(partner) },
         avatarPath = partner.avatarPath,
         modifier = kikoSelectedRow(selected),
+        selected = selected,
     )
 }
 
@@ -69,7 +77,7 @@ internal fun PartnerItem(
 @Composable
 internal fun AvailableLabel(text: String) {
     Row(
-        Modifier.padding(top = 10.dp, bottom = 2.dp),
+        Modifier.padding(top = 10.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
@@ -78,7 +86,7 @@ internal fun AvailableLabel(text: String) {
     }
 }
 
-/** Saluts gratuits restants : un point par salut, plein tant qu'il reste. */
+/** Saluts gratuits restants : la même main que les boutons « Saluer » de la liste. */
 @Composable
 internal fun GreetingQuotaPill(quota: GreetingQuota) {
     val c = Kiko.colors
@@ -91,19 +99,7 @@ internal fun GreetingQuotaPill(quota: GreetingQuota) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        if (quota.daily in 1..MAX_QUOTA_DOTS) {
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                repeat(quota.daily) { i ->
-                    val left = i < quota.remaining
-                    Box(
-                        Modifier.size(6.dp).background(
-                            if (left) c.primary else c.primaryLightEdge,
-                            CircleShape,
-                        ),
-                    )
-                }
-            }
-        }
+        Icon(KikoIcons.Wave, contentDescription = null, tint = c.primaryDark, modifier = Modifier.size(16.dp))
         Text(
             pluralStringResource(Res.plurals.partners_greetings_left, quota.remaining, quota.remaining),
             style = Kiko.type.captionStrong,
@@ -112,4 +108,21 @@ internal fun GreetingQuotaPill(quota: GreetingQuota) {
     }
 }
 
-private const val MAX_QUOTA_DOTS = 10
+/** Ouvre le panneau Filtrer ; de la hauteur du champ de recherche, à sa droite. */
+@Composable
+internal fun FilterButton(onClick: () -> Unit) {
+    val c = Kiko.colors
+    val shape = RoundedCornerShape(17.dp)
+    val label = stringResource(Res.string.partners_filter)
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(shape)
+            .background(c.surface)
+            .border(2.75.dp, c.hair, shape)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(KikoIcons.Filter, label, tint = c.ink, modifier = Modifier.size(22.dp))
+    }
+}

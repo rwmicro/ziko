@@ -14,10 +14,6 @@ import app.kiko.resources.correction_pref_none_line
 import app.kiko.resources.filter_all_people
 import app.kiko.resources.filter_common
 import app.kiko.resources.filter_verified
-import app.kiko.resources.moment_dawn
-import app.kiko.resources.moment_day
-import app.kiko.resources.moment_dusk
-import app.kiko.resources.moment_night
 import app.kiko.ui.components.KikoTimeOfDay
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -35,16 +31,10 @@ import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
 
-/** L'heure qu'il est chez quelqu'un, et le moment de la journée qui colore sa pastille. */
+/** L'heure qu'il est chez quelqu'un, et le moment de la journée (soleil ou lune). */
 data class LocalClock(val time: String, val moment: KikoTimeOfDay) {
     /** « c'est le soir », pour la fiche du partenaire. */
-    val momentLabel: StringResource
-        get() = when (moment) {
-            KikoTimeOfDay.Dawn -> Res.string.moment_dawn
-            KikoTimeOfDay.Day -> Res.string.moment_day
-            KikoTimeOfDay.Dusk -> Res.string.moment_dusk
-            KikoTimeOfDay.Night -> Res.string.moment_night
-        }
+    val momentLabel: StringResource get() = moment.label
 }
 
 /** Null si le fuseau est inconnu de l'appareil. */

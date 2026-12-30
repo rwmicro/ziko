@@ -285,6 +285,17 @@ object KikoIcons {
         line("copy", "M 9 9 h 11 v 11 h -11 Z", "M 15 9 V 4 H 4 v 11 h 5")
     }
 
+    /** L'heure chez quelqu'un : il y fait jour ou nuit. */
+    val Sun: ImageVector by lazy {
+        line(
+            "sun",
+            "M 7.8 12 a 4.2 4.2 0 1 0 8.4 0 a 4.2 4.2 0 1 0 -8.4 0 Z",
+            "M 12 2.8 v 2 M 12 19.2 v 2 M 2.8 12 h 2 M 19.2 12 h 2",
+            "M 5.5 5.5 l 1.4 1.4 M 17.1 17.1 l 1.4 1.4 M 5.5 18.5 l 1.4 -1.4 M 17.1 6.9 l 1.4 -1.4",
+        )
+    }
+    val Moon: ImageVector by lazy { line("moon", "M 20 14.2 A 8.2 8.2 0 1 1 9.8 4 A 6.6 6.6 0 0 0 20 14.2 Z") }
+
     val Bookmark: ImageVector by lazy { line("bookmark", "M 6.5 4 h 11 v 16 L 12 15.5 L 6.5 20 Z") }
 
     val Trash: ImageVector by lazy { line("trash", "M 4 7 h 16", "M 9 7 V 4.5 h 6 V 7", "M 6 7 l 1 13 h 10 l 1 -13") }
