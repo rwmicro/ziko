@@ -25,6 +25,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 /**
  * Un bloc de note : paragraphe, exemples (une ligne par exemple) ou conseil de la mascotte.
@@ -142,13 +143,6 @@ data class PathView(
 ) {
     val progress: Float get() = if (total == 0) 0f else done.toFloat() / total
 
-    /**
-     * Minutes de conversation qui restent avant le niveau suivant : les missions et l'appel test
-     * pas encore validés, à la durée prévue par chaque étape. Les notes à lire n'en font pas partie.
-     */
-    val conversationMinutesLeft: Int
-        get() = steps.filter { it.status != StepStatus.Done && it.kind != StepKind.Note }.sumOf { it.minutes }
-
     /** L'étape à faire maintenant : la première pas encore faite. */
     val current: PathStep? get() = steps.firstOrNull { it.status != StepStatus.Done }
 }
@@ -210,7 +204,17 @@ data class NotebookEntry(
     val example: String?,
     val sourceName: String?,
     val due: Boolean,
-)
+    /** Sa boîte de révision, de 0 (nouveau ou raté) à 5 : chaque « Je savais » le monte d'une boîte. */
+    val box: Int = 0,
+    val addedAt: Instant? = null,
+) {
+    /** Su plusieurs fois de suite : il ne revient plus que tous les huit jours ou davantage. */
+    val mastered: Boolean get() = box >= MASTERED_BOX
+
+    private companion object {
+        const val MASTERED_BOX = 3
+    }
+}
 
 /** Une correction reçue (discussion ou publication), à réviser. */
 data class ReceivedCorrection(
@@ -671,6 +675,8 @@ class SupabaseLearnService(
                                     kotlin.time.Clock.System
                                         .now()
                             } ?: true,
+                        box = it.box,
+                        addedAt = it.createdAt?.let(::parseTimestamp),
                     )
                 }
         }
@@ -826,6 +832,8 @@ private data class NotebookRow(
     val example: String? = null,
     @SerialName("source_name") val sourceName: String? = null,
     @SerialName("due_at") val dueAt: String,
+    val box: Int = 0,
+    @SerialName("created_at") val createdAt: String? = null,
 )
 
 @Serializable

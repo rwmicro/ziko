@@ -22,10 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,7 +55,6 @@ import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.theme.Kiko
-import app.kiko.ui.theme.LightPalette
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -114,38 +109,22 @@ private fun StreakCard(
     onOpen: () -> Unit,
 ) {
     val c = Kiko.colors
-    val shape = RoundedCornerShape(26.dp)
-    // Maquette 30 : la carte rouge en relief, un halo clair en haut à droite, la flamme en soleil.
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .background(c.primaryEdge, shape)
-            .padding(bottom = 5.dp)
-            .clip(shape)
-            .background(c.primaryFill)
-            .drawBehind {
-                drawCircle(
-                    Color.White.copy(alpha = 0.12f),
-                    radius = 85.dp.toPx(),
-                    center = Offset(size.width - 45.dp.toPx(), 55.dp.toPx()),
-                )
-            }
-            .clickable(role = Role.Button, onClick = onOpen),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    // Fond clair : la révision reste ce qui attire l'œil sur la page, la flamme garde la couleur.
+    KikoCard(Modifier.fillMaxWidth(), onClick = onOpen) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 KikoAvatarPair(firstName, s.partnerName, size = 50.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(Res.string.challenges_streak), style = Kiko.type.name, color = Color.White)
+                    Text(stringResource(Res.string.challenges_streak), style = Kiko.type.name, color = c.ink)
                     Text(
                         stringResource(Res.string.challenges_streak_with, s.partnerName),
                         style = Kiko.type.caption,
-                        color = Color.White.copy(alpha = 0.95f),
+                        color = c.mid,
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(KikoIcons.Flame, null, tint = c.sun, modifier = Modifier.size(24.dp))
-                    Text(s.days.toString(), style = Kiko.type.display.copy(fontSize = 34.sp), color = c.sun)
+                    Icon(KikoIcons.Flame, null, tint = c.apricot, modifier = Modifier.size(24.dp))
+                    Text(s.days.toString(), style = Kiko.type.display.copy(fontSize = 34.sp), color = c.apricotDark)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -168,24 +147,25 @@ private fun StreakCard(
     }
 }
 
-/** Fait : blanc plein, texte vert foncé dans les deux thèmes. En attente : rouge assombri. */
+/** Fait : vert. En attente : neutre. */
 @Composable
 private fun Chip(
     text: String,
     done: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val c = Kiko.colors
     Text(
         text,
         style = Kiko.type.captionStrong,
-        color = if (done) LightPalette.okInk else Color.White,
+        color = if (done) c.okInk else c.mid,
         textAlign = TextAlign.Center,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier =
             modifier
                 .background(
-                    if (done) Color.White else Color.Black.copy(alpha = 0.18f),
+                    if (done) c.okLight else c.paper,
                     RoundedCornerShape(14.dp),
                 ).padding(horizontal = 10.dp, vertical = 11.dp),
     )

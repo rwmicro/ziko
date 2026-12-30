@@ -63,10 +63,46 @@ class DemoLearnService : LearnService {
         mutableListOf(
             NotebookEntry("w1", "id", "seru banget", "c'était génial", "Konsernya seru banget!", "Ayu", due = true),
             NotebookEntry("w2", "id", "kemarin", "hier", "Kemarin hujan deras.", "Budi", due = true),
-            NotebookEntry("w3", "id", "akhirnya", "finalement", "Akhirnya saya sampai di rumah.", "Ayu", due = false),
-            NotebookEntry("w4", "id", "pasar", "marché", "Ibu pergi ke pasar pagi-pagi.", "Ayu", due = false),
-            NotebookEntry("w5", "id", "enak", "bon, délicieux", "Nasi gorengnya enak sekali.", "Budi", due = false),
-            NotebookEntry("w6", "id", "pedas", "épicé", "Sambal ini terlalu pedas.", "Nadia", due = false),
+            NotebookEntry(
+                "w3",
+                "id",
+                "akhirnya",
+                "finalement",
+                "Akhirnya saya sampai di rumah.",
+                "Ayu",
+                due = false,
+                box = 1,
+            ),
+            NotebookEntry(
+                "w4",
+                "id",
+                "pasar",
+                "marché",
+                "Ibu pergi ke pasar pagi-pagi.",
+                "Ayu",
+                due = false,
+                box = 3,
+            ),
+            NotebookEntry(
+                "w5",
+                "id",
+                "enak",
+                "bon, délicieux",
+                "Nasi gorengnya enak sekali.",
+                "Budi",
+                due = false,
+                box = 4,
+            ),
+            NotebookEntry(
+                "w6",
+                "id",
+                "pedas",
+                "épicé",
+                "Sambal ini terlalu pedas.",
+                "Nadia",
+                due = false,
+                box = 2,
+            ),
         )
 
     override suspend fun notes(): List<NoteSummary> {
@@ -250,7 +286,7 @@ class DemoLearnService : LearnService {
         known: Boolean,
     ) {
         val i = words.indexOfFirst { it.id == id }
-        if (i >= 0 && known) words[i] = words[i].copy(due = false)
+        if (i >= 0) words[i] = words[i].copy(due = !known, box = if (known) words[i].box + 1 else 0)
     }
 
     override suspend fun deleteWord(id: String) {

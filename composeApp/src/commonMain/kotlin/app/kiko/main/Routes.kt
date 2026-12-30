@@ -7,11 +7,13 @@ import app.kiko.data.PathPartner
 import app.kiko.feed.NewPostScreen
 import app.kiko.feed.PostScreen
 import app.kiko.learn.ImproveNoteScreen
+import app.kiko.data.LearnService
 import app.kiko.learn.MissionScreen
 import app.kiko.learn.NoteScreen
 import app.kiko.learn.NotebookScreen
 import app.kiko.learn.PathScreen
 import app.kiko.learn.ProposalsScreen
+import app.kiko.learn.ReviewScreen
 import app.kiko.learn.SavedScreen
 import app.kiko.salons.SalonsScreen
 import kotlinx.serialization.Serializable
@@ -55,6 +57,10 @@ internal sealed interface Route {
     data class Notebook(
         val tab: Int = 0,
     ) : Restorable
+
+    /** La révision du jour : mots puis messages, d'une traite. */
+    @Serializable
+    data object Review : Restorable
 
     /** Les signets : notes et publications gardées. */
     @Serializable
@@ -155,7 +161,7 @@ internal fun RouteHost(
                 onOpenConversation = actions.openConversation,
                 onFindPartner = actions.findPartners,
             )
-        is Route.Notebook -> NotebookScreen(learn, learning, actions.pop, route.tab)
+        is Route.Notebook, Route.Review -> NotebookRoute(route, learn, learning, actions.pop)
         Route.Saved ->
             SavedScreen(
                 actions.pop,
@@ -186,5 +192,15 @@ internal fun RouteHost(
                 onListen = actions.joinSalon,
                 onPaywall = actions.openPlus,
             )
+    }
+}
+
+/** Le carnet à l'une de ses pages, ou la révision du jour. */
+@Composable
+private fun NotebookRoute(route: Route, learn: LearnService, learning: String, onBack: () -> Unit) {
+    if (route is Route.Notebook) {
+        NotebookScreen(learn, learning, onBack, route.tab)
+    } else {
+        ReviewScreen(learn, onBack)
     }
 }

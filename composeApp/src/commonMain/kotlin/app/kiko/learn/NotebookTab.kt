@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,16 +35,22 @@ import app.kiko.data.NotebookEntry
 import app.kiko.data.PathStep
 import app.kiko.data.PathView
 import app.kiko.data.ProfileService
+import app.kiko.data.ReceivedCorrection
 import app.kiko.data.StepKind
 import app.kiko.i18n.UiText
 import app.kiko.i18n.text
 import app.kiko.resources.Res
+import app.kiko.resources.common_continue
+import app.kiko.resources.notebook_corrections_detail
+import app.kiko.resources.notebook_kept_detail
+import app.kiko.resources.notebook_saved_detail
+import app.kiko.resources.notebook_train
+import app.kiko.resources.notebook_train_detail
+import app.kiko.resources.notebook_words_detail
 import app.kiko.resources.me_notebook_due
 import app.kiko.resources.me_notebook_empty
 import app.kiko.resources.me_notebook_review
 import app.kiko.resources.me_notebook_words
-import app.kiko.resources.me_path_eta_hours
-import app.kiko.resources.me_path_eta_minutes
 import app.kiko.resources.me_path_next
 import app.kiko.resources.notebook_done
 import app.kiko.resources.notebook_section_collection
@@ -61,12 +66,12 @@ import app.kiko.resources.path_call_test
 import app.kiko.resources.path_empty
 import app.kiko.resources.path_mission
 import app.kiko.resources.path_note
-import app.kiko.resources.practice_tab_drills
 import app.kiko.resources.tab_notebook
 import app.kiko.resources.unlock_message
 import app.kiko.resources.unlock_title
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
+import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoColumns
 import app.kiko.ui.components.KikoErrorText
@@ -92,18 +97,23 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Ce que le Carnet peut ouvrir. */
+@Suppress("LongParameterList") // un rappel par destination
 internal class NotebookActions(
+    /** La révision du jour, d'une traite : [ReviewScreen]. */
+    val onStart: () -> Unit,
     /** Une des quatre pages de [NotebookScreen] : [TAB_WORDS], [TAB_MESSAGES], [TAB_CORRECTIONS], [TAB_DRILLS]. */
     val onReview: (tab: Int) -> Unit,
     val onSaved: () -> Unit,
     val onPath: (language: String) -> Unit,
+    /** L'étape en cours d'un parcours : sa note, sa mission, ou le parcours pour l'appel test. */
+    val onStep: (PathStep, language: String) -> Unit,
     val onOpenConversation: (String) -> Unit,
     val onFindPartners: () -> Unit,
 )
 
 /**
  * L'onglet Carnet : tout ce qu'on apprend au même endroit. Ce qu'il y a à revoir aujourd'hui, les
- * parcours, la collection (mots, messages gardés, signets, corrections), puis ce qui se fait à deux.
+ * parcours, les derniers mots et la dernière correction, la collection, puis ce qui se fait à deux.
  */
 @Composable
 internal fun NotebookTab(
@@ -121,7 +131,7 @@ internal fun NotebookTab(
 ) {
     var words by remember { mutableStateOf<List<NotebookEntry>?>(null) }
     var kept by remember { mutableStateOf<List<KeptReview>?>(null) }
-    var corrections by remember { mutableStateOf<Int?>(null) }
+    var corrections by remember { mutableStateOf<List<ReceivedCorrection>?>(null) }
     var duo by remember { mutableStateOf<DuoView?>(null) }
     val paths = remember { mutableStateMapOf<String, PathView>() }
     var pathsLoaded by remember { mutableStateOf(false) }
@@ -133,7 +143,7 @@ internal fun NotebookTab(
         launch { bookmarks?.load() }
         launch { words = guarded({ error = it }) { learn.notebook() } ?: words }
         launch { kept = guarded({ error = it }) { learn.keptReviews() } ?: kept }
-        launch { corrections = guarded({ error = it }) { learn.myCorrections().size } ?: corrections }
+        launch { corrections = guarded({ error = it }) { learn.myCorrections() } ?: corrections }
         if (!unlocked) return@LaunchedEffect
         launch { duo = guarded({ error = it }) { profile.duo() } ?: duo }
         languages.forEach { code ->
@@ -165,9 +175,12 @@ internal fun NotebookTab(
                 wide,
                 18.dp,
                 start = {
-                    TodayCard(notebookToday(words, kept), withMascot, actions.onReview)
+                    TodayCard(notebookToday(words, kept), withMascot, actions.onStart)
+                    TrainRow { actions.onReview(TAB_DRILLS) }
                     if (!wide) Paths(unlocked, pathsLoaded, languages.mapNotNull { paths[it] }, actions)
-                    Collection(words?.size, kept?.size, corrections, bookmarks?.count, actions)
+                    LatestWords(words.orEmpty()) { actions.onReview(TAB_WORDS) }
+                    LastCorrection(corrections) { actions.onReview(TAB_CORRECTIONS) }
+                    Collection(words, kept?.size, corrections?.size, bookmarks?.count, actions)
                 },
                 end = {
                     if (wide) Paths(unlocked, pathsLoaded, languages.mapNotNull { paths[it] }, actions)
@@ -181,10 +194,9 @@ internal fun NotebookTab(
     }
 }
 
-/** Ce qu'il y a à revoir aujourd'hui, et par quelle page commencer. */
+/** Ce qu'il y a à revoir aujourd'hui. */
 internal data class NotebookToday(val words: Int, val messages: Int, val empty: Boolean) {
     val due: Int get() = words + messages
-    val startTab: Int get() = if (words == 0 && messages > 0) TAB_MESSAGES else TAB_WORDS
 }
 
 /** null tant que les mots et les messages ne sont pas tous les deux chargés. */
@@ -195,7 +207,7 @@ internal fun notebookToday(words: List<NotebookEntry>?, kept: List<KeptReview>?)
 
 /** « 11 à revoir aujourd'hui » et le bouton Réviser ; vide, d'où viendront les mots. */
 @Composable
-private fun TodayCard(today: NotebookToday?, withMascot: Boolean, onReview: (Int) -> Unit) {
+private fun TodayCard(today: NotebookToday?, withMascot: Boolean, onStart: () -> Unit) {
     val c = Kiko.colors
     val edge = c.sunEdge.copy(alpha = 0.45f)
     val due = today?.due ?: 0
@@ -225,12 +237,23 @@ private fun TodayCard(today: NotebookToday?, withMascot: Boolean, onReview: (Int
         if (due > 0 && today != null) {
             KikoButton(
                 stringResource(Res.string.me_notebook_review),
-                { onReview(today.startTab) },
+                onStart,
                 size = KikoButtonSize.Small,
                 keepCase = true,
             )
         }
     }
+}
+
+/** Les exercices : une activité, donc à côté de Réviser et pas dans la collection. */
+@Composable
+private fun TrainRow(onOpen: () -> Unit) {
+    KikoMenuRow(
+        stringResource(Res.string.notebook_train),
+        icon = KikoIcons.Lightbulb,
+        detail = stringResource(Res.string.notebook_train_detail),
+        onClick = onOpen,
+    )
 }
 
 @Composable
@@ -258,7 +281,9 @@ private fun Paths(unlocked: Boolean, loaded: Boolean, paths: List<PathView>, act
     }
     KikoSectionLabel(stringResource(Res.string.notebook_section_paths))
     val open = paths.filter { it.total > 0 }
-    open.forEach { path -> PathCard(path) { actions.onPath(path.language) } }
+    open.forEach { path ->
+        PathCard(path, onOpen = { actions.onPath(path.language) }, onStep = { actions.onStep(it, path.language) })
+    }
     if (loaded && open.isEmpty()) {
         Text(stringResource(Res.string.path_empty), style = Kiko.type.caption, color = c.mid)
     }
@@ -266,7 +291,7 @@ private fun Paths(unlocked: Boolean, loaded: Boolean, paths: List<PathView>, act
 
 /** Langue, niveau, avancée vers le suivant et l'étape à faire maintenant. */
 @Composable
-private fun PathCard(path: PathView, onOpen: () -> Unit) {
+private fun PathCard(path: PathView, onOpen: () -> Unit, onStep: (PathStep) -> Unit) {
     val c = Kiko.colors
     KikoCard(Modifier.fillMaxWidth(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -282,18 +307,33 @@ private fun PathCard(path: PathView, onOpen: () -> Unit) {
             KikoLevelBadge(path.currentLevel ?: path.level)
         }
         KikoProgressBar(path.progress)
-        Text(pathEta(path), style = Kiko.type.caption, color = c.mid)
+        Text(
+            stringResource(
+                Res.string.me_path_next,
+                path.nextLevel,
+                (path.done + 1).coerceAtMost(path.total),
+                path.total,
+            ),
+            style = Kiko.type.caption,
+            color = c.mid,
+        )
         path.current?.let { step ->
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     stepLabel(step),
                     style = Kiko.type.bodyStrong,
                     color = c.ink,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Icon(KikoIcons.Chevron, null, tint = c.soft, modifier = Modifier.size(18.dp))
+                KikoButton(
+                    stringResource(Res.string.common_continue),
+                    { onStep(step) },
+                    size = KikoButtonSize.Small,
+                    style = KikoButtonStyle.Soft,
+                    keepCase = true,
+                )
             }
         }
     }
@@ -307,58 +347,48 @@ private fun stepLabel(step: PathStep): String =
         StepKind.CallTest -> stringResource(Res.string.path_call_test)
     }
 
-/** « B1 dans ~6 h de conversation » (maquette 31) ; sans mission restante, l'étape en cours. */
+/** Mots, messages gardés, signets et corrections reçues : d'où ils viennent, et leur page. */
 @Composable
-private fun pathEta(path: PathView): String {
-    val minutes = path.conversationMinutesLeft
-    return when {
-        minutes >= MINUTES_PER_HOUR ->
-            stringResource(
-                Res.string.me_path_eta_hours,
-                path.nextLevel,
-                (minutes + MINUTES_PER_HOUR / 2) / MINUTES_PER_HOUR,
-            )
-        minutes > 0 -> stringResource(Res.string.me_path_eta_minutes, path.nextLevel, minutes)
-        else -> stringResource(Res.string.me_path_next, path.nextLevel, path.done, path.total)
-    }
-}
-
-/** Mots, messages gardés, signets, corrections reçues et exercices : chacun ouvre sa page du carnet. */
-@Composable
-private fun Collection(words: Int?, kept: Int?, corrections: Int?, saved: Int?, actions: NotebookActions) {
+private fun Collection(
+    words: List<NotebookEntry>?,
+    kept: Int?,
+    corrections: Int?,
+    saved: Int?,
+    actions: NotebookActions,
+) {
     val onOpen = actions.onReview
     KikoSectionLabel(stringResource(Res.string.notebook_section_collection))
     Column {
         KikoMenuRow(
             stringResource(Res.string.notebook_section_words),
             icon = KikoIcons.Text,
-            value = words?.toString(),
+            value = words?.size?.toString(),
+            detail =
+                words?.takeIf { it.isNotEmpty() }?.let { all ->
+                    stringResource(Res.string.notebook_words_detail, all.count { it.mastered }, all.size)
+                },
             onClick = { onOpen(TAB_WORDS) },
         )
         KikoMenuRow(
             stringResource(Res.string.notebook_section_kept),
             icon = KikoIcons.Chat,
             value = kept?.toString(),
+            detail = stringResource(Res.string.notebook_kept_detail),
             onClick = { onOpen(TAB_MESSAGES) },
         )
         KikoMenuRow(
             stringResource(Res.string.notebook_section_saved),
             icon = KikoIcons.Bookmark,
             value = saved?.toString(),
+            detail = stringResource(Res.string.notebook_saved_detail),
             onClick = actions.onSaved,
         )
         KikoMenuRow(
             stringResource(Res.string.notebook_section_corrections),
             icon = KikoIcons.Pencil,
             value = corrections?.toString(),
+            detail = stringResource(Res.string.notebook_corrections_detail),
             onClick = { onOpen(TAB_CORRECTIONS) },
-        )
-        KikoMenuRow(
-            stringResource(Res.string.practice_tab_drills),
-            icon = KikoIcons.Trophy,
-            onClick = { onOpen(TAB_DRILLS) },
         )
     }
 }
-
-private const val MINUTES_PER_HOUR = 60

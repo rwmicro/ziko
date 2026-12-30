@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.kiko.data.PathStep
 import app.kiko.chats.ChatsTab
 import app.kiko.feed.FeedTabScreen
 import app.kiko.learn.NotebookActions
@@ -93,9 +94,11 @@ internal fun MainTabContent(session: MainSession, nav: MainNavigator, openConver
                 bottomPadding = space,
                 actions =
                     NotebookActions(
+                        onStart = { nav.push(Route.Review) },
                         onReview = { nav.push(Route.Notebook(it)) },
                         onSaved = { nav.push(Route.Saved) },
                         onPath = { nav.push(Route.Path(it, null)) },
+                        onStep = { step, language -> nav.push(stepRoute(step, language)) },
                         onOpenConversation = openConversation,
                         onFindPartners = { nav.selectTab(TAB_PARTNERS) },
                     ),
@@ -197,3 +200,9 @@ internal fun MainRail(session: MainSession, nav: MainNavigator) {
         meAvatarPath = session.myAvatarPath,
     )
 }
+
+/** Où mène « Continuer » : la note ou la mission en cours ; l'appel test s'explique sur le parcours. */
+internal fun stepRoute(step: PathStep, language: String): Route =
+    step.noteId?.let { Route.Note(it) }
+        ?: step.missionId?.let { Route.Mission(it) }
+        ?: Route.Path(language, null)

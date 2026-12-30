@@ -3,7 +3,6 @@ package app.kiko.learn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,8 +32,6 @@ import app.kiko.resources.kept_review_empty
 import app.kiko.resources.kept_review_mine
 import app.kiko.resources.kept_review_no_translation
 import app.kiko.resources.kept_review_show
-import app.kiko.resources.notebook_known
-import app.kiko.resources.notebook_unknown
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoErrorText
@@ -55,7 +52,6 @@ internal fun KeptMessagesReview(learn: LearnService) {
     val scope = rememberCoroutineScope()
     var all by remember { mutableStateOf<List<KeptReview>?>(null) }
     var queue by remember { mutableStateOf<List<KeptReview>>(emptyList()) }
-    var revealed by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<UiText?>(null) }
     LaunchedEffect(Unit) {
         val list = guarded({ error = it }) { learn.keptReviews() }
@@ -81,6 +77,17 @@ internal fun KeptMessagesReview(learn: LearnService) {
         return
     }
     Text(stringResource(Res.string.kept_review_count, queue.size), style = Kiko.type.label, color = c.soft)
+    KeptReviewCard(item) { known ->
+        queue = queue.drop(1)
+        scope.launch { guarded({ error = it }) { learn.reviewKept(item.id, known) } }
+    }
+}
+
+/** Un message gardé à retrouver, puis « Je savais » ou « À revoir ». */
+@Composable
+internal fun KeptReviewCard(item: KeptReview, onAnswer: (known: Boolean) -> Unit) {
+    val c = Kiko.colors
+    var revealed by remember(item.id) { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().background(c.sunLight, RoundedCornerShape(26.dp)).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -101,23 +108,10 @@ internal fun KeptMessagesReview(learn: LearnService) {
             Text(stringResource(Res.string.kept_review_ask), style = Kiko.type.caption, color = c.mid)
         }
     }
-    if (!revealed) {
+    if (revealed) {
+        KnownButtons(onAnswer)
+    } else {
         KikoButton(stringResource(Res.string.kept_review_show), { revealed = true }, Modifier.fillMaxWidth())
-        return
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf(false, true).forEach { known ->
-            KikoButton(
-                stringResource(if (known) Res.string.notebook_known else Res.string.notebook_unknown),
-                {
-                    revealed = false
-                    queue = queue.drop(1)
-                    scope.launch { guarded({ error = it }) { learn.reviewKept(item.id, known) } }
-                },
-                Modifier.weight(1f),
-                style = if (known) KikoButtonStyle.Primary else KikoButtonStyle.White,
-            )
-        }
     }
 }
 
