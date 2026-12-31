@@ -21,6 +21,7 @@ import app.kiko.device.CrashReport
 import app.kiko.device.CrashReports
 import app.kiko.device.Sharing
 import app.kiko.learn.Bookmarks
+import app.kiko.learn.NotebookState
 import app.kiko.notifications.LocalStore
 import app.kiko.notifications.NotificationController
 import app.kiko.notifications.PushRegistry
@@ -56,6 +57,7 @@ internal class MainSession(
     )
     val plusUi = PlusUiState()
     val bookmarks = Bookmarks(services.bookmarks, scope)
+    val notebook = NotebookState(services.learn, services.profile)
     val perks = services.perks ?: DemoPerksService { plus.isMember }
     val salon = SalonController(services.salons, scope, services.salonMedia) { pin, language, title ->
         services.learn.addWord(pin.term, language, pin.meaning, source = WordSource.Salon, sourceName = title)

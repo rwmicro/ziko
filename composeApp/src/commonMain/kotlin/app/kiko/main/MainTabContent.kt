@@ -20,12 +20,15 @@ import app.kiko.learn.NotebookActions
 import app.kiko.learn.NotebookTab
 import app.kiko.partners.LearningTabs
 import app.kiko.partners.PartnersTab
+import app.kiko.resources.Res
+import app.kiko.resources.word_noted
 import app.kiko.salons.SalonStrip
 import app.kiko.ui.components.KikoBottomBar
 import app.kiko.ui.components.KikoMainTabs
 import app.kiko.ui.components.KikoNavRail
 import app.kiko.ui.components.LocalKikoWindow
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Hauteur réservée sous le contenu pour la barre d'onglets flottante. */
 internal val BarSpace = 100.dp
@@ -83,9 +86,9 @@ internal fun MainTabContent(session: MainSession, nav: MainNavigator, openConver
             )
         TAB_FEED -> FeedTab(session, nav, bar)
         TAB_NOTEBOOK -> {
+            val noted = stringResource(Res.string.word_noted)
             NotebookTab(
-                learn = services.learn,
-                profile = services.profile,
+                notebook = session.notebook,
                 firstName = session.name,
                 languages = LearningTabs.all(session.learning),
                 unlocked = session.unlocked,
@@ -94,13 +97,14 @@ internal fun MainTabContent(session: MainSession, nav: MainNavigator, openConver
                 bottomPadding = space,
                 actions =
                     NotebookActions(
-                        onStart = { nav.push(Route.Review) },
-                        onReview = { nav.push(Route.Notebook(it)) },
+                        onReview = { nav.push(Route.Review) },
+                        onPage = { page, stage -> nav.push(Route.Notebook(page, stage)) },
                         onSaved = { nav.push(Route.Saved) },
                         onPath = { nav.push(Route.Path(it, null)) },
                         onStep = { step, language -> nav.push(stepRoute(step, language)) },
                         onOpenConversation = openConversation,
                         onFindPartners = { nav.selectTab(TAB_PARTNERS) },
+                        onNoted = { nav.toast = noted },
                     ),
             )
             bar()
@@ -201,7 +205,7 @@ internal fun MainRail(session: MainSession, nav: MainNavigator) {
     )
 }
 
-/** Où mène « Continuer » : la note ou la mission en cours ; l'appel test s'explique sur le parcours. */
+/** Où mène l'étape du parcours : la note ou la mission en cours ; l'appel test s'explique sur le parcours. */
 internal fun stepRoute(step: PathStep, language: String): Route =
     step.noteId?.let { Route.Note(it) }
         ?: step.missionId?.let { Route.Mission(it) }

@@ -27,6 +27,7 @@ import app.kiko.resources.crash_remember
 import app.kiko.resources.crash_send
 import app.kiko.resources.crash_title
 import app.kiko.resources.note_proposal_sent
+import app.kiko.resources.word_noted
 import app.kiko.ui.components.KikoBackHandler
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonStyle
@@ -116,6 +117,7 @@ private fun BoxScope.DeleteAccountLayer(
 internal fun RouteLayer(session: MainSession, nav: MainNavigator, openConversation: (String) -> Unit) {
     val route = nav.routes.lastOrNull() ?: return
     val proposalSent = stringResource(Res.string.note_proposal_sent)
+    val noted = stringResource(Res.string.word_noted)
     val actions =
         RouteActions(
             push = nav::push,
@@ -135,6 +137,7 @@ internal fun RouteLayer(session: MainSession, nav: MainNavigator, openConversati
             },
             joinSalon = session.salon::join,
             openPlus = { session.plusUi.route = PlusRoute.Paywall },
+            onNoted = { nav.toast = noted },
         )
     // Le retour du téléphone ferme l'écran du dessus, comme sa flèche.
     KikoBackHandler(onBack = nav::pop)
@@ -142,6 +145,7 @@ internal fun RouteLayer(session: MainSession, nav: MainNavigator, openConversati
         route = route,
         actions = actions,
         services = session.services,
+        notebook = session.notebook,
         firstName = session.name,
         learning = session.learning,
         native = session.native,

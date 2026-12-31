@@ -84,9 +84,10 @@ internal fun CompactQuestionOfDay(question: String, onAnswer: () -> Unit, modifi
  * La dernière correction d'un post, en deux lignes alignées : l'original avec le passage retiré barré,
  * puis la version corrigée avec le passage ajouté en gras. Le reste de la phrase ne change pas d'une
  * ligne à l'autre : on voit d'un coup d'œil où ça bouge. La note du correcteur suit, s'il en a laissé une.
+ * [onOpen] null : le bloc ne mène nulle part.
  */
 @Composable
-internal fun CorrectionBlock(fix: PostCorrectionPreview, onOpen: () -> Unit) {
+internal fun CorrectionBlock(fix: PostCorrectionPreview, onOpen: (() -> Unit)?) {
     val c = Kiko.colors
     val diff = remember(fix.original, fix.corrected) { correctionDiff(fix.original, fix.corrected) }
     val removed =
@@ -99,7 +100,7 @@ internal fun CorrectionBlock(fix: PostCorrectionPreview, onOpen: () -> Unit) {
             .clip(shape)
             .background(c.surface)
             .border(1.dp, c.hair, shape)
-            .clickable(onClick = onOpen)
+            .then(if (onOpen != null) Modifier.clickable(onClick = onOpen) else Modifier)
             .heightIn(min = 44.dp)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),

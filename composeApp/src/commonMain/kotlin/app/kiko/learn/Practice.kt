@@ -1,6 +1,7 @@
 package app.kiko.learn
 
 import app.kiko.data.NotebookEntry
+import app.kiko.data.WordSource
 import kotlin.random.Random
 
 /** Les exercices du carnet : retrouver le mot d'après son sens, ou compléter son exemple. */
@@ -28,11 +29,19 @@ const val MIN_DRILL_WORDS = 4
 private const val CHOICES = 4
 
 /**
+ * Les mots dont on peut faire une question : avec leur sens, une seule fois chacun. Pas les corrections :
+ * leur « sens » est une explication, et leur exemple ma phrase fautive.
+ */
+internal fun drillWords(entries: List<NotebookEntry>): List<NotebookEntry> =
+    entries.filter { !it.meaning.isNullOrBlank() && it.source != WordSource.Correction }
+        .distinctBy { it.term.lowercase() }
+
+/**
  * Une série d'exercices à partir de mes mots : ceux qui ont un sens, ceux à revoir d'abord.
  * Vide s'il y a moins de [MIN_DRILL_WORDS] mots utilisables.
  */
 fun buildDrills(entries: List<NotebookEntry>, random: Random = Random.Default, count: Int = 10): List<DrillQuestion> {
-    val usable = entries.filter { !it.meaning.isNullOrBlank() }.distinctBy { it.term.lowercase() }
+    val usable = drillWords(entries)
     if (usable.size < MIN_DRILL_WORDS) return emptyList()
     val order = usable.filter { it.due }.shuffled(random) + usable.filterNot { it.due }.shuffled(random)
     return order.take(count).map { entry ->

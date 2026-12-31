@@ -24,6 +24,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -129,6 +130,8 @@ data class PathStep(
     val status: StepStatus,
     /** Mission ou appel test : qui a validé. */
     val validatedBy: String?,
+    /** Quand elle a été commencée ou finie ; null si elle n'a pas bougé. */
+    val updatedAt: Instant? = null,
 )
 
 data class PathView(
@@ -194,6 +197,11 @@ enum class WordSource(
     Manual("manual"),
     Salon("salon"),
     Chat("chat"),
+    ;
+
+    companion object {
+        fun of(wire: String?): WordSource = entries.firstOrNull { it.wire == wire } ?: Manual
+    }
 }
 
 data class NotebookEntry(
@@ -201,13 +209,20 @@ data class NotebookEntry(
     val language: String,
     val term: String,
     val meaning: String?,
+    /** Une phrase avec ce mot ; pour une correction, la phrase que j'avais écrite (voir [mistake]). */
     val example: String?,
     val sourceName: String?,
     val due: Boolean,
     /** Sa boîte de révision, de 0 (nouveau ou raté) à 5 : chaque « Je savais » le monte d'une boîte. */
     val box: Int = 0,
     val addedAt: Instant? = null,
+    /** Quand il revient en révision. */
+    val dueAt: Instant? = null,
+    val source: WordSource = WordSource.Manual,
 ) {
+    /** Ma phrase avant la correction : à ne jamais montrer comme un exemple à suivre. */
+    val mistake: String? get() = example.takeIf { source == WordSource.Correction }
+
     /** Su plusieurs fois de suite : il ne revient plus que tous les huit jours ou davantage. */
     val mastered: Boolean get() = box >= MASTERED_BOX
 
@@ -235,6 +250,7 @@ data class KeptReview(
     val mine: Boolean = false,
     val language: String = "",
     val due: Boolean = false,
+    @SerialName("conversation_id") val conversationId: String? = null,
 )
 
 /** Ce qui change dans une proposition d'amélioration (maquette 27). */
@@ -565,6 +581,7 @@ class SupabaseLearnService(
                                     else -> StepStatus.Todo
                                 },
                             validatedBy = s.str("validated_by"),
+                            updatedAt = s.str("updated_at")?.let(::parseTimestamp),
                         )
                     },
                 levels = (o["levels"] as? JsonArray).orEmpty().mapNotNull { it.jsonPrimitive.contentOrNull },
@@ -662,6 +679,7 @@ class SupabaseLearnService(
                 .rpc("my_notebook", buildJsonObject { put("p_due_only", dueOnly) })
                 .decodeList<NotebookRow>()
                 .map {
+                    val dueAt = parseTimestamp(it.dueAt)
                     NotebookEntry(
                         it.id,
                         it.language,
@@ -669,14 +687,11 @@ class SupabaseLearnService(
                         it.meaning,
                         it.example,
                         it.sourceName,
-                        due =
-                            parseTimestamp(it.dueAt)?.let { d ->
-                                d <=
-                                    kotlin.time.Clock.System
-                                        .now()
-                            } ?: true,
+                        due = dueAt == null || dueAt <= Clock.System.now(),
                         box = it.box,
                         addedAt = it.createdAt?.let(::parseTimestamp),
+                        dueAt = dueAt,
+                        source = WordSource.of(it.source),
                     )
                 }
         }
@@ -830,6 +845,7 @@ private data class NotebookRow(
     val term: String,
     val meaning: String? = null,
     val example: String? = null,
+    val source: String? = null,
     @SerialName("source_name") val sourceName: String? = null,
     @SerialName("due_at") val dueAt: String,
     val box: Int = 0,

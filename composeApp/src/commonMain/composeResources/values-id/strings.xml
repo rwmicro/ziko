@@ -344,13 +344,9 @@
     <string name="manage_trial">Gratis sampai %1$s, lalu %2$s.</string>
     <string name="me_city_time">%1$s · pukul %2$s</string>
     <string name="me_delete_account">Hapus akunku</string>
-    <plurals name="me_notebook_due">
-        <item quantity="other">%1$d perlu diulang hari ini</item>
-    </plurals>
     <plurals name="me_notebook_words">
         <item quantity="other">%1$d kata</item>
     </plurals>
-    <string name="me_notebook_empty">Simpan koreksi dari partnermu, kamu bisa mengulanginya di sini.</string>
     <string name="me_notebook_review">Ulangi</string>
     <string name="me_settings">Pengaturan</string>
     <string name="me_sign_out">Keluar</string>
@@ -720,10 +716,7 @@
     <string name="mission_start_with">Mulai dengan %1$s</string>
     <string name="mission_find_partner">Cari partner lain</string>
     <string name="mission_validated">Misi divalidasi oleh %1$s ✓</string>
-    <string name="notebook_title">Buku catatanku</string>
-    <string name="notebook_section_paths">Jalur belajarku</string>
-    <string name="notebook_section_collection">Koleksiku</string>
-    <string name="notebook_section_words">Kata</string>
+    <string name="notebook_section_collection">Koleksimu</string>
     <string name="notebook_section_kept">Pesan tersimpan</string>
     <string name="notebook_section_saved">Penanda</string>
     <string name="bookmark_action">Simpan di Catatan</string>
@@ -737,10 +730,7 @@
     <string name="err_too_many_saved">Kamu sudah punya 200 penanda. Hapus beberapa untuk menyimpan yang baru.</string>
     <string name="notebook_section_corrections">Koreksi yang kuterima</string>
     <string name="notebook_train">Latihan</string>
-    <string name="notebook_train_detail">Latihan singkat dengan kata-katamu</string>
-    <string name="notebook_latest">Kata terbarumu</string>
     <string name="notebook_remember">Untuk diingat</string>
-    <string name="notebook_words_detail">%1$d dari %2$d sudah dikuasai</string>
     <string name="notebook_kept_detail">Dari obrolanmu</string>
     <string name="notebook_saved_detail">Unggahan dan catatan</string>
     <string name="notebook_corrections_detail">Yang dibetulkan partnermu</string>
@@ -756,17 +746,97 @@
     <plurals name="notebook_today_kept">
         <item quantity="other">%1$d pesan tersimpan</item>
     </plurals>
-    <string name="notebook_review_count">%1$d kata untuk diulang</string>
-    <string name="notebook_reveal">Ketuk untuk melihat jawaban</string>
+    <!-- La journée du Carnet : revoir, avancer, s'en servir -->
+    <string name="plan_title">Hari ini</string>
+    <string name="plan_finished">Selesai untuk hari ini!</string>
+    <plurals name="plan_review">
+        <item quantity="other">Ulangi %1$d kartu</item>
+    </plurals>
+    <string name="plan_and">%1$s dan %2$s</string>
+    <string name="plan_next_card">Kartu berikutnya %1$s</string>
+    <string name="plan_read">Baca « %1$s »</string>
+    <string name="plan_mission">Kerjakan misi « %1$s »</string>
+    <string name="plan_call">Lakukan panggilan ujimu</string>
+    <string name="plan_call_name">panggilan ujimu</string>
+    <string name="plan_step_detail">%1$d mnt, langkah %2$d dari %3$d menuju %4$s</string>
+    <string name="plan_step_done">Satu langkah selesai</string>
+    <string name="plan_step_next">Berikutnya: %1$s</string>
+    <string name="plan_path_finished">Jalur %1$s selesai</string>
+    <string name="plan_write">Tulis ke %1$s</string>
+    <string name="plan_write_word">Coba pakai « %1$s »</string>
+    <plurals name="plan_write_streak">
+        <item quantity="other">Supaya runtutan %1$d hari kalian tetap terjaga</item>
+    </plurals>
+    <string name="plan_write_simple">Pesan singkat saja sudah cukup</string>
+    <string name="plan_write_action">Tulis</string>
+    <string name="plan_written">Kamu sudah menulis ke %1$s</string>
+    <plurals name="plan_streak">
+        <item quantity="other">Runtutan %1$d hari</item>
+    </plurals>
+    <string name="plan_find">Cari partner</string>
+    <string name="plan_find_detail">Jalur belajar dan runtutan berdua terbuka setelah obrolan pertamamu.</string>
+    <string name="plan_find_action">Cari</string>
+    <string name="plan_first_word">Catat kata pertamamu</string>
+    <string name="plan_first_word_detail">Ketuk sebuah kata di obrolan, atau tulis di sini.</string>
+    <!-- Tes mots : les trois marches, la fiche d'un mot, la liste -->
+    <string name="words_title">Kata-katamu</string>
+    <string name="words_rule">Kata yang kamu ingat akan naik dan muncul lagi lebih lama. Kalau lupa, kata itu mulai lagi dari bawah dan segera muncul.</string>
+    <string name="words_rule_empty">Catat kata pertamamu: mulai dari bawah, lalu naik setiap kali kamu mengingatnya.</string>
+    <string name="words_new">Baru</string>
+    <string name="words_see_all">Lihat semua katamu</string>
+    <plurals name="words_train_locked">
+        <item quantity="other">Tambah %1$d kata beserta artinya untuk membuka latihan.</item>
+    </plurals>
+    <string name="words_filter_all">Semua</string>
+    <string name="words_filter_due">Perlu diulang</string>
+    <string name="words_search">Cari kata atau artinya</string>
+    <string name="words_none">Tidak ada kata yang cocok.</string>
+    <string name="words_new_rule">Belum pernah diingat, atau terlupa terakhir kali.</string>
+    <string name="words_learning_rule">Diingat sekali atau dua kali berturut-turut. Muncul lagi setelah 2 sampai 4 hari.</string>
+    <string name="words_known_rule">Diingat minimal tiga kali berturut-turut. Baru muncul lagi setelah 8 hari atau lebih.</string>
+    <string name="word_hidden">Ketuk untuk melihat artinya</string>
+    <string name="word_note">Catat kata</string>
+    <string name="word_meaning_label">Artinya</string>
+    <string name="word_example_label">Contoh kalimat (opsional)</string>
+    <string name="word_note_action">Catat kata ini</string>
+    <string name="word_noted">Sudah dicatat. Kamu akan mengulanginya hari ini.</string>
+    <string name="word_no_meaning">Kamu belum mencatat artinya.</string>
+    <string name="word_add_meaning">Tambahkan arti</string>
+    <string name="word_suggested">Saran dari terjemahan</string>
+    <string name="word_sentence">Kalimat untuk diingat</string>
+    <string name="word_from_salon">Dicatat di ruang « %1$s »</string>
+    <string name="word_due">Perlu diulang sekarang</string>
+    <string name="word_back">Muncul lagi %1$s</string>
+    <string name="word_remove_confirm">Konfirmasi: hapus « %1$s »</string>
+    <string name="back_soon">beberapa menit lagi</string>
+    <string name="back_later_today">nanti hari ini</string>
+    <string name="back_tomorrow">besok</string>
+    <plurals name="back_in_days">
+        <item quantity="other">%1$d hari lagi</item>
+    </plurals>
+    <string name="back_in_minutes">%1$d mnt lagi</string>
+    <!-- Le parcours, la collection et la fin d'une révision -->
+    <string name="path_yours">Jalur belajarmu</string>
+    <string name="path_yours_several">Jalur belajarmu</string>
+    <string name="path_where">Langkah %1$d dari %2$d menuju %3$s</string>
+    <string name="notebook_kept_how">Di obrolan, tekan lama sebuah pesan lalu simpan</string>
+    <string name="notebook_saved_how">Di Komunitas, ketuk penanda di unggahan atau catatan</string>
+    <string name="notebook_corrections_how">Tulis ke partnermu: koreksinya muncul di sini</string>
+    <string name="review_climbed">Naik satu tingkat</string>
+    <plurals name="review_retry">
+        <item quantity="other">Coba lagi %1$d kartu yang terlupa</item>
+    </plurals>
+    <plurals name="kept_practice">
+        <item quantity="other">Ulangi %1$d pesan</item>
+    </plurals>
+    <string name="kept_open_chat">Buka obrolan</string>
+    <string name="corrections_practice">Coba lagi kalimat ini</string>
+    <string name="notebook_reveal">Lihat jawabannya</string>
     <string name="notebook_from">Dicatat bersama %1$s</string>
     <string name="notebook_known">Aku tahu</string>
     <string name="notebook_unknown">Ulang lagi</string>
-    <string name="notebook_empty">Buku catatanmu kosong. Kata yang dikoreksi dan yang kamu catat saat panggilan akan muncul di sini.</string>
     <string name="notebook_done">Tidak ada yang perlu diulang hari ini. Hebat!</string>
-    <string name="notebook_add">Tambah kata</string>
     <string name="notebook_term">Kata atau ungkapan</string>
-    <string name="notebook_meaning">Arti</string>
-    <string name="notebook_all">Semua kataku · %1$d</string>
     <string name="notebook_delete">Hapus dari buku catatan</string>
     <string name="challenges_streak">Runtutan berdua</string>
     <string name="challenges_streak_with">bersama %1$s</string>
@@ -822,7 +892,6 @@
     <string name="balance_propose_call">Ajak telepon</string>
     <string name="balance_leave_half_done">Telepon berikutnya akan mulai dengan bahasanya.</string>
     <string name="balance_dismiss">Tutup</string>
-    <string name="me_path_next">Menuju %1$s · langkah %2$d dari %3$d</string>
     <string name="me_week">Minggu ini</string>
     <string name="me_week_detail">%1$d dari 7 hari · %2$s berbicara</string>
     <string name="me_view_profile">Lihat profilku</string>
@@ -1110,9 +1179,6 @@
     <string name="repeat_mine">Dengarkan percobaanku</string>
     <string name="repeat_send">Kirim percobaanku ke %1$s</string>
     <string name="repeat_action">Dengar dan ulangi</string>
-    <string name="practice_tab_words">Kata</string>
-    <string name="practice_tab_corrections">Koreksi</string>
-    <string name="practice_tab_drills">Latihan</string>
     <string name="corrections_empty">Belum ada koreksi. Tulis ke partnermu: setiap koreksi yang kamu terima akan muncul di sini untuk diulang.</string>
     <string name="corrections_review_count">Koreksi %1$d dari %2$d</string>
     <string name="corrections_you_wrote">Kamu menulis</string>
@@ -1396,7 +1462,6 @@
     <string name="banner_close">Tutup pengumuman</string>
     <string name="notif_reactions">Reaksi</string>
     <string name="notif_reactions_detail">Seseorang bereaksi pada salah satu pesanmu.</string>
-    <string name="practice_tab_messages">Pesan</string>
     <string name="kept_review_count">Pesan untuk diulang: %1$d</string>
     <string name="kept_review_by">%1$s menulis kepadamu</string>
     <string name="kept_review_mine">Kamu menulis</string>
@@ -1404,7 +1469,6 @@
     <string name="kept_review_show">Lihat terjemahan</string>
     <string name="kept_review_no_translation">Tidak ada terjemahan di sini. Tanya partnermu!</string>
     <string name="kept_review_empty">Simpan pesan di obrolan (tekan lama, lalu « Simpan »): kamu bisa mengulanginya di sini mulai besok.</string>
-    <string name="kept_review_done">Belum ada yang perlu diulang. Pesan simpananmu akan muncul lagi pada waktunya.</string>
     <string name="kept_review_all">Ulangi semuanya</string>
     <string name="err_account_closed">Akun ini ditangguhkan atau ditutup. Untuk tahu alasannya atau mengajukan keberatan, tulis ke contact@ziko.help.</string>
     <string name="err_too_fast">Kamu terlalu cepat! Pesanmu akan terkirim sebentar lagi.</string>
