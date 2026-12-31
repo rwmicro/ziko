@@ -29,7 +29,8 @@ select public.send_greeting('00000000-0000-0000-0000-00000000000c', 'Halo Budi!'
 
 \echo 'Avant acceptation : pas de fond, pas de fichier, pas de canal'
 select pg_temp.refused(format('select public.set_conversation_background(%L, %L)', :'conv_ayu', 'beach'));
-select pg_temp.refused(format('insert into storage.objects (bucket_id, name) values (%L, %L)', 'chat-media', :'conv_ayu' || '/a.jpg'));
+select pg_temp.refused(format('insert into storage.objects (bucket_id, name) values (%L, %L)', 'chat-media', :'conv_ayu' || '/a.m4a'));
+select pg_temp.refused(format('select public.reserve_photo(%L, %L)', 'chat-media', :'conv_ayu' || '/a.jpg'));
 select set_config('realtime.topic', 'chat:' || :'conv_ayu', false) is not null as canal;
 select pg_temp.refused($$insert into realtime.messages (topic, extension) values (realtime.topic(), 'broadcast')$$);
 
@@ -48,7 +49,15 @@ select pg_temp.refused(format($$insert into public.messages (id, conversation_id
 select pg_temp.refused(format($$insert into public.messages (id, conversation_id, sender_id, body, created_at) values (gen_random_uuid(), %L, auth.uid(), 'x', now() - interval '3 days')$$, :'conv_ayu'));
 
 \echo 'Ayu envoie une photo rangée dans le dossier de la conversation'
+select pg_temp.refused(format('insert into storage.objects (bucket_id, name) values (%L, %L)', 'chat-media', :'conv_ayu' || '/p1.jpg'));
+select pg_temp.refused(format($$insert into public.messages (id, conversation_id, sender_id, kind, media_path) values (gen_random_uuid(), %L, auth.uid(), 'photo', %L)$$, :'conv_ayu', :'conv_ayu' || '/p1.jpg'));
+select pg_temp.refused(format('select public.reserve_photo(%L, %L)', 'chat-media', :'conv_budi' || '/x.jpg'));
+select public.reserve_photo('chat-media', :'conv_ayu' || '/p1.jpg') as deja_rangee;
+-- La suite est faite par la fonction « photo-upload ».
+reset role;
 insert into storage.objects (bucket_id, name) values ('chat-media', :'conv_ayu' || '/p1.jpg');
+update public.photo_uploads set checked_at = now() where path = :'conv_ayu' || '/p1.jpg';
+set role authenticated;
 insert into public.messages (id, conversation_id, sender_id, kind, media_path) values
  (gen_random_uuid(), :'conv_ayu', auth.uid(), 'photo', :'conv_ayu' || '/p1.jpg');
 \echo 'Un fichier hors du dossier, ou une photo qui pointe ailleurs (attendu : refusé)'

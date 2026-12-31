@@ -7,7 +7,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import app.kiko.chats.MediaFile
 import io.github.vinceglb.filekit.PlatformFile
-import io.github.vinceglb.filekit.extension
 import io.github.vinceglb.filekit.readBytes
 import kotlinx.coroutines.await
 import kotlin.js.Promise
@@ -26,17 +25,12 @@ actual fun rememberVoicePlayer(): VoicePlayer {
     return player
 }
 
-/** Le navigateur ne compresse pas : on envoie l'image telle quelle si elle est assez légère. */
 actual suspend fun prepareImage(file: PlatformFile): MediaFile? {
-    val type = when (file.extension.lowercase()) {
-        "jpg", "jpeg" -> "image/jpeg"
-        "png" -> "image/png"
-        "webp" -> "image/webp"
-        else -> return null
-    }
-    val bytes = runCatching { file.readBytes() }.getOrNull() ?: return null
-    if (bytes.isEmpty() || bytes.size > MaxMediaBytes) return null
-    return MediaFile(bytes, type, if (type == "image/jpeg") "jpg" else type.substringAfter('/'))
+    val source = runCatching { file.readBytes() }.getOrNull() ?: return null
+    if (source.isEmpty() || source.size > MaxMediaBytes) return null
+    val drawn = runCatching { jsDrawJpeg(toUint8Array(source)).await<JsAny?>() }.getOrNull() ?: return null
+    val bytes = toByteArray(drawn)
+    return MediaFile(bytes, "image/jpeg", "jpg").takeIf { bytes.isNotEmpty() && bytes.size <= MaxMediaBytes }
 }
 
 private class WebVoiceRecorder : VoiceRecorder {
@@ -78,6 +72,30 @@ private fun toUint8Array(bytes: ByteArray): JsAny {
     bytes.forEachIndexed { i, b -> jsSetByte(array, i, b) }
     return array
 }
+
+/** Redessine l'image, à l'endroit et sur fond blanc (un PNG peut être transparent). Null si elle ne se lit pas. */
+@Suppress("UnusedParameter") // lu par le JavaScript
+private fun jsDrawJpeg(bytes: JsAny): Promise<JsAny?> = js(
+    """(async () => {
+        try {
+            const image = await createImageBitmap(new Blob([bytes]));
+            const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            const pen = canvas.getContext('2d');
+            pen.fillStyle = '#ffffff';
+            pen.fillRect(0, 0, canvas.width, canvas.height);
+            pen.imageSmoothingQuality = 'high';
+            pen.drawImage(image, 0, 0, canvas.width, canvas.height);
+            image.close();
+            const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', 0.82));
+            return blob ? new Int8Array(await blob.arrayBuffer()) : null;
+        } catch (e) {
+            return null;
+        }
+    })()""",
+)
 
 // Le micro du navigateur, via MediaRecorder. On préfère l'AAC (.m4a), que les téléphones relisent.
 private fun jsStartRecording(): Promise<JsBoolean> = js(

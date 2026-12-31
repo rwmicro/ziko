@@ -30,8 +30,8 @@ expect fun rememberVoiceRecorder(): VoiceRecorder
 expect fun rememberVoicePlayer(): VoicePlayer
 
 /**
- * Prépare une photo choisie pour l'envoi : réduite (1600 px au plus) et compressée en JPEG
- * quand la plateforme sait le faire. Null si le fichier n'est pas une image utilisable.
+ * Prépare une photo choisie pour l'envoi : redessinée en JPEG de 1600 px au plus, donc sans la position GPS
+ * ni les autres informations du fichier d'origine. Null si le fichier n'est pas une image utilisable.
  */
 expect suspend fun prepareImage(file: PlatformFile): MediaFile?
 

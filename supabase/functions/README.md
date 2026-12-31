@@ -84,6 +84,21 @@ Sans ce compte, l'iPhone n'a ni notifications, ni widgets qui lisent les donnée
    une nouvelle fonction doit y être ajoutée.
    En local, pour une seule : `supabase functions deploy <nom> --no-verify-jwt`.
 
+## Photos
+
+```
+photo (profil, couverture, publication, message) ──► fonction « photo-upload » ──► stockage
+                                                      │  droit d'écrire et limite : reserve_photo()
+                                                      └  contrôle et nettoyage : _shared/jpeg.ts
+```
+
+Aucune clé à créer. Une photo déposée directement dans le stockage est refusée, et la base n'accepte que les photos
+passées par la fonction (migration `20270108000000_photo_uploads.sql`). La fonction refuse ce qui n'est pas un JPEG,
+ce qui dépasse 2048 px de côté ou 5 Mo, et ne garde que l'image et son sens : ni position GPS, ni commentaire, ni
+données collées à la fin. 60 photos par heure et par personne (`app_settings.limits` : `photos`). L'interrupteur
+`photos` du tableau de bord coupe tous ces envois. La fonction ne regarde pas ce que montre la photo : pour cela, il
+n'y a que les signalements.
+
 ## Appels (LiveKit, CallKit, Telecom)
 
 ```
