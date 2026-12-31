@@ -111,3 +111,23 @@ delete from public.app_settings where key = 'kill_switches';
 select count(public.reserve_photo('post-media', '00000000-0000-0000-0000-0000000000a4/serie-' || n || '.jpg')) from generate_series(1, 58) n;
 select pg_temp.refused($$select public.reserve_photo('post-media', '00000000-0000-0000-0000-0000000000a4/de-trop.jpg')$$);
 select pg_temp.check(public.reserve_photo('post-media', '00000000-0000-0000-0000-0000000000a4/cover-1.jpg'), 'un envoi rejoué passe encore');
+
+\echo 'Analyse des photos : un plafond par mois, et le compte des refus'
+insert into public.app_settings (key, value) values ('limits', '{"photo_scans_month": 2}')
+    on conflict (key) do update set value = public.app_settings.value || excluded.value;
+select pg_temp.check((select used = 0 and cap = 2 and not failing from public.photo_scan_usage()), 'rien ce mois-ci');
+select pg_temp.check(public.use_photo_scan(), 'première analyse');
+select public.record_photo_scan('post-media', '00000000-0000-0000-0000-0000000000a4/serie-1.jpg', 'refused', false);
+select pg_temp.check((select scan = 'refused' and checked_at is null from public.photo_uploads
+    where path = '00000000-0000-0000-0000-0000000000a4/serie-1.jpg'), 'la photo refusée reste inutilisable');
+select pg_temp.refused($$select public.set_profile_photo('avatar', '00000000-0000-0000-0000-0000000000a4/serie-1.jpg')$$);
+select pg_temp.check(public.use_photo_scan(), 'deuxième analyse');
+select public.record_photo_scan('post-media', '00000000-0000-0000-0000-0000000000a4/serie-2.jpg', 'skipped', true);
+select pg_temp.check((select failing and refused = 1 from public.photo_scan_usage()), 'la panne se voit');
+select pg_temp.check(not public.use_photo_scan(), 'plafond atteint');
+select pg_temp.check((select used = 2 from public.photo_scan_usage()), 'jamais au-delà du plafond');
+set role authenticated;
+select pg_temp.refused($$select public.use_photo_scan()$$);
+select pg_temp.refused($$select public.record_photo_scan('post-media', 'x', 'clean', false)$$);
+select pg_temp.refused($$select * from public.photo_scans$$);
+reset role;

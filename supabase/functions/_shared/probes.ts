@@ -32,3 +32,13 @@ export function deeplQuota(usage: { character_count?: number; character_limit?: 
     usage: percent,
   };
 }
+
+/** Analyses de photos du mois (photo_scan_usage) ; au plafond, les photos passent sans analyse. */
+export function photoQuota(m: { used: number; cap: number; refused: number; failing: boolean } | null): Measure {
+  if (!m) return { state: "down", value: "—", sub: "mesure impossible" };
+  const percent = m.cap > 0 ? Math.round((100 * m.used) / m.cap) : 100;
+  const value = `${m.used} / ${m.cap}`;
+  if (percent >= 100) return { state: "down", value, sub: "plafond atteint : photos non analysées", usage: percent };
+  if (m.failing) return { state: "down", value, sub: "la dernière analyse a échoué", usage: percent };
+  return { state: percent >= 80 ? "warn" : "ok", value, sub: `${percent} % · ${m.refused} refusée(s)`, usage: percent };
+}

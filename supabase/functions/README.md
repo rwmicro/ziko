@@ -66,6 +66,7 @@ Sans ce compte, l'iPhone n'a ni notifications, ni widgets qui lisent les donnée
    | `LIVEKIT_API_SECRET` | le secret qui va avec (section « Appels »). **Secret.** |
    | `ANTHROPIC_API_KEY` | clé de l'API Claude (section « Fonctions IA »). `ANTHROPIC_MODEL` et ses variantes sont facultatifs |
    | `SPEECHMATICS_API_KEY` | sous-titres des appels quand le téléphone ne sait pas transcrire |
+   | `GOOGLE_VISION_API_KEY` | filtre de nudité des photos (section « Photos »). **Secret.** |
    | `DEEPL_API_KEY` ou `GOOGLE_TRANSLATE_API_KEY` | traduction (section « Traduction ») |
    | `APPLE_SIGNIN_KEY`, `APPLE_SIGNIN_KEY_ID` | clé `.p8` « Sign in with Apple » et son Key ID, pour révoquer l'accès à la suppression du compte |
 
@@ -96,8 +97,27 @@ Aucune clé à créer. Une photo déposée directement dans le stockage est refu
 passées par la fonction (migration `20270108000000_photo_uploads.sql`). La fonction refuse ce qui n'est pas un JPEG,
 ce qui dépasse 2048 px de côté ou 5 Mo, et ne garde que l'image et son sens : ni position GPS, ni commentaire, ni
 données collées à la fin. 60 photos par heure et par personne (`app_settings.limits` : `photos`). L'interrupteur
-`photos` du tableau de bord coupe tous ces envois. La fonction ne regarde pas ce que montre la photo : pour cela, il
-n'y a que les signalements.
+`photos` du tableau de bord coupe tous ces envois. 
+### Filtre de nudité et de violence (Google Cloud Vision)
+
+Les photos que les membres peuvent voir (profil, couverture, publications) sont analysées avant d'être rangées. **Les
+photos des discussions ne partent jamais chez Google.** Une photo refusée n'est pas gardée.
+
+1. console.cloud.google.com → le projet Firebase de Ziko → associe un compte de facturation (demandé même pour la part
+   gratuite), puis active l'API « Cloud Vision API ».
+2. API et services → Identifiants → nouvelle **clé d'API**, restreinte à « Cloud Vision API ». **Elle est secrète** :
+   range-la seulement dans les secrets des fonctions Edge de Supabase, sous le nom `GOOGLE_VISION_API_KEY`.
+3. Facturation → Budgets et alertes : crée une alerte, par sécurité.
+
+Sans cette clé, le filtre est éteint et rien n'est envoyé. Plafond : 1 000 analyses par mois par défaut, la part
+gratuite de Google ; au-delà, 1,50 $ les 1 000 (tarif lu le 31 décembre 2026). Pour le changer :
+
+```sql
+update public.app_settings set value = value || '{"photo_scans_month": 5000}' where key = 'limits';
+```
+
+Au plafond, ou si Google ne répond pas, les photos passent sans analyse, et la sonde « Analyse des photos » du tableau
+de bord passe au rouge. Seuils dans `_shared/vision.ts` : nudité « probable » ou plus, violence « très probable ».
 
 ## Appels (LiveKit, CallKit, Telecom)
 

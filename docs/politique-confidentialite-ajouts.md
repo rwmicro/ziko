@@ -13,6 +13,7 @@ Ne garde que les prestataires réellement activés.
 | La voix des personnes sur scène dans un salon vocal | Afficher les sous-titres du salon, en direct |
 | Les textes que tu demandes de traduire, de reformuler ou de compléter, avec les derniers messages ou phrases utiles au contexte | Te donner la traduction ou l'aide demandée |
 | Prénom, langues, niveau, centres d'intérêt et ville des deux partenaires, disponibilités, nombre de corrections et minutes d'appel | Proposer des sujets et des créneaux d'appel, et rappeler l'équilibre de l'échange |
+| Tes photos de profil, de couverture et de publication, au moment où tu les envoies | Refuser automatiquement la nudité et la violence. Une photo refusée n'est pas gardée. Les photos envoyées dans une discussion ne sont pas analysées |
 | Rapport de plantage, si tu acceptes de l'envoyer : endroit du code, version de l'app et du téléphone. Sans nom, sans identifiant et sans message d'erreur | Corriger Ziko. Effacé après 90 jours |
 | Ta réponse à « Comment s'est passé l'appel ? » | Suivre la qualité des appels. L'autre ne la voit pas. Effacée après 90 jours |
 | L'ancienne version d'un message que tu modifies ou supprimes, et la photo ou le vocal si un signalement est ouvert | Traiter un signalement. Le texte est effacé après 90 jours |
@@ -32,6 +33,7 @@ envoyé à personne. Le dire dans la page, puisque ce son est celui de quelqu'un
 | Deepgram | Sous-titres des salons vocaux | Serveur de l'Union européenne |
 | Anthropic (Claude) | Aide pendant les appels, reformulation, traduction selon le ton, sujets, créneaux | États-Unis (à confirmer au contrat) |
 | DeepL (ou Google Cloud Translation) | Traduction, quand le téléphone ne sait pas la faire | À confirmer au contrat |
+| Google Cloud Vision | Filtre de nudité et de violence sur les photos de profil, de couverture et de publication | Point d'accès de l'Union européenne ; photo traitée en mémoire, sans être enregistrée |
 | Brevo | E-mail aux comptes inactifs | Union européenne |
 
 Modifier aussi la ligne LiveKit Cloud : « Transport du son **et de l'image** des appels, **et du son des salons vocaux**, en direct ».

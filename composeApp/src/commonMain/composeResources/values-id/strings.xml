@@ -1480,6 +1480,7 @@
     <string name="err_account_closed">Akun ini ditangguhkan atau ditutup. Untuk tahu alasannya atau mengajukan keberatan, tulis ke contact@ziko.help.</string>
     <string name="err_too_fast">Kamu terlalu cepat! Pesanmu akan terkirim sebentar lagi.</string>
     <string name="err_photos_disabled">Pengiriman foto sedang dijeda untuk sementara.</string>
+    <string name="err_photo_refused">Foto ini tidak bisa dipublikasikan: tampaknya berisi ketelanjangan atau kekerasan. Pilih foto lain. Jika ini keliru, tulis ke tim.</string>
     <string name="notif_reviews">Mengulang Catatan</string>
     <string name="notif_reviews_detail">Sekitar pukul 19.00, jika ada minimal 3 kartu untuk diulang dan kamu belum mengulang hari ini.</string>
     <string name="note_quiz_title">Sudah paham semuanya?</string>
