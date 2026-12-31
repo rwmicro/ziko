@@ -66,8 +66,6 @@ import app.kiko.resources.trial_end
 import app.kiko.resources.trial_how
 import app.kiko.resources.trial_price_month
 import app.kiko.resources.trial_price_year
-import app.kiko.resources.trial_quote
-import app.kiko.resources.trial_quote_author
 import app.kiko.resources.trial_reminder
 import app.kiko.resources.trial_today
 import app.kiko.resources.trial_today_detail
@@ -408,20 +406,6 @@ internal fun PlusTrialScreen(
                     stringResource(Res.string.trial_price_year, offer.price, offer.perMonth)
                 }
             TimelineStep(end.shortFr(), stringResource(Res.string.trial_end, price), KikoIcons.Flame, line = false)
-        }
-        PlusPanel {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    stringResource(Res.string.trial_quote),
-                    style = Kiko.type.bodyStrong.copy(fontSize = 17.sp),
-                    color = PlusColors.text,
-                )
-                Text(
-                    stringResource(Res.string.trial_quote_author),
-                    style = Kiko.type.caption,
-                    color = PlusColors.textMuted,
-                )
-            }
         }
     }
 }

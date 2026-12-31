@@ -571,8 +571,6 @@
     <string name="trial_how">Cara kerja masa coba</string>
     <string name="trial_price_month">%1$s untuk sebulan</string>
     <string name="trial_price_year">%1$s untuk setahun, atau %2$s per bulan</string>
-    <string name="trial_quote">« Aku menemukan 4 partner di Paris sebelum berangkat. »</string>
-    <string name="trial_quote_author">Rina, anggota Plus sejak Maret</string>
     <string name="trial_reminder">Kami akan mengirim pengingat: masa coba berakhir dalam 2 hari.</string>
     <string name="trial_today">Hari ini · %1$s</string>
     <string name="trial_today_detail">Semua fitur Plus terbuka. Kamu tidak membayar apa pun.</string>

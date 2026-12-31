@@ -572,8 +572,6 @@
     <string name="trial_how">無料体験のしくみ</string>
     <string name="trial_price_month">1か月で%1$s</string>
     <string name="trial_price_year">1年で%1$s、月あたり%2$s</string>
-    <string name="trial_quote">「旅行の前に、マドリードで4人のパートナーが見つかりました。」</string>
-    <string name="trial_quote_author">Inèsさん、3月からPlus</string>
     <string name="trial_reminder">体験終了の2日前にお知らせします。</string>
     <string name="trial_today">今日 · %1$s</string>
     <string name="trial_today_detail">Plusのすべてが使えます。お支払いはありません。</string>

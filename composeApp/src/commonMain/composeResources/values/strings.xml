@@ -583,8 +583,6 @@
     <string name="trial_how">How the trial works</string>
     <string name="trial_price_month">%1$s for the month</string>
     <string name="trial_price_year">%1$s for the year, or %2$s per month</string>
-    <string name="trial_quote">“I found 4 partners in Madrid before my trip.”</string>
-    <string name="trial_quote_author">Inès, on Plus since March</string>
     <string name="trial_reminder">We send you a reminder: the trial ends in 2 days.</string>
     <string name="trial_today">Today · %1$s</string>
     <string name="trial_today_detail">All of Plus is unlocked. You pay nothing.</string>

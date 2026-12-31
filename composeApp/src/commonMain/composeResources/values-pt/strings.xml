@@ -583,8 +583,6 @@
     <string name="trial_how">Como funciona o teste</string>
     <string name="trial_price_month">%1$s pelo mês</string>
     <string name="trial_price_year">%1$s pelo ano, ou seja, %2$s por mês</string>
-    <string name="trial_quote">“Encontrei 4 parceiros em Madri antes da minha viagem.”</string>
-    <string name="trial_quote_author">Inès, com o Plus desde março</string>
     <string name="trial_reminder">Enviamos um lembrete: o teste termina em 2 dias.</string>
     <string name="trial_today">Hoje · %1$s</string>
     <string name="trial_today_detail">Todo o Plus está liberado. Você não paga nada.</string>
