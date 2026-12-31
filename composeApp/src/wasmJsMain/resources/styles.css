@@ -4,7 +4,13 @@ html, body {
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background: #ffffff;
+    background: #fff9ec;
+}
+
+@media (prefers-color-scheme: dark) {
+    html, body {
+        background: #17120f;
+    }
 }
 
 #composeApp {

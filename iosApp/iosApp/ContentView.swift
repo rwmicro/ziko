@@ -13,7 +13,12 @@ struct ComposeView: UIViewControllerRepresentable {
 
 struct ContentView: View {
     var body: some View {
-        ComposeView()
-            .ignoresSafeArea()
+        ZStack {
+            // Le temps que Compose dessine sa première image : la même chose que l'écran de lancement.
+            Color("LaunchBackground")
+            Image("LaunchMascot")
+            ComposeView()
+        }
+        .ignoresSafeArea()
     }
 }

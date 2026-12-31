@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    L'écran de lancement : le fond de l'app et Lézo, au même endroit et à la même taille que dans LaunchCover.kt,
+    pour que l'app apparaisse sans saut. Clair ou sombre comme le téléphone.
+-->
+<resources>
+    <color name="launch_background">#FFF9EC</color>
+    <style name="Theme.Ziko.Base" parent="@android:style/Theme.Material.Light.NoActionBar" />
+    <!-- Avant Android 12, l'écran de lancement est simplement le fond de la fenêtre. -->
+    <style name="Theme.Ziko" parent="Theme.Ziko.Base">
+        <item name="android:windowBackground">@drawable/launch_window</item>
+    </style>
+</resources>
