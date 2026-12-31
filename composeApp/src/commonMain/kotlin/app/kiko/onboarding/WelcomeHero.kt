@@ -1,5 +1,10 @@
 package app.kiko.onboarding
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -100,7 +105,12 @@ private fun BoxScope.HeroDrawing(hello: String, reply: String, look: HeroLook) {
                 },
     )
     Bubble(Modifier.align(Alignment.TopEnd).offset(x = -look.helloEnd, y = look.firstBubble)) {
-        BubbleText(hello, c.ink)
+        // La bulle prend la largeur du nouveau bonjour en même temps qu'il apparaît.
+        AnimatedContent(
+            hello,
+            transitionSpec = { fadeIn(tween(HELLO_MS, delayMillis = HELLO_MS)) togetherWith fadeOut(tween(HELLO_MS)) },
+            label = "bonjour",
+        ) { BubbleText(it, c.ink) }
     }
     Bubble(Modifier.align(Alignment.TopEnd).offset(y = look.firstBubble + BubbleStep), mine = true) {
         BubbleText(reply, c.onPrimary)
@@ -164,3 +174,4 @@ private fun TypingDots() {
 }
 
 private const val DOT_FADE = 0.6f
+private const val HELLO_MS = 160

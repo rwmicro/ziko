@@ -1,11 +1,18 @@
 package app.kiko.onboarding
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +31,9 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -44,8 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.kiko.Language
-import app.kiko.Languages
-import app.kiko.i18n.uiLanguage
+import app.kiko.device.LocalReducedMotion
 import app.kiko.resources.Res
 import app.kiko.resources.onb_have_account
 import app.kiko.resources.welcome_demo
@@ -54,7 +61,6 @@ import app.kiko.resources.welcome_headline_end
 import app.kiko.resources.welcome_headline_start
 import app.kiko.resources.welcome_lead
 import app.kiko.resources.welcome_start
-import app.kiko.resources.welcome_swap
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoFlag
 import app.kiko.ui.components.KikoIcons
@@ -63,13 +69,15 @@ import app.kiko.ui.components.LocalKikoWindow
 import app.kiko.ui.components.kikoCentered
 import app.kiko.ui.components.relief
 import app.kiko.ui.theme.Kiko
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
 /**
  * Premier lancement (maquette « L'échange ») : le mot ZIKO, Lézo qui salue devant une conversation qui commence,
- * la promesse, la paire de langues à inverser, puis Commencer et J'ai déjà un compte.
+ * la promesse, sa langue et celles qu'on peut rencontrer, puis Commencer et J'ai déjà un compte.
  *
- * [onStart] reçoit la langue placée en premier : c'est la langue natale proposée à l'inscription.
+ * À gauche, la langue de la personne : [onStart] la reçoit, comme langue natale proposée à l'inscription.
+ * À droite, une autre langue toutes les trois secondes, que le partenaire parle dans la scène.
  * Un appui long sur le mot ZIKO ouvre les outils de développement (démo, design system).
  */
 @Composable
@@ -81,10 +89,17 @@ fun WelcomeScreen(
     onCatalog: () -> Unit,
     footnote: String,
 ) {
-    // Sur un téléphone en indonésien, la paire commence par l'indonésien (la langue natale proposée).
-    var swapped by remember { mutableStateOf(uiLanguage() == "id") }
+    val mine = deviceLanguage()
+    val partners = remember(mine) { partnerLanguages(mine) }
+    var turn by remember(mine) { mutableIntStateOf(0) }
+    LaunchedEffect(mine) {
+        while (true) {
+            delay(PARTNER_TURN_MS)
+            turn++
+        }
+    }
+    val partner = partners[turn % partners.size]
     var devTools by remember { mutableStateOf(false) }
-    val pair = Languages.beta.take(2).let { if (swapped) it.reversed() else it }
     val window = LocalKikoWindow.current
 
     val page = Modifier.fillMaxSize().safeDrawingPadding()
@@ -99,13 +114,13 @@ fun WelcomeScreen(
         WelcomeLayout(
             modifier = Modifier.weight(1f).fillMaxWidth(),
             // Le partenaire parle la langue qu'on apprend, on répond dans la sienne.
-            hero = { WelcomeHero(greeting(pair[1]), greeting(pair[0]), window.isTablet, it) },
+            hero = { WelcomeHero(greeting(partner), greeting(mine), window.isTablet, it) },
         ) { look, shrink ->
             Promise(look, shrink)
-            LanguagePair(pair, swapped, Modifier.padding(top = look.pairTop)) { swapped = !swapped }
+            LanguagePair(mine, partner, turn, Modifier.padding(top = look.pairTop))
             Actions(
                 ready = supabaseReady,
-                onStart = { onStart(pair[0].code) },
+                onStart = { onStart(mine.code) },
                 onSignIn = onSignIn,
                 footnote = footnote,
                 modifier = Modifier.padding(top = look.actionsTop),
@@ -114,8 +129,6 @@ fun WelcomeScreen(
         }
     }
 }
-
-private fun greeting(language: Language): String = if (language.code == "id") "Halo! Apa kabar?" else "Salut ! Ça va ?"
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -196,32 +209,53 @@ private fun DevTools(onDemo: () -> Unit, onCatalog: () -> Unit, version: String?
     }
 }
 
-/** Sa langue, le bouton pour inverser, la langue apprise : les trois remplissent la ligne. */
+/**
+ * Sa langue à gauche, celle du partenaire à droite, qui change à chaque [turn]. La place de chacune ne dépend pas de
+ * la langue affichée à droite : rien ne bouge quand elle change.
+ */
 @Composable
-private fun LanguagePair(pair: List<Language>, swapped: Boolean, modifier: Modifier = Modifier, onSwap: () -> Unit) {
+private fun LanguagePair(mine: Language, partner: Language, turn: Int, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        LanguageChip(pair[0], Modifier.weight(pair[0].chipWeight))
-        SwapButton(swapped, onSwap)
-        LanguageChip(pair[1], Modifier.weight(pair[1].chipWeight))
+        val widest = remember(mine) { partnerLanguages(mine).maxOf { it.chipWeight } }
+        LanguageChip(mine, Modifier.weight(mine.chipWeight))
+        ExchangeArrows(turn)
+        LanguageChip(partner, Modifier.weight(widest))
     }
 }
 
 /** La part de la ligne d'une langue suit la longueur de son nom, drapeau compris. */
 private val Language.chipWeight: Float get() = nativeName.length + 8f
 
-/** Une langue de la paire : drapeau rond et nom natif, en relief. */
+/** Une langue de la paire : drapeau rond et nom natif, en relief. Une nouvelle langue pousse l'ancienne. */
 @Composable
 private fun LanguageChip(language: Language, modifier: Modifier) {
     val c = Kiko.colors
+    val shape = RoundedCornerShape(18.dp)
+    val still = LocalReducedMotion.current
+    AnimatedContent(
+        language,
+        modifier.relief(shape, c.surface, c.hair, 4.dp, borderColor = c.hair, borderWidth = 2.dp).clip(shape),
+        transitionSpec = {
+            if (still) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                (slideInVertically(tween(TURN_MS)) { it / 2 } + fadeIn(tween(TURN_MS)))
+                    .togetherWith(slideOutVertically(tween(TURN_MS)) { -it / 2 } + fadeOut(tween(TURN_MS / 2)))
+            }
+        },
+        label = "langue",
+    ) { FlagAndName(it) }
+}
+
+@Composable
+private fun FlagAndName(language: Language) {
+    val c = Kiko.colors
     Row(
-        modifier
-            .relief(RoundedCornerShape(18.dp), c.surface, c.hair, 4.dp, borderColor = c.hair, borderWidth = 2.dp)
-            .height(52.dp)
-            .padding(horizontal = 9.dp),
+        Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
     ) {
@@ -243,26 +277,27 @@ private fun LanguageChip(language: Language, modifier: Modifier) {
     }
 }
 
-/** Le bouton qui inverse la paire : les flèches font un demi-tour à chaque appui. */
+/** Les flèches de l'échange : un demi-tour à chaque nouvelle langue. Un dessin, pas un bouton. */
 @Composable
-private fun SwapButton(swapped: Boolean, onClick: () -> Unit) {
+private fun ExchangeArrows(turn: Int) {
     val c = Kiko.colors
-    val turn by animateFloatAsState(if (swapped) 180f else 0f, tween(300), label = "swap")
+    val angle by animateFloatAsState(turn * 180f, tween(TURN_MS), label = "échange")
     Box(
         Modifier
             // La tranche des langues dépasse de 4 dp : sans elle, le rond paraît trop bas.
             .padding(bottom = 4.dp)
             .size(44.dp)
-            .clip(CircleShape)
-            .background(c.tint)
-            .clickable(role = Role.Button, onClick = onClick),
+            .background(c.tint, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
+        val still = LocalReducedMotion.current
         Icon(
             KikoIcons.Swap,
-            contentDescription = stringResource(Res.string.welcome_swap),
+            contentDescription = null,
             tint = c.mid,
-            modifier = Modifier.size(20.dp).rotate(turn),
+            modifier = Modifier.size(20.dp).rotate(if (still) 0f else angle),
         )
     }
 }
+
+private const val TURN_MS = 350
