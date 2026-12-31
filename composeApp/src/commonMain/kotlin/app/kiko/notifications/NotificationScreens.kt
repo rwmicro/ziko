@@ -35,6 +35,8 @@ import app.kiko.resources.notif_reactions
 import app.kiko.resources.notif_reactions_detail
 import app.kiko.resources.notif_reminders
 import app.kiko.resources.notif_reminders_detail
+import app.kiko.resources.notif_reviews
+import app.kiko.resources.notif_reviews_detail
 import app.kiko.resources.notif_title
 import app.kiko.resources.notif_web
 import app.kiko.resources.open_settings
@@ -251,6 +253,12 @@ fun NotificationSettings(controller: NotificationController, onEnable: () -> Uni
                     prefs.reminders,
                     { controller.update(prefs.copy(reminders = it)) },
                     detail = stringResource(Res.string.notif_reminders_detail),
+                )
+                KikoToggleRow(
+                    stringResource(Res.string.notif_reviews),
+                    prefs.reviews,
+                    { controller.update(prefs.copy(reviews = it)) },
+                    detail = stringResource(Res.string.notif_reviews_detail),
                 )
                 controller.error?.let { Text(it, style = Kiko.type.micro, color = c.error) }
             }

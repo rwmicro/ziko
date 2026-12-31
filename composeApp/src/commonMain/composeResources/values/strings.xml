@@ -1517,4 +1517,19 @@
     <string name="err_account_closed">Ce compte est suspendu ou fermé. Pour savoir pourquoi, ou contester, écris à contact@ziko.help.</string>
     <string name="err_too_fast">Tu vas un peu vite ! Tes messages partiront dans une minute.</string>
     <string name="err_photos_disabled">L'envoi de photos est en pause pour le moment.</string>
+    <string name="notif_reviews">Révision du Carnet</string>
+    <string name="notif_reviews_detail">Vers 19 h, si au moins 3 cartes sont à revoir et que tu n'as pas encore révisé.</string>
+    <string name="note_quiz_title">Tu as tout compris ?</string>
+    <string name="note_quiz_ask">Quel exemple va avec « %1$s » ?</string>
+    <string name="note_quiz_retry">On la reverra à la fin.</string>
+    <string name="note_quiz_finish">Terminer</string>
+    <string name="note_finished">Note terminée, bravo !</string>
+    <string name="note_finished_step">Note terminée : ton parcours avance !</string>
+    <string name="note_next">Note suivante</string>
+    <string name="note_example_keep">Garder dans le Carnet</string>
+    <string name="note_example_kept">Déjà dans ton Carnet</string>
+    <string name="note_practice_title">Place une phrase dans une discussion</string>
+    <string name="note_practice_how">Choisis une phrase, puis avec qui l'essayer. Tu pourras la changer avant de l'envoyer.</string>
+    <string name="note_practice_none">Tu n'as pas encore de partenaire qui parle cette langue.</string>
+    <string name="note_practice_with">Avec %1$s</string>
 </resources>

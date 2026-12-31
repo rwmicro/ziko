@@ -91,6 +91,9 @@ data class NotificationTap(val conversationId: String?, val outboxId: Long?, val
     /** Une décision de l'équipe ou sa réponse : elle se lit dans « Aide et contact ». */
     val opensHelp: Boolean get() = type in HelpTypes
 
+    /** Le rappel de révision : le Carnet montre ce qui attend, langue par langue. */
+    val opensNotebook: Boolean get() = type == "review"
+
     companion object {
         /** Voir les notifications de supabase/functions/_shared/copy.ts. */
         val HelpTypes = setOf("sanction", "sanction_lifted", "support_reply")

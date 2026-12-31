@@ -227,32 +227,20 @@ internal fun DrillsPanel(notebook: NotebookState) {
         q.hint?.let { Text("($it)", style = Kiko.type.caption, color = c.mid, textAlign = TextAlign.Center) }
     }
     q.choices.forEachIndexed { i, choice ->
-        val answered = picked != null
-        val color =
+        val outcome =
             when {
-                answered && i == q.answer -> c.ok
-                answered && i == picked -> c.error
-                else -> c.hair
+                picked == null -> null
+                i == q.answer -> true
+                i == picked -> false
+                else -> null
             }
-        Text(
-            choice,
-            style = Kiko.type.bodyStrong,
-            color = c.ink,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .background(c.surface, RoundedCornerShape(16.dp))
-                    .border(2.dp, color, RoundedCornerShape(16.dp))
-                    .clickable(enabled = !answered, role = Role.Button) {
-                        picked = i
-                        val right = i == q.answer
-                        if (right) score++
-                        val word = notebook.words?.firstOrNull { it.id == q.entryId }
-                        if (word != null && (word.due || !right)) scope.launch { notebook.answer(word, right) }
-                    }
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-        )
+        AnswerChoice(choice, outcome, enabled = picked == null) {
+            picked = i
+            val right = i == q.answer
+            if (right) score++
+            val word = notebook.words?.firstOrNull { it.id == q.entryId }
+            if (word != null && (word.due || !right)) scope.launch { notebook.answer(word, right) }
+        }
     }
     picked?.let { p ->
         Text(
@@ -273,6 +261,32 @@ internal fun DrillsPanel(notebook: NotebookState) {
             Modifier.fillMaxWidth(),
         )
     }
+}
+
+/** Une réponse à choisir ; [outcome] : juste, fausse, ou null tant qu'on n'en dit rien. */
+@Composable
+internal fun AnswerChoice(text: String, outcome: Boolean?, enabled: Boolean, onPick: () -> Unit) {
+    val c = Kiko.colors
+    val shape = RoundedCornerShape(16.dp)
+    val edge =
+        when (outcome) {
+            true -> c.ok
+            false -> c.error
+            null -> c.hair
+        }
+    Text(
+        text,
+        style = Kiko.type.bodyStrong,
+        color = c.ink,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .background(c.surface, shape)
+                .border(2.dp, edge, shape)
+                .clickable(enabled = enabled, role = Role.Button, onClick = onPick)
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+    )
 }
 
 @Composable

@@ -14,7 +14,8 @@ tâche planifiée ─┘        (base Supabase)                           └─
 ```
 
 - Les règles (pas la nuit, une relance par jour, arrêt après 14 jours) sont dans la migration
-  `supabase/migrations/20261121000000_notifications.sql`.
+  `supabase/migrations/20261121000000_notifications.sql`. Le rappel de révision du Carnet (3 cartes au moins, à 19 h,
+  réglage à part) s'y ajoute dans `20270106000000_review_reminders.sql`.
 - Les textes et leurs variantes (façon Duolingo, sans suivi des ouvertures) sont dans `_shared/copy.ts` et `_shared/variants.ts`.
 - Android reçoit des données et construit la notification lui-même (`androidApp/.../push/KikoNotifier.kt`).
 - L'iPhone reçoit une alerte APNs, enrichie par `iosApp/KikoNotificationService`, ou un push

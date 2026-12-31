@@ -151,7 +151,13 @@ data class PathView(
 }
 
 /** Un·e partenaire avec qui faire une mission. */
-data class PathPartner(val id: String, val name: String, val conversationId: String)
+data class PathPartner(
+    val id: String,
+    val name: String,
+    val conversationId: String,
+    /** Sa langue maternelle : on pratique une note avec quelqu'un qui la parle. */
+    val native: String? = null,
+)
 
 data class MissionExpression(
     val text: String,
@@ -280,8 +286,11 @@ interface LearnService {
 
     suspend fun note(id: String): NoteDetail?
 
-    /** La note est lue : elle compte comme lue, et son étape de parcours est faite. */
+    /** La note est ouverte : elle compte comme lue. */
     suspend fun markRead(noteId: String)
+
+    /** Ses questions sont réussies : son étape de parcours est faite. */
+    suspend fun finishNote(noteId: String)
 
     suspend fun likeNote(
         noteId: String,
@@ -476,6 +485,10 @@ class SupabaseLearnService(
     override suspend fun markRead(noteId: String): Unit =
         guard {
             client.postgrest.rpc("mark_note_read", buildJsonObject { put("p_note", noteId) })
+        }
+
+    override suspend fun finishNote(noteId: String): Unit =
+        guard {
             client.postgrest.rpc("mark_note_step", buildJsonObject { put("p_note", noteId) })
         }
 

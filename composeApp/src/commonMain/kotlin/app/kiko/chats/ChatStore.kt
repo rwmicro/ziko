@@ -260,6 +260,18 @@ class ChatStore(
     /** Cherche dans tous les messages ; lève une [AccountException] sans réseau. */
     suspend fun search(query: String): List<ChatMessage> = service.search(query)
 
+    /** Une phrase à placer dans la saisie d'une discussion (identifiant, texte), jusqu'à ce qu'elle s'affiche. */
+    var suggestedDraft by mutableStateOf<Pair<String, String>?>(null)
+        private set
+
+    fun suggestDraft(conversationId: String, text: String) {
+        suggestedDraft = conversationId to text
+    }
+
+    fun draftShown() {
+        suggestedDraft = null
+    }
+
     /** [focus] : le message trouvé par la recherche, à montrer à l'ouverture. */
     fun openConversation(id: String, focus: ChatMessage? = null) {
         openId = id

@@ -189,11 +189,13 @@ class DemoLearnService : LearnService {
 
     override suspend fun note(id: String): NoteDetail = kamuAnda.copy(id = id)
 
-    /** Les notes lues pendant la démo : leur étape avance, comme sur le serveur. */
-    private val readAt = mutableMapOf<String, Instant>()
+    /** Les notes finies pendant la démo : leur étape avance, comme sur le serveur. */
+    private val finishedAt = mutableMapOf<String, Instant>()
 
-    override suspend fun markRead(noteId: String) {
-        readAt[noteId] = Clock.System.now()
+    override suspend fun markRead(noteId: String) = Unit
+
+    override suspend fun finishNote(noteId: String) {
+        finishedAt[noteId] = Clock.System.now()
     }
 
     override suspend fun likeNote(
@@ -276,7 +278,7 @@ class DemoLearnService : LearnService {
                     ),
                     PathStep("s6", 6, StepKind.CallTest, null, null, null, 10, StepStatus.Todo, null),
                 ).map { step ->
-                    readAt[step.noteId]?.let { step.copy(status = StepStatus.Done, updatedAt = it) } ?: step
+                    finishedAt[step.noteId]?.let { step.copy(status = StepStatus.Done, updatedAt = it) } ?: step
                 }
             }
         return PathView(

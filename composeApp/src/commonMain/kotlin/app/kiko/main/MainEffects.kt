@@ -29,11 +29,14 @@ internal fun MainEffects(session: MainSession, nav: MainNavigator, openConversat
     val services = session.services
     val chats = session.chats
 
-    // À chaque retour dans l'app : la flamme du jour, et les messages écrits hors ligne retentent.
+    // À chaque retour dans l'app : la flamme du jour, les cartes à revoir, et les messages écrits hors ligne retentent.
     LifecycleResumeEffect(session) {
-        val job = session.scope.launch { session.openToday() }
+        val jobs = listOf(
+            session.scope.launch { session.openToday() },
+            session.scope.launch { session.notebook.loadCards() },
+        )
         chats.wakeOutbox()
-        onPauseOrDispose { job.cancel() }
+        onPauseOrDispose { jobs.forEach { it.cancel() } }
     }
 
     LaunchedEffect(session) { services.partners.markActive() }
@@ -72,7 +75,7 @@ internal fun MainEffects(session: MainSession, nav: MainNavigator, openConversat
         snapshotFlow { chats.openId }.collect { AppVisibility.openConversation = it }
     }
 
-    // Une notification touchée ouvre sa discussion, ou « Aide et contact ».
+    // Une notification touchée ouvre sa discussion, « Aide et contact », ou le Carnet.
     val tap by DeepLinks.taps.collectAsState()
     LaunchedEffect(tap) {
         val t = tap ?: return@LaunchedEffect
@@ -81,6 +84,7 @@ internal fun MainEffects(session: MainSession, nav: MainNavigator, openConversat
             nav.selectTab(TAB_ME)
             nav.settings = SettingsSection.Help
         }
+        if (t.opensNotebook) nav.selectTab(TAB_NOTEBOOK)
         val conv = t.conversationId ?: return@LaunchedEffect
         nav.selectTab(TAB_CHATS)
         if (chats.conversations.none { it.id == conv }) chats.refresh()

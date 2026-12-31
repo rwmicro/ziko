@@ -314,6 +314,12 @@ private fun ChatScreen(
     val period = SkyPeriod.at(partnerZone?.let { now.toLocalDateTime(it).hour } ?: 12)
     val accepted = conv.status == ConversationStatus.Accepted
     var draft by remember(conv.id) { mutableStateOf("") }
+    // « Pratiquer » une note : sa phrase arrive dans la saisie, après ce qui était déjà écrit.
+    LaunchedEffect(conv.id, store.suggestedDraft) {
+        val (target, phrase) = store.suggestedDraft ?: return@LaunchedEffect
+        if (target == conv.id) draft = "$draft $phrase".trim().take(MAX_DRAFT)
+        store.draftShown()
+    }
     var confirmBlock by remember(conv.id) { mutableStateOf(false) }
     var sheet by remember(conv.id) { mutableStateOf<ChatSheet?>(null) }
     var localError by remember(conv.id) { mutableStateOf<StringResource?>(null) }

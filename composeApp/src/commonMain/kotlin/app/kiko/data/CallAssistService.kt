@@ -54,6 +54,8 @@ data class CallTranscriptLine(
     val isFinal: Boolean,
     val translation: String? = null,
     val words: List<SubtitleWord> = emptyList(),
+    /** La langue parlée, connue avec la traduction : celle des [words]. */
+    val language: String? = null,
     /** Heure d'arrivée (ms), pour donner au souffleur les 30 dernières secondes. */
     val atMillis: Long = 0,
 )

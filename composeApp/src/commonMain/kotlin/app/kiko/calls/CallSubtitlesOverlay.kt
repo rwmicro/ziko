@@ -63,7 +63,7 @@ private val PrompterBorderGold = Color(0xFFE0B84C)
 internal fun SubtitlesTranscriptList(
     lines: List<CallTranscriptLine>,
     partnerName: String,
-    onNoteWord: ((String, String) -> Unit)?,
+    onNoteWord: ((CallWord) -> Unit)?,
     modifier: Modifier = Modifier,
     /** Où en est l'accord de l'autre. */
     answer: PartnerAnswer = PartnerAnswer.None,
@@ -90,7 +90,7 @@ internal fun SubtitlesTranscriptList(
                     savedWords = savedWords,
                     onSaveWord = { word ->
                         savedWords.add(word.base.lowercase())
-                        onNoteWord?.invoke(word.base, word.sens)
+                        onNoteWord?.invoke(CallWord(word.base, partnerName, line.language, word.sens))
                     },
                 )
             }

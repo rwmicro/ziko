@@ -15,7 +15,7 @@ export function langOf(value: unknown): Lang {
 /** Une ligne de reminder_candidates (voir la migration des notifications). */
 export interface Candidate {
   user_id: string;
-  kind: "streak_risk" | "anniversary" | "reengage";
+  kind: "streak_risk" | "anniversary" | "review" | "reengage";
   dedupe_key: string;
   conversation_id: string | null;
   first_name: string | null;
@@ -27,6 +27,8 @@ export interface Candidate {
   days_inactive: number | null;
   months: number | null;
   online_partners: number;
+  /** Cartes du Carnet à revoir (absent : une base d'avant). */
+  cards?: number | null;
   /** profiles.ui_language, ajouté par la fonction reminders (absent : français). */
   ui_language?: string | null;
 }
@@ -67,6 +69,8 @@ export function moodOf(t: Template, c: Candidate): Mood {
       return (c.minutes_left ?? 999) <= 90 ? "panic" : "worried";
     case "anniversary":
       return "party";
+    case "review":
+      return "happy";
     default:
       if (t.id === "d3_melted") return "sad";
       return (c.days_inactive ?? 0) >= 3 ? "sulk" : "hello";
@@ -110,6 +114,26 @@ export const templates: Template[] = [
     nudgesPartner: true,
     title: (c) => `Déjà ${duration(c.months ?? 1)} avec ${p(c)} !`,
     body: () => "Et si vous vous racontiez ce que chacun a appris depuis le début ?",
+  },
+
+  // Le Carnet à revoir, à 19 h, si rien n'a été révisé dans la journée (3 cartes au moins).
+  {
+    id: "review_waiting",
+    kind: "review",
+    title: (c) => `${c.cards ?? 0} cartes t'attendent`,
+    body: () => "Quelques minutes de révision, et ces mots restent.",
+  },
+  {
+    id: "review_remember",
+    kind: "review",
+    title: () => "Tu t'en souviens encore ?",
+    body: (c) => `${c.cards ?? 0} cartes de ton Carnet sont prêtes à être revues.`,
+  },
+  {
+    id: "review_moment",
+    kind: "review",
+    title: () => "C'est le bon moment pour réviser",
+    body: (c) => `${c.cards ?? 0} cartes à revoir, juste avant de les oublier.`,
   },
 
   // Relances sur 14 jours (maquette 24), à 19 h, une par jour au plus.
@@ -221,6 +245,18 @@ export const indonesian: Record<string, Text> = {
   anniversary_progress: {
     title: (c) => `Sudah ${duration(c.months ?? 1, "id")} dengan ${pId(c)}!`,
     body: () => "Bagaimana kalau kalian saling bercerita apa yang sudah dipelajari sejak awal?",
+  },
+  review_waiting: {
+    title: (c) => `${c.cards ?? 0} kartu menunggumu`,
+    body: () => "Beberapa menit mengulang, dan kata-kata ini akan melekat.",
+  },
+  review_remember: {
+    title: () => "Masih ingat?",
+    body: (c) => `${c.cards ?? 0} kartu di Catatanmu siap diulang.`,
+  },
+  review_moment: {
+    title: () => "Saat yang tepat untuk mengulang",
+    body: (c) => `${c.cards ?? 0} kartu untuk diulang, tepat sebelum kamu lupa.`,
   },
   d1_warm_seat: {
     title: () => "Ziko menyimpan tempat hangat untukmu",

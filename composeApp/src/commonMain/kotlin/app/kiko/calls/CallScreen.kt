@@ -122,7 +122,7 @@ fun CallOverlay(
     /** Langue apprise et langue natale : l'appel alterne de l'une à l'autre (50/50). */
     languages: Pair<String, String>? = null,
     /** Un mot entendu pendant l'appel part au carnet. */
-    onNoteWord: ((word: String, partner: String) -> Unit)? = null,
+    onNoteWord: ((CallWord) -> Unit)? = null,
     /** Un appel où l'on s'est vraiment parlé vient de finir : le résumé peut s'ouvrir. */
     onTalkEnded: (callId: String) -> Unit = {},
     /** Sous-titres et souffleur : réservés à Ziko Plus. */
@@ -185,6 +185,13 @@ fun CallOverlay(
             }.takeIf { onReport != null }
         },
     )
+    // Un mot tapé à la main n'a pas de langue : celle de la moitié en cours, jamais la mienne.
+    val noteWord: ((CallWord) -> Unit)? = onNoteWord?.let { note ->
+        { word ->
+            val now = Clock.System.now().toEpochMilliseconds()
+            note(word.copy(language = word.language ?: plan?.noteLanguage(now, languages?.second)))
+        }
+    }
     if (state.phase != CallPhase.Idle) CallScreen(
         state = state,
         video = video,
@@ -192,7 +199,7 @@ fun CallOverlay(
         onHangUp = { if (state.phase == CallPhase.Ended) controller.dismiss() else controller.hangUp() },
         onMute = controller::toggleMute,
         onSpeaker = controller::toggleSpeaker,
-        onNoteWord = onNoteWord,
+        onNoteWord = noteWord,
         transcriptChannel = controller.media as? CallTranscriptChannel,
         languages = languages,
         assistAllowed = assistAllowed,
@@ -209,7 +216,7 @@ fun CallOverlay(
                     plan = plan,
                     onPlusTwo = { sync?.change { it.plusTwoMinutes(Clock.System.now().toEpochMilliseconds(), deviceTag) } },
                     onSkip = { sync?.change { it.skipNow(Clock.System.now().toEpochMilliseconds(), deviceTag) } },
-                    onNoteWord = onNoteWord,
+                    onNoteWord = noteWord,
                 )
             }
         },
@@ -247,7 +254,7 @@ private fun CallHelpers(
     plan: HalfPlan?,
     onPlusTwo: () -> Unit,
     onSkip: () -> Unit,
-    onNoteWord: ((String, String) -> Unit)?,
+    onNoteWord: ((CallWord) -> Unit)?,
 ) {
     var now by remember { mutableStateOf(Clock.System.now()) }
     LaunchedEffect(Unit) {
@@ -307,7 +314,7 @@ private fun CallHelpers(
                     {
                         val w = word.trim()
                         if (w.isNotEmpty()) {
-                            onNoteWord(w, state.partnerName)
+                            onNoteWord(CallWord(w, state.partnerName))
                             noted.add(w)
                             word = ""
                         }
@@ -445,7 +452,7 @@ internal fun CallScreen(
     onHangUp: () -> Unit,
     onMute: () -> Unit,
     onSpeaker: () -> Unit,
-    onNoteWord: ((String, String) -> Unit)? = null,
+    onNoteWord: ((CallWord) -> Unit)? = null,
     /** Le son de l'appel, s'il sait transcrire : sinon, pas de sous-titres réels. */
     transcriptChannel: CallTranscriptChannel? = null,
     /** Langue apprise et langue natale, pour savoir dans quelle langue on parle (50/50). */
@@ -536,6 +543,7 @@ internal fun CallScreen(
                     transcriptLines[at] = line.copy(
                         translation = transcriptLines[at].translation,
                         words = transcriptLines[at].words,
+                        language = transcriptLines[at].language,
                     )
                 }
             }
@@ -587,6 +595,7 @@ internal fun CallScreen(
                             transcriptLines[at] = transcriptLines[at].copy(
                                 translation = result.traduction,
                                 words = result.mots,
+                                language = spoken,
                             )
                         }
                     }

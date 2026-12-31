@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.kiko.data.NoteDetail
 import app.kiko.data.NoteSummary
 import app.kiko.data.NoteTopic
 
@@ -44,3 +45,7 @@ internal fun notesShelf(
         }.filter { it.notes.isNotEmpty() }
     return NotesShelf(next, levels)
 }
+
+/** Celle à lire après [current], dans la même langue : l'étape du parcours, sinon la suite à partir de son niveau. */
+internal fun noteAfter(current: NoteDetail, notes: List<NoteSummary>, stepNoteId: String?): NoteSummary? =
+    notesShelf(notes.filter { it.language == current.language && it.id != current.id }, current.level, stepNoteId).next
