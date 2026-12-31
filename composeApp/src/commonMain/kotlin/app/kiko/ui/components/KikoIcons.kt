@@ -204,6 +204,11 @@ object KikoIcons {
             .addPath(addPathNodes(path), fill = SolidColor(Color.Black))
             .build()
 
+    /** Un échange entre deux langues : une flèche dans chaque sens. */
+    val Swap: ImageVector by lazy {
+        line("swap", "M 4 8 H 19 M 15 4 L 19 8 L 15 12 M 20 16 H 5 M 9 12 L 5 16 L 9 20", width = 2.4f)
+    }
+
     /** Absent des maquettes : une photo (cadre, soleil, colline). */
     val Photo: ImageVector by lazy {
         line(
