@@ -16,6 +16,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Avant Android 12, Lézo est dans le fond de la fenêtre (themes.xml) : il ne doit pas rester derrière l'app.
+        window.setBackgroundDrawableResource(R.color.launch_background)
+        // Android 12+ efface son écran de lancement en fondu : Lézo clignoterait. L'app affiche déjà le même dessous.
+        if (Build.VERSION.SDK_INT >= 31) splashScreen.setOnExitAnimationListener { it.remove() }
         handleAuthCallback(intent)
         if (savedInstanceState == null) handle(intent)
         setContent { App() }

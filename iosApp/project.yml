@@ -74,7 +74,10 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         # Seul HTTPS est utilisé (chiffrement exempté) : évite la question d'export à chaque build TestFlight.
         ITSAppUsesNonExemptEncryption: false
-        UILaunchScreen: {}
+        # Le fond de l'app et Lézo, comme au début de LaunchCover.kt : l'app apparaît sans saut.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchMascot
         NSMicrophoneUsageDescription: "Ziko utilise le micro pour les appels avec tes partenaires et pour enregistrer les messages vocaux que tu leur envoies."
         NSSpeechRecognitionUsageDescription: "Ziko transcrit ta voix pendant un appel pour afficher les sous-titres, et les messages vocaux que tu veux lire. Tout se passe sur ton iPhone."
         NSPhotoLibraryUsageDescription: "Ziko ouvre tes photos pour que tu choisisses celle à envoyer dans une discussion."

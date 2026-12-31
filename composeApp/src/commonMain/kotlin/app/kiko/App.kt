@@ -1,6 +1,5 @@
 package app.kiko
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -12,9 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.kiko.auth.AccountDeletion
 import app.kiko.auth.rememberSocialSignIn
 import app.kiko.chats.rememberChatCache
@@ -41,7 +38,6 @@ import app.kiko.plus.StoreNotConnectedSubscriptionService
 import app.kiko.plus.StoreSubscriptionService
 import app.kiko.plus.SubscriptionService
 import app.kiko.ui.catalog.DesignCatalog
-import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.ProvideKikoWindow
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoTheme
@@ -95,10 +91,7 @@ fun App() {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             AppGateHost(client, exempt = screen == Screen.Demo || screen == Screen.Catalog) {
                 when (val current = screen) {
-                    Screen.Loading ->
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            KikoMascot(size = 96.dp)
-                        }
+                    Screen.Loading -> Unit
                     Screen.Catalog ->
                         DesignCatalog(onClose = { screen = beforeCatalog }, startDark = Kiko.colors.isDark)
                     Screen.Welcome ->
@@ -153,6 +146,7 @@ fun App() {
                         }
                     else -> if (account != null) AccountScreens(current, account, today) { screen = it }
                 }
+                LaunchCover(visible = screen == Screen.Loading)
             }
         }
     }
