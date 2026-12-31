@@ -1055,7 +1055,6 @@
     </plurals>
     <string name="daily_streak_reward_freeze">+1 freeze · you have %1$d</string>
     <string name="daily_streak_reward_body">It will save your streak if you miss a day.</string>
-    <string name="daily_streak_great">Great!</string>
     <string name="daily_streak_full">Your freezes are full: %1$d out of %1$d</string>
     <string name="daily_streak_restart_title">Off we go again, day 1</string>
     <plurals name="daily_streak_restart_body">

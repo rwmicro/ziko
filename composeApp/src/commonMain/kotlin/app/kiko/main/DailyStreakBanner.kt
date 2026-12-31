@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -42,13 +45,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.kiko.data.DailyStreak
 import app.kiko.device.LocalReducedMotion
 import app.kiko.resources.Res
+import app.kiko.resources.common_close
 import app.kiko.resources.daily_streak_days
 import app.kiko.resources.daily_streak_full
 import app.kiko.resources.daily_streak_gift
-import app.kiko.resources.daily_streak_great
 import app.kiko.resources.daily_streak_next
 import app.kiko.resources.daily_streak_open
 import app.kiko.resources.daily_streak_restart_body
@@ -58,8 +62,6 @@ import app.kiko.resources.daily_streak_reward_freeze
 import app.kiko.resources.daily_streak_reward_title
 import app.kiko.resources.daily_streak_saved_title
 import app.kiko.resources.daily_streak_to_gift
-import app.kiko.ui.components.KikoButton
-import app.kiko.ui.components.KikoButtonSize
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoMascot
 import app.kiko.ui.components.KikoMascotMood
@@ -76,7 +78,7 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * La bannière de la première ouverture du jour : elle descend en haut de l'écran, montre la flamme
  * et la semaine, puis remonte seule. Le 7ᵉ jour, Lézo fête le gel gagné, un peu plus longtemps.
- * Un toucher ouvre « Ma série », un glissement vers le haut la ferme.
+ * Un toucher ouvre « Ma série », un glissement vers le haut (ou la croix, le 7ᵉ jour) la ferme.
  */
 @Composable
 internal fun BoxScope.DailyStreakBanner(
@@ -112,40 +114,56 @@ internal fun BoxScope.DailyStreakBanner(
 @Composable
 private fun BannerCard(streak: DailyStreak, onDismiss: () -> Unit, onOpen: () -> Unit) {
     val c = Kiko.colors
-    val shape = RoundedCornerShape(22.dp)
+    val edge = if (streak.rewarded) c.sun else c.hair
     val swipe = rememberDraggableState { delta -> if (delta < -SWIPE_PX) onDismiss() }
     val openLabel = stringResource(Res.string.daily_streak_open)
-    Column(
+    Box(
         Modifier
             .fillMaxWidth()
-            // La même tranche que les boutons : la carte se détache de la page qu'elle recouvre.
-            .relief(shape, c.surface, if (streak.rewarded) c.sun else c.hair, 4.dp)
-            .border(2.dp, if (streak.rewarded) c.sun else c.hair, shape)
-            .draggable(swipe, Orientation.Vertical)
-            .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            // La même tranche que les boutons : la carte se détache de la page qu'elle recouvre. Le contour et la
+            // tranche sont d'un seul tenant, la face est posée dessus : pas de filet clair dans les coins.
+            .relief(RoundedCornerShape(22.dp), edge, edge, 4.dp)
+            .padding(2.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(c.surface)
+            .draggable(swipe, Orientation.Vertical),
     ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen)
+                .padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (streak.rewarded) Reward(streak) else Today(streak)
+        }
         if (streak.rewarded) {
-            Reward(streak)
-            KikoButton(
-                stringResource(Res.string.daily_streak_great),
-                onDismiss,
-                Modifier.fillMaxWidth(),
-                size = KikoButtonSize.Small,
-                keepCase = true,
+            Icon(
+                KikoIcons.Close,
+                contentDescription = stringResource(Res.string.common_close),
+                tint = c.mid,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(44.dp)
+                    .clickable(role = Role.Button, onClick = onDismiss)
+                    .padding(14.dp),
             )
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FlameBadge(streak.days, dim = streak.restarted)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(bannerTitle(streak), style = Kiko.type.bodyStrong, color = c.ink)
-                    Text(bannerDetail(streak), style = Kiko.type.caption, color = c.mid)
-                }
-            }
-            WeekStrip(streak)
         }
     }
+}
+
+/** Un jour ordinaire : la flamme, ce qui reste avant le cadeau, et la semaine. */
+@Composable
+private fun Today(streak: DailyStreak) {
+    val c = Kiko.colors
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlameBadge(streak.days, dim = streak.restarted)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(bannerTitle(streak), style = Kiko.type.bodyStrong, color = c.ink)
+            Text(bannerDetail(streak), style = Kiko.type.caption, color = c.mid)
+        }
+    }
+    WeekStrip(streak)
 }
 
 /** Le gel est déjà dans la réserve : on le fête, il n'y a rien à récupérer. */
@@ -153,11 +171,22 @@ private fun BannerCard(streak: DailyStreak, onDismiss: () -> Unit, onOpen: () ->
 private fun Reward(streak: DailyStreak) {
     val c = Kiko.colors
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        KikoMascot(size = 88.dp, mood = KikoMascotMood.Jump)
+        KikoMascot(size = 84.dp, mood = KikoMascotMood.Jump)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(KikoIcons.Flame, contentDescription = null, tint = c.apricot, modifier = Modifier.size(24.dp))
-                Text(bannerTitle(streak), style = Kiko.type.title, color = c.ink)
+            Row(
+                Modifier.padding(end = 26.dp), // la place de la croix
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(KikoIcons.FlameFilled, contentDescription = null, Modifier.size(30.dp), tint = c.apricot)
+                // Sur un écran étroit, le titre rétrécit au lieu de passer sous la croix.
+                BasicText(
+                    bannerTitle(streak),
+                    style = Kiko.type.title.copy(color = c.ink),
+                    maxLines = 1,
+                    softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = Kiko.type.title.fontSize),
+                )
             }
             Row(
                 Modifier

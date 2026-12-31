@@ -1055,7 +1055,6 @@
     </plurals>
     <string name="daily_streak_reward_freeze">+1 protector · tienes %1$d</string>
     <string name="daily_streak_reward_body">Salvará tu racha si fallas un día.</string>
-    <string name="daily_streak_great">¡Genial!</string>
     <string name="daily_streak_full">Tu reserva de protectores está llena: %1$d de %1$d</string>
     <string name="daily_streak_restart_title">Empezamos de nuevo, día 1</string>
     <plurals name="daily_streak_restart_body">

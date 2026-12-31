@@ -1055,7 +1055,6 @@
     </plurals>
     <string name="daily_streak_reward_freeze">+1 gel · tu en as %1$d</string>
     <string name="daily_streak_reward_body">Il sauvera ta série si tu rates un jour.</string>
-    <string name="daily_streak_great">Super !</string>
     <string name="daily_streak_full">Ta réserve de gels est pleine : %1$d sur %1$d</string>
     <string name="daily_streak_restart_title">C'est reparti, jour 1</string>
     <plurals name="daily_streak_restart_body">

@@ -1027,7 +1027,6 @@
     </plurals>
     <string name="daily_streak_reward_freeze">フリーズ+1・いま%1$d個</string>
     <string name="daily_streak_reward_body">1日忘れても、連続記録を守ってくれます。</string>
-    <string name="daily_streak_great">やった!</string>
     <string name="daily_streak_full">フリーズはいっぱいです(%1$d個中%1$d個)</string>
     <string name="daily_streak_restart_title">再スタート、1日目</string>
     <plurals name="daily_streak_restart_body">

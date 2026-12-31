@@ -1026,7 +1026,6 @@
     </plurals>
     <string name="daily_streak_reward_freeze">+1 pembeku · kamu punya %1$d</string>
     <string name="daily_streak_reward_body">Ia akan menyelamatkan runtunanmu jika kamu melewatkan satu hari.</string>
-    <string name="daily_streak_great">Mantap!</string>
     <string name="daily_streak_full">Persediaan pembekumu penuh: %1$d dari %1$d</string>
     <string name="daily_streak_restart_title">Mulai lagi, hari ke-1</string>
     <plurals name="daily_streak_restart_body">
