@@ -386,6 +386,7 @@ class SupabaseChatService(private val client: SupabaseClient) : ChatService {
     }
 
     override suspend fun uploadMedia(path: String, bytes: ByteArray, contentType: String): Unit = guard {
+        if (contentType.startsWith("image/")) return@guard client.uploadPhoto(MEDIA_BUCKET, path, bytes)
         try {
             client.storage.from(MEDIA_BUCKET).upload(path, bytes) { this.contentType = ContentType.parse(contentType) }
         } catch (e: CancellationException) {

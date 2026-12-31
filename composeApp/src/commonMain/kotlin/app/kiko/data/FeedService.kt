@@ -244,8 +244,12 @@ class SupabaseFeedService(
             val path =
                 post.media?.let { bytes ->
                     val p = "$me/$id.${post.mediaExtension ?: "bin"}"
-                    client.storage.from(POST_BUCKET).upload(p, bytes) {
-                        contentType = ContentType.parse(post.mediaType ?: "application/octet-stream")
+                    if (post.mediaType?.startsWith("image/") == true) {
+                        client.uploadPhoto(POST_BUCKET, p, bytes)
+                    } else {
+                        client.storage.from(POST_BUCKET).upload(p, bytes) {
+                            contentType = ContentType.parse(post.mediaType ?: "application/octet-stream")
+                        }
                     }
                     p
                 }

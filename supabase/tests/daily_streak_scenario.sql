@@ -67,6 +67,11 @@ select pg_temp.check(public.freezes_left() = 2, 'le gel gagné s''ajoute au gel 
 select pg_temp.history(array[1, 2, 3, 4, 5, 6, 7], 1);
 select pg_temp.check((select streak_days = 8 and week_day = 1 and not rewarded from public.open_today()), 'jour 8 : nouvelle semaine');
 
+\echo 'Réserve pleine : rien d''ajouté, donc rien d''annoncé'
+select pg_temp.history(array[1, 2, 3, 4, 5, 6], 5);
+select pg_temp.check((select streak_days = 7 and not rewarded and freezes = 5 and rewards_total = 1 from public.open_today()),
+    'pas de cadeau au-delà de 5');
+
 \echo 'Un jour manqué avec un gel : rattrapé tout seul'
 select pg_temp.history(array[2, 3], 1);
 select pg_temp.check((select streak_days = 4 and saved_by_freeze and freezes = 0 from public.open_today()), 'série sauvée');

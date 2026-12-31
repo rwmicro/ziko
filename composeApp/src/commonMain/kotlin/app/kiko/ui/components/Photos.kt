@@ -26,9 +26,13 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
  */
 val LocalPhotoLoader = staticCompositionLocalOf<(suspend (String) -> ByteArray)?> { null }
 
-/** Les dernières photos décodées, pour ne pas les retélécharger à chaque passage dans une liste. */
+/**
+ * Les dernières photos décodées, pour ne pas les retélécharger à chaque passage dans une liste.
+ * Bornées en nombre et en pixels : une photo de 1600 px occupe une dizaine de mégaoctets.
+ */
 private object PhotoCache {
     private const val MAX = 64
+    private const val MAX_PIXELS = 24_000_000L
     private val images = LinkedHashMap<String, ImageBitmap>()
     private val mutex = Mutex()
 
@@ -37,7 +41,11 @@ private object PhotoCache {
     suspend operator fun set(path: String, image: ImageBitmap) = mutex.withLock {
         images.remove(path)
         images[path] = image
-        if (images.size > MAX) images.remove(images.keys.first())
+        var pixels = images.values.sumOf { it.width.toLong() * it.height }
+        while (images.size > MAX || (pixels > MAX_PIXELS && images.size > 1)) {
+            val oldest = images.remove(images.keys.first()) ?: break
+            pixels -= oldest.width.toLong() * oldest.height
+        }
     }
 
     suspend fun clear() = mutex.withLock { images.clear() }
@@ -56,10 +64,17 @@ data class DecodedBitmapState(
     val failed: Boolean = false,
 )
 
-/** Décode un [ByteArray] en [ImageBitmap] hors du thread principal ([Dispatchers.Default]). */
+/** Au-delà, une image n'est pas décodée. Les nôtres font 1600 px de côté au plus, soit 2,6 millions de pixels. */
+private const val MAX_DECODED_PIXELS = 16_000_000L
+
+/**
+ * Décode un [ByteArray] en [ImageBitmap] hors du thread principal ([Dispatchers.Default]).
+ * Null si ce n'est pas une image connue, ou si elle est démesurée.
+ */
 @Suppress("TooGenericExceptionCaught", "SwallowedException")
 suspend fun decodeBitmapAsync(bytes: ByteArray): ImageBitmap? {
-    if (bytes.isEmpty()) return null
+    val pixels = imagePixels(bytes)
+    if (pixels == null || pixels > MAX_DECODED_PIXELS) return null
     return withContext(Dispatchers.Default) {
         try {
             bytes.decodeToImageBitmap()

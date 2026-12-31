@@ -1053,8 +1053,9 @@
         <item quantity="one">%1$d day in a row!</item>
         <item quantity="other">%1$d days in a row!</item>
     </plurals>
-    <string name="daily_streak_reward_body">You get a freeze: it saves a shared streak if you miss a day.</string>
-    <string name="daily_streak_claim">Take my freeze</string>
+    <string name="daily_streak_reward_freeze">+1 freeze · you have %1$d</string>
+    <string name="daily_streak_reward_body">It will save your streak if you miss a day.</string>
+    <string name="daily_streak_full">Your freezes are full: %1$d out of %1$d</string>
     <string name="daily_streak_restart_title">Off we go again, day 1</string>
     <plurals name="daily_streak_restart_body">
         <item quantity="one">Your record: %1$d day. You can beat it.</item>
@@ -1070,10 +1071,10 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <plurals name="daily_streak_freezes">
-        <item quantity="one">%1$d streak freeze in stock, to use when a shared streak is in danger</item>
-        <item quantity="other">%1$d streak freezes in stock, to use when a shared streak is in danger</item>
+        <item quantity="one">%1$d earned freeze in stock</item>
+        <item quantity="other">%1$d earned freezes in stock</item>
     </plurals>
-    <string name="daily_streak_how">Each day you open Ziko adds a flame. On day 7, you get a streak freeze. If you miss a single day and still have a freeze you earned, it's used automatically.</string>
+    <string name="daily_streak_how">Each day you open Ziko adds a flame. Every 7 days you earn a freeze, up to 5. If you miss a single day, a freeze is used automatically. For a shared streak, you use it yourself, on the same day.</string>
     <string name="daily_streak_gift">Gift</string>
     <string name="daily_streak_open">See my streak</string>
     <!-- Salons vocaux -->

@@ -655,10 +655,8 @@ class SupabaseProfileService(
             val old = if (kind == ProfilePhotoKind.Avatar) current.avatarPath else current.coverPath
             val path =
                 photo?.let {
-                    val p = "$id/${kind.wire}-${Uuid.random()}.${it.extension}"
-                    client.storage.from(VOICE_BUCKET).upload(p, it.bytes) {
-                        contentType = ContentType.parse(it.contentType)
-                    }
+                    val p = "$id/${kind.wire}-${Uuid.random()}.jpg"
+                    client.uploadPhoto(VOICE_BUCKET, p, it.bytes)
                     p
                 }
             client.postgrest.rpc(

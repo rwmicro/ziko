@@ -1053,8 +1053,9 @@
         <item quantity="one">%1$d dia seguido!</item>
         <item quantity="other">%1$d dias seguidos!</item>
     </plurals>
-    <string name="daily_streak_reward_body">Você ganhou um protetor: ele salva uma sequência em dupla se você perder um dia.</string>
-    <string name="daily_streak_claim">Pegar meu protetor</string>
+    <string name="daily_streak_reward_freeze">+1 protetor · você tem %1$d</string>
+    <string name="daily_streak_reward_body">Ele vai salvar sua sequência se você perder um dia.</string>
+    <string name="daily_streak_full">Sua reserva de protetores está cheia: %1$d de %1$d</string>
     <string name="daily_streak_restart_title">Lá vamos nós de novo, dia 1</string>
     <plurals name="daily_streak_restart_body">
         <item quantity="one">Seu recorde: %1$d dia. Você pode superá-lo.</item>
@@ -1070,10 +1071,10 @@
         <item quantity="other">%1$d dias</item>
     </plurals>
     <plurals name="daily_streak_freezes">
-        <item quantity="one">%1$d protetor de sequência disponível, para usar quando uma sequência em dupla estiver em perigo</item>
-        <item quantity="other">%1$d protetores de sequência disponíveis, para usar quando uma sequência em dupla estiver em perigo</item>
+        <item quantity="one">%1$d protetor ganho na reserva</item>
+        <item quantity="other">%1$d protetores ganhos na reserva</item>
     </plurals>
-    <string name="daily_streak_how">Cada dia em que você abre o Ziko acende mais uma chama. No 7º dia, você ganha um protetor de sequência. Se perder um único dia e ainda tiver um protetor ganho, ele é usado sozinho.</string>
+    <string name="daily_streak_how">Cada dia em que você abre o Ziko acende mais uma chama. A cada 7 dias, você ganha um protetor, 5 no máximo. Se perder um único dia, um protetor é usado automaticamente. Em uma sequência em dupla, é você quem usa, no mesmo dia.</string>
     <string name="daily_streak_gift">Presente</string>
     <string name="daily_streak_open">Ver minha sequência</string>
     <!-- Salons vocaux -->

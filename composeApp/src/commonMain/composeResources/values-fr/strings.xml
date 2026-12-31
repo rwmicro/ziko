@@ -1053,8 +1053,9 @@
         <item quantity="one">%1$d jour de suite !</item>
         <item quantity="other">%1$d jours de suite !</item>
     </plurals>
-    <string name="daily_streak_reward_body">Tu gagnes un gel : il sauve une série à deux si tu rates un jour.</string>
-    <string name="daily_streak_claim">Prendre mon gel</string>
+    <string name="daily_streak_reward_freeze">+1 gel · tu en as %1$d</string>
+    <string name="daily_streak_reward_body">Il sauvera ta série si tu rates un jour.</string>
+    <string name="daily_streak_full">Ta réserve de gels est pleine : %1$d sur %1$d</string>
     <string name="daily_streak_restart_title">C'est reparti, jour 1</string>
     <plurals name="daily_streak_restart_body">
         <item quantity="one">Ton record : %1$d jour. Tu peux le battre.</item>
@@ -1070,10 +1071,10 @@
         <item quantity="other">%1$d jours</item>
     </plurals>
     <plurals name="daily_streak_freezes">
-        <item quantity="one">%1$d gel de série en stock, à utiliser quand une série à deux est en danger</item>
-        <item quantity="other">%1$d gels de série en stock, à utiliser quand une série à deux est en danger</item>
+        <item quantity="one">%1$d gel gagné en réserve</item>
+        <item quantity="other">%1$d gels gagnés en réserve</item>
     </plurals>
-    <string name="daily_streak_how">Chaque jour où tu ouvres Ziko ajoute une flamme. Au 7e jour, un gel de série t'est offert. Si tu manques un seul jour et qu'il te reste un gel gagné, il est utilisé tout seul.</string>
+    <string name="daily_streak_how">Chaque jour où tu ouvres Ziko ajoute une flamme. Tous les 7 jours, tu gagnes un gel, 5 au plus. Si tu manques un seul jour, un gel est utilisé tout seul. Pour une série à deux, c'est à toi de l'utiliser, le jour même.</string>
     <string name="daily_streak_gift">Cadeau</string>
     <string name="daily_streak_open">Voir ma série</string>
     <!-- Salons vocaux -->

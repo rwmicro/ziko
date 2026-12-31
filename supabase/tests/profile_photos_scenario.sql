@@ -22,6 +22,13 @@ begin
     perform set_config('request.jwt.claim.sub', u, false);
 end $$;
 
+-- Ce que fait la fonction « photo-upload » : réserver la place, puis marquer la photo contrôlée.
+create function pg_temp.upload(p text) returns void language plpgsql as $$
+begin
+    perform public.reserve_photo('post-media', p);
+    update public.photo_uploads set checked_at = now() where bucket_id = 'post-media' and path = p;
+end $$;
+
 -- a = Ana, b = Budi, c = Citra (que Ana bloquera)
 insert into auth.users (id) values
  ('00000000-0000-0000-0000-0000000000a4'), ('00000000-0000-0000-0000-0000000000b4'),
@@ -35,6 +42,28 @@ insert into public.profiles (id, first_name, birth_date, city, time_zone) values
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000a4');
 select pg_temp.refused($$select public.set_profile_photo('avatar', '00000000-0000-0000-0000-0000000000b4/a.jpg')$$);
 select pg_temp.refused($$select public.set_profile_photo('banner', '00000000-0000-0000-0000-0000000000a4/a.jpg')$$);
+
+\echo 'Une photo pas passée par le contrôle est refusée'
+select pg_temp.refused($$select public.set_profile_photo('avatar', '00000000-0000-0000-0000-0000000000a4/avatar-1.jpg')$$);
+select pg_temp.check(not public.reserve_photo('post-media', '00000000-0000-0000-0000-0000000000a4/avatar-1.jpg'), 'place réservée');
+select pg_temp.refused($$select public.set_profile_photo('avatar', '00000000-0000-0000-0000-0000000000a4/avatar-1.jpg')$$);
+select pg_temp.upload('00000000-0000-0000-0000-0000000000a4/avatar-1.jpg');
+select pg_temp.check(public.reserve_photo('post-media', '00000000-0000-0000-0000-0000000000a4/avatar-1.jpg'), 'un envoi rejoué est reconnu');
+select pg_temp.upload('00000000-0000-0000-0000-0000000000a4/cover-1.jpg');
+
+\echo 'Ni le dossier de quelqu''un d''autre, ni un autre type de fichier, ni un dépôt direct'
+select pg_temp.refused($$select public.reserve_photo('post-media', '00000000-0000-0000-0000-0000000000b4/a.jpg')$$);
+select pg_temp.refused($$select public.reserve_photo('post-media', '00000000-0000-0000-0000-0000000000a4/a.svg')$$);
+select pg_temp.refused($$select public.reserve_photo('post-media', '00000000-0000-0000-0000-0000000000a4/../a.jpg')$$);
+select pg_temp.refused($$select public.reserve_photo('selfies', '00000000-0000-0000-0000-0000000000a4/a.jpg')$$);
+set role authenticated;
+select pg_temp.refused($$insert into storage.objects (bucket_id, name) values ('post-media', '00000000-0000-0000-0000-0000000000a4/direct.jpg')$$);
+select pg_temp.refused($$insert into storage.objects (bucket_id, name) values ('post-media', '00000000-0000-0000-0000-0000000000a4/direct.PNG')$$);
+insert into storage.objects (bucket_id, name) values ('post-media', '00000000-0000-0000-0000-0000000000a4/voix.m4a');
+select pg_temp.refused($$update public.photo_uploads set checked_at = now()$$);
+select pg_temp.refused($$select public.photo_checked('post-media', '00000000-0000-0000-0000-0000000000a4/avatar-1.jpg')$$);
+reset role;
+
 select public.set_profile_photo('avatar', '00000000-0000-0000-0000-0000000000a4/avatar-1.jpg');
 select public.set_profile_photo('cover', '00000000-0000-0000-0000-0000000000a4/cover-1.jpg');
 select pg_temp.check(
@@ -68,3 +97,17 @@ select public.set_profile_photo('cover', null);
 select pg_temp.check(public.profile_summary('00000000-0000-0000-0000-0000000000a4') ->> 'cover_path' is null, 'plus de couverture');
 select pg_temp.as_user('00000000-0000-0000-0000-0000000000b4');
 select pg_temp.check(not public.can_read_post_media('00000000-0000-0000-0000-0000000000a4/cover-1.jpg'), 'l''ancien fichier n''est plus lisible');
+
+\echo 'Interrupteur « photos » coupé : plus de photo de profil, mais on peut toujours retirer la sienne'
+select pg_temp.as_user('00000000-0000-0000-0000-0000000000a4');
+insert into public.app_settings (key, value) values ('kill_switches', '{"photos": false}')
+    on conflict (key) do update set value = excluded.value;
+select pg_temp.refused($$select public.reserve_photo('post-media', '00000000-0000-0000-0000-0000000000a4/avatar-2.jpg')$$);
+select pg_temp.refused($$select public.set_profile_photo('avatar', '00000000-0000-0000-0000-0000000000a4/avatar-1.jpg')$$);
+select public.set_profile_photo('avatar', null);
+delete from public.app_settings where key = 'kill_switches';
+
+\echo 'Pas plus de 60 photos par heure'
+select count(public.reserve_photo('post-media', '00000000-0000-0000-0000-0000000000a4/serie-' || n || '.jpg')) from generate_series(1, 58) n;
+select pg_temp.refused($$select public.reserve_photo('post-media', '00000000-0000-0000-0000-0000000000a4/de-trop.jpg')$$);
+select pg_temp.check(public.reserve_photo('post-media', '00000000-0000-0000-0000-0000000000a4/cover-1.jpg'), 'un envoi rejoué passe encore');

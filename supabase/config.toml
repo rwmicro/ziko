@@ -146,3 +146,7 @@ verify_jwt = false
 # plus : l'app (jeton vérifié par la fonction), Apple et Google (notifications, relues chez le magasin).
 [functions.plus]
 verify_jwt = false
+
+# photo-upload : passe le jeton de la personne à la base, qui le vérifie.
+[functions.photo-upload]
+verify_jwt = false

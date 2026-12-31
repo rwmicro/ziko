@@ -24,6 +24,7 @@ import app.kiko.resources.err_too_fast
 import app.kiko.resources.err_too_many_exports
 import app.kiko.resources.err_unknown
 import app.kiko.resources.err_weak_password
+import app.kiko.resources.photo_invalid
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.annotations.SupabaseInternal
 import io.github.jan.supabase.auth.OtpType
@@ -404,6 +405,7 @@ internal fun friendlyMessage(e: Throwable): UiText {
         "banned" in raw -> Res.string.err_account_closed.ui()
         "message rate limit" in raw -> Res.string.err_too_fast.ui()
         "photos_disabled" in raw -> Res.string.err_photos_disabled.ui()
+        "photo_invalid" in raw || "invalid photo path" in raw -> Res.string.photo_invalid.ui()
         "too many exports" in raw -> Res.string.err_too_many_exports.ui()
         "email not confirmed" in raw || "email_not_confirmed" in raw ->
             Res.string.err_email_not_confirmed.ui()

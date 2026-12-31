@@ -96,6 +96,12 @@ object KikoIcons {
             .build()
     }
 
+    val FlameFilled: ImageVector by lazy {
+        ImageVector.Builder("i-flame-filled", 24.dp, 24.dp, 24f, 24f)
+            .addPath(addPathNodes("M 12 3 c 1 4 6 6 6 11 a 6 6 0 0 1 -12 0 c 0 -3 2 -5 3 -6 0 2 1 3 2 3 0 -3 0 -5 1 -8 z"), fill = SolidColor(Color.Black), fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
+            .build()
+    }
+
     val Wave: ImageVector by lazy {
         ImageVector.Builder("i-hand", 24.dp, 24.dp, 24f, 24f)
             .addPath(addPathNodes("M 8 13 V 6.5 a 1.5 1.5 0 0 1 3 0 V 11 m 0 -5.5 V 5 a 1.5 1.5 0 0 1 3 0 v 6 m 0 -4.5 a 1.5 1.5 0 0 1 3 0 V 14 a 6 6 0 0 1 -6 6 h -1 a 5 5 0 0 1 -4 -2 l -2.5 -4 a 1.5 1.5 0 0 1 2.5 -1.5 z"), fill = null, fillAlpha = 1f, stroke = SolidColor(Color.Black), strokeAlpha = 1f, strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
