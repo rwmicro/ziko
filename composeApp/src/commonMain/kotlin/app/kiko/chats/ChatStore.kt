@@ -458,7 +458,11 @@ class ChatStore(
     fun acceptCall(proposal: ChatMessage) {
         val call = proposal.call() ?: return
         if (acceptance(proposal) != null) return
-        post(MessageKind.CallProposal, CallPayload(acceptedAt = call.time.toString(), minutes = call.minutes).encode(), replyTo = proposal.id)
+        post(
+            MessageKind.CallProposal,
+            CallPayload(acceptedAt = call.time.toString(), minutes = call.minutes).encode(),
+            replyTo = proposal.id,
+        )
     }
 
     /** La réponse « d'accord » à une proposition d'appel, s'il y en a une. */
@@ -505,7 +509,9 @@ class ChatStore(
 
     /** Le cache de l'appareil ne garde pas les textes d'origine : on les range à part, pour rouvrir hors ligne. */
     private fun rememberOriginals(list: List<ChatMessage>) {
-        list.forEach { m -> m.originalText?.let { if (TranslatedOriginals.get(m.id) != it) TranslatedOriginals.save(m.id, it) } }
+        list.forEach { m ->
+            m.originalText?.let { if (TranslatedOriginals.get(m.id) != it) TranslatedOriginals.save(m.id, it) }
+        }
     }
 
     /** Range le message dans la file de l'appareil, puis réveille l'envoi. */
@@ -644,7 +650,11 @@ class ChatStore(
         val file = if (path != null) local(null) { queuedMedia(m.id) } ?: pendingUploads[m.id] else null
         if (path != null && file != null) service.uploadMedia(path, file.bytes, file.contentType)
         val sent = service.send(
-            if (m.kind == MessageKind.Text && m.originalText == null) m.copy(originalText = TranslatedOriginals.get(m.id)) else m,
+            if (m.kind == MessageKind.Text && m.originalText == null) {
+                m.copy(originalText = TranslatedOriginals.get(m.id))
+            } else {
+                m
+            },
         )
         local(Unit) { saveSent(sent) }
         pendingUploads.remove(m.id)
@@ -672,7 +682,11 @@ class ChatStore(
         act {
             service.respond(conv.id, accept)
             if (accept) {
-                conversations = conversations.map { if (it.id == conv.id) it.copy(status = ConversationStatus.Accepted) else it }
+                conversations = conversations.map { if (it.id == conv.id) {
+                    it.copy(status = ConversationStatus.Accepted)
+                } else {
+                    it
+                }}
                 listenTyping()
             } else {
                 conversations = conversations.filterNot { it.id == conv.id }

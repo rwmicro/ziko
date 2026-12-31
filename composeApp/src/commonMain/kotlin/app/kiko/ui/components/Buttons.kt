@@ -99,7 +99,12 @@ fun KikoButton(
 
 /** Lien d'action sans fond, en capitales (`.btn.link`), par exemple « J'ai déjà un compte ». */
 @Composable
-fun KikoLinkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Kiko.colors.primary) {
+fun KikoLinkButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    color: Color = Kiko.colors.primary,
+) {
     Box(
         modifier = modifier
             .heightIn(min = 40.dp)

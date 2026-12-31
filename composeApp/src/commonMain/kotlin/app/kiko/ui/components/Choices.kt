@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,7 +40,12 @@ enum class KikoPillStyle { Apricot, Primary }
 
 /** Pastille arrondie (`.pill`), par exemple le compteur de série « 12 jours ». */
 @Composable
-fun KikoPill(text: String, modifier: Modifier = Modifier, style: KikoPillStyle = KikoPillStyle.Apricot, icon: ImageVector? = null) {
+fun KikoPill(
+    text: String,
+    modifier: Modifier = Modifier,
+    style: KikoPillStyle = KikoPillStyle.Apricot,
+    icon: ImageVector? = null,
+) {
     val c = Kiko.colors
     val (bg, fg) = when (style) {
         KikoPillStyle.Apricot -> c.apricotLight to c.apricotDark
@@ -66,7 +72,10 @@ fun KikoTag(text: String, modifier: Modifier = Modifier, style: KikoTagStyle = K
         KikoTagStyle.Ok -> c.okLight to c.ok
         KikoTagStyle.Sun -> c.sunLight to c.sunInk
     }
-    Box(modifier.height(26.dp).background(bg, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+    Box(
+        modifier.height(26.dp).background(bg, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
         Text(text, style = Kiko.type.micro, color = fg, maxLines = 1)
     }
 }
@@ -76,7 +85,11 @@ fun KikoTag(text: String, modifier: Modifier = Modifier, style: KikoTagStyle = K
 fun KikoLevelBadge(level: String, modifier: Modifier = Modifier) {
     val c = Kiko.colors
     Box(modifier.background(c.primaryFill, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp)) {
-        Text(level, style = Kiko.type.micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold), color = c.onPrimary)
+        Text(
+            level,
+            style = Kiko.type.micro.copy(fontWeight = FontWeight.ExtraBold),
+            color = c.onPrimary,
+        )
     }
 }
 
@@ -97,7 +110,7 @@ fun KikoNativeBadge(
         Text(
             text.uppercase(),
             style = if (compact) {
-                Kiko.type.micro.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+                Kiko.type.micro.copy(fontWeight = FontWeight.ExtraBold)
             } else {
                 Kiko.type.label.copy(fontSize = Kiko.type.micro.fontSize)
             },
@@ -179,7 +192,11 @@ fun KikoFilterChips(
             ) {
                 val color = if (on) c.primaryDark else if (dropdown) c.ink else c.mid
                 flags[option]?.let { KikoFlag(it, width = 18.dp) }
-                Text(option, style = Kiko.type.caption.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = color)
+                Text(
+                    option,
+                    style = Kiko.type.caption.copy(fontWeight = FontWeight.SemiBold),
+                    color = color,
+                )
                 if (dropdown) Text("▾", style = Kiko.type.micro, color = color.copy(alpha = 0.7f))
             }
         }
@@ -218,13 +235,20 @@ fun KikoOption(
             .heightIn(min = if (large) 46.dp else 50.dp)
             .padding(horizontal = if (large) 4.dp else 16.dp, vertical = if (detail != null) 10.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp, if (detail == null) Alignment.CenterHorizontally else Alignment.Start),
+        horizontalArrangement = Arrangement.spacedBy(
+            10.dp,
+            if (detail == null) Alignment.CenterHorizontally else Alignment.Start,
+        ),
     ) {
         if (leading != null) Text(leading, style = Kiko.type.bodyStrong, color = if (selected) c.primaryDark else c.mid)
         if (detail == null) {
             Text(
                 text,
-                style = if (large) Kiko.type.bodyStrong.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, fontSize = 16.5.sp) else Kiko.type.captionStrong,
+                style = if (large) {
+                    Kiko.type.bodyStrong.copy(fontWeight = FontWeight.ExtraBold, fontSize = 16.5.sp)
+                } else {
+                    Kiko.type.captionStrong
+                },
                 color = if (selected) c.primaryDark else c.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -234,14 +258,22 @@ fun KikoOption(
                 Text(text, style = Kiko.type.bodyStrong, color = if (selected) c.primaryDark else c.ink)
                 Text(detail, style = Kiko.type.caption, color = c.mid)
             }
-            if (selected) Icon(KikoIcons.Check, contentDescription = null, tint = c.primary, modifier = Modifier.size(20.dp))
+            if (selected) {
+                Icon(KikoIcons.Check, contentDescription = null, tint = c.primary, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }
 
 /** Option à pastille radio (`.rad .opt`), alignée à gauche. */
 @Composable
-fun KikoRadioOption(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, detail: String? = null) {
+fun KikoRadioOption(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    detail: String? = null,
+) {
     val c = Kiko.colors
     Row(
         modifier
@@ -284,7 +316,13 @@ private fun RadioDot(selected: Boolean, size: androidx.compose.ui.unit.Dp = 18.d
 fun KikoLevelPicker(levels: List<String>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         levels.forEach { level ->
-            KikoOption(level, selected = level == selected, onClick = { onSelect(level) }, modifier = Modifier.weight(1f), large = true)
+            KikoOption(
+                level,
+                selected = level == selected,
+                onClick = { onSelect(level) },
+                modifier = Modifier.weight(1f),
+                large = true,
+            )
         }
     }
 }
@@ -309,7 +347,12 @@ fun KikoSegmentedControl(
                 Modifier
                     .weight(1f)
                     .height(38.dp)
-                    .then(if (on) Modifier.background(c.surface, RoundedCornerShape(12.dp)).border(1.dp, c.hair, RoundedCornerShape(12.dp)) else Modifier)
+                    .then(if (on) {
+                        Modifier.background(c.surface, RoundedCornerShape(12.dp))
+                            .border(1.dp, c.hair, RoundedCornerShape(12.dp))
+                    } else {
+                        Modifier
+                    })
                     .selectable(selected = on, role = Role.Tab, onClick = { onSelect(option) }),
                 contentAlignment = Alignment.Center,
             ) {
@@ -328,7 +371,13 @@ fun KikoSegmentedControl(
 
 /** Créneau proposé pour un appel (`.slots`) : jour et heure, précision, pastille radio. */
 @Composable
-fun KikoSlotOption(title: String, detail: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun KikoSlotOption(
+    title: String,
+    detail: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val c = Kiko.colors
     Row(
         modifier

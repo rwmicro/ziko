@@ -29,7 +29,13 @@ expect object PushPlatform {
 expect fun rememberPushPermissionRequest(onResult: (Boolean) -> Unit): () -> Unit
 
 /** Un jeton reçu du système (FCM, APNs, ou ActivityKit). */
-data class DeviceToken(val token: String, val platform: String, val kind: String, val activity: String?, val sandbox: Boolean)
+data class DeviceToken(
+    val token: String,
+    val platform: String,
+    val kind: String,
+    val activity: String?,
+    val sandbox: Boolean,
+)
 
 /**
  * Le pont entre le système et le serveur. Les jetons arrivent du code natif (service FCM,
@@ -82,7 +88,9 @@ object PushRegistry {
     }
 
     private suspend fun register(target: NotificationService, device: DeviceToken) {
-        runCatching { target.registerDevice(device.token, device.platform, device.kind, device.activity, device.sandbox) }
+        runCatching {
+            target.registerDevice(device.token, device.platform, device.kind, device.activity, device.sandbox)
+        }
     }
 }
 

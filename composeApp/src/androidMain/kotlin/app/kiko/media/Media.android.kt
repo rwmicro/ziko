@@ -29,7 +29,10 @@ import java.io.File
 actual fun rememberVoiceRecorder(): VoiceRecorder {
     val context = LocalContext.current.applicationContext
     val recorder = remember(context) { AndroidVoiceRecorder(context) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), recorder::onPermission)
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+        recorder::onPermission,
+    )
     recorder.askPermission = { launcher.launch(Manifest.permission.RECORD_AUDIO) }
     DisposableEffect(recorder) { onDispose { recorder.cancel() } }
     return recorder
@@ -69,7 +72,11 @@ private class AndroidVoiceRecorder(private val context: Context) : VoiceRecorder
         return try {
             val out = File.createTempFile("vocal", ".m4a", context.cacheDir)
             file = out
-            val r = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else @Suppress("DEPRECATION") MediaRecorder()
+            val r = if (Build.VERSION.SDK_INT >= 31) {
+                MediaRecorder(context)
+            } else {
+                @Suppress("DEPRECATION") MediaRecorder()
+            }
             recorder = r
             r.setAudioSource(MediaRecorder.AudioSource.MIC)
             r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)

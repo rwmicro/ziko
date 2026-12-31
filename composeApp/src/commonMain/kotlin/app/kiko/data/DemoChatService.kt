@@ -31,7 +31,15 @@ class DemoChatService : ChatService {
     private val files = mutableMapOf<String, ByteArray>()
 
     private val conversations = mutableListOf(
-        demo("ayu", "Ayu", ConversationStatus.Accepted, requestedByMe = true, verified = true, ago = 3.minutes, streak = 6),
+        demo(
+            "ayu",
+            "Ayu",
+            ConversationStatus.Accepted,
+            requestedByMe = true,
+            verified = true,
+            ago = 3.minutes,
+            streak = 6,
+        ),
         demo("sari", "Sari", ConversationStatus.Requested, requestedByMe = false, verified = true, ago = 40.minutes),
         demo("putri", "Putri", ConversationStatus.Accepted, requestedByMe = false, ago = 1.days, streak = 2),
         demo("budi", "Budi", ConversationStatus.Requested, requestedByMe = true, ago = 3.days),
@@ -73,7 +81,11 @@ class DemoChatService : ChatService {
             ),
             msg(
                 "ayu", "ayu",
-                CallPayload(at = callSlots(now, TimeZone.currentSystemDefault(), Jakarta).getOrElse(1) { now + 1.days }.toString()).encode(),
+                CallPayload(
+                    at = callSlots(now, TimeZone.currentSystemDefault(), Jakarta)
+                        .getOrElse(1) { now + 1.days }
+                        .toString(),
+                ).encode(),
                 23.hours,
                 kind = MessageKind.CallProposal,
             ),
@@ -85,7 +97,12 @@ class DemoChatService : ChatService {
             msg("ayu", "ayu", "Tu fais quoi ce soir ?", 3.minutes),
         ),
         "sari" to mutableListOf(
-            msg("sari", "sari", "Bonjour Martin ! J'ai vu que tu aimes l'art. Tu connais des musées à Lyon ?", 40.minutes),
+            msg(
+                "sari",
+                "sari",
+                "Bonjour Martin ! J'ai vu que tu aimes l'art. Tu connais des musées à Lyon ?",
+                40.minutes,
+            ),
         ),
         "putri" to mutableListOf(
             msg("putri", "putri", "Terima kasih banyak !", 25.hours),
@@ -160,7 +177,14 @@ class DemoChatService : ChatService {
         lastMessage = null, lastMessageMine = false, lastActivity = now - ago, unread = 0, streak = streak,
     )
 
-    private fun msg(conv: String, sender: String, text: String, ago: Duration, kind: MessageKind = MessageKind.Text, replyTo: String? = null) =
+    private fun msg(
+        conv: String,
+        sender: String,
+        text: String,
+        ago: Duration,
+        kind: MessageKind = MessageKind.Text,
+        replyTo: String? = null,
+    ) =
         ChatMessage(newMessageId(), conv, sender, text, now - ago, kind, replyToId = replyTo)
 
     override suspend fun conversations(): List<Conversation> {
@@ -249,7 +273,13 @@ class DemoChatService : ChatService {
 
     override suspend fun send(message: ChatMessage): ChatMessage {
         delay(300)
-        val sent = message.copy(senderId = myId, body = message.body.trim(), createdAt = Clock.System.now(), pending = false, failed = false)
+        val sent = message.copy(
+            senderId = myId,
+            body = message.body.trim(),
+            createdAt = Clock.System.now(),
+            pending = false,
+            failed = false,
+        )
         val list = messages.getOrPut(message.conversationId) { mutableListOf() }
         if (list.none { it.id == sent.id }) list.add(sent)
         readByMe[message.conversationId] = list.size
@@ -263,7 +293,11 @@ class DemoChatService : ChatService {
             MessageKind.Photo -> "Oh, jolie photo !"
             MessageKind.Voice -> "Haha, ton accent est mignon. Bagus sekali !"
             MessageKind.Correction -> "Ah merci, je retiens !"
-            MessageKind.CallProposal -> if (to.call()?.acceptedAt != null) "Super, à bientôt !" else "D'accord pour cette heure-là !"
+            MessageKind.CallProposal -> if (to.call()?.acceptedAt != null) {
+                "Super, à bientôt !"
+            } else {
+                "D'accord pour cette heure-là !"
+            }
             MessageKind.Text -> "Haha, d'accord ! On s'appelle demain ?"
         }
         replies.launch {
@@ -290,7 +324,11 @@ class DemoChatService : ChatService {
         delay(300)
         val i = conversations.indexOfFirst { it.id == conversationId }
         if (i < 0) return
-        if (accept) conversations[i] = conversations[i].copy(status = ConversationStatus.Accepted) else conversations.removeAt(i)
+        if (accept) {
+            conversations[i] = conversations[i].copy(status = ConversationStatus.Accepted)
+        } else {
+            conversations.removeAt(i)
+        }
     }
 
     override suspend fun block(partnerId: String) {

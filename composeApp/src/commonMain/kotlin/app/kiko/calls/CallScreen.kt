@@ -214,7 +214,9 @@ fun CallOverlay(
                 CallHelpers(
                     state = state,
                     plan = plan,
-                    onPlusTwo = { sync?.change { it.plusTwoMinutes(Clock.System.now().toEpochMilliseconds(), deviceTag) } },
+                    onPlusTwo = {
+                        sync?.change { it.plusTwoMinutes(Clock.System.now().toEpochMilliseconds(), deviceTag) }
+                    },
                     onSkip = { sync?.change { it.skipNow(Clock.System.now().toEpochMilliseconds(), deviceTag) } },
                     onNoteWord = noteWord,
                 )

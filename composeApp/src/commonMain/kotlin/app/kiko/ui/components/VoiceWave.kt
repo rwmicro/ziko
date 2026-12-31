@@ -76,7 +76,16 @@ fun VoiceBars(
         BoxWithConstraints(modifier) {
             val count = ((maxWidth + gap) / (barWidth + gap)).toInt().coerceAtLeast(1)
             val resampled = List(count) { i -> heights[i * heights.size / count] }
-            Bars(resampled, progress, playing, played, rest, Modifier.fillMaxWidth(), barWidth, Arrangement.SpaceBetween)
+            Bars(
+                resampled,
+                progress,
+                playing,
+                played,
+                rest,
+                Modifier.fillMaxWidth(),
+                barWidth,
+                Arrangement.SpaceBetween,
+            )
         }
     } else {
         Bars(heights, progress, playing, played, rest, modifier, barWidth, Arrangement.spacedBy(gap))

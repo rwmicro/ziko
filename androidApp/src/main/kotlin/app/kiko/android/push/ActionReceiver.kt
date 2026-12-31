@@ -22,7 +22,8 @@ class ActionReceiver : BroadcastReceiver() {
             try {
                 when (intent.action) {
                     Reply -> {
-                        val text = RemoteInput.getResultsFromIntent(intent)?.getCharSequence(KeyReply)?.toString()?.trim()
+                        val text = RemoteInput.getResultsFromIntent(intent)
+                            ?.getCharSequence(KeyReply)?.toString()?.trim()
                         if (!text.isNullOrEmpty()) {
                             if (NotificationActions.reply(conv, text)) {
                                 KikoNotifier.replied(context, conv, text, id)
@@ -63,7 +64,14 @@ class ActionReceiver : BroadcastReceiver() {
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
         /** Un PendingIntent par action et par notification ; « mutable » pour la réponse rapide (RemoteInput). */
-        fun pending(context: Context, action: String, conv: String, notificationId: Int, mutable: Boolean = false, extra: String? = null): PendingIntent =
+        fun pending(
+            context: Context,
+            action: String,
+            conv: String,
+            notificationId: Int,
+            mutable: Boolean = false,
+            extra: String? = null,
+        ): PendingIntent =
             PendingIntent.getBroadcast(
                 context,
                 (action + notificationId).hashCode(),
@@ -72,7 +80,8 @@ class ActionReceiver : BroadcastReceiver() {
                     .putExtra(ExtraConversation, conv)
                     .putExtra(ExtraNotification, notificationId)
                     .putExtra(ExtraValue, extra),
-                PendingIntent.FLAG_UPDATE_CURRENT or (if (mutable) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE),
+                PendingIntent.FLAG_UPDATE_CURRENT or
+                    (if (mutable) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE),
             )
     }
 }

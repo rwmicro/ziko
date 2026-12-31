@@ -87,12 +87,20 @@ object CallNotifications {
         return NotificationCompat.Builder(context, ChannelOngoing)
             .setSmallIcon(R.drawable.ic_stat_kiko)
             .setContentTitle(partnerName.ifBlank { context.getString(R.string.call_ziko) })
-            .setContentText(context.getString(R.string.call_ongoing).takeIf { connected } ?: context.getString(R.string.call_ringing))
+            .setContentText(
+                context.getString(R.string.call_ongoing).takeIf { connected }
+                    ?: context.getString(R.string.call_ringing),
+            )
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setOngoing(true)
             .setUsesChronometer(connected)
             .setContentIntent(activity(context, MainActivity.ActionShowCall, callId, 4))
-            .setStyle(NotificationCompat.CallStyle.forOngoingCall(partner, broadcast(context, CallActionReceiver.HangUp, callId)))
+            .setStyle(
+                NotificationCompat.CallStyle.forOngoingCall(
+                    partner,
+                    broadcast(context, CallActionReceiver.HangUp, callId),
+                ),
+            )
             .build()
     }
 
@@ -108,7 +116,12 @@ object CallNotifications {
             .setContentText(context.getString(R.string.call_missed_body, callerName))
             .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
             .setAutoCancel(true)
-            .setContentIntent(PendingIntent.getActivity(context, 5, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            .setContentIntent(PendingIntent.getActivity(
+                context,
+                5,
+                open,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            ))
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(MissedId, notification) }
     }
@@ -122,11 +135,23 @@ object CallNotifications {
             .setAction(action)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(MainActivity.ExtraCall, callId)
-        return PendingIntent.getActivity(context, request, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        return PendingIntent.getActivity(
+            context,
+            request,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     private fun broadcast(context: Context, action: String, callId: String): PendingIntent {
-        val intent = Intent(context, CallActionReceiver::class.java).setAction(action).putExtra(MainActivity.ExtraCall, callId)
-        return PendingIntent.getBroadcast(context, action.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val intent = Intent(context, CallActionReceiver::class.java)
+            .setAction(action)
+            .putExtra(MainActivity.ExtraCall, callId)
+        return PendingIntent.getBroadcast(
+            context,
+            action.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 }

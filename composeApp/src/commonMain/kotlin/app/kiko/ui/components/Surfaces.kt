@@ -73,7 +73,10 @@ fun KikoTip(text: String, modifier: Modifier = Modifier) {
         KikoMascot(size = 64.dp, mood = KikoMascotMood.Teach)
         Box(
             Modifier
-                .background(c.tint, RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomEnd = 17.dp, bottomStart = 4.dp))
+                .background(
+                    c.tint,
+                    RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomEnd = 17.dp, bottomStart = 4.dp),
+                )
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
             Text(richText(text), style = Kiko.type.captionStrong, color = c.ink)
@@ -94,7 +97,13 @@ fun KikoQuestionOfDay(
     Row(
         modifier
             .fillMaxWidth()
-            .relief(RoundedCornerShape(22.dp), c.primaryLight, c.primaryLightEdge, KikoDepth.large, borderColor = c.primaryLightEdge)
+            .relief(
+                RoundedCornerShape(22.dp),
+                c.primaryLight,
+                c.primaryLightEdge,
+                KikoDepth.large,
+                borderColor = c.primaryLightEdge,
+            )
             .padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),

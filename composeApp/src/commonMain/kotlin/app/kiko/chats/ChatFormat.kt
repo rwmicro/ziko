@@ -346,6 +346,7 @@ fun List<Conversation>.filtered(filter: ChatFilter, query: String): List<Convers
             ChatFilter.Kept -> false
             ChatFilter.Requests -> c.isIncomingRequest
         }
-        byFilter && (q.isEmpty() || c.partnerName.contains(q, ignoreCase = true) || (c.lastMessage?.contains(q, ignoreCase = true) ?: false))
+        byFilter && (q.isEmpty() || c.partnerName.contains(q, ignoreCase = true) ||
+            (c.lastMessage?.contains(q, ignoreCase = true) ?: false))
     }
 }

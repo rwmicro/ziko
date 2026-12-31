@@ -115,15 +115,28 @@ fun DesignCatalog(onClose: () -> Unit, startDark: Boolean = false) {
             ) {
                 KikoLinkButton("← Retour", onClose)
                 Spacer(Modifier.weight(1f))
-                KikoToggleRow("Sombre", checked = dark, onCheckedChange = { dark = it }, modifier = Modifier.width(120.dp))
+                KikoToggleRow(
+                    "Sombre",
+                    checked = dark,
+                    onCheckedChange = { dark = it },
+                    modifier = Modifier.width(120.dp),
+                )
             }
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 40.dp),
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 40.dp),
                 verticalArrangement = Arrangement.spacedBy(28.dp),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Design system", style = Kiko.type.display, color = c.ink)
-                    Text("Les composants des maquettes, prêts à être appelés depuis les écrans.", style = Kiko.type.body, color = c.mid)
+                    Text(
+                        "Les composants des maquettes, prêts à être appelés depuis les écrans.",
+                        style = Kiko.type.body,
+                        color = c.mid,
+                    )
                 }
                 ColorsSection()
                 TypeSection()
@@ -166,7 +179,13 @@ private fun ColorsSection() = Section("Couleurs") {
 @Composable
 private fun Swatch(name: String, color: Color) {
     Column(Modifier.width(72.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(Modifier.fillMaxWidth().height(44.dp).background(color, RoundedCornerShape(12.dp)).border(1.dp, Kiko.colors.hair, RoundedCornerShape(12.dp)))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(44.dp)
+                .background(color, RoundedCornerShape(12.dp))
+                .border(1.dp, Kiko.colors.hair, RoundedCornerShape(12.dp)),
+        )
         Text(name, style = Kiko.type.micro, color = Kiko.colors.mid)
     }
 }
@@ -236,14 +255,34 @@ private fun ChoicesSection() = Section("Choix") {
         }
     }
     KikoFilterChips(listOf("Toutes", "Non lues 2", "Corrections", "Séries", "Demandes"), filter, { filter = it })
-    KikoFilterChips(listOf("Indonésien", "Tous les pays", "Dispo à mes heures"), "Indonésien", {}, dropdowns = setOf("Indonésien", "Tous les pays"))
+    KikoFilterChips(
+        listOf("Indonésien", "Tous les pays", "Dispo à mes heures"),
+        "Indonésien",
+        {},
+        dropdowns = setOf("Indonésien", "Tous les pays"),
+    )
     Column {
         KikoSelectRow("Français", lang == "fr", { lang = "fr" }, flag = "fr", detail = "Natif")
         KikoSelectRow("Indonésien", lang == "id", { lang = "id" }, flag = "id", detail = "Bahasa Indonesia")
         KikoSelectRow("Espagnol", lang == "es", { lang = "es" }, flag = "es")
     }
-    KikoOption("Indonésien", lang == "id", { lang = "id" }, Modifier.fillMaxWidth(), detail = "Bahasa Indonesia", leading = "ID")
-    KikoOption("Français", lang == "fr", { lang = "fr" }, Modifier.fillMaxWidth(), detail = "Ta langue natale", leading = "FR", enabled = false)
+    KikoOption(
+        "Indonésien",
+        lang == "id",
+        { lang = "id" },
+        Modifier.fillMaxWidth(),
+        detail = "Bahasa Indonesia",
+        leading = "ID",
+    )
+    KikoOption(
+        "Français",
+        lang == "fr",
+        { lang = "fr" },
+        Modifier.fillMaxWidth(),
+        detail = "Ta langue natale",
+        leading = "FR",
+        enabled = false,
+    )
     KikoLevelPicker(listOf("A1", "A2", "B1", "B2", "C1"), level, { level = it })
     listOf("Toutes mes erreurs", "Seulement les importantes", "Aucune").forEachIndexed { i, label ->
         KikoRadioOption(label, pref == i, { pref = i })
@@ -281,17 +320,36 @@ private fun ListsSection() = Section("Listes") {
             localTime = "04:41", timeOfDay = KikoTimeOfDay.Night, onWave = {},
         )
         KikoPartnerRow(
-            "Budi", "Yogyakarta · français B1", age = 29, flag = "id", localTime = "16:41", timeOfDay = KikoTimeOfDay.Dusk,
-            tags = listOf(KikoTagData("Cuisine", KikoTagStyle.Ok), KikoTagData("Répond vite", KikoTagStyle.Sun)), onWave = {},
+            "Budi",
+            "Yogyakarta · français B1",
+            age = 29,
+            flag = "id",
+            localTime = "16:41",
+            timeOfDay = KikoTimeOfDay.Dusk,
+            tags = listOf(KikoTagData("Cuisine", KikoTagStyle.Ok), KikoTagData("Répond vite", KikoTagStyle.Sun)),
+            onWave = {},
         )
-        KikoConversationRow("Sari", "Bonjour ! Kamu tinggal di mana ?", "12:04", unread = 2, online = true, verified = true, streak = 6)
+        KikoConversationRow(
+            "Sari",
+            "Bonjour ! Kamu tinggal di mana ?",
+            "12:04",
+            unread = 2,
+            online = true,
+            verified = true,
+            streak = 6,
+        )
         KikoConversationRow("Dewi", "Merci pour la correction", "Hier")
         KikoStreakRow("Ayu", "Série à deux", days = 9)
         KikoMenuRow("Langues", icon = KikoIcons.Feed, value = "FR · ID")
         KikoMenuRow("Réglages", icon = KikoIcons.Settings)
         KikoMenuRow("Supprimer mon compte", destructive = true)
     }
-    KikoPostCard("Budi", "Fil public · il y a 2 h", "Aujourd'hui j'ai mangé un croissant pour la première fois, c'était très délicieux !", corrections = 2)
+    KikoPostCard(
+        "Budi",
+        "Fil public · il y a 2 h",
+        "Aujourd'hui j'ai mangé un croissant pour la première fois, c'était très délicieux !",
+        corrections = 2,
+    )
     KikoNotificationRow("Ayu t'a corrigé", "« Je suis allé » et pas « J'ai allé »", "2 min")
 }
 
@@ -328,7 +386,13 @@ private fun ChatSection() = Section("Discussion") {
         KikoTypingIndicator("Ayu")
     }
     KikoChatInput(draft, { draft = it }, onSend = { draft = "" }, onVoice = {})
-    KikoChatRequestCard("Dewi", "Halo ! Je cherche quelqu'un pour pratiquer le français le soir.", onAccept = {}, onDecline = {}, verified = true)
+    KikoChatRequestCard(
+        "Dewi",
+        "Halo ! Je cherche quelqu'un pour pratiquer le français le soir.",
+        onAccept = {},
+        onDecline = {},
+        verified = true,
+    )
 }
 
 @Composable
@@ -341,14 +405,20 @@ private fun ProgressSection() = Section("Progression et défis") {
             KikoStep("Saluer un partenaire", KikoStepState.Current),
             KikoStep("Répondre à la question du jour", KikoStepState.Todo),
         ),
-        trailing = { i -> if (i == 1) KikoButton("Saluer", {}, size = KikoButtonSize.Small, style = KikoButtonStyle.Sun) },
+        trailing = { i ->
+            if (i == 1) KikoButton("Saluer", {}, size = KikoButtonSize.Small, style = KikoButtonStyle.Sun)
+        },
     )
     KikoWeekStreak(doneDays = 4)
     KikoLanguageProgress("Indonésien", "A2", 0.62f, nextStep = "B1 dans 38 échanges")
     KikoQuestionOfDay("Quel plat de ton pays ferais-tu goûter à ton partenaire ?", onAnswer = {})
     KikoCard {
         Text("Carte", style = Kiko.type.titleSmall, color = Kiko.colors.ink)
-        Text("Conteneur blanc en relief, pour une mission, une demande ou un encart.", style = Kiko.type.caption, color = Kiko.colors.mid)
+        Text(
+            "Conteneur blanc en relief, pour une mission, une demande ou un encart.",
+            style = Kiko.type.caption,
+            color = Kiko.colors.mid,
+        )
     }
 }
 
@@ -381,7 +451,11 @@ private fun FeedbackSection() = Section("Retours") {
     }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { KikoToast("Ajouté au carnet") }
     KikoCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
-        KikoEmptyState("Ton carnet est vide", "Les corrections que tu gardes arriveront ici.", action = "Trouver un partenaire")
+        KikoEmptyState(
+            "Ton carnet est vide",
+            "Les corrections que tu gardes arriveront ici.",
+            action = "Trouver un partenaire",
+        )
     }
     KikoSheet("Signaler Budi") {
         KikoRadioOption("Faux profil", true, {})

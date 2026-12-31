@@ -37,7 +37,9 @@ class AndroidCallSystem(context: Context) : CallSystem {
 
     private val telecom: CallsManager? by lazy {
         if (!allowed()) return@lazy null
-        runCatching { CallsManager(app).also { it.registerAppWithTelecom(CallsManager.CAPABILITY_BASELINE) } }.getOrNull()
+        runCatching {
+            CallsManager(app).also { it.registerAppWithTelecom(CallsManager.CAPABILITY_BASELINE) }
+        }.getOrNull()
     }
 
     override fun reportIncoming(callId: String, conversationId: String, callerName: String) {
@@ -105,7 +107,11 @@ class AndroidCallSystem(context: Context) : CallSystem {
                     CallAttributesCompat(
                         displayName = name,
                         address = Uri.parse("kiko:call/$callId"),
-                        direction = if (incoming) CallAttributesCompat.DIRECTION_INCOMING else CallAttributesCompat.DIRECTION_OUTGOING,
+                        direction = if (incoming) {
+                            CallAttributesCompat.DIRECTION_INCOMING
+                        } else {
+                            CallAttributesCompat.DIRECTION_OUTGOING
+                        },
                         callType = CallAttributesCompat.CALL_TYPE_AUDIO_CALL,
                         callCapabilities = 0,
                     ),
@@ -118,7 +124,11 @@ class AndroidCallSystem(context: Context) : CallSystem {
                     launch {
                         for (command in session.commands) {
                             when (command) {
-                                Command.Active -> if (incoming) answer(CallAttributesCompat.CALL_TYPE_AUDIO_CALL) else setActive()
+                                Command.Active -> if (incoming) {
+                                    answer(CallAttributesCompat.CALL_TYPE_AUDIO_CALL)
+                                } else {
+                                    setActive()
+                                }
                                 is Command.End -> {
                                     disconnect(DisconnectCause(command.cause))
                                     break

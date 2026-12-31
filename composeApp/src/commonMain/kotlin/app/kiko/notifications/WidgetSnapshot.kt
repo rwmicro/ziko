@@ -29,7 +29,8 @@ data class WidgetSnapshot(
     companion object {
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
         const val Slot = "snapshot"
-        fun decode(text: String?): WidgetSnapshot? = text?.let { runCatching { json.decodeFromString(serializer(), it) }.getOrNull() }
+        fun decode(text: String?): WidgetSnapshot? =
+            text?.let { runCatching { json.decodeFromString(serializer(), it) }.getOrNull() }
     }
 }
 
@@ -75,7 +76,10 @@ fun widgetSnapshot(
         .minByOrNull { it.startsAt }
     return WidgetSnapshot(
         updatedAt = now.toEpochMilliseconds(),
-        streak = best?.let { WidgetStreak(it.id, it.partnerName, it.streak, waitingForMe = it.lastMessage != null && !it.lastMessageMine) },
+        streak = best?.let {
+            val waitingForMe = it.lastMessage != null && !it.lastMessageMine
+            WidgetStreak(it.id, it.partnerName, it.streak, waitingForMe)
+        },
         partners = accepted.sortedByDescending { it.lastActivity }.take(6).map {
             WidgetPartner(
                 conversationId = it.id,
@@ -89,7 +93,14 @@ fun widgetSnapshot(
             )
         },
         nextCall = next?.let {
-            WidgetCall(it.callId, it.conversationId, it.partnerName, it.partnerTimeZone, it.startsAt.toEpochMilliseconds(), it.minutes)
+            WidgetCall(
+                it.callId,
+                it.conversationId,
+                it.partnerName,
+                it.partnerTimeZone,
+                it.startsAt.toEpochMilliseconds(),
+                it.minutes,
+            )
         },
     )
 }

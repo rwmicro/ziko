@@ -168,13 +168,21 @@ class DemoThreeRegistersService : ThreeRegistersService {
                 versions = RegisterVersions(
                     soigne = RegisterVersion(
                         texte = base,
-                        quandUtiliser = if (uiId) "Email, kerja, orang yang lebih tua." else "Mail, travail, aînés, inconnus.",
+                        quandUtiliser = if (uiId) {
+                            "Email, kerja, orang yang lebih tua."
+                        } else {
+                            "Mail, travail, aînés, inconnus."
+                        },
                         changements = emptyList(),
                     ),
                     oral = RegisterVersion(
                         texte = base.replace("Saya", "Aku", ignoreCase = true)
                             .replace("tidak", "nggak", ignoreCase = true),
-                        quandUtiliser = if (uiId) "Antara teman atau partner sebaya." else "Entre amis ou partenaires du même âge.",
+                        quandUtiliser = if (uiId) {
+                            "Antara teman atau partner sebaya."
+                        } else {
+                            "Entre amis ou partenaires du même âge."
+                        },
                         changements = listOf(
                             RegisterChange(
                                 avant = "Saya",
@@ -191,12 +199,20 @@ class DemoThreeRegistersService : ThreeRegistersService {
                     potes = RegisterVersion(
                         texte = base.replace("Saya", "Gue", ignoreCase = true)
                             .replace("tidak", "nggak", ignoreCase = true),
-                        quandUtiliser = if (uiId) "Antara teman dekat, khas Jakarta." else "Entre jeunes, surtout à Jakarta.",
+                        quandUtiliser = if (uiId) {
+                            "Antara teman dekat, khas Jakarta."
+                        } else {
+                            "Entre jeunes, surtout à Jakarta."
+                        },
                         changements = listOf(
                             RegisterChange(
                                 avant = "Saya",
                                 apres = "Gue",
-                                pourquoi = if (uiId) "Khas Jakarta, hindari untuk yang lebih tua." else "Très jakartanais, à éviter avec les aînés.",
+                                pourquoi = if (uiId) {
+                                    "Khas Jakarta, hindari untuk yang lebih tua."
+                                } else {
+                                    "Très jakartanais, à éviter avec les aînés."
+                                },
                             ),
                         ),
                     ),
@@ -215,7 +231,11 @@ class DemoThreeRegistersService : ThreeRegistersService {
                 versions = RegisterVersions(
                     soigne = RegisterVersion(
                         texte = base,
-                        quandUtiliser = if (uiId) "Email, kerja, orang yang lebih tua." else "Mail, travail, aînés, inconnus.",
+                        quandUtiliser = if (uiId) {
+                            "Email, kerja, orang yang lebih tua."
+                        } else {
+                            "Mail, travail, aînés, inconnus."
+                        },
                         changements = emptyList(),
                     ),
                     oral = RegisterVersion(
@@ -226,7 +246,11 @@ class DemoThreeRegistersService : ThreeRegistersService {
                             RegisterChange(
                                 avant = "ne … pas",
                                 apres = "… pas",
-                                pourquoi = if (uiId) "Di lisan, « ne » sering dihilangkan." else "À l'oral, « ne » disparaît souvent.",
+                                pourquoi = if (uiId) {
+                                    "Di lisan, « ne » sering dihilangkan."
+                                } else {
+                                    "À l'oral, « ne » disparaît souvent."
+                                },
                             ),
                         ),
                     ),
@@ -238,7 +262,11 @@ class DemoThreeRegistersService : ThreeRegistersService {
                             RegisterChange(
                                 avant = "tu as / je ne",
                                 apres = "t'as / j'",
-                                pourquoi = if (uiId) "Penyingkatan khas obrolan teman." else "Élisions courantes entre amis.",
+                                pourquoi = if (uiId) {
+                                    "Penyingkatan khas obrolan teman."
+                                } else {
+                                    "Élisions courantes entre amis."
+                                },
                             ),
                         ),
                     ),
