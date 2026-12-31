@@ -2,11 +2,8 @@
 
 package app.kiko.partners
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -17,10 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,9 +45,6 @@ import app.kiko.ui.components.CheckItem
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoCheckList
 import app.kiko.ui.components.KikoChip
-import app.kiko.ui.components.KikoDivider
-import app.kiko.ui.components.KikoFlag
-import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoSearchField
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.KikoSheet

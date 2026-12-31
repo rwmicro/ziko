@@ -2,7 +2,6 @@
 
 package app.kiko.chats
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,9 +29,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,33 +38,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import app.kiko.data.ChatBackground
 import app.kiko.data.ChatMessage
 import app.kiko.data.CorrectionPayload
-import app.kiko.data.GoldenSlotResult
-import app.kiko.data.GoldenSlotService
 import app.kiko.data.ReportReason
 import app.kiko.resources.Res
 import app.kiko.resources.bg_auto
 import app.kiko.resources.bg_same_for_both
-import app.kiko.resources.call_no_slot
-import app.kiko.resources.call_now
-import app.kiko.resources.call_other_time
-import app.kiko.resources.call_pick_later
-import app.kiko.resources.call_sheet_minutes
-import app.kiko.resources.call_slots_note
-import app.kiko.resources.golden_duration_badge
-import app.kiko.resources.golden_edit_availability
-import app.kiko.resources.golden_loading
 import app.kiko.resources.chat_background
 import app.kiko.resources.chat_block_name
 import app.kiko.resources.chat_confirm_block_name
-import app.kiko.resources.chat_propose_call
 import app.kiko.resources.chat_report_name
 import app.kiko.resources.common_apply
 import app.kiko.resources.common_cancel
@@ -84,7 +67,6 @@ import app.kiko.resources.correct_tap_word
 import app.kiko.resources.correct_title
 import app.kiko.resources.msg_edit
 import app.kiko.resources.msg_edit_save
-import app.kiko.resources.registers_action
 import app.kiko.resources.report_also_block
 import app.kiko.resources.report_anonymous
 import app.kiko.resources.report_details
@@ -92,7 +74,6 @@ import app.kiko.resources.report_message_shared
 import app.kiko.resources.tag_grammar
 import app.kiko.resources.tag_natural
 import app.kiko.resources.tag_spelling
-import app.kiko.resources.time_at
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoBackHandler
 import app.kiko.ui.components.KikoButton
@@ -101,12 +82,10 @@ import app.kiko.ui.components.KikoCheckRow
 import app.kiko.ui.components.KikoChip
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLinkButton
-import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.components.KikoMascotNote
 import app.kiko.ui.components.KikoMenuRow
 import app.kiko.ui.components.KikoRadioOption
 import app.kiko.ui.components.KikoSheet
-import app.kiko.ui.components.KikoSlotOption
 import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.components.KikoWordChip
 import app.kiko.ui.components.LocalKikoSheetHost
@@ -114,9 +93,6 @@ import app.kiko.ui.components.LocalKikoWindow
 import app.kiko.ui.components.LocalSheetIsDialog
 import app.kiko.ui.theme.Kiko
 import kotlin.time.ExperimentalTime
-import kotlin.time.Instant
-import kotlinx.datetime.TimeZone
-import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -383,142 +359,6 @@ internal fun ReportSheet(
                 enabled = reason != null && !busy,
             )
         }
-    }
-}
-
-/** Proposer un appel (maquette 19) : créneaux dorés calculés + choisis par l'IA, sinon repli local. */
-@Composable
-internal fun CallSheet(
-    name: String,
-    now: Instant,
-    mine: TimeZone,
-    theirs: TimeZone,
-    onSend: (Instant, Int) -> Unit,
-    onCancel: () -> Unit,
-    onCallNow: (() -> Unit)? = null,
-    partnerId: String? = null,
-    uiLanguage: String = "fr",
-    goldenService: GoldenSlotService? = null,
-    onEditAvailability: (() -> Unit)? = null,
-) {
-    var page by remember { mutableIntStateOf(0) }
-    var goldenLoading by remember(partnerId) {
-        mutableStateOf(goldenService != null && partnerId != null)
-    }
-    var goldenResult by remember(partnerId) { mutableStateOf<GoldenSlotResult?>(null) }
-
-    LaunchedEffect(partnerId, goldenService, uiLanguage) {
-        if (goldenService == null || partnerId == null) return@LaunchedEffect
-        goldenLoading = true
-        goldenResult = runCatching {
-            goldenService.suggestGoldenSlots(partnerId, uiLanguage)
-        }.getOrNull()
-        goldenLoading = false
-    }
-
-    val goldenChoices = remember(goldenResult) {
-        val res = goldenResult ?: return@remember emptyList()
-        val byId = res.slots.associateBy { it.slotId }
-        res.choix.mapNotNull { choice ->
-            val slot = byId[choice.id] ?: return@mapNotNull null
-            val instant = runCatching { Instant.parse(slot.startsAt) }.getOrNull() ?: return@mapNotNull null
-            Triple(instant, choice.dureeMin, choice.raison)
-        }
-    }
-
-    val fallbackAll = remember(now.epochSeconds / 60) { callSlots(now, mine, theirs, count = 9) }
-    val fallbackSlots = fallbackAll.drop(page * 3).take(3).ifEmpty { fallbackAll.take(3) }
-    val useGolden = goldenChoices.isNotEmpty()
-    val emptyConseil = goldenResult?.takeIf { it.choix.isEmpty() }?.conseil
-
-    var choice by remember(page, goldenChoices) {
-        mutableStateOf(
-            if (useGolden) goldenChoices.firstOrNull()?.let { it.first to it.second }
-            else fallbackSlots.firstOrNull()?.let { it to 15 },
-        )
-    }
-
-    KikoSheet(
-        stringResource(Res.string.chat_propose_call),
-        SheetModifier.verticalScroll(rememberScrollState()),
-        counter = stringResource(Res.string.call_sheet_minutes),
-    ) {
-        if (onCallNow != null) {
-            KikoButton(
-                stringResource(Res.string.call_now),
-                onCallNow,
-                Modifier.fillMaxWidth(),
-                style = KikoButtonStyle.Sun,
-                icon = KikoIcons.Phone,
-            )
-            Text(stringResource(Res.string.call_pick_later), style = Kiko.type.caption, color = Kiko.colors.mid)
-        }
-        when {
-            goldenLoading -> KikoMascotNote(stringResource(Res.string.golden_loading))
-            emptyConseil != null -> KikoMascotNote(emptyConseil)
-            else -> KikoMascotNote(stringResource(Res.string.call_slots_note, name), mood = KikoMascotMood.Talk)
-        }
-        if (!goldenLoading && emptyConseil == null) {
-            if (useGolden) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    goldenChoices.forEach { (at, minutes, raison) ->
-                        val title = "${slotTitle(at, now, mine)} · ${stringResource(Res.string.golden_duration_badge, minutes)}"
-                        val detail = "${stringResource(Res.string.time_at, clockTime(at, theirs), name)} — $raison"
-                        KikoSlotOption(
-                            title = title,
-                            detail = detail,
-                            selected = choice?.first == at && choice?.second == minutes,
-                            onClick = { choice = at to minutes },
-                        )
-                    }
-                }
-            } else {
-                if (fallbackSlots.isEmpty()) {
-                    Text(stringResource(Res.string.call_no_slot), style = Kiko.type.caption, color = Kiko.colors.mid)
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    fallbackSlots.forEach { at ->
-                        KikoSlotOption(
-                            title = slotTitle(at, now, mine),
-                            detail = stringResource(Res.string.time_at, clockTime(at, theirs), name),
-                            selected = choice?.first == at,
-                            onClick = { choice = at to 15 },
-                        )
-                    }
-                }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (!useGolden) {
-                KikoButton(
-                    stringResource(Res.string.call_other_time),
-                    { page = if ((page + 1) * 3 < fallbackAll.size) page + 1 else 0 },
-                    Modifier.weight(1f),
-                    style = KikoButtonStyle.White,
-                    enabled = fallbackAll.size > 3,
-                )
-            }
-            KikoButton(
-                stringResource(Res.string.common_send),
-                { choice?.let { (at, mins) -> onSend(at, mins) } },
-                Modifier.weight(1f),
-                enabled = choice != null && !goldenLoading,
-            )
-        }
-        if (onEditAvailability != null) {
-            KikoLinkButton(
-                stringResource(Res.string.golden_edit_availability),
-                onEditAvailability,
-                Modifier.align(Alignment.CenterHorizontally),
-                color = Kiko.colors.ink,
-            )
-        }
-        KikoLinkButton(
-            stringResource(Res.string.common_cancel),
-            onCancel,
-            Modifier.align(Alignment.CenterHorizontally),
-            color = Kiko.colors.mid,
-        )
     }
 }
 

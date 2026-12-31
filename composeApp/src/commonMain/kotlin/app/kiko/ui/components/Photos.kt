@@ -1,7 +1,5 @@
 package app.kiko.ui.components
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,9 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -140,9 +136,3 @@ private suspend fun decodePhoto(path: String, load: suspend (String) -> ByteArra
     } catch (_: Exception) {
         null
     }
-
-/** Le contenu à passer à [KikoAvatar] (`image`) quand la photo est là. */
-@Composable
-fun KikoPhotoFill(image: ImageBitmap) {
-    Image(image, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-}

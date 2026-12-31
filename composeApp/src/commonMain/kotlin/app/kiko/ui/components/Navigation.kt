@@ -331,19 +331,6 @@ fun KikoStepHeader(
     }
 }
 
-/** Barre de titre d'onglet : titre à gauche, actions à droite. */
-@Composable
-fun KikoTopBar(title: String, modifier: Modifier = Modifier, actions: @Composable () -> Unit = {}) {
-    Row(
-        modifier.fillMaxWidth().height(56.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(title, style = Kiko.type.title, color = Kiko.colors.ink, modifier = Modifier.weight(1f))
-        actions()
-    }
-}
-
 /** Semaine de série (`.week`) : jours faits en soleil, aujourd'hui en primaire cerclé. */
 @Composable
 fun KikoWeekStreak(

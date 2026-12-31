@@ -47,7 +47,6 @@ import app.kiko.resources.edit_photo_remove_cover
 import app.kiko.resources.photo_invalid
 import app.kiko.ui.components.KikoAvatar
 import app.kiko.ui.components.KikoIcons
-import app.kiko.ui.components.KikoPhotoFill
 import app.kiko.ui.components.decodeBitmapAsync
 import app.kiko.ui.components.guarded
 import app.kiko.ui.components.rememberPhoto

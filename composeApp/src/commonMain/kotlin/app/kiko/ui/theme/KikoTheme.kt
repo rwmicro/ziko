@@ -1,7 +1,6 @@
 package app.kiko.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -12,30 +11,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.unit.dp
 import app.kiko.device.LocalReducedMotion
 import app.kiko.device.systemReducedMotion
-
-/** Espacements, sur une grille de 4 dp. */
-object KikoSpace {
-    val xxs = 4.dp
-    val xs = 6.dp
-    val s = 8.dp
-    val m = 12.dp
-    val l = 16.dp
-    val xl = 24.dp
-    val xxl = 32.dp
-
-    /** Marge latérale des écrans. */
-    val screen = 20.dp
-}
-
-/** Arrondis. */
-object KikoRadius {
-    val xs = RoundedCornerShape(8.dp)
-    val s = RoundedCornerShape(12.dp)
-    val m = RoundedCornerShape(16.dp)
-    val l = RoundedCornerShape(20.dp)
-    val xl = RoundedCornerShape(28.dp)
-    val pill = RoundedCornerShape(50)
-}
 
 /** Relief sous les éléments cliquables : le « 0 4px 0 » des maquettes, ×1,39. */
 object KikoDepth {

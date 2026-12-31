@@ -48,19 +48,15 @@
     <string name="call_noted_both">Sudah dicatat untuk kalian berdua</string>
     <string name="call_now">Telepon sekarang</string>
     <string name="call_only_in_app">Telepon hanya bisa dilakukan di aplikasi iPhone atau Android.</string>
-    <string name="call_other_time">Waktu lain</string>
     <string name="call_over">Telepon ini sudah selesai.</string>
     <string name="call_partner_asleep">Di tempat %1$s sedang malam. Lebih baik ajak telepon di jam saat kalian berdua sedang bangun.</string>
-    <string name="call_pick_later">Atau pilih waktu untuk nanti:</string>
     <string name="call_planned">Telepon terjadwal</string>
     <string name="call_reconnecting">Koneksi terputus, mencoba lagi…</string>
     <string name="call_ringing">Memanggil %1$s…</string>
     <string name="call_ringing_video">Panggilan video: berdering di %1$s…</string>
     <string name="call_video_off">Panggilan video sedang dimatikan. Kalian tetap bisa mengobrol.</string>
-    <string name="call_sheet_minutes">15 menit</string>
     <string name="call_slot_detail">%1$s · pukul %2$s di tempat %3$s</string>
     <string name="call_slot_past">Waktunya sudah lewat</string>
-    <string name="call_slots_note">Ini waktu-waktu saat kalian berdua sedang bangun. %1$s yang akan memilih untuk setuju.</string>
     <string name="call_speaker">Pengeras suara</string>
     <string name="call_status_a11y">%1$s: %2$s</string>
     <string name="call_they_propose">%1$s mengajak telepon %2$d menit</string>
@@ -185,11 +181,9 @@
     <string name="delete_apple_cancelled">Belum ada yang dihapus. Konfirmasi dengan Apple untuk mencabut juga akses Ziko ke akun Apple-mu, atau ketuk lagi untuk menghapus tanpa langkah ini.</string>
     <string name="delete_busy">Menghapus…</string>
     <string name="delete_button">Hapus</string>
-    <string name="delete_failed">Penghapusan gagal. Coba lagi.</string>
     <string name="delete_reason_prompt">Sebelum pergi, beri tahu kami alasannya (opsional):</string>
     <string name="delete_understood">Aku mengerti, ini permanen.</string>
     <string name="delete_warning">Profil, obrolan, foto, dan pesan suaramu langsung dihapus. Partnermu tidak akan melihat percakapan kalian lagi. Tidak ada yang bisa dipulihkan.</string>
-    <string name="duo_a_partner">seorang partner</string>
     <string name="duo_choose_other">Pilih partner lain</string>
     <string name="duo_choose_partner">Pilih partner</string>
     <string name="duo_each_per_month">per orang, per bulan</string>
@@ -248,7 +242,6 @@
     <string name="err_rate_limit">Terlalu banyak email terkirim. Coba lagi beberapa menit lagi.</string>
     <string name="err_request_already_answered">Permintaan ini sudah dijawab.</string>
     <string name="err_server_no_answer">Server tidak merespons. Coba lagi.</string>
-    <string name="err_server_unreachable">Tidak bisa terhubung ke server.</string>
     <string name="err_sign_in_failed">Gagal masuk. Coba lagi.</string>
     <string name="err_sign_in_with_failed">Gagal masuk dengan %1$s. Coba lagi.</string>
     <string name="err_store_closed">Pembelian belum dibuka. Coba lagi nanti.</string>
@@ -313,7 +306,6 @@
     <string name="interest_travel">Jalan-jalan</string>
     <string name="interest_video_games">Game</string>
     <string name="interest_yoga">Yoga</string>
-    <string name="interests_title">Minat</string>
     <string name="kind_call">Telepon</string>
     <string name="kind_correction">Koreksi</string>
     <string name="lesson_done">Selesai</string>
@@ -604,7 +596,6 @@
     <string name="feed_tab_notes">Catatan</string>
     <string name="feed_tab_to_correct">Perlu dikoreksi</string>
     <string name="feed_tab_partners">Partner</string>
-    <string name="feed_meta">Ditulis dalam %1$s</string>
     <string name="feed_corrected_by">%1$s · mengoreksi</string>
     <string name="feed_correct">Koreksi</string>
     <string name="feed_corrections_title">Koreksi</string>
@@ -667,10 +658,8 @@
     <string name="post_publish">Unggah</string>
     <string name="post_kind_photo">Foto</string>
     <string name="post_kind_voice">Suara</string>
-    <string name="post_kind_text">Teks</string>
     <string name="post_caption">Tambahkan keterangan…</string>
     <string name="post_text_placeholder">Tulis dalam bahasa yang kamu pelajari…</string>
-    <string name="post_photo_pick">Pilih foto</string>
     <string name="post_record">Rekam</string>
     <string name="post_record_stop">Berhenti</string>
     <string name="post_record_hint">Bacakan teksmu, nanti dikoreksi</string>
@@ -922,7 +911,6 @@
     <string name="me_unblock">Buka blokir</string>
     <string name="me_export">Unduh dataku</string>
     <string name="me_export_sent">Berkas siap</string>
-    <string name="me_path_open">Jalur belajarku</string>
     <plurals name="profile_posts_count">
         <item quantity="other">unggahan</item>
     </plurals>
@@ -946,7 +934,6 @@
     <string name="profile_my_voice">Suaraku · %1$s</string>
     <string name="profile_voice_record">Rekam suaraku</string>
     <string name="profile_voice_hint">Beberapa detik untuk memperkenalkan diri, dalam bahasa yang kamu pelajari.</string>
-    <string name="profile_voice_delete">Hapus</string>
     <string name="profile_voice_stop">Berhenti</string>
     <string name="post_translate">Terjemahkan</string>
     <string name="post_show_original">Lihat aslinya</string>
@@ -1155,7 +1142,6 @@
     <string name="translate_label">Terjemahan</string>
     <string name="translate_tag">Diterjemahkan</string>
     <string name="translate_original">Teks aslimu</string>
-    <string name="translate_show_original">Lihat aslinya</string>
     <string name="translate_translating">Menerjemahkan…</string>
     <string name="translate_same">Pesan ini sudah dalam bahasamu.</string>
     <string name="translate_err_quota">Kamu sudah banyak menerjemahkan hari ini. Coba lagi besok, atau coba tebak: begitulah cara belajar!</string>
@@ -1167,11 +1153,6 @@
     <string name="msg_word_added">Tersimpan</string>
     <string name="msg_translate_all">Terjemahkan</string>
     <string name="write_help_action">Bantuan menulis</string>
-    <string name="write_help_title">Menulis dalam %1$s</string>
-    <string name="write_help_hint">Tulis apa yang ingin kamu katakan dalam bahasamu: kami usulkan versinya dalam %1$s. Masukkan ke pesanmu, lalu salin atau ubah sendiri: begitulah cara mengingatnya.</string>
-    <string name="write_help_mine">Dalam bahasamu…</string>
-    <string name="write_help_propose">Usulkan</string>
-    <string name="write_help_use">Masukkan ke pesanku</string>
     <string name="compose_tr_title">Terjemahkan pesanku</string>
     <string name="compose_tr_language">Bahasa</string>
     <string name="compose_tr_tone">Nada</string>
@@ -1196,7 +1177,6 @@
     <string name="corrections_try">Versimu (opsional)</string>
     <string name="corrections_reveal">Lihat koreksinya</string>
     <string name="corrections_by">Dikoreksi oleh %1$s</string>
-    <string name="corrections_add">Tambahkan ke buku</string>
     <string name="corrections_added">Ada di bukumu</string>
     <string name="corrections_next">Berikutnya</string>
     <string name="corrections_done">Semua sudah diulang! Kembali besok, atau tulis ke partnermu untuk mendapat koreksi baru.</string>
@@ -1237,7 +1217,6 @@
     <string name="golden_err_failed">Gagal memuat jadwal. Coba lagi.</string>
     <string name="golden_loading">Mencari waktu terbaik…</string>
     <string name="golden_duration_badge">%1$d mnt</string>
-    <string name="golden_edit_availability">Jadwal luangku</string>
     <string name="availability_title">Jadwal luangku</string>
     <string name="availability_hint">Tulis kapan kamu senggang dalam satu kalimat, lalu cek di tabel sebelum menyimpan.</string>
     <string name="availability_placeholder">Mis. Malam hari kerja kecuali Rabu, dan Sabtu pagi</string>
@@ -1246,7 +1225,6 @@
     <string name="availability_grid_title">Minggumu (di zona waktumu)</string>
     <string name="availability_empty">Belum ada jadwal yang dipilih.</string>
     <string name="availability_save">Simpan</string>
-    <string name="availability_saved">Jadwal luang tersimpan.</string>
     <string name="availability_period_morning">Pagi</string>
     <string name="availability_period_noon">Siang</string>
     <string name="availability_period_afternoon">Sore</string>
@@ -1286,7 +1264,6 @@
     <string name="feed_comment_placeholder">Tulis komentar…</string>
     <string name="feed_comment_delete">Hapus</string>
     <string name="feed_comment_report">Laporkan</string>
-    <string name="feed_comment_deleted">Komentar dihapus.</string>
     <string name="err_comment_too_many">Kamu sudah banyak berkomentar hari ini. Kembali besok.</string>
     <string name="err_comment_not_found">Komentar ini sudah tidak ada.</string>
     <!-- Onglets de langue (Partenaires, Fil) -->
@@ -1296,7 +1273,6 @@
     <!-- Saluer, dans un écran de discussion -->
     <string name="greet_wave">Kirim lambaian</string>
     <string name="greet_chat_hint">%1$s akan melihat pesanmu di daftar permintaannya.</string>
-    <string name="greet_chat_status">Belum ada obrolan</string>
     <string name="greet_sent_status">Pesan terkirim, menunggu balasan</string>
     <string name="handle_searching">Mencari %1$s…</string>
     <string name="handle_not_found_title">Tidak ada yang memakai ID ini</string>
@@ -1427,7 +1403,6 @@
     <string name="msg_delete">Hapus</string>
     <string name="msg_delete_confirm">Hapus untuk kalian berdua?</string>
     <string name="msg_words">Pahami sebuah kata</string>
-    <string name="msg_reaction_mine">Reaksimu</string>
     <string name="msg_correct_here">Perbaiki langsung kalimatnya, lalu kirim.</string>
     <string name="msg_correct_more">Jelaskan</string>
     <string name="kept_empty_title">Belum ada pesan yang disimpan</string>

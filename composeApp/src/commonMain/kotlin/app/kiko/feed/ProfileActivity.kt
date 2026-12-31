@@ -41,7 +41,6 @@ import app.kiko.resources.profile_posts_empty
 import app.kiko.resources.profile_replies_empty
 import app.kiko.resources.profile_tab_replies
 import app.kiko.resources.profile_voice
-import app.kiko.resources.profile_voice_delete
 import app.kiko.resources.profile_rating
 import app.kiko.resources.profile_reviews_count
 import app.kiko.resources.profile_reviews_empty
@@ -49,7 +48,6 @@ import app.kiko.resources.profile_tab_media
 import app.kiko.resources.profile_tab_posts
 import app.kiko.resources.profile_tab_reviews
 import app.kiko.ui.components.KikoErrorText
-import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.clockDuration
 import app.kiko.ui.components.KikoTopTabs
 import app.kiko.ui.components.agoLabel
@@ -123,10 +121,6 @@ internal fun ProfileActivity(
 
     fun listen(post: Post) {
         post.mediaPath?.let { play(post.id, it) }
-    }
-
-    fun reloadStats() {
-        scope.launch { stats = guarded({}) { profile.stats(userId) } }
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {

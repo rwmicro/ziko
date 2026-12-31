@@ -123,7 +123,6 @@ import app.kiko.ui.components.KikoLevelPicker
 import app.kiko.ui.components.KikoFormPage
 import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoMascotNote
-import app.kiko.ui.components.KikoOption
 import app.kiko.ui.components.KikoRadioOption
 import app.kiko.ui.components.KikoScreenTitle
 import app.kiko.ui.components.KikoSearchField
@@ -133,8 +132,6 @@ import app.kiko.ui.components.KikoStep
 import app.kiko.ui.components.KikoStepHeader
 import app.kiko.ui.components.KikoStepList
 import app.kiko.ui.components.KikoStepState
-import app.kiko.ui.components.KikoTag
-import app.kiko.ui.components.KikoTagStyle
 import app.kiko.ui.components.KikoTextField
 import app.kiko.ui.components.KikoTip
 import app.kiko.ui.theme.Kiko

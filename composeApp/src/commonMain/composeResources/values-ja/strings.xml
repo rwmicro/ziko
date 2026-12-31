@@ -48,19 +48,15 @@
     <string name="call_noted_both">2人の予定に入れました</string>
     <string name="call_now">今すぐ電話</string>
     <string name="call_only_in_app">通話はiPhoneかAndroidのアプリでのみ使えます。</string>
-    <string name="call_other_time">別の時間</string>
     <string name="call_over">この通話は終了しました。</string>
     <string name="call_partner_asleep">%1$sさんのところは今、夜です。2人とも起きている時間に電話を提案しましょう。</string>
-    <string name="call_pick_later">または、あとの時間を選ぶ:</string>
     <string name="call_planned">通話の予定</string>
     <string name="call_reconnecting">接続が切れました。再接続中…</string>
     <string name="call_ringing">%1$sさんを呼び出し中…</string>
     <string name="call_ringing_video">ビデオ通話: %1$sさんを呼び出し中…</string>
     <string name="call_video_off">ビデオ通話は現在停止しています。音声での会話は続けられます。</string>
-    <string name="call_sheet_minutes">15分</string>
     <string name="call_slot_detail">%1$s · %3$sさんは%2$s</string>
     <string name="call_slot_past">過ぎた時間</string>
-    <string name="call_slots_note">2人とも起きている時間です。参加するかどうかは%1$sさんが決めます。</string>
     <string name="call_speaker">スピーカー</string>
     <string name="call_status_a11y">%1$s: %2$s</string>
     <string name="call_they_propose">%1$sさんが%2$d分の通話を提案しています</string>
@@ -185,11 +181,9 @@
     <string name="delete_apple_cancelled">何も削除されていません。ZikoからAppleアカウントへのアクセスも取り消すには、Appleで確認してください。この手順なしで削除するには、もう一度タップしてください。</string>
     <string name="delete_busy">削除中…</string>
     <string name="delete_button">削除</string>
-    <string name="delete_failed">削除できませんでした。もう一度お試しください。</string>
     <string name="delete_reason_prompt">やめる前に、理由を教えてください(任意):</string>
     <string name="delete_understood">元に戻せないことを理解しました。</string>
     <string name="delete_warning">プロフィール、トーク、写真、ボイスメッセージはすぐに消去されます。パートナーもやり取りを見られなくなります。復元はできません。</string>
-    <string name="duo_a_partner">パートナー</string>
     <string name="duo_choose_other">別のパートナーを選ぶ</string>
     <string name="duo_choose_partner">パートナーを選ぶ</string>
     <string name="duo_each_per_month">1人あたり、月額</string>
@@ -248,7 +242,6 @@
     <string name="err_rate_limit">メールの送信が多すぎます。数分後にもう一度お試しください。</string>
     <string name="err_request_already_answered">このリクエストにはすでに返事をしています。</string>
     <string name="err_server_no_answer">サーバーが応答しませんでした。もう一度お試しください。</string>
-    <string name="err_server_unreachable">サーバーに接続できません。</string>
     <string name="err_sign_in_failed">ログインできませんでした。もう一度お試しください。</string>
     <string name="err_sign_in_with_failed">%1$sでログインできませんでした。もう一度お試しください。</string>
     <string name="err_store_closed">まだ購入できません。もうしばらくお待ちください。</string>
@@ -313,7 +306,6 @@
     <string name="interest_travel">旅行</string>
     <string name="interest_video_games">ゲーム</string>
     <string name="interest_yoga">ヨガ</string>
-    <string name="interests_title">趣味・関心</string>
     <string name="kind_call">通話</string>
     <string name="kind_correction">添削</string>
     <string name="lesson_done">完了</string>
@@ -605,7 +597,6 @@
     <string name="feed_tab_notes">ノート</string>
     <string name="feed_tab_to_correct">添削待ち</string>
     <string name="feed_tab_partners">パートナー</string>
-    <string name="feed_meta">%1$sで書かれています</string>
     <string name="feed_corrected_by">%1$s · 添削</string>
     <string name="feed_correct">添削</string>
     <string name="feed_corrections_title">添削</string>
@@ -668,10 +659,8 @@
     <string name="post_publish">投稿する</string>
     <string name="post_kind_photo">写真</string>
     <string name="post_kind_voice">音声</string>
-    <string name="post_kind_text">文章</string>
     <string name="post_caption">説明を追加…</string>
     <string name="post_text_placeholder">学んでいる言語で書いてみよう…</string>
-    <string name="post_photo_pick">写真を選ぶ</string>
     <string name="post_record">録音</string>
     <string name="post_record_stop">停止</string>
     <string name="post_record_hint">文章を声に出して読むと、添削してもらえます</string>
@@ -923,7 +912,6 @@
     <string name="me_unblock">ブロックを解除</string>
     <string name="me_export">データをダウンロード</string>
     <string name="me_export_sent">ファイルの準備ができました</string>
-    <string name="me_path_open">マイコース</string>
     <plurals name="profile_posts_count">
         <item quantity="other">投稿</item>
     </plurals>
@@ -947,7 +935,6 @@
     <string name="profile_my_voice">自分の声 · %1$s</string>
     <string name="profile_voice_record">自分の声を録音</string>
     <string name="profile_voice_hint">学んでいる言語で、数秒で自己紹介しましょう。</string>
-    <string name="profile_voice_delete">削除</string>
     <string name="profile_voice_stop">停止</string>
     <string name="post_translate">翻訳</string>
     <string name="post_show_original">原文を見る</string>
@@ -1156,7 +1143,6 @@
     <string name="translate_label">翻訳</string>
     <string name="translate_tag">翻訳済み</string>
     <string name="translate_original">元の文章</string>
-    <string name="translate_show_original">原文を見る</string>
     <string name="translate_translating">翻訳中…</string>
     <string name="translate_same">このメッセージはすでにあなたの言語です。</string>
     <string name="translate_err_quota">今日はたくさん翻訳しました。明日またお試しください。推測してみるのも、よい勉強になります!</string>
@@ -1168,11 +1154,6 @@
     <string name="msg_word_added">保存しました</string>
     <string name="msg_translate_all">翻訳</string>
     <string name="write_help_action">書くときのヘルプ</string>
-    <string name="write_help_title">%1$sで書く</string>
-    <string name="write_help_hint">言いたいことを自分の言語で書いてください。%1$sでの言い方を提案します。メッセージに入れて、書き写したり少し変えたりすると、よく身につきます。</string>
-    <string name="write_help_mine">あなたの言語で…</string>
-    <string name="write_help_propose">提案する</string>
-    <string name="write_help_use">メッセージに入れる</string>
     <string name="compose_tr_title">自分のメッセージを翻訳</string>
     <string name="compose_tr_language">言語</string>
     <string name="compose_tr_tone">話し方</string>
@@ -1197,7 +1178,6 @@
     <string name="corrections_try">あなたの文(任意)</string>
     <string name="corrections_reveal">添削を見る</string>
     <string name="corrections_by">%1$sさんの添削</string>
-    <string name="corrections_add">単語帳に追加</string>
     <string name="corrections_added">単語帳にあります</string>
     <string name="corrections_next">次へ</string>
     <string name="corrections_done">すべて復習しました!明日また来るか、パートナーに書いて新しい添削をもらいましょう。</string>
@@ -1238,7 +1218,6 @@
     <string name="golden_err_failed">時間帯を計算できませんでした。もう一度お試しください。</string>
     <string name="golden_loading">ぴったりの時間を探しています…</string>
     <string name="golden_duration_badge">%1$d分</string>
-    <string name="golden_edit_availability">空いている時間</string>
     <string name="availability_title">空いている時間</string>
     <string name="availability_hint">いつ空いているかを1文で書き、保存する前に表を確認してください。</string>
     <string name="availability_placeholder">例: 水曜以外の平日の夜と、土曜の朝</string>
@@ -1247,7 +1226,6 @@
     <string name="availability_grid_title">あなたの1週間(あなたの時間帯)</string>
     <string name="availability_empty">まだ時間が選ばれていません。</string>
     <string name="availability_save">保存</string>
-    <string name="availability_saved">空いている時間を保存しました。</string>
     <string name="availability_period_morning">朝</string>
     <string name="availability_period_noon">昼</string>
     <string name="availability_period_afternoon">午後</string>
@@ -1287,7 +1265,6 @@
     <string name="feed_comment_placeholder">コメントを書く…</string>
     <string name="feed_comment_delete">削除</string>
     <string name="feed_comment_report">通報</string>
-    <string name="feed_comment_deleted">コメントを削除しました。</string>
     <string name="err_comment_too_many">今日はたくさんコメントしました。また明日どうぞ。</string>
     <string name="err_comment_not_found">このコメントはもうありません。</string>
     <!-- Onglets de langue (Partenaires, Fil) -->
@@ -1297,7 +1274,6 @@
     <!-- Saluer, dans un écran de discussion -->
     <string name="greet_wave">手を振る</string>
     <string name="greet_chat_hint">メッセージは%1$sさんのリクエストに表示されます。</string>
-    <string name="greet_chat_status">トークはまだありません</string>
     <string name="greet_sent_status">送信しました。返事を待っています</string>
     <string name="handle_searching">%1$sを検索中…</string>
     <string name="handle_not_found_title">このIDの人は見つかりません</string>
@@ -1428,7 +1404,6 @@
     <string name="msg_delete">削除</string>
     <string name="msg_delete_confirm">2人とも見られなくなります。削除しますか?</string>
     <string name="msg_words">単語の意味を見る</string>
-    <string name="msg_reaction_mine">あなたのリアクション</string>
     <string name="msg_correct_here">ここで文を直接直して、送信してください。</string>
     <string name="msg_correct_more">説明する</string>
     <string name="kept_empty_title">保存したメッセージはありません</string>

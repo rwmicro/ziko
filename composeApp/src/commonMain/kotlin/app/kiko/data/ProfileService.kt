@@ -3,7 +3,6 @@
 package app.kiko.data
 
 import app.kiko.chats.MediaFile
-import app.kiko.i18n.ui
 import app.kiko.onboarding.passwordProblem
 import app.kiko.resources.Res
 import app.kiko.resources.common_session_expired

@@ -7,9 +7,9 @@ Ce dossier rassemble le canvas du projet et les fichiers de design produits pend
 | Dossier | Ce qu'on y trouve |
 | --- | --- |
 | `canvas/` | Le canvas du projet et son tableau de bord : 8 pages (Projet, Design, Tech, Roadmap, Admin, Historique, Design system, Logos & pistes), un HUD d'état, des statuts, un journal et un mode édition avec export. Ouvrir `canvas/index.html` dans un navigateur. |
-| `design-system/` | Jetons (`tokens.json`, `tokens.css`), planche d'aperçu, pictogrammes, fonds pixel art, ancienne mascotte Lézo. Voir son README. |
+| `design-system/` | Jetons (`tokens.json`, `tokens.css`), planche d'aperçu, pictogrammes, fonds pixel art, la mascotte Lézo. Voir son README. |
 | `maquettes/` | Les maquettes validées, en HTML autonome : Ziko Plus et notifications, notifications avec la mascotte, rendu iOS 27 et Android 17, et l'accueil choisi. |
-| `explorations/` | Pistes non retenues ou dépassées : directions visuelles, styles ludiques, duos de mascottes, axolotl, prototype et tablette Lézo, et les 4 pistes d'écran d'accueil (`explorations/accueil/`). Les versions récentes fournies pour le canvas sont `tablette-lezo-v2.html` et `axo-entre-deux-v2.html`. |
+| `explorations/` | Pistes non retenues ou dépassées : directions visuelles, styles ludiques, duos de mascottes, axolotl, prototype et tablette Lézo, et les 4 pistes d'écran d'accueil (`explorations/accueil/`). Seule la dernière version de chaque piste est gardée ; les précédentes sont dans l'historique git. |
 | `logo/` | Pistes de logo A à D, propositions (avion, bulle, luciole, tarsier) et piste maki, avec leur script de génération. |
 | `play-store/` | Icône 512 px et bannière 1024 × 500 préparées pour la fiche Play Store. |
 
@@ -45,7 +45,7 @@ python3 design/canvas/build.py
 - **Des liens locaux.** Les maquettes validées, le design system et les explorations s'ouvrent directement depuis le canvas, sans dépendre de claude.ai.
 - **Un mode édition.** `E` ouvre l'inspecteur : sélectionner, déplacer, redimensionner, ajouter du texte, une forme, un lien, une image ou une note, dupliquer, changer l'ordre, le statut, annuler et rétablir. Les modifications sont conservées dans le navigateur, puis exportées en `edits.json` pour être fusionnées par `build.py`.
 - **Une page Design system.** Catalogues clair et sombre, palette, typographie, espacements, 65 composants, 12 poses de Lézo, 8 fonds, 33 pictogrammes et les mockups Lézo sur tablette et entre-deux.
-- **Une page Logos & pistes.** Les 4 pistes A–D, la piste maki, les 5 mascottes, les 2 assets Play Store, la ville pixel art et les 17 explorations d'interface, avec un lien vers chaque fichier source.
+- **Une page Logos & pistes.** Les 4 pistes A–D, la piste maki, les 5 mascottes, les 2 assets Play Store, la ville pixel art et les 12 explorations d'interface, avec un lien vers chaque fichier source.
 - **Trois niveaux de lecture.** À zoom arrière, seuls les titres, les grands chiffres et les statuts restent nets ; le détail apparaît en zoomant.
 - **Un mode liste.** Sur mobile, le bouton `☰` ouvre une vue verticale des pages, avec leur état. C'est aussi un bon point d'entrée pour une revue rapide.
 - **Un journal.** Le bouton `◷` liste les décisions datées, pas seulement les anciennes captures.

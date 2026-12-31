@@ -19,7 +19,6 @@ import app.kiko.learn.ProposalsScreen
 import app.kiko.learn.ReviewScreen
 import app.kiko.learn.SavedScreen
 import app.kiko.learn.WordStage
-import app.kiko.partners.LearningTabs
 import app.kiko.salons.SalonsScreen
 import kotlinx.serialization.Serializable
 

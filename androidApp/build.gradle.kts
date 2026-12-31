@@ -6,12 +6,14 @@ plugins {
 }
 
 // Identifiants Firebase de l'app Android (publics par nature, comme google-services.json).
-// À remplir dans androidApp/firebase.properties ; vides, l'app tourne sans notifications.
+// À remplir dans androidApp/firebase.local.properties, ignoré par git ; vides, l'app tourne sans notifications.
 val firebase = Properties().apply {
-    val file = project.file("firebase.properties")
-    if (file.exists()) file.inputStream().use { load(it) }
+    listOf("firebase.properties", "firebase.local.properties")
+        .map { project.file(it) }
+        .filter { it.exists() }
+        .forEach { file -> file.inputStream().use { load(it) } }
 }
-// Les variables d'environnement FIREBASE_* (CI de publication) l'emportent sur le fichier ; vide = absent.
+// Les variables d'environnement FIREBASE_* (CI de publication) l'emportent sur les fichiers ; vide = absent.
 fun firebaseValue(key: String): String {
     val fromEnv = providers.environmentVariable("FIREBASE_" + key.uppercase()).orNull
     val value = fromEnv?.takeIf(String::isNotBlank) ?: firebase.getProperty(key).orEmpty()
