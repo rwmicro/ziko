@@ -1513,6 +1513,7 @@
     <string name="err_account_closed">Esta conta está suspensa ou encerrada. Para saber por quê, ou contestar, escreva para contact@ziko.help.</string>
     <string name="err_too_fast">Você está indo um pouco rápido! Suas mensagens serão enviadas em um minuto.</string>
     <string name="err_photos_disabled">O envio de fotos está em pausa no momento.</string>
+    <string name="err_photo_refused">Esta foto não pode ser publicada: parece mostrar nudez ou violência. Escolha outra. Se for um engano, escreva para a equipe.</string>
     <string name="notif_reviews">Revisão do Caderno</string>
     <string name="notif_reviews_detail">Por volta das 19h, se houver pelo menos 3 cartões para rever e você ainda não tiver revisado.</string>
     <string name="note_quiz_title">Entendeu tudo?</string>

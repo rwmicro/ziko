@@ -14,6 +14,7 @@ import app.kiko.resources.err_bad_credentials
 import app.kiko.resources.err_email_not_confirmed
 import app.kiko.resources.err_no_connection
 import app.kiko.resources.err_permission_denied
+import app.kiko.resources.err_photo_refused
 import app.kiko.resources.err_photos_disabled
 import app.kiko.resources.err_provider_disabled
 import app.kiko.resources.err_rate_limit
@@ -405,6 +406,7 @@ internal fun friendlyMessage(e: Throwable): UiText {
         "banned" in raw -> Res.string.err_account_closed.ui()
         "message rate limit" in raw -> Res.string.err_too_fast.ui()
         "photos_disabled" in raw -> Res.string.err_photos_disabled.ui()
+        "photo_refused" in raw -> Res.string.err_photo_refused.ui()
         "photo_invalid" in raw || "invalid photo path" in raw -> Res.string.photo_invalid.ui()
         "too many exports" in raw -> Res.string.err_too_many_exports.ui()
         "email not confirmed" in raw || "email_not_confirmed" in raw ->

@@ -1481,6 +1481,7 @@
     <string name="err_account_closed">このアカウントは停止または閉鎖されています。理由の確認や異議申し立ては、contact@ziko.helpまでご連絡ください。</string>
     <string name="err_too_fast">少しペースが速いようです!メッセージは1分後に送信されます。</string>
     <string name="err_photos_disabled">写真の送信は現在休止中です。</string>
+    <string name="err_photo_refused">この写真は公開できません。裸や暴力が写っている可能性があります。別の写真を選んでください。間違いの場合は、チームに連絡してください。</string>
     <string name="notif_reviews">単語帳の復習</string>
     <string name="notif_reviews_detail">復習待ちのカードが3枚以上あり、まだ復習していないとき、19時ごろに届きます。</string>
     <string name="note_quiz_title">全部わかりましたか?</string>

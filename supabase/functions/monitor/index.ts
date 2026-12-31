@@ -1,8 +1,9 @@
 // Les sondes que la base ne peut pas mesurer seule : elle réveille cette fonction toutes les 5 minutes
 // (secret Vault, comme push et reminders). Chaque mesure est rangée par record_probe.
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2.120.0";
 import { adminClient, authorized, json } from "../_shared/db.ts";
 import { apiBase } from "../_shared/livekit.ts";
-import { deeplQuota, latency, type Measure } from "../_shared/probes.ts";
+import { deeplQuota, latency, type Measure, photoQuota } from "../_shared/probes.ts";
 
 const TimeoutMs = 8_000;
 
@@ -24,6 +25,7 @@ Deno.serve(async (req) => {
   ];
   if (livekit) jobs.push(named("livekit", ping(apiBase(livekit))));
   if (deepl) jobs.push(named("q-deepl", quota(deepl)));
+  if (Deno.env.get("GOOGLE_VISION_API_KEY")) jobs.push(named("q-photos", photoScans(db)));
 
   // Cette ligne prouve que les fonctions Edge répondent : la base s'inquiète si elle n'arrive plus.
   const started = Date.now();
@@ -77,4 +79,9 @@ async function quota(key: string): Promise<Measure> {
   } catch {
     return deeplQuota(null);
   }
+}
+
+async function photoScans(db: SupabaseClient): Promise<Measure> {
+  const { data } = await db.rpc("photo_scan_usage").maybeSingle();
+  return photoQuota(data as Parameters<typeof photoQuota>[0]);
 }
