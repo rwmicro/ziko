@@ -386,6 +386,7 @@
     <string name="msg_failed">Não enviada · toque para tentar de novo</string>
     <string name="msg_queued">Será enviada quando houver rede</string>
     <string name="msg_tap_retry">Toque para tentar de novo</string>
+    <string name="msg_photo_reveal">Toque para ver</string>
     <string name="name_age">%1$s, %2$s</string>
     <string name="native_lower">nativo</string>
     <string name="no_call_before_partners">Sem chamadas enquanto vocês não forem parceiros. Comece com um oi: %1$s decide se aceita.</string>

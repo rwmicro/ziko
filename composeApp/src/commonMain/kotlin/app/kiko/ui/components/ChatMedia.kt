@@ -51,7 +51,7 @@ private fun bubbleShape(outgoing: Boolean) = if (outgoing) {
 
 /**
  * Photo dans le fil (maquette 16) : l'image dans un cadre arrondi, heure + coches en bas à droite.
- * Sans [image], un emplacement indique le chargement ou l'échec ([status]).
+ * Sans [image], un emplacement indique le chargement ou l'échec ([status]). [hidden] : floutée, à toucher pour voir.
  */
 @Composable
 fun KikoPhotoBubble(
@@ -61,14 +61,16 @@ fun KikoPhotoBubble(
     time: String? = null,
     read: Boolean = false,
     status: String? = null,
+    hidden: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val c = Kiko.colors
     val shape = bubbleShape(outgoing)
-    Box(modifier.fillMaxWidth(), contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = if (outgoing) Alignment.CenterEnd else Alignment.CenterStart) {
         Box(
             Modifier
                 .width(236.dp)
+                .then(modifier)
                 .background(c.surface, shape)
                 .border(KikoDepth.border, c.hair, shape)
                 .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
@@ -77,12 +79,17 @@ fun KikoPhotoBubble(
             val inner = RoundedCornerShape(14.dp)
             if (image != null) {
                 val ratio = (image.width.toFloat() / image.height.coerceAtLeast(1)).coerceIn(0.65f, 1.75f)
-                Image(
-                    image,
-                    contentDescription = stringResource(Res.string.common_photo),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().aspectRatio(ratio).clip(inner),
-                )
+                val frame = Modifier.fillMaxWidth().aspectRatio(ratio).clip(inner)
+                if (hidden) {
+                    VeiledPhoto(image, frame)
+                } else {
+                    Image(
+                        image,
+                        contentDescription = stringResource(Res.string.common_photo),
+                        contentScale = ContentScale.Crop,
+                        modifier = frame,
+                    )
+                }
             } else {
                 Box(
                     Modifier.fillMaxWidth().height(170.dp).background(c.tint, inner),
@@ -116,6 +123,8 @@ data class KikoPhotoTile(
     val onClick: (() -> Unit)? = null,
     /** Ce que l'écran ajoute à la tuile : son appui long. */
     val modifier: Modifier = Modifier,
+    /** Floutée, à toucher pour voir. */
+    val hidden: Boolean = false,
 )
 
 /**
@@ -203,7 +212,9 @@ private fun PhotoTileBox(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (tile.image != null) {
+        if (tile.image != null && tile.hidden) {
+            VeiledPhoto(tile.image, Modifier.matchParentSize(), compact = true)
+        } else if (tile.image != null) {
             Image(
                 tile.image,
                 contentDescription = stringResource(Res.string.common_photo),

@@ -378,6 +378,7 @@
     <string name="msg_failed">未送信 · タップして再送</string>
     <string name="msg_queued">接続したら送信します</string>
     <string name="msg_tap_retry">タップして再送</string>
+    <string name="msg_photo_reveal">タップして表示</string>
     <string name="name_age">%1$s、%2$s</string>
     <string name="native_lower">ネイティブ</string>
     <string name="no_call_before_partners">パートナーになるまで電話はできません。まずはあいさつから。承認するかどうかは%1$sさんが決めます。</string>

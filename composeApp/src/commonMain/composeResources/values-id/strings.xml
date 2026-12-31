@@ -377,6 +377,7 @@
     <string name="msg_failed">Tidak terkirim · ketuk untuk mencoba lagi</string>
     <string name="msg_queued">Terkirim saat ada jaringan</string>
     <string name="msg_tap_retry">Ketuk untuk mencoba lagi</string>
+    <string name="msg_photo_reveal">Ketuk untuk melihat</string>
     <string name="name_age">%1$s, %2$s</string>
     <string name="native_lower">penutur asli</string>
     <string name="no_call_before_partners">Belum bisa menelepon sebelum kalian jadi partner. Mulai dengan sapaan: %1$s yang akan memutuskan untuk menerima atau tidak.</string>
