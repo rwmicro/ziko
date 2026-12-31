@@ -386,6 +386,7 @@
     <string name="msg_failed">Non envoyé · toucher pour réessayer</string>
     <string name="msg_queued">Partira avec le réseau</string>
     <string name="msg_tap_retry">Toucher pour réessayer</string>
+    <string name="msg_photo_reveal">Toucher pour voir</string>
     <string name="name_age">%1$s, %2$s</string>
     <string name="native_lower">natif</string>
     <string name="no_call_before_partners">Pas d'appel tant que vous n'êtes pas partenaires. Commence par un salut : %1$s choisira d'accepter ou non.</string>

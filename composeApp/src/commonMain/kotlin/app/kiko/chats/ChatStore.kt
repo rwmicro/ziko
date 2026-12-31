@@ -130,6 +130,9 @@ class ChatStore(
     /** Corrections déjà remerciées pendant cette session. */
     val thanked = mutableStateListOf<String>()
 
+    /** Photos reçues que j'ai déjà découvertes ; les autres sont floutées. */
+    val revealed = RevealedPhotos()
+
     private val mediaOrder = ArrayDeque<String>()
     private var mediaTotalBytes: Long = 0L
     private val mediaLoading = mutableSetOf<String>()
@@ -234,6 +237,7 @@ class ChatStore(
         mediaLoading.clear()
         pendingUploads.clear()
         thanked.clear()
+        revealed.clear()
         LearningTabs.reset()
         clearPhotoCache()
         local(Unit) { clear() }

@@ -386,6 +386,7 @@
     <string name="msg_failed">Not sent · tap to try again</string>
     <string name="msg_queued">Will be sent once online</string>
     <string name="msg_tap_retry">Tap to try again</string>
+    <string name="msg_photo_reveal">Tap to view</string>
     <string name="name_age">%1$s, %2$s</string>
     <string name="native_lower">native</string>
     <string name="no_call_before_partners">No calls until you're partners. Start by saying hi: %1$s will choose whether to accept.</string>

@@ -46,6 +46,7 @@ import app.kiko.resources.common_sending
 import app.kiko.resources.msg_edited
 import app.kiko.resources.msg_failed
 import app.kiko.resources.msg_menu_open
+import app.kiko.resources.msg_photo_reveal
 import app.kiko.resources.msg_queued
 import app.kiko.resources.msg_tap_retry
 import app.kiko.resources.photo_unreadable
@@ -105,6 +106,7 @@ internal fun MessageItem(
         return@Column
     }
 
+    val veiled = m.kind == MessageKind.Photo && store.revealed.hides(m, store.myId) && m.mediaPath in store.media
     // Un seul appui long pour tous les messages ; un double toucher traduit, un toucher renvoie.
     val press = Modifier.menuAnchor(menu, anchor, m.id).combinedClickable(
         interactionSource = remember { MutableInteractionSource() },
@@ -112,7 +114,14 @@ internal fun MessageItem(
         onLongClickLabel = stringResource(Res.string.msg_menu_open),
         onLongClick = { menu.open(m, anchor) },
         onDoubleClick = onToggleTranslation.takeUnless { m.failed },
-        onClick = { if (m.failed) store.retry(m) },
+        onClickLabel = stringResource(Res.string.msg_photo_reveal).takeIf { veiled },
+        onClick = {
+            if (m.failed) {
+                store.retry(m)
+            } else if (veiled) {
+                store.revealed.reveal(m.id)
+            }
+        },
     )
     if (quote != null && m.kind != MessageKind.Text) QuoteAbove(quote, mine)
     when (m.kind) {
@@ -132,6 +141,7 @@ internal fun MessageItem(
                     decoded.failed -> stringResource(Res.string.photo_unreadable)
                     else -> stringResource(Res.string.common_loading)
                 },
+                hidden = store.revealed.hides(m, store.myId),
                 onClick = if (failed && !m.failed) ({ store.loadMedia(path) }) else null,
                 modifier = press,
             )
@@ -324,9 +334,12 @@ private fun photoTile(store: ChatStore, m: ChatMessage, menu: MessageMenuState):
         decoded.failed -> stringResource(Res.string.photo_unreadable)
         else -> stringResource(Res.string.common_loading)
     }
+    val hidden = store.revealed.hides(m, store.myId)
+    val veiled = hidden && bytes != null
     val onClick: (() -> Unit)? = when {
         m.failed -> ({ store.retry(m) })
         failed -> ({ store.loadMedia(path) })
+        veiled -> ({ store.revealed.reveal(m.id) })
         else -> null
     }
     // Chaque photo a son menu : on répond à une photo, on n'en supprime qu'une.
@@ -335,9 +348,10 @@ private fun photoTile(store: ChatStore, m: ChatMessage, menu: MessageMenuState):
         role = Role.Button,
         onLongClickLabel = stringResource(Res.string.msg_menu_open),
         onLongClick = { menu.open(m, anchor) },
+        onClickLabel = stringResource(Res.string.msg_photo_reveal).takeIf { veiled },
         onClick = { onClick?.invoke() },
     )
-    return KikoPhotoTile(image = decoded.image, status = status, modifier = press) to anchor
+    return KikoPhotoTile(image = decoded.image, status = status, modifier = press, hidden = hidden) to anchor
 }
 
 private const val SLOW_SPEED = 0.75f

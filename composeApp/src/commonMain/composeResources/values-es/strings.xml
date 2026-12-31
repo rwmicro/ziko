@@ -386,6 +386,7 @@
     <string name="msg_failed">No enviado · toca para reintentar</string>
     <string name="msg_queued">Saldrá cuando haya red</string>
     <string name="msg_tap_retry">Toca para reintentar</string>
+    <string name="msg_photo_reveal">Toca para ver</string>
     <string name="name_age">%1$s, %2$s</string>
     <string name="native_lower">nativo</string>
     <string name="no_call_before_partners">Sin llamadas hasta que sean compañeros. Empieza con un saludo: %1$s decidirá si acepta o no.</string>
