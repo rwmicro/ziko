@@ -7,6 +7,7 @@ import app.kiko.data.FeedService
 import app.kiko.data.FeedTab
 import app.kiko.data.LearnService
 import app.kiko.data.NoteSummary
+import app.kiko.data.PathView
 import app.kiko.data.Post
 import app.kiko.data.PostComment
 import app.kiko.data.PostReportReason
@@ -23,6 +24,7 @@ import app.kiko.resources.feed_thanks_correction
 import app.kiko.ui.components.guarded
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,6 +49,8 @@ internal data class FeedUiState(
     val tab: FilTab = FilTab.ForYou,
     val posts: List<Post>? = null,
     val notes: List<NoteSummary>? = null,
+    /** Mon parcours : il dit mon niveau et la note à lire maintenant. */
+    val path: PathView? = null,
     val stats: ProfileStats? = null,
     val error: UiText? = null,
     val toast: UiText? = null,
@@ -112,8 +116,11 @@ internal class FeedViewModel(
         loadJob = scope.launch {
             _uiState.update { it.copy(error = null) }
             if (tab == FilTab.Notes) {
+                // Le parcours ne sert qu'à ranger : sans lui, les notes s'affichent quand même.
+                val path = async { guarded({}) { learn.path() } }
                 val list = guarded({ err -> _uiState.update { it.copy(error = err) } }) { learn.notes() }
-                if (list != null) _uiState.update { it.copy(notes = list) }
+                val known = path.await()
+                _uiState.update { it.copy(notes = list ?: it.notes, path = known ?: it.path) }
             } else {
                 val wire =
                     when (tab) {
@@ -126,6 +133,13 @@ internal class FeedViewModel(
                 _uiState.update { it.copy(posts = list ?: it.posts.takeIf { keep } ?: emptyList()) }
             }
             _uiState.update { it.copy(refreshing = false) }
+        }
+    }
+
+    /** Ouvrir une note, c'est la lire : la liste le montre au retour, sans attendre le serveur. */
+    fun noteOpened(id: String) {
+        _uiState.update { state ->
+            state.copy(notes = state.notes?.map { if (it.id == id) it.copy(read = true) else it })
         }
     }
 

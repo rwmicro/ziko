@@ -646,6 +646,15 @@
     <string name="feed_empty_message">Sois la première personne à publier aujourd'hui : un texte, une photo ou un vocal.</string>
     <string name="feed_notes_empty">Les premières notes arrivent bientôt.</string>
     <string name="feed_note_minutes">%1$d min</string>
+    <string name="notes_next">À lire maintenant</string>
+    <string name="notes_all">Toutes</string>
+    <string name="notes_level">Niveau %1$s</string>
+    <string name="notes_my_level">Ton niveau</string>
+    <string name="notes_level_read">%1$d sur %2$d lues</string>
+    <string name="notes_read">✓ Lue</string>
+    <string name="notes_all_read">Tu as tout lu !</string>
+    <string name="notes_all_read_detail">Relis une note quand tu veux, ou essaie ce que tu as appris avec un partenaire.</string>
+    <string name="notes_about">Des notes courtes, relues par des natifs. Celles de ton parcours comptent dès que tu les ouvres.</string>
     <string name="feed_first_title">Tes premiers pas</string>
     <string name="feed_first_progress">%1$d sur 3 · environ 5 minutes</string>
     <string name="feed_first_step_profile">Vérifier ton profil</string>

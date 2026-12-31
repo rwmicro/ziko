@@ -110,6 +110,7 @@ class DemoLearnService : LearnService {
             word("w6", "pedas", "épicé", "Sambal ini terlalu pedas.", "Nadia", box = 2, addedDaysAgo = 9),
         )
 
+    @Suppress("LongMethod") // une note de démo par bloc
     override suspend fun notes(): List<NoteSummary> {
         delay(200)
         return listOf(
@@ -153,6 +154,34 @@ class DemoLearnService : LearnService {
                 3,
                 0,
                 96,
+                false,
+            ),
+            NoteSummary(
+                "n-sons",
+                "id",
+                NoteTopic.Pronunciation,
+                "A1",
+                "Lire l'indonésien à voix haute",
+                "Presque tout se prononce comme c'est écrit. Quelques lettres font exception : c, g, r et ng.",
+                3,
+                "Ayu",
+                2,
+                0,
+                204,
+                true,
+            ),
+            NoteSummary(
+                "n-dong",
+                "id",
+                NoteTopic.Expressions,
+                "B1",
+                "Dong, deh, sih, kok : les petits mots de l'oral",
+                "Ils ne changent pas le sens de la phrase, mais ils disent ton humeur.",
+                5,
+                "Budi",
+                2,
+                1,
+                173,
                 false,
             ),
         )
