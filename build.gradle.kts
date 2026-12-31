@@ -11,8 +11,8 @@ plugins {
     alias(libs.plugins.sqldelight) apply false
 }
 
-// `ws` arrive avec les outils de la version web, dans une version qui a deux failles connues.
-// À retirer quand la dépendance qui l'amène demandera 8.23.0 ou plus ; puis `./gradlew kotlinWasmUpgradeYarnLock`.
+// `ws` arrive avec les outils de la version web, dans une version qui a des failles connues.
+// À retirer quand la dépendance qui l'amène demandera 8.23.4 ou plus ; puis `./gradlew kotlinWasmUpgradeYarnLock`.
 plugins.withType<WasmYarnPlugin> {
-    the<WasmYarnRootExtension>().resolution("ws", "8.23.0")
+    the<WasmYarnRootExtension>().resolution("ws", "8.23.4")
 }
