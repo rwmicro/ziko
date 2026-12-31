@@ -18,7 +18,7 @@ Le résultat va dans `ui/components/KikoIcons.kt`.
 Ses poses sont les SVG de `lezo/`. Après avoir changé un dessin ou une couleur :
 
 ```
-python3 tools/design/lezo_poses.py      # ui/components/LezoPoses.kt
+python3 tools/design/lezo_poses.py      # LezoPoses.kt (app) et LezoPoses.swift (widgets iPhone)
 python3 tools/design/launch_mascot.py   # écran de lancement, Android et iPhone (ImageMagick)
 ```
 

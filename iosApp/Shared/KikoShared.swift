@@ -238,94 +238,97 @@ enum KikoMood: String {
     }
 }
 
-/// La tête de la mascotte, dessinée dans un carré de 120 (l'ancien dessin, vert : l'app utilise LezoPoses.kt).
-/// Sur l'écran verrouillé, iOS la rend d'une seule teinte : les formes restent lisibles en gris.
+/// Un trait du dessin de Lézo : une forme pleine ou une ligne, dans un carré de 120.
+struct LezoLayer {
+    let path: Path
+    let color: Color
+    /// Épaisseur de la ligne ; nil pour une forme pleine.
+    let width: CGFloat?
+
+    /// Une ligne de LezoPoses.swift : « f couleur tracé », « s couleur épaisseur tracé » ou « c couleur x y rayon ».
+    init?(_ line: Substring) {
+        let head = line.split(separator: " ", maxSplits: 2)
+        guard head.count == 3, let color = Self.color(head[1]) else { return nil }
+        self.color = color
+        switch head[0] {
+        case "c":
+            let n = Self.numbers(head[2])
+            guard n.count == 3 else { return nil }
+            path = Path(ellipseIn: CGRect(x: n[0] - n[2], y: n[1] - n[2], width: n[2] * 2, height: n[2] * 2))
+            width = nil
+        case "s":
+            let stroke = head[2].split(separator: " ", maxSplits: 1)
+            guard stroke.count == 2, let points = Double(stroke[0]) else { return nil }
+            path = Self.path(stroke[1])
+            width = CGFloat(points)
+        default:
+            path = Self.path(head[2])
+            width = nil
+        }
+    }
+
+    private static func color(_ hex: Substring) -> Color? {
+        guard hex.count == 6, let v = UInt32(hex, radix: 16) else { return nil }
+        return Color(
+            red: Double(v >> 16 & 255) / 255,
+            green: Double(v >> 8 & 255) / 255,
+            blue: Double(v & 255) / 255
+        )
+    }
+
+    private static func numbers(_ text: Substring) -> [CGFloat] {
+        text.split(separator: " ").compactMap { Double($0).map { CGFloat($0) } }
+    }
+
+    /// Tracé SVG en coordonnées absolues : M, L, C, Q et Z suffisent, le script a déjà remplacé les arcs.
+    private static func path(_ d: Substring) -> Path {
+        var path = Path()
+        var rest = d
+        while let command = rest.popFirst() {
+            let args = rest.prefix { !$0.isLetter }
+            rest = rest.dropFirst(args.count)
+            let n = numbers(args)
+            let points = stride(from: 0, to: n.count - 1, by: 2).map { CGPoint(x: n[$0], y: n[$0 + 1]) }
+            switch (command, points.count) {
+            case ("M", 1): path.move(to: points[0])
+            case ("L", 1): path.addLine(to: points[0])
+            case ("Q", 2): path.addQuadCurve(to: points[1], control: points[0])
+            case ("C", 3): path.addCurve(to: points[2], control1: points[0], control2: points[1])
+            case ("Z", _): path.closeSubpath()
+            default: break
+            }
+        }
+        return path
+    }
+}
+
+/// Lézo, le même dessin que dans l'app. Sur l'écran verrouillé, iOS le rend d'une seule teinte.
 struct MascotHead: View {
     var mood: KikoMood
 
-    private static let skin = Color(red: 0.620, green: 0.722, blue: 0.290)
-    private static let skinDark = Color(red: 0.435, green: 0.541, blue: 0.173)
-    private static let ink = KikoColor.ink
-    private static let drop = Color(red: 0.427, green: 0.741, blue: 0.933)
-    private static let cheek = Color(red: 1.0, green: 0.561, blue: 0.478)
+    private static let drawings: [KikoMood: [LezoLayer]] = [
+        KikoMood.hello: LezoPoses.hello,
+        .happy: LezoPoses.happy,
+        .worried: LezoPoses.worried,
+        .panic: LezoPoses.panic,
+        .party: LezoPoses.party,
+        .sad: LezoPoses.sad,
+        .sulk: LezoPoses.sulk,
+        .sleep: LezoPoses.sleep,
+    ].mapValues { parts in
+        parts.flatMap { $0.split(separator: "\n").compactMap { LezoLayer($0) } }
+    }
 
     var body: some View {
         Canvas { ctx, size in
             ctx.scaleBy(x: size.width / 120, y: size.height / 120)
-            func disc(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat, _ c: Color, _ a: Double = 1) {
-                ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(c.opacity(a)))
-            }
-            func oval(_ rect: CGRect, _ c: Color) { ctx.fill(Path(ellipseIn: rect), with: .color(c)) }
-            func curve(_ a: CGPoint, _ ctrl: CGPoint, _ b: CGPoint, _ w: CGFloat = 3, _ c: Color = MascotHead.ink) {
-                var p = Path(); p.move(to: a); p.addQuadCurve(to: b, control: ctrl)
-                ctx.stroke(p, with: .color(c), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
-            }
-            func line(_ pts: [CGPoint], _ w: CGFloat = 3) {
-                var p = Path(); p.addLines(pts)
-                ctx.stroke(p, with: .color(MascotHead.ink), style: StrokeStyle(lineWidth: w, lineCap: .round, lineJoin: .round))
-            }
-            func sweat(_ x: CGFloat, _ y: CGFloat) {
-                var p = Path(); p.move(to: CGPoint(x: x, y: y))
-                p.addQuadCurve(to: CGPoint(x: x, y: y + 13), control: CGPoint(x: x + 8, y: y + 10))
-                p.addQuadCurve(to: CGPoint(x: x, y: y), control: CGPoint(x: x - 8, y: y + 10))
-                ctx.fill(p, with: .color(MascotHead.drop))
-            }
-            func eyes(white: CGFloat = 9.5, pupil: CGFloat = 6.5, look: CGFloat = 1) {
-                disc(27, 44, white, .white); disc(93, 44, white, .white)
-                disc(29, 44 + look, pupil, MascotHead.ink); disc(91, 44 + look, pupil, MascotHead.ink)
-                disc(31, 42.5 + look, pupil / 3, .white); disc(93, 42.5 + look, pupil / 3, .white)
-            }
-            // Le corps et la tête.
-            oval(CGRect(x: 43, y: 70, width: 34, height: 40), MascotHead.skin)
-            oval(CGRect(x: 51, y: 82, width: 18, height: 24), Color(red: 0.957, green: 0.937, blue: 0.796))
-            oval(CGRect(x: 18, y: 22, width: 84, height: 52), MascotHead.skin)
-            disc(27, 44, 13, MascotHead.skin); disc(93, 44, 13, MascotHead.skin)
-            for (x, y) in [(20.0, 92.0), (27.0, 90.0), (100.0, 92.0), (93.0, 90.0)] { disc(x, y, 3.2, MascotHead.skin) }
-            disc(60, 30, 3, MascotHead.skinDark)
-            disc(34, 62, 6, MascotHead.cheek, 0.35); disc(86, 62, 6, MascotHead.cheek, 0.35)
-            // Le visage, selon l'humeur.
-            switch mood {
-            case .happy:
-                eyes(); curve(CGPoint(x: 44, y: 58), CGPoint(x: 60, y: 68), CGPoint(x: 76, y: 58))
-            case .hello:
-                disc(27, 44, 9.5, .white); disc(29, 45, 6.5, MascotHead.ink)
-                curve(CGPoint(x: 85, y: 46), CGPoint(x: 93, y: 36), CGPoint(x: 101, y: 46), 3.6)
-                curve(CGPoint(x: 42, y: 57), CGPoint(x: 60, y: 70), CGPoint(x: 78, y: 57))
-            case .party:
-                curve(CGPoint(x: 19, y: 46), CGPoint(x: 27, y: 36), CGPoint(x: 35, y: 46), 3.6)
-                curve(CGPoint(x: 85, y: 46), CGPoint(x: 93, y: 36), CGPoint(x: 101, y: 46), 3.6)
-                var mouth = Path(); mouth.move(to: CGPoint(x: 44, y: 55)); mouth.addLine(to: CGPoint(x: 76, y: 55))
-                mouth.addQuadCurve(to: CGPoint(x: 44, y: 55), control: CGPoint(x: 60, y: 76))
-                ctx.fill(mouth, with: .color(MascotHead.ink))
-            case .worried:
-                eyes(look: -1.5)
-                line([CGPoint(x: 18, y: 30), CGPoint(x: 33, y: 26)]); line([CGPoint(x: 102, y: 30), CGPoint(x: 87, y: 26)])
-                line([CGPoint(x: 46, y: 63), CGPoint(x: 52, y: 60), CGPoint(x: 58, y: 63), CGPoint(x: 64, y: 60), CGPoint(x: 70, y: 63), CGPoint(x: 74, y: 61)])
-                sweat(106, 20)
-            case .panic:
-                eyes(white: 11, pupil: 3.4, look: 0)
-                line([CGPoint(x: 16, y: 27), CGPoint(x: 32, y: 30)], 3.4); line([CGPoint(x: 104, y: 27), CGPoint(x: 88, y: 30)], 3.4)
-                disc(60, 63, 7.5, MascotHead.ink); disc(60, 66, 3.5, MascotHead.cheek)
-                sweat(106, 18); sweat(10, 22)
-            case .sad:
-                eyes(look: 3)
-                line([CGPoint(x: 19, y: 33), CGPoint(x: 33, y: 27)]); line([CGPoint(x: 101, y: 33), CGPoint(x: 87, y: 27)])
-                curve(CGPoint(x: 47, y: 66), CGPoint(x: 60, y: 57), CGPoint(x: 73, y: 66))
-                sweat(24, 56)
-            case .sulk:
-                eyes(look: 2)
-                var lids = Path()
-                lids.addArc(center: CGPoint(x: 27, y: 45), radius: 10.5, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
-                lids.addArc(center: CGPoint(x: 93, y: 45), radius: 10.5, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
-                ctx.fill(lids, with: .color(MascotHead.skin))
-                line([CGPoint(x: 17, y: 45), CGPoint(x: 38, y: 45)]); line([CGPoint(x: 82, y: 45), CGPoint(x: 103, y: 45)])
-                curve(CGPoint(x: 52, y: 63), CGPoint(x: 61, y: 60), CGPoint(x: 69, y: 64))
-                disc(34, 62, 6, MascotHead.cheek, 0.6); disc(86, 62, 6, MascotHead.cheek, 0.6)
-            case .sleep:
-                curve(CGPoint(x: 19, y: 43), CGPoint(x: 27, y: 51), CGPoint(x: 35, y: 43), 3.4)
-                curve(CGPoint(x: 85, y: 43), CGPoint(x: 93, y: 51), CGPoint(x: 101, y: 43), 3.4)
-                curve(CGPoint(x: 55, y: 60), CGPoint(x: 60, y: 64), CGPoint(x: 65, y: 60))
-                line([CGPoint(x: 98, y: 8), CGPoint(x: 107, y: 8), CGPoint(x: 98, y: 18), CGPoint(x: 107, y: 18)], 2.6)
+            for layer in Self.drawings[mood] ?? [] {
+                if let width = layer.width {
+                    let style = StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
+                    ctx.stroke(layer.path, with: .color(layer.color), style: style)
+                } else {
+                    ctx.fill(layer.path, with: .color(layer.color))
+                }
             }
         }
         .aspectRatio(1, contentMode: .fit)

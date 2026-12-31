@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Les poses de Lézo : des SVG de tools/design/lezo vers ui/components/LezoPoses.kt.
+"""Les poses de Lézo : des SVG de tools/design/lezo vers ui/components/LezoPoses.kt et iosApp/Shared/LezoPoses.swift.
 
     python3 tools/design/lezo_poses.py
 
-Chaque pose devient une liste de traits, un par ligne, du fond vers l'avant (lus par lezoVector dans KikoMascotMood.kt) :
+Chaque pose devient une liste de traits, un par ligne, du fond vers l'avant (lus par lezoVector dans
+KikoMascotMood.kt et par MascotHead dans KikoShared.swift) :
     f couleur tracé              une forme pleine
     s couleur épaisseur tracé    un trait
     c couleur x y rayon          un disque
@@ -21,6 +22,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SVGS = ROOT / "tools/design/lezo"
 TARGET = ROOT / "composeApp/src/commonMain/kotlin/app/kiko/ui/components/LezoPoses.kt"
+SWIFT = ROOT / "iosApp/Shared/LezoPoses.swift"
+
+# Les humeurs des widgets et des notifications iPhone (KikoMood) : nom Swift, fichier.
+MOODS = [("hello", "coucou"), ("happy", "sourire"), ("worried", "inquiet"), ("panic", "panique"), ("party", "joie"),
+         ("sad", "triste"), ("sulk", "boude"), ("sleep", "dodo")]
 
 # Nom dans le code, fichier, ce que fait Lézo.
 POSES = [
@@ -222,20 +228,61 @@ def text_of(group):
     return "\n".join(" ".join(x for x in layer if x is not None) for layer in group)
 
 
-def kotlin():
-    poses = [(name, note, [text_of(g) for g in groups(file)]) for name, file, note in POSES]
-    every = [part for _, _, parts in poses for part in parts]
+def arc_curves(x1, y1, rx, ry, turn, large, sweep, x2, y2):
+    """Un arc SVG en courbes de Bézier (annexe B.2.4 de la norme) : SwiftUI n'a pas d'arc entre deux points."""
+    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
+    dx, dy = (x1 - x2) / 2, (y1 - y2) / 2
+    px, py = c * dx + s * dy, c * dy - s * dx
+    grow = math.sqrt(max(1.0, (px / rx) ** 2 + (py / ry) ** 2))
+    rx, ry = rx * grow, ry * grow
+    under = (rx * py) ** 2 + (ry * px) ** 2
+    k = math.sqrt(max(0.0, (rx * ry) ** 2 / under - 1)) * (-1 if large == sweep else 1)
+    qx, qy = k * rx * py / ry, -k * ry * px / rx
+    cx, cy = c * qx - s * qy + (x1 + x2) / 2, s * qx + c * qy + (y1 + y2) / 2
+    start = math.atan2((py - qy) / ry, (px - qx) / rx)
+    delta = math.atan2((-py - qy) / ry, (-px - qx) / rx) - start
+    if sweep and delta < 0:
+        delta += 2 * math.pi
+    elif not sweep and delta > 0:
+        delta -= 2 * math.pi
+    steps = max(1, math.ceil(abs(delta) / (math.pi / 2) - 1e-6))
+    step = delta / steps
+    pull = 4 / 3 * math.tan(step / 4)
+
+    def at(u, v):
+        return c * rx * u - s * ry * v + cx, s * rx * u + c * ry * v + cy
+
+    out = []
+    for n in range(steps):
+        a, b = start + n * step, start + (n + 1) * step
+        points = (at(math.cos(a) - pull * math.sin(a), math.sin(a) + pull * math.cos(a)),
+                  at(math.cos(b) + pull * math.sin(b), math.sin(b) - pull * math.cos(b)),
+                  at(math.cos(b), math.sin(b)))
+        out.append("C" + " ".join(num(v) for point in points for v in point))
+    return "".join(out)
+
+
+def without_arcs(d):
+    out, x, y = [], 0.0, 0.0
+    for cmd, raw in re.findall(r"([A-Z])([^A-Z]*)", d):
+        v = [float(n) for n in raw.split()]
+        out.append(arc_curves(x, y, *v) if cmd == "A" else cmd + raw)
+        if v:
+            x, y = v[-2:]
+    return "".join(out)
+
+
+def swift_groups(name):
+    return [[(k, color, w, d if k == "c" else without_arcs(d)) for k, color, w, d in g] for g in groups(name)]
+
+
+def split_shared(drawings):
+    """Les morceaux communs à plusieurs dessins, nommés, puis chaque dessin en suite de (est commun, texte)."""
+    every = [part for parts in drawings for part in parts]
     shared = [p for p in dict.fromkeys(every) if every.count(p) > 1]
     names = {p: f"part{i + 1}" for i, p in enumerate(shared)}
-    raw = lambda t: '"""\n' + t + '\n"""'
-    out = ["package app.kiko.ui.components\n",
-           "/**\n * Les poses de Lézo, dans un carré de 120. Fichier généré par tools/design/lezo_poses.py : ne pas modifier.\n"
-           " * Pas de `const` : le compilateur recopierait les morceaux communs dans chaque pose.\n */",
-           '@Suppress("LargeClass", "MayBeConst")',
-           "internal object LezoPoses {"]
-    for part, name in names.items():
-        out.append(f"    private val {name} = {raw(part)}\n")
-    for name, note, parts in poses:
+    out = []
+    for parts in drawings:
         # Ce qui n'appartient qu'à cette pose tient en un bloc entre les morceaux communs.
         pieces = []
         for part in parts:
@@ -245,11 +292,42 @@ def kotlin():
                 pieces[-1] = (False, pieces[-1][1] + "\n" + part)
             else:
                 pieces.append((False, part))
-        value = " +\n        ".join(p if common else raw(p) for common, p in pieces)
+        out.append(pieces)
+    return names, out
+
+
+def raw_string(text):
+    return '"""\n' + text + '\n"""'
+
+
+def kotlin():
+    names, drawings = split_shared([[text_of(g) for g in groups(file)] for _, file, _ in POSES])
+    out = ["package app.kiko.ui.components\n",
+           "/**\n * Les poses de Lézo, dans un carré de 120. Fichier généré par tools/design/lezo_poses.py : ne pas modifier.\n"
+           " * Pas de `const` : le compilateur recopierait les morceaux communs dans chaque pose.\n */",
+           '@Suppress("LargeClass", "MayBeConst")',
+           "internal object LezoPoses {"]
+    for part, name in names.items():
+        out.append(f"    private val {name} = {raw_string(part)}\n")
+    for (name, _, note), pieces in zip(POSES, drawings):
+        value = " +\n        ".join(p if common else raw_string(p) for common, p in pieces)
         out.append(f"    /** {note} */\n    val {name}: String =\n        {value}\n")
     return "\n".join(out).rstrip() + "\n}\n"
 
 
+def swift():
+    names, drawings = split_shared([[text_of(g) for g in swift_groups(file)] for _, file in MOODS])
+    out = ["/// Les humeurs de Lézo, dans un carré de 120. Fichier généré par tools/design/lezo_poses.py : ne pas modifier.",
+           "enum LezoPoses {"]
+    for part, name in names.items():
+        out.append(f"    private static let {name} = {raw_string(part)}\n")
+    for (name, _), pieces in zip(MOODS, drawings):
+        value = ",\n        ".join(p if common else raw_string(p) for common, p in pieces)
+        out.append(f"    static let {name}: [String] = [\n        {value},\n    ]\n")
+    return "\n".join(out).rstrip() + "\n}\n"
+
+
 if __name__ == "__main__":
-    TARGET.write_text(kotlin(), encoding="utf-8")
-    print(TARGET.relative_to(ROOT), TARGET.stat().st_size, "octets")
+    for target, text in ((TARGET, kotlin()), (SWIFT, swift())):
+        target.write_text(text, encoding="utf-8")
+        print(target.relative_to(ROOT), target.stat().st_size, "octets")
