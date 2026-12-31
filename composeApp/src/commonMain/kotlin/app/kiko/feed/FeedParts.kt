@@ -33,6 +33,7 @@ import app.kiko.resources.feed_corrected_by
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
 import app.kiko.ui.components.KikoMascot
+import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.components.relief
 import app.kiko.ui.theme.Kiko
 import app.kiko.ui.theme.KikoDepth
@@ -59,7 +60,7 @@ internal fun CompactQuestionOfDay(question: String, onAnswer: () -> Unit, modifi
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        KikoMascot(size = 46.dp)
+        KikoMascot(size = 46.dp, mood = KikoMascotMood.Think)
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(Res.string.daily_question_kicker),

@@ -261,7 +261,7 @@ fun KikoNavRail(
                 .padding(vertical = if (tall) 20.dp else 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (tall) KikoMascot(size = 52.dp)
+            if (tall) KikoMascot(size = 52.dp, mood = KikoMascotMood.Climb)
             Column(
                 Modifier.weight(1f).verticalScroll(rememberScrollState()).selectableGroup(),
                 verticalArrangement = Arrangement.spacedBy(if (tall) 12.dp else 4.dp, Alignment.CenterVertically),

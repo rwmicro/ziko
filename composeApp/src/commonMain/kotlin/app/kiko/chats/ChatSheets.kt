@@ -101,6 +101,7 @@ import app.kiko.ui.components.KikoCheckRow
 import app.kiko.ui.components.KikoChip
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLinkButton
+import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.components.KikoMascotNote
 import app.kiko.ui.components.KikoMenuRow
 import app.kiko.ui.components.KikoRadioOption
@@ -455,7 +456,7 @@ internal fun CallSheet(
         when {
             goldenLoading -> KikoMascotNote(stringResource(Res.string.golden_loading))
             emptyConseil != null -> KikoMascotNote(emptyConseil)
-            else -> KikoMascotNote(stringResource(Res.string.call_slots_note, name))
+            else -> KikoMascotNote(stringResource(Res.string.call_slots_note, name), mood = KikoMascotMood.Talk)
         }
         if (!goldenLoading && emptyConseil == null) {
             if (useGolden) {

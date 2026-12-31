@@ -55,6 +55,7 @@ import app.kiko.ui.components.KikoButtonStyle
 import app.kiko.ui.components.KikoCard
 import app.kiko.ui.components.KikoLinkButton
 import app.kiko.ui.components.KikoMascot
+import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.components.KikoSectionLabel
 import app.kiko.ui.components.KikoToggleRow
 import app.kiko.ui.components.kikoFormFrame
@@ -138,7 +139,7 @@ fun NotificationPrimer(partnerName: String, onEnable: () -> Unit, onLater: () ->
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(0.6f))
-            KikoMascot(size = 132.dp)
+            KikoMascot(size = 132.dp, mood = KikoMascotMood.Hello)
             Spacer(Modifier.height(14.dp))
             Text(
                 stringResource(Res.string.primer_title, partnerName),

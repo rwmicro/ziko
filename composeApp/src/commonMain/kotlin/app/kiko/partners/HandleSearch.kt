@@ -33,6 +33,7 @@ import app.kiko.resources.handle_not_found_message
 import app.kiko.resources.handle_not_found_title
 import app.kiko.resources.handle_searching
 import app.kiko.ui.components.KikoEmptyState
+import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.theme.Kiko
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
@@ -87,6 +88,7 @@ internal fun HandleResult(
                 KikoEmptyState(
                     title = stringResource(Res.string.handle_not_found_title),
                     message = stringResource(Res.string.handle_not_found_message, handle.toString()),
+                    mood = KikoMascotMood.Think,
                 )
             is HandleLookup.Failed ->
                 KikoEmptyState(

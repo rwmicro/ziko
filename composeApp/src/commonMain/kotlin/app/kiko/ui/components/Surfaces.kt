@@ -70,7 +70,7 @@ fun KikoScreenTitle(title: String, modifier: Modifier = Modifier, subtitle: Stri
 fun KikoTip(text: String, modifier: Modifier = Modifier) {
     val c = Kiko.colors
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        KikoMascot(size = 64.dp)
+        KikoMascot(size = 64.dp, mood = KikoMascotMood.Teach)
         Box(
             Modifier
                 .background(c.tint, RoundedCornerShape(topStart = 17.dp, topEnd = 17.dp, bottomEnd = 17.dp, bottomStart = 4.dp))
@@ -99,7 +99,7 @@ fun KikoQuestionOfDay(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        KikoMascot(size = 56.dp)
+        KikoMascot(size = 56.dp, mood = KikoMascotMood.Think)
         Column(Modifier.weight(1f)) {
             Text(kicker, style = Kiko.type.micro, color = c.primaryDark)
             Text(question, style = Kiko.type.captionStrong.copy(fontSize = Kiko.type.body.fontSize), color = c.ink)

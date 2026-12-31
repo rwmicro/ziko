@@ -156,7 +156,7 @@ private fun ContactForm(service: HelpService, onSent: () -> Unit) {
         if (sent) {
             KikoMascotNote(
                 stringResource(if (bug) Res.string.help_bug_sent else Res.string.help_question_sent),
-                mood = KikoMascotMood.Yay,
+                mood = KikoMascotMood.Love,
             )
         }
         KikoButton(
