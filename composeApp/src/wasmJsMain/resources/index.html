@@ -5,6 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ziko · aperçu</title>
     <link type="text/css" rel="stylesheet" href="styles.css">
+    <script>
+        // La langue choisie dans l'app (AppLocale.wasmJs.kt) passe devant celles du navigateur.
+        const own = Object.getOwnPropertyDescriptor(Navigator.prototype, "languages");
+        Object.defineProperty(Navigator.prototype, "languages", {
+            ...own,
+            get() { return window.zikoLanguage ? [window.zikoLanguage] : own.get.call(this); },
+        });
+    </script>
     <script type="application/javascript" src="composeApp.js"></script>
 </head>
 <body>

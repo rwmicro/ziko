@@ -32,7 +32,7 @@ import app.kiko.data.AppGate
 import app.kiko.data.SupabaseAppConfigService
 import app.kiko.data.appGate
 import app.kiko.device.appVersion
-import app.kiko.i18n.uiLanguage
+import app.kiko.i18n.AppLanguage
 import app.kiko.resources.Res
 import app.kiko.resources.common_retry
 import app.kiko.resources.gate_maintenance_text
@@ -152,7 +152,7 @@ internal fun MaintenanceScreen(message: String?, onRetry: suspend () -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     // Le message du tableau de bord est en français : les autres langues gardent le texte de l'app.
-    val custom = message.takeIf { uiLanguage() == "fr" }
+    val custom = message.takeIf { AppLanguage.current() == AppLanguage.French }
     GateScreen(
         title = stringResource(Res.string.gate_maintenance_title),
         text = custom ?: stringResource(Res.string.gate_maintenance_text),

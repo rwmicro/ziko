@@ -66,7 +66,7 @@ L'app lit `app_config()` au démarrage, puis à chaque retour au premier plan si
 | Réglage du tableau de bord | Effet dans l'app |
 | --- | --- |
 | Version minimale (`admin_set_version`) | En dessous, écran « Mets Ziko à jour » |
-| `maintenance` | Écran de pause, avec `maintenance_message` (les téléphones en indonésien gardent le texte de l'app) |
+| `maintenance` | Écran de pause, avec `maintenance_message` (en français ; dans les autres langues, le texte de l'app reste) |
 | `signups` | Le formulaire d'inscription est remplacé par « Inscriptions en pause » |
 | `signups_id` | Pareil, seulement pour les personnes de langue maternelle indonésienne |
 

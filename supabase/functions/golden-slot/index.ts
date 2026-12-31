@@ -8,13 +8,23 @@
 // Secret requis : ANTHROPIC_API_KEY (503 si absent). Modèle surchargeable via ANTHROPIC_MODEL.
 import { askClaudeJson } from "../_shared/claude.ts";
 import { adminClient, json } from "../_shared/db.ts";
+import { type Lang, langOf, promptLang, UI_LANGS } from "../_shared/langs.ts";
 import {
   type CommonCallSlot,
   formatShortFrenchDate,
   sanitizeGoldenSlotSelection,
 } from "../_shared/golden_slot.ts";
 
-const LANGS = new Set(["fr", "id"]);
+
+/** Le conseil quand aucun créneau ne tombe en même temps : écrit ici, sans appeler le modèle. */
+const EMPTY_ADVICE: Record<Lang, string> = {
+  fr: "Aucun créneau commun cette semaine. Élargissez vos disponibilités, par exemple le week-end.",
+  id: "Belum ada jadwal yang cocok minggu ini. Coba tambahkan waktu luangmu di akhir pekan.",
+  en: "No shared time this week. Try adding more free time, on the weekend for example.",
+  es: "Esta semana no hay ningún horario en común. Prueba a añadir más disponibilidad, por ejemplo el fin de semana.",
+  pt: "Nenhum horário em comum esta semana. Tente adicionar mais horários livres, por exemplo no fim de semana.",
+  ja: "今週は2人の空き時間が合いません。週末など、空いている時間を増やしてみましょう。",
+};
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 heure par duo
 const FR_DAYS = ["dim", "lun", "mar", "mer", "jeu", "ven", "sam"];
 
@@ -142,9 +152,7 @@ Deno.serve(async (req) => {
   if (!me || !partner) return json({ error: "profile_not_found" }, 404);
 
   const reqLang = typeof body.langue_interface === "string" ? body.langue_interface.trim() : "";
-  const langueInterface = LANGS.has(reqLang)
-    ? reqLang
-    : (LANGS.has(me.ui_language) ? me.ui_language : "fr");
+  const langueInterface = langOf(UI_LANGS.has(reqLang) ? reqLang : me.ui_language);
 
   const { data: rawSlots, error: slotsErr } = await db.rpc("common_call_slots", {
     p_user: me.id,
@@ -154,10 +162,7 @@ Deno.serve(async (req) => {
 
   const slots = ((rawSlots as CommonCallSlot[] | null) ?? []).slice(0, 24);
   if (slots.length === 0) {
-    const emptyConseil = langueInterface === "id"
-      ? "Belum ada jadwal yang cocok minggu ini. Coba tambahkan waktu luangmu di akhir pekan."
-      : "Aucun créneau commun cette semaine. Élargissez vos disponibilités, par exemple le week-end.";
-    return json({ slots: [], choix: [], conseil: emptyConseil, cached: false });
+    return json({ slots: [], choix: [], conseil: EMPTY_ADVICE[langueInterface], cached: false });
   }
 
   const ramadan = typeof body.ramadan === "boolean"
@@ -226,7 +231,7 @@ Deno.serve(async (req) => {
 
   const userPrompt = [
     "<entree>",
-    `langue_interface: ${langueInterface}`,
+    `langue_interface: ${promptLang(langueInterface)}`,
     `moi: ${me.first_name}, ${myTz}`,
     `partenaire: ${partner.first_name}, ${partnerTz}, jeûne: ${fastingInfo}`,
     `ramadan: ${ramadan ? "oui" : "non"}`,

@@ -4,6 +4,8 @@
 
 App d'échange linguistique entre natifs (iPhone, iPad, Android, tablettes Android).
 Bêta : **français ↔ indonésien**.
+Interface en six langues : français, indonésien, anglais (par défaut), espagnol, portugais du Brésil, japonais
+(pour en ajouter une : `AppLanguage.kt`).
 
 Stack : Kotlin Multiplatform + Compose Multiplatform, Supabase (Postgres, Auth, Storage, Realtime),
 LiveKit pour les appels et les salons, API Claude côté serveur pour l'aide pendant les appels et la correction.

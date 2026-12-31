@@ -2,15 +2,12 @@
 // Une personne d'abord : « Ayu t'a écrit » passe avant « Ziko te rappelle ».
 // On ne connaît pas le genre des partenaires : les phrases restent neutres.
 // On n'invente jamais ce que l'autre a dit ou fait.
-// Chaque texte existe en français et en indonésien, choisi par profiles.ui_language (la langue de l'app).
-// L'indonésien est un premier jet : à faire relire par une personne dont c'est la langue maternelle.
+// La langue est celle de l'app (profiles.ui_language). Ici : le français et l'indonésien ; les autres sont
+// dans copy_langs.ts. Tout sauf le français est un premier jet, à faire relire par des natifs.
+import { words, type Words } from "./copy_langs.ts";
+import { type Lang, langOf } from "./langs.ts";
 
-/** Langue des textes : celle de l'app de la personne qui reçoit la notification. */
-export type Lang = "fr" | "id";
-
-export function langOf(value: unknown): Lang {
-  return value === "id" ? "id" : "fr";
-}
+export { type Lang, langOf };
 
 /** Une ligne de reminder_candidates (voir la migration des notifications). */
 export interface Candidate {
@@ -50,6 +47,8 @@ const hasPartner = (c: Candidate) => c.partner_name != null;
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
 export function duration(months: number, lang: Lang = "fr"): string {
+  const other = words[lang];
+  if (other) return other.duration(months);
   const years = Math.floor(months / 12);
   if (lang === "id") return months < 12 ? `${months} bulan` : `${years} tahun`;
   if (months < 12) return months === 1 ? "1 mois" : `${months} mois`;
@@ -307,7 +306,9 @@ export const indonesian: Record<string, Text> = {
 
 /** Le titre et le texte d'une variante dans la langue de la personne (français si la traduction manque). */
 export function textOf(t: Template, c: Candidate): Rendered {
-  const text: Text = langOf(c.ui_language) === "id" ? indonesian[t.id] ?? t : t;
+  const lang = langOf(c.ui_language);
+  const translated = lang === "id" ? indonesian : words[lang]?.templates;
+  const text: Text = translated?.[t.id] ?? t;
   return { title: text.title(c), body: text.body(c) };
 }
 
@@ -331,10 +332,10 @@ export function cityOf(tz: string | null | undefined): string {
   return tz.split("/").pop()!.replaceAll("_", " ");
 }
 
-const locale = (lang: Lang) => (lang === "id" ? "id-ID" : "fr-FR");
+const locale = (lang: Lang) => words[lang]?.locale ?? (lang === "id" ? "id-ID" : "fr-FR");
 
 export function formatTime(iso: string, tz: string): string {
-  // Même format 24 h dans les deux langues (l'indonésien écrirait « 20.00 », moins lisible à côté de l'heure chez l'autre).
+  // Même format 24 h dans toutes les langues (l'indonésien écrirait « 20.00 », moins lisible à côté de l'heure chez l'autre).
   return new Intl.DateTimeFormat("fr-FR", { timeZone: safeTz(tz), hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 }
 
@@ -342,8 +343,8 @@ export function formatTime(iso: string, tz: string): string {
 export function formatDay(iso: string, tz: string, now: Date, lang: Lang = "fr"): string {
   const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: safeTz(tz) }).format(d);
   const target = day(new Date(iso));
-  if (target === day(now)) return lang === "id" ? "hari ini" : "aujourd'hui";
-  if (target === day(new Date(now.getTime() + 86_400_000))) return lang === "id" ? "besok" : "demain";
+  if (target === day(now)) return words[lang]?.today ?? (lang === "id" ? "hari ini" : "aujourd'hui");
+  if (target === day(new Date(now.getTime() + 86_400_000))) return words[lang]?.tomorrow ?? (lang === "id" ? "besok" : "demain");
   return new Intl.DateTimeFormat(locale(lang), { timeZone: safeTz(tz), weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
 }
 
@@ -357,6 +358,8 @@ function safeTz(tz: string): string {
 }
 
 export function milestoneBody(n: number, partner: string, lang: Lang = "fr"): string {
+  const other = words[lang];
+  if (other) return other.milestoneBody(n, partner);
   if (lang === "id") {
     switch (n) {
       case 7: return `Seminggu berdua, streak terbaik kalian. Kirim ucapan selamat ke ${partner}.`;
@@ -405,6 +408,8 @@ export function render(kind: string, payload: Payload, tz: string, now: Date, la
     return { title: payload.title, body: payload.body };
   }
   if (lang === "id") return renderId(kind, payload, tz, now);
+  const other = words[lang];
+  if (other) return renderWith(other, kind, payload, tz, now, lang);
   const who = payload.sender_name ?? payload.partner_name ?? "Quelqu'un";
   const when = (iso: string | undefined) =>
     iso ? `${capitalize(formatDay(iso, tz, now))} à ${formatTime(iso, tz)}` : "Ouvre la discussion pour voir l'heure.";
@@ -493,6 +498,46 @@ function renderId(kind: string, payload: Payload, tz: string, now: Date): Render
       return { title: "Sebuah keputusan dibatalkan", body: "Sanksi pada akunmu sudah dicabut. Terima kasih atas kesabaranmu." };
     case "support_reply":
       return { title: "Tim Ziko membalas pesanmu", body: "Buka aplikasi untuk membaca balasannya." };
+    default:
+      return null;
+  }
+}
+
+/** Les langues de copy_langs.ts passent toutes par ici. */
+function renderWith(w: Words, kind: string, payload: Payload, tz: string, now: Date, lang: Lang): Rendered | null {
+  const who = payload.sender_name ?? payload.partner_name ?? w.someone;
+  const host = payload.host_name ?? who;
+  const when = (iso: string | undefined) => iso ? w.dayAt(capitalize(formatDay(iso, tz, now, lang)), formatTime(iso, tz)) : w.noTime;
+  switch (kind) {
+    case "message":
+      return { title: who, body: payload.preview ?? "" };
+    case "request":
+      return { title: w.request(who), body: payload.preview ?? "" };
+    case "correction":
+      return { title: w.correction(who), body: [payload.corrected, payload.note].filter((s) => s).join("\n") };
+    case "call":
+      return { title: w.call(who), body: when(payload.at) };
+    case "call_accepted":
+      return { title: w.callAccepted(who), body: when(payload.at) };
+    case "call_soon": {
+      const minutes = Math.max(1, Math.round((Date.parse(payload.at) - now.getTime()) / 60_000));
+      const theirs = formatTime(payload.at, payload.partner_time_zone ?? "UTC");
+      return { title: w.callSoon(who, minutes), body: w.callSoonBody(formatTime(payload.at, tz), theirs, cityOf(payload.partner_time_zone)) };
+    }
+    case "milestone":
+      return { title: w.milestone(Number(payload.streak), who), body: w.milestoneBody(Number(payload.streak), who) };
+    case "salon_live":
+      return { title: w.salonLive(host), body: w.salonLiveBody(payload.title ?? "") };
+    case "salon_soon":
+      return { title: w.salonSoon(payload.title ?? ""), body: w.salonSoonBody(host, payload.at ? formatTime(payload.at, tz) : null) };
+    case "reaction":
+      return { title: w.reaction(who, payload.emoji ?? ""), body: payload.preview ?? "" };
+    case "sanction":
+      return { title: w.sanctions[String(payload.sanction)] ?? w.sanctionOther, body: w.sanctionBody };
+    case "sanction_lifted":
+      return { title: w.sanctionLifted, body: w.sanctionLiftedBody };
+    case "support_reply":
+      return { title: w.supportReply, body: w.supportReplyBody };
     default:
       return null;
   }

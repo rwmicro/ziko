@@ -106,7 +106,7 @@ class SupabaseHelpService(private val client: SupabaseClient) : HelpService {
                 put("p_subject", subject.trim().take(MAX_SUPPORT_SUBJECT))
                 put("p_message", message.trim().take(MAX_SUPPORT_MESSAGE))
                 put("p_sanction", sanctionId)
-                put("p_language", if (language == "id") "id" else "fr")
+                put("p_language", language)
             },
         )
     }

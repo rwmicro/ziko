@@ -2,6 +2,7 @@
 
 package app.kiko
 
+import app.kiko.i18n.setUiLanguage
 import app.kiko.i18n.ui
 import app.kiko.plus.HIDDEN_VISITOR_NAME
 import app.kiko.plus.ProfileVisitRow
@@ -11,6 +12,7 @@ import app.kiko.plus.visitsFrom
 import app.kiko.resources.Res
 import app.kiko.resources.visits_hidden_many
 import app.kiko.resources.visits_hidden_one
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -21,6 +23,10 @@ import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 
 class ProfileVisitsTest {
+    /** Les textes attendus ici sont en français, quelle que soit la langue de la machine. */
+    @BeforeTest
+    fun inFrench() = setUiLanguage("fr")
+
     private val paris = TimeZone.of("Europe/Paris")
 
     // Vendredi 4 décembre 2026, 21 h 30 à Paris.

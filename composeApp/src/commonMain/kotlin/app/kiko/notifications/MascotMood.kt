@@ -1,6 +1,6 @@
 package app.kiko.notifications
 
-import app.kiko.i18n.uiLanguage
+import app.kiko.i18n.AppLanguage
 import app.kiko.ui.components.KikoMascotMood
 
 /**
@@ -50,15 +50,22 @@ data class MoodLine(
 /** Minutes avant minuit chez la personne. */
 fun minutesToMidnight(m: MoodMoment): Int = (24 * 60) - (m.hour * 60 + m.minute)
 
-/** « 1 h 30 », « 45 min ». */
+/** « 1 h 30 », « 45 min », « 1時間30分 ». */
 fun remainingLabel(minutes: Int): String {
     val h = minutes / 60
     val min = minutes % 60
-    val id = uiLanguage() == "id"
+    val language = AppLanguage.current()
+    if (language == AppLanguage.French && h > 0 && min > 0) return "$h h ${min.toString().padStart(2, '0')}"
+    val (hours, mins) = when (language) {
+        AppLanguage.Indonesian -> "$h jam" to "$min menit"
+        AppLanguage.Japanese -> "${h}時間" to "${min}分"
+        else -> "$h h" to "$min min"
+    }
     return when {
-        h == 0 -> if (id) "$min menit" else "$min min"
-        min == 0 -> if (id) "$h jam" else "$h h"
-        else -> if (id) "$h jam $min menit" else "$h h ${min.toString().padStart(2, '0')}"
+        h == 0 -> mins
+        min == 0 -> hours
+        language == AppLanguage.Japanese -> hours + mins
+        else -> "$hours $mins"
     }
 }
 
@@ -72,7 +79,7 @@ private fun asleep(hour: Int?): Boolean = hour != null && (hour >= 23 || hour < 
 
 /**
  * Les phrases de la mascotte. Elles sont aussi lues par les widgets Android (hors Compose) :
- * elles restent en Kotlin, en français et en indonésien, au lieu de strings.xml.
+ * elles restent en Kotlin, dans chaque langue de l'app, au lieu de strings.xml.
  * Les mêmes phrases existent côté iPhone dans iosApp/Shared/KikoShared.swift.
  */
 @Suppress("LongParameterList")
@@ -113,7 +120,63 @@ private val IndonesianMood = MoodWords(
     happy = { who -> "$who menulis untukmu. Santai, masih ada seharian." },
 )
 
-private fun moodWords(): MoodWords = if (uiLanguage() == "id") IndonesianMood else FrenchMood
+// Premières versions, comme l'indonésien : à faire relire par des personnes dont c'est la langue maternelle.
+private val EnglishMood = MoodWords(
+    sulk = "I'm not sulking. Well, a little.",
+    sulkAsked = { partner -> "$partner asked if you were OK." },
+    hello = "A little “halo” to someone?",
+    party = { days, who -> "$days days! You and $who are rock solid." },
+    panic = { left -> "Only $left left!" },
+    worried = { days -> "Your $days-day streak is starting to sweat." },
+    asleep = { hour, who -> "It's $hour:00 for $who. Your message will be there in the morning." },
+    helloNoon = "A quick “halo” while you're here?",
+    happy = { who -> "$who wrote to you. No rush, you have all day." },
+)
+
+private val SpanishMood = MoodWords(
+    sulk = "No estoy de mal humor. Bueno, un poquito.",
+    sulkAsked = { partner -> "$partner preguntó si estabas bien." },
+    hello = "¿Un pequeño «halo» para alguien?",
+    party = { days, who -> "¡$days días! Lo tuyo con $who va en serio." },
+    panic = { left -> "¡Solo queda $left!" },
+    worried = { days -> "Tu racha de $days días empieza a sudar." },
+    asleep = { hour, who -> "Para $who son las $hour:00. Tu mensaje le esperará al despertar." },
+    helloNoon = "¿Un «halo» rápido, ya que estás?",
+    happy = { who -> "$who te escribió. Tranquilidad, tienes todo el día." },
+)
+
+private val PortugueseMood = MoodWords(
+    sulk = "Não estou de mal. Bom, só um pouquinho.",
+    sulkAsked = { partner -> "$partner perguntou se estava tudo bem com você." },
+    hello = "Que tal um “halo” para alguém?",
+    party = { days, who -> "$days dias! Você e $who são firmes e fortes." },
+    panic = { left -> "Só falta $left!" },
+    worried = { days -> "Sua sequência de $days dias está começando a suar." },
+    asleep = { hour, who -> "São $hour:00 para $who. Sua mensagem vai estar lá de manhã." },
+    helloNoon = "Um “halo” rapidinho, já que está aqui?",
+    happy = { who -> "$who escreveu para você. Sem pressa, você tem o dia todo." },
+)
+
+private val JapaneseMood = MoodWords(
+    sulk = "すねてないよ。まあ、ちょっとだけ。",
+    sulkAsked = { partner -> "${partner}さんが「元気かな」って聞いてたよ。" },
+    hello = "誰かに「halo」って送ってみる?",
+    party = { days, who -> "${days}日! ${who}さんとは最高のコンビだね。" },
+    panic = { left -> "あと$left!" },
+    worried = { days -> "${days}日の連続記録が冷や汗をかいてるよ。" },
+    asleep = { hour, who -> "${who}さんのところは今${hour}時。メッセージは朝に読んでもらえるよ。" },
+    helloNoon = "ついでに「halo」って送ってみる?",
+    happy = { who -> "${who}さんからメッセージだよ。今日中で大丈夫。" },
+)
+
+private fun moodWords(): MoodWords = when (AppLanguage.current()) {
+    AppLanguage.French -> FrenchMood
+    AppLanguage.Indonesian -> IndonesianMood
+    AppLanguage.English -> EnglishMood
+    AppLanguage.Spanish -> SpanishMood
+    AppLanguage.Portuguese -> PortugueseMood
+    AppLanguage.Japanese -> JapaneseMood
+}
 
 private fun sulk(partner: String?): MoodLine {
     val w = moodWords()

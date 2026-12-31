@@ -29,6 +29,7 @@ import app.kiko.data.ProfileService
 import app.kiko.data.ProfileStats
 import app.kiko.data.Review
 import app.kiko.i18n.UiText
+import app.kiko.i18n.decimalLabel
 import app.kiko.i18n.text
 import app.kiko.media.audioType
 import app.kiko.media.rememberVoicePlayer
@@ -135,7 +136,8 @@ internal fun ProfileActivity(
             Counter(postCount, pluralStringResource(Res.plurals.profile_posts_count, postCount))
             Counter(reviewCount, pluralStringResource(Res.plurals.profile_reviews_count, reviewCount))
             stats?.rating?.let { r ->
-                Text(stringResource(Res.string.profile_rating, rating(r)), style = Kiko.type.caption, color = c.mid)
+                val average = stringResource(Res.string.profile_rating, decimalLabel(r))
+                Text(average, style = Kiko.type.caption, color = c.mid)
             }
         }
 
@@ -255,12 +257,6 @@ private fun ReviewRow(r: Review) {
 @Composable
 private fun Empty(text: String) {
     Text(text, style = Kiko.type.body, color = Kiko.colors.mid, modifier = Modifier.padding(vertical = 16.dp))
-}
-
-/** « 4,9 » : une décimale, virgule à la française. */
-private fun rating(r: Double): String {
-    val tenth = (r * 10).toInt()
-    return "${tenth / 10},${tenth % 10}"
 }
 
 private const val MAX_STARS = 5

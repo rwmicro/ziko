@@ -64,7 +64,7 @@ fun listTime(instant: Instant, now: Instant, zone: TimeZone): String {
         day == today -> clockTime(instant, zone)
         day == today.minus(DatePeriod(days = 1)) -> DateWords.current().yesterday
         day > today.minus(DatePeriod(days = 7)) -> DateWords.current().shortDay(day.dayOfWeek)
-        else -> "${two(day.day)}/${two(day.month.ordinal + 1)}"
+        else -> DateWords.current().numericDate(day)
     }
 }
 
@@ -74,7 +74,7 @@ fun dayLabel(day: LocalDate, today: LocalDate): String {
     return when (day) {
         today -> w.today
         today.minus(DatePeriod(days = 1)) -> w.yesterday
-        else -> "${day.day} ${w.month(day.month)}" + if (day.year != today.year) " ${day.year}" else ""
+        else -> w.longDate(day, withYear = day.year != today.year)
     }
 }
 
@@ -234,7 +234,7 @@ fun slotTitle(at: Instant, now: Instant, zone: TimeZone): String {
         t.date == today -> w.today
         t.date == today.plus(DatePeriod(days = 1)) -> w.tomorrow
         t.date < today.plus(DatePeriod(days = 7)) -> w.longDay(t.date.dayOfWeek)
-        else -> "${t.date.day} ${w.month(t.date.month)}"
+        else -> w.longDate(t.date)
     }
     return "$day · ${clockTime(at, zone)}"
 }

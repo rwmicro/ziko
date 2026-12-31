@@ -243,8 +243,8 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
     }
 
     /**
-     * Range la langue de l'app (fr ou id) dans le profil, pour que les notifications arrivent
-     * dans la même langue. Sans gravité si ça échoue : le serveur garde la précédente (français par défaut).
+     * Range la langue de l'app dans le profil, pour que les notifications arrivent
+     * dans la même langue. Sans gravité si ça échoue : le serveur garde la précédente (au départ : français).
      */
     private suspend fun syncUiLanguage(userId: String) {
         runCatching {

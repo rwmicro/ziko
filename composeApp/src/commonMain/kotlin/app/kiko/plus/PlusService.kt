@@ -307,16 +307,16 @@ class DemoSubscriptionService(
 }
 
 /** « 28 nov. » (« 28 Nov » en indonésien) */
-fun LocalDate.shortFr(): String = "$day ${DateWords.current().shortMonth(month)}"
+fun LocalDate.shortFr(): String = DateWords.current().shortDate(this)
 
 /** « 28 nov. 2027 » */
-fun LocalDate.shortFrWithYear(): String = "${shortFr()} $year"
+fun LocalDate.shortFrWithYear(): String = DateWords.current().shortDate(this, withYear = true)
 
 /** « 28 novembre » */
-fun LocalDate.longFr(): String = "$day ${DateWords.current().month(month)}"
+fun LocalDate.longFr(): String = DateWords.current().longDate(this)
 
 /** « nov. 2026 » */
-fun LocalDate.monthYearFr(): String = "${DateWords.current().shortMonth(month)} $year"
+fun LocalDate.monthYearFr(): String = DateWords.current().monthYear(this)
 
 /** « N° 004 812 » */
 fun memberNumberLabel(n: Int): String {

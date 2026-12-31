@@ -5,7 +5,7 @@ package app.kiko.partners
 import androidx.compose.ui.graphics.Color
 import app.kiko.Languages
 import app.kiko.data.Partner
-import app.kiko.i18n.uiLanguage
+import app.kiko.i18n.AppLanguage
 import app.kiko.resources.Res
 import app.kiko.resources.common_online
 import app.kiko.resources.correction_pref_all_line
@@ -145,8 +145,15 @@ private const val REGIONAL_LOW_A = 0xDDE6
 
 /** Le nom du pays dans la langue de l'appareil ([CountryNames]) ; inconnu, il garde son code. */
 fun countryName(code: String): String {
-    val names = CountryNames[code.uppercase()] ?: return code.uppercase()
-    return if (uiLanguage() == "id") names.second else names.first
+    val key = code.uppercase()
+    return when (AppLanguage.current()) {
+        AppLanguage.French -> CountryNames[key]?.first
+        AppLanguage.Indonesian -> CountryNames[key]?.second
+        AppLanguage.English -> CountryNamesEnglish[key]
+        AppLanguage.Spanish -> CountryNamesSpanish[key]
+        AppLanguage.Portuguese -> CountryNamesPortuguese[key]
+        AppLanguage.Japanese -> CountryNamesJapanese[key]
+    } ?: key
 }
 
 fun List<Partner>.filtered(
@@ -164,7 +171,9 @@ fun List<Partner>.filtered(
             PartnerFilter.Verified -> p.verified
         }
         val language = Languages.byCode(p.nativeLanguage)
-        val languageNames = listOfNotNull(language?.nameFr, language?.nameId, language?.nativeName)
+        val languageNames = listOfNotNull(
+            language?.displayName(), language?.nameFr, language?.nameId, language?.nativeName,
+        )
         val matchesQuery = q.isEmpty() ||
             p.firstName.contains(q, ignoreCase = true) ||
             languageNames.any { it.contains(q, ignoreCase = true) } ||

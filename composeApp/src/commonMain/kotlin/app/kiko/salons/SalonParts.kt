@@ -122,7 +122,7 @@ internal fun startsLabel(at: Instant, now: Instant = Clock.System.now()): String
     return when (day.date) {
         today -> stringResource(Res.string.salon_today_at, time)
         today.plusDay() -> stringResource(Res.string.salon_tomorrow_at, time)
-        else -> "${words.shortDay(day.dayOfWeek)} ${day.day} ${words.shortMonth(day.month)} $time"
+        else -> "${words.fullShortDate(day.date)} $time"
     }
 }
 

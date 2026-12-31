@@ -12,8 +12,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * Un texte à montrer, préparé hors de l'interface (état, service, erreur).
  *
- * Les textes de l'app vivent dans composeResources/values/strings.xml (français, langue par défaut)
- * et values-id/strings.xml (indonésien). La langue suit celle de l'appareil.
+ * Les textes de l'app vivent dans composeResources/values-xx/strings.xml, un dossier par langue ([AppLanguage]) ;
+ * `values` est l'anglais, la langue par défaut. La langue suit celle de l'appareil, sauf choix dans les réglages.
  * Le code hors Compose renvoie un [UiText] : l'écran le traduit au moment de l'afficher.
  */
 sealed interface UiText {
@@ -39,22 +39,21 @@ suspend fun UiText.load(): String = when (this) {
 }
 
 private var manualUiLanguage by mutableStateOf(
-    runCatching { app.kiko.notifications.LocalStore.get("ui_language") }.getOrNull(),
+    systemAppLanguage() ?: runCatching { app.kiko.notifications.LocalStore.get("ui_language") }.getOrNull(),
 )
 
-/** Langue d'interface forcée manuellement (« fr » ou « id »), ou null si on suit l'appareil. */
+/** Langue d'interface choisie dans les réglages (le code d'une [AppLanguage]), ou null si on suit l'appareil. */
 fun manualUiLanguage(): String? = manualUiLanguage
 
 fun setUiLanguage(lang: String?) {
     manualUiLanguage = lang
-    app.kiko.notifications.LocalStore.set("ui_language", lang)
+    runCatching { app.kiko.notifications.LocalStore.set("ui_language", lang) }
+    rememberAppLocale(lang)
 }
 
 /**
- * Langue de l'interface : réglée manuellement, sinon « id » si l'appareil est réglé en indonésien, sinon « fr ».
+ * Langue de l'interface : réglée manuellement, sinon celle de l'appareil si l'app l'a, sinon l'anglais.
  * Sert aux formats écrits en Kotlin (dates) et à dire au serveur dans quelle langue envoyer les notifications.
  */
-fun uiLanguage(): String = manualUiLanguage ?: when (Locale.current.language) {
-    "id", "in" -> "id"
-    else -> "fr"
-}
+fun uiLanguage(): String =
+    manualUiLanguage ?: (AppLanguage.of(Locale.current.language) ?: AppLanguage.Default).code

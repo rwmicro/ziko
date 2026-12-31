@@ -1,0 +1,6 @@
+/* Nom de l'app et textes des demandes d'autorisation (ja). Première version, à faire relire. */
+"CFBundleDisplayName" = "Ziko";
+"NSMicrophoneUsageDescription" = "Zikoは、パートナーとの通話と、送信するボイスメッセージの録音にマイクを使います。";
+"NSSpeechRecognitionUsageDescription" = "Zikoは、通話中の字幕を表示するためにあなたの声を文字にします。読みたいボイスメッセージも文字にできます。処理はすべてiPhone上で行われます。";
+"NSPhotoLibraryUsageDescription" = "Zikoは、トークで送る写真を選べるように写真を開きます。";
+"NSCameraUsageDescription" = "Zikoは、カメラをオンにしたときのビデオ通話と、本人確認の自撮りにカメラを使います。自撮りが公開されることはありません。";
