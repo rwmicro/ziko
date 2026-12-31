@@ -1053,8 +1053,10 @@
         <item quantity="one">¡%1$d día seguido!</item>
         <item quantity="other">¡%1$d días seguidos!</item>
     </plurals>
-    <string name="daily_streak_reward_body">Ganas un protector: salva una racha en pareja si fallas un día.</string>
-    <string name="daily_streak_claim">Tomar mi protector</string>
+    <string name="daily_streak_reward_freeze">+1 protector · tienes %1$d</string>
+    <string name="daily_streak_reward_body">Salvará tu racha si fallas un día.</string>
+    <string name="daily_streak_great">¡Genial!</string>
+    <string name="daily_streak_full">Tu reserva de protectores está llena: %1$d de %1$d</string>
     <string name="daily_streak_restart_title">Empezamos de nuevo, día 1</string>
     <plurals name="daily_streak_restart_body">
         <item quantity="one">Tu récord: %1$d día. Puedes superarlo.</item>
@@ -1070,10 +1072,10 @@
         <item quantity="other">%1$d días</item>
     </plurals>
     <plurals name="daily_streak_freezes">
-        <item quantity="one">%1$d protector de racha disponible, para usar cuando una racha en pareja esté en peligro</item>
-        <item quantity="other">%1$d protectores de racha disponibles, para usar cuando una racha en pareja esté en peligro</item>
+        <item quantity="one">%1$d protector ganado en reserva</item>
+        <item quantity="other">%1$d protectores ganados en reserva</item>
     </plurals>
-    <string name="daily_streak_how">Cada día que abres Ziko añade una llama. El día 7 te regalamos un protector de racha. Si fallas un solo día y te queda un protector ganado, se usa solo.</string>
+    <string name="daily_streak_how">Cada día que abres Ziko añade una llama. Cada 7 días ganas un protector, 5 como máximo. Si fallas un solo día, se usa un protector automáticamente. En una racha en pareja, lo usas tú, ese mismo día.</string>
     <string name="daily_streak_gift">Regalo</string>
     <string name="daily_streak_open">Ver mi racha</string>
     <!-- Salons vocaux -->

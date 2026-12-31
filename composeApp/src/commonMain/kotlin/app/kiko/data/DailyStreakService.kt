@@ -36,6 +36,9 @@ data class DailyStreak(
 
     companion object {
         const val WEEK = 7
+
+        /** Gels gagnés gardés au plus ; au-delà, le 7ᵉ jour n'en ajoute pas (voir `open_today`). */
+        const val MAX_FREEZES = 5
     }
 }
 

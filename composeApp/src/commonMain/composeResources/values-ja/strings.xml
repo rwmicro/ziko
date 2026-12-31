@@ -1025,8 +1025,10 @@
     <plurals name="daily_streak_reward_title">
         <item quantity="other">%1$d日連続!</item>
     </plurals>
-    <string name="daily_streak_reward_body">フリーズをもらいました。1日忘れても、2人の連続記録を守れます。</string>
-    <string name="daily_streak_claim">フリーズを受け取る</string>
+    <string name="daily_streak_reward_freeze">フリーズ+1・いま%1$d個</string>
+    <string name="daily_streak_reward_body">1日忘れても、連続記録を守ってくれます。</string>
+    <string name="daily_streak_great">やった!</string>
+    <string name="daily_streak_full">フリーズはいっぱいです(%1$d個中%1$d個)</string>
     <string name="daily_streak_restart_title">再スタート、1日目</string>
     <plurals name="daily_streak_restart_body">
         <item quantity="other">最高記録は%1$d日。きっと超えられます。</item>
@@ -1040,9 +1042,9 @@
         <item quantity="other">%1$d日</item>
     </plurals>
     <plurals name="daily_streak_freezes">
-        <item quantity="other">連続記録のフリーズが%1$d個あります。2人の連続記録が途切れそうなときに使えます</item>
+        <item quantity="other">もらったフリーズ:%1$d個</item>
     </plurals>
-    <string name="daily_streak_how">Zikoを開いた日ごとに炎が1つ増えます。7日目に、連続記録のフリーズをプレゼント。1日だけ忘れても、もらったフリーズが残っていれば自動で使われます。</string>
+    <string name="daily_streak_how">Zikoを開いた日ごとに炎が1つ増えます。7日ごとにフリーズを1つもらえます(最大5個)。1日だけ忘れたときは、フリーズが自動で使われます。2人の連続記録では、その日のうちに自分で使ってください。</string>
     <string name="daily_streak_gift">プレゼント</string>
     <string name="daily_streak_open">連続記録を見る</string>
     <!-- Salons vocaux -->

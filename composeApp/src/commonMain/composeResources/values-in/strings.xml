@@ -1024,8 +1024,10 @@
     <plurals name="daily_streak_reward_title">
         <item quantity="other">%1$d hari berturut-turut!</item>
     </plurals>
-    <string name="daily_streak_reward_body">Kamu dapat satu pembeku: ia menyelamatkan runtunan berdua jika kamu melewatkan satu hari.</string>
-    <string name="daily_streak_claim">Ambil pembekuku</string>
+    <string name="daily_streak_reward_freeze">+1 pembeku · kamu punya %1$d</string>
+    <string name="daily_streak_reward_body">Ia akan menyelamatkan runtunanmu jika kamu melewatkan satu hari.</string>
+    <string name="daily_streak_great">Mantap!</string>
+    <string name="daily_streak_full">Persediaan pembekumu penuh: %1$d dari %1$d</string>
     <string name="daily_streak_restart_title">Mulai lagi, hari ke-1</string>
     <plurals name="daily_streak_restart_body">
         <item quantity="other">Rekormu: %1$d hari. Kamu bisa memecahkannya.</item>
@@ -1039,9 +1041,9 @@
         <item quantity="other">%1$d hari</item>
     </plurals>
     <plurals name="daily_streak_freezes">
-        <item quantity="other">%1$d pembeku runtunan tersimpan, pakai saat runtunan berdua terancam</item>
+        <item quantity="other">%1$d pembeku hadiah tersimpan</item>
     </plurals>
-    <string name="daily_streak_how">Setiap hari kamu membuka Ziko menambah satu api. Di hari ke-7, kamu dapat satu pembeku runtunan. Jika kamu melewatkan satu hari dan masih punya pembeku hadiah, pembeku itu dipakai otomatis.</string>
+    <string name="daily_streak_how">Setiap hari kamu membuka Ziko menambah satu api. Setiap 7 hari, kamu dapat satu pembeku, paling banyak 5. Jika kamu melewatkan satu hari saja, satu pembeku dipakai otomatis. Untuk runtunan berdua, kamu sendiri yang memakainya, di hari yang sama.</string>
     <string name="daily_streak_gift">Hadiah</string>
     <string name="daily_streak_open">Lihat runtunanku</string>
     <!-- Salons vocaux -->

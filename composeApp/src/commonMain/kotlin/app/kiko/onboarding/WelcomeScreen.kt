@@ -272,7 +272,7 @@ private fun FlagAndName(language: Language) {
             style = Kiko.type.bodyStrong.copy(color = c.ink),
             maxLines = 1,
             softWrap = false,
-            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.5.sp),
+            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 15.5.sp),
         )
     }
 }

@@ -45,20 +45,25 @@ import androidx.compose.ui.unit.dp
 import app.kiko.data.DailyStreak
 import app.kiko.device.LocalReducedMotion
 import app.kiko.resources.Res
-import app.kiko.resources.common_close
-import app.kiko.resources.daily_streak_claim
 import app.kiko.resources.daily_streak_days
+import app.kiko.resources.daily_streak_full
 import app.kiko.resources.daily_streak_gift
+import app.kiko.resources.daily_streak_great
+import app.kiko.resources.daily_streak_next
 import app.kiko.resources.daily_streak_open
 import app.kiko.resources.daily_streak_restart_body
 import app.kiko.resources.daily_streak_restart_title
 import app.kiko.resources.daily_streak_reward_body
+import app.kiko.resources.daily_streak_reward_freeze
 import app.kiko.resources.daily_streak_reward_title
 import app.kiko.resources.daily_streak_saved_title
 import app.kiko.resources.daily_streak_to_gift
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
 import app.kiko.ui.components.KikoIcons
+import app.kiko.ui.components.KikoMascot
+import app.kiko.ui.components.KikoMascotMood
+import app.kiko.ui.components.relief
 import app.kiko.ui.theme.Kiko
 import kotlin.math.PI
 import kotlin.math.cos
@@ -70,8 +75,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * La bannière de la première ouverture du jour : elle descend en haut de l'écran, montre la flamme
- * et la semaine, puis remonte seule. Le 7ᵉ jour, elle attend « Récupérer ». Un toucher ouvre « Ma série »,
- * un glissement vers le haut la ferme.
+ * et la semaine, puis remonte seule. Le 7ᵉ jour, Lézo fête le gel gagné, un peu plus longtemps.
+ * Un toucher ouvre « Ma série », un glissement vers le haut la ferme.
  */
 @Composable
 internal fun BoxScope.DailyStreakBanner(
@@ -84,8 +89,8 @@ internal fun BoxScope.DailyStreakBanner(
     var last by remember { mutableStateOf(streak) }
     if (streak != null) last = streak
     LaunchedEffect(visible, streak) {
-        if (visible && streak != null && !streak.rewarded) {
-            delay(BANNER_MS.milliseconds)
+        if (visible && streak != null) {
+            delay((if (streak.rewarded) REWARD_MS else BANNER_MS).milliseconds)
             onDismiss()
         }
     }
@@ -113,44 +118,62 @@ private fun BannerCard(streak: DailyStreak, onDismiss: () -> Unit, onOpen: () ->
     Column(
         Modifier
             .fillMaxWidth()
-            .background(c.surface, shape)
+            // La même tranche que les boutons : la carte se détache de la page qu'elle recouvre.
+            .relief(shape, c.surface, if (streak.rewarded) c.sun else c.hair, 4.dp)
             .border(2.dp, if (streak.rewarded) c.sun else c.hair, shape)
             .draggable(swipe, Orientation.Vertical)
             .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen)
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (streak.rewarded) GiftBadge() else FlameBadge(streak.days, dim = streak.restarted)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(bannerTitle(streak), style = Kiko.type.bodyStrong, color = c.ink)
-                Text(bannerDetail(streak), style = Kiko.type.caption, color = c.mid)
-            }
-            if (streak.rewarded) {
-                // La bannière du cadeau ne remonte pas seule : on doit pouvoir la fermer sans la prendre.
-                Icon(
-                    KikoIcons.Close,
-                    contentDescription = stringResource(Res.string.common_close),
-                    tint = c.soft,
-                    modifier = Modifier
-                        .align(Alignment.Top)
-                        .size(32.dp)
-                        .clickable(role = Role.Button, onClick = onDismiss)
-                        .padding(8.dp),
-                )
-            }
-        }
         if (streak.rewarded) {
-            // Le titre dit déjà « 14 jours » : pas de frise ici, seulement l'action, en couleur principale.
+            Reward(streak)
             KikoButton(
-                stringResource(Res.string.daily_streak_claim),
+                stringResource(Res.string.daily_streak_great),
                 onDismiss,
                 Modifier.fillMaxWidth(),
                 size = KikoButtonSize.Small,
                 keepCase = true,
             )
         } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                FlameBadge(streak.days, dim = streak.restarted)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(bannerTitle(streak), style = Kiko.type.bodyStrong, color = c.ink)
+                    Text(bannerDetail(streak), style = Kiko.type.caption, color = c.mid)
+                }
+            }
             WeekStrip(streak)
+        }
+    }
+}
+
+/** Le gel est déjà dans la réserve : on le fête, il n'y a rien à récupérer. */
+@Composable
+private fun Reward(streak: DailyStreak) {
+    val c = Kiko.colors
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        KikoMascot(size = 88.dp, mood = KikoMascotMood.Jump)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(KikoIcons.Flame, contentDescription = null, tint = c.apricot, modifier = Modifier.size(24.dp))
+                Text(bannerTitle(streak), style = Kiko.type.title, color = c.ink)
+            }
+            Row(
+                Modifier
+                    .background(FreezeLight, RoundedCornerShape(12.dp))
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                Snowflake(FreezeInk, 18.dp)
+                Text(
+                    stringResource(Res.string.daily_streak_reward_freeze, streak.freezes),
+                    style = Kiko.type.captionStrong,
+                    color = FreezeInk,
+                )
+            }
+            Text(stringResource(Res.string.daily_streak_reward_body), style = Kiko.type.caption, color = c.mid)
         }
     }
 }
@@ -167,10 +190,11 @@ private fun bannerTitle(s: DailyStreak): String = when {
 private fun bannerDetail(s: DailyStreak): String {
     val toGift = DailyStreak.WEEK - s.weekDay
     return when {
-        s.rewarded -> stringResource(Res.string.daily_streak_reward_body)
         s.savedByFreeze -> pluralStringResource(Res.plurals.daily_streak_days, s.days, s.days)
         s.restarted -> pluralStringResource(Res.plurals.daily_streak_restart_body, s.best, s.best)
-        else -> pluralStringResource(Res.plurals.daily_streak_to_gift, toGift, toGift)
+        toGift > 0 -> pluralStringResource(Res.plurals.daily_streak_to_gift, toGift, toGift)
+        s.freezes >= DailyStreak.MAX_FREEZES -> stringResource(Res.string.daily_streak_full, DailyStreak.MAX_FREEZES)
+        else -> stringResource(Res.string.daily_streak_next, s.days + 1)
     }
 }
 
@@ -232,19 +256,7 @@ internal fun FlameBadge(days: Int, size: Dp = 46.dp, dim: Boolean = false, showC
     }
 }
 
-@Composable
-private fun GiftBadge() {
-    val c = Kiko.colors
-    Box(
-        // Couleurs de glace : le cadeau est un gel, pas une étoile.
-        Modifier.size(50.dp).background(FreezeLight, RoundedCornerShape(16.dp)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Snowflake(FreezeInk, 26.dp)
-    }
-}
-
-/** Un flocon dessiné (les émojis ne s'affichent pas partout) : trois traits croisés. */
+/** Un flocon dessiné (les émojis ne s'affichent pas partout) : six branches, chacune avec sa fourche. */
 @Composable
 internal fun Snowflake(color: Color, size: Dp, description: String? = null) {
     Canvas(
@@ -252,11 +264,16 @@ internal fun Snowflake(color: Color, size: Dp, description: String? = null) {
             if (description != null) Modifier.semantics { contentDescription = description } else Modifier,
         ),
     ) {
-        val r = this.size.minDimension / 2 * SNOW_REACH
-        repeat(SNOW_SPOKES) { i ->
-            val a = i * PI / SNOW_SPOKES
-            val d = Offset((cos(a) * r).toFloat(), (sin(a) * r).toFloat())
-            drawLine(color, center + d, center - d, strokeWidth = r * SNOW_STROKE, cap = StrokeCap.Round)
+        val reach = this.size.minDimension / 2 * SNOW_REACH
+        fun toward(angle: Double, length: Float) =
+            Offset((cos(angle) * length).toFloat(), (sin(angle) * length).toFloat())
+        repeat(SNOW_ARMS) { i ->
+            val angle = PI / 2 + i * 2 * PI / SNOW_ARMS
+            val fork = center + toward(angle, reach * SNOW_FORK_AT)
+            val stroke = reach * SNOW_STROKE
+            drawLine(color, center, center + toward(angle, reach), stroke, StrokeCap.Round)
+            drawLine(color, fork, fork + toward(angle - PI / 4, reach * SNOW_FORK), stroke, StrokeCap.Round)
+            drawLine(color, fork, fork + toward(angle + PI / 4, reach * SNOW_FORK), stroke, StrokeCap.Round)
         }
     }
 }
@@ -264,7 +281,10 @@ internal fun Snowflake(color: Color, size: Dp, description: String? = null) {
 internal val FreezeLight = Color(0xFFE6F3FB)
 internal val FreezeInk = Color(0xFF1F5A7A)
 private const val BANNER_MS = 3500
+private const val REWARD_MS = 7000
 private const val SWIPE_PX = 8f
-private const val SNOW_SPOKES = 3
-private const val SNOW_REACH = 0.9f
-private const val SNOW_STROKE = 0.2f
+private const val SNOW_ARMS = 6
+private const val SNOW_REACH = 0.92f
+private const val SNOW_STROKE = 0.15f
+private const val SNOW_FORK_AT = 0.55f
+private const val SNOW_FORK = 0.36f
