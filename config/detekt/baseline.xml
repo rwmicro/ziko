@@ -13,7 +13,6 @@
     <ID>CyclomaticComplexMethod:Chat.kt$@Composable fun KikoCorrectionCard( author: String, original: String, corrected: String, modifier: Modifier = Modifier, highlight: String? = null, changes: List&lt;IntRange&gt; = emptyList(), explanation: String? = null, important: Boolean = false, title: String = stringResource(Res.string.chat_corrected_you, author), alignEnd: Boolean = true, footer: String? = null, onThanks: (() -&gt; Unit)? = null, onSave: (() -&gt; Unit)? = null, onThreeRegisters: (() -&gt; Unit)? = null, )</ID>
     <ID>CyclomaticComplexMethod:ChatFormat.kt$fun changedRanges(original: String, corrected: String): List&lt;IntRange&gt;</ID>
     <ID>CyclomaticComplexMethod:ChatService.kt$internal fun chatMessage(e: Throwable): UiText</ID>
-    <ID>CyclomaticComplexMethod:ChatsScreens.kt$@Composable private fun ChatScreen( store: ChatStore, learn: LearnService, conv: Conversation, onBack: (() -&gt; Unit)?, onProfile: (() -&gt; Unit)? = null, )</ID>
     <ID>CyclomaticComplexMethod:Choices.kt$@Composable fun KikoOption( text: String, selected: Boolean, onClick: () -&gt; Unit, modifier: Modifier = Modifier, detail: String? = null, leading: String? = null, enabled: Boolean = true, large: Boolean = false, )</ID>
     <ID>CyclomaticComplexMethod:EditProfileScreen.kt$@OptIn(ExperimentalLayoutApi::class) @Composable internal fun EditProfileScreen( profile: ProfileService, onBack: () -&gt; Unit, onSaved: (firstName: String) -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:GoldenSlotService.kt$DemoGoldenSlotService$override suspend fun parseAvailability( phrase: String, timeZone: String, uiLanguage: String, ): ParsedAvailabilityResult</ID>
@@ -31,7 +30,6 @@
     <ID>LongParameterList:DemoChatService.kt$DemoChatService$( conv: String, sender: String, text: String, ago: Duration, kind: MessageKind = MessageKind.Text, replyTo: String? = null, )</ID>
     <ID>LongParameterList:Relief.kt$( shape: Shape, face: Color, edge: Color, depth: Dp, pressed: Boolean = false, borderColor: Color? = null, borderWidth: Dp = 2.75.dp, )</ID>
     <ID>LoopWithTooManyJumpStatements:Calls.kt$CallController$while</ID>
-    <ID>LoopWithTooManyJumpStatements:ChatsScreens.kt$while</ID>
     <ID>MatchingDeclarationName:ChatSheets.kt$ChatSheet</ID>
     <ID>MatchingDeclarationName:ChatSky.kt$SkyPeriod</ID>
     <ID>MatchingDeclarationName:FeedSheets.kt$FeedSheet</ID>
