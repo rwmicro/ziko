@@ -37,13 +37,14 @@ import app.kiko.data.NoteChange
 import app.kiko.data.NoteDetail
 import app.kiko.data.NoteExample
 import app.kiko.data.NoteProposal
+import app.kiko.feed.FeedCounter
+import app.kiko.feed.noteAuthor
 import app.kiko.feed.topicLabel
 import app.kiko.i18n.UiText
 import app.kiko.i18n.text
 import app.kiko.resources.Res
 import app.kiko.resources.common_send
 import app.kiko.resources.note_approve
-import app.kiko.resources.note_by
 import app.kiko.resources.note_change_accuracy
 import app.kiko.resources.note_change_culture
 import app.kiko.resources.note_change_example
@@ -59,6 +60,7 @@ import app.kiko.resources.note_proposals_empty
 import app.kiko.resources.note_proposals_title
 import app.kiko.resources.note_reject
 import app.kiko.resources.note_reviewed
+import app.kiko.resources.note_reviewed_none
 import app.kiko.resources.note_reviewers_info
 import app.kiko.resources.note_reviewers_info_detail
 import app.kiko.resources.note_step
@@ -83,7 +85,6 @@ import app.kiko.ui.components.KikoToast
 import app.kiko.ui.components.guarded
 import app.kiko.ui.components.richText
 import app.kiko.ui.theme.Kiko
-import app.kiko.feed.FeedCounter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -128,14 +129,18 @@ internal fun NoteScreen(
                     NoteHeader(n)
                     n.author?.let { author ->
                         Text(
-                            listOfNotNull(stringResource(Res.string.note_by, author), n.authorCity).joinToString(", "),
+                            listOfNotNull(noteAuthor(author), n.authorCity).joinToString(", "),
                             style = Kiko.type.captionStrong,
                             color = c.ink,
                         )
                         Text(
-                            stringResource(Res.string.note_reviewed, n.reviewers, n.contributors, n.readMinutes),
+                            if (n.reviewers > 0) {
+                                stringResource(Res.string.note_reviewed, n.reviewers, n.contributors, n.readMinutes)
+                            } else {
+                                stringResource(Res.string.note_reviewed_none, n.readMinutes)
+                            },
                             style = Kiko.type.caption,
-                            color = c.ok,
+                            color = if (n.reviewers > 0) c.ok else c.mid,
                         )
                     }
                     NoteBlocks(n.blocks, n.language)

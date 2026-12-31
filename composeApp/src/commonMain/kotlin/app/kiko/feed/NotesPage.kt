@@ -33,7 +33,9 @@ import app.kiko.resources.feed_note_minutes
 import app.kiko.resources.feed_note_reviewed
 import app.kiko.resources.feed_notes_empty
 import app.kiko.resources.feed_tab_notes
+import app.kiko.resources.note_not_reviewed
 import app.kiko.resources.note_step
+import app.kiko.resources.note_team
 import app.kiko.resources.notes_all
 import app.kiko.resources.notes_all_read
 import app.kiko.resources.notes_all_read_detail
@@ -159,9 +161,24 @@ private fun NextNoteCard(note: NoteSummary, place: Pair<Int, String>?, modifier:
     }
 }
 
+/** Qui l'a écrite, et si des natifs l'ont relue : on le dit aussi quand ce n'est pas le cas. */
 @Composable
-private fun reviewedBy(author: String, reviewers: Int): String =
-    if (reviewers > 0) pluralStringResource(Res.plurals.feed_note_reviewed, reviewers, author, reviewers) else author
+internal fun reviewedBy(author: String, reviewers: Int): String {
+    val name = noteAuthor(author)
+    return if (reviewers > 0) {
+        pluralStringResource(Res.plurals.feed_note_reviewed, reviewers, name, reviewers)
+    } else {
+        "$name · ${stringResource(Res.string.note_not_reviewed)}"
+    }
+}
+
+/** Les notes livrées avec l'app sont signées « Ziko » : c'est l'équipe, pas une personne. */
+@Composable
+internal fun noteAuthor(author: String): String =
+    if (author == TEAM_LABEL) stringResource(Res.string.note_team) else author
+
+/** `author_label` des notes de l'équipe, dans les migrations. */
+private const val TEAM_LABEL = "Ziko"
 
 @Composable
 private fun AllReadCard(modifier: Modifier) {

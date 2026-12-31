@@ -641,7 +641,7 @@
     <string name="notes_read">✓ Sudah dibaca</string>
     <string name="notes_all_read">Semua sudah kamu baca!</string>
     <string name="notes_all_read_detail">Baca ulang kapan saja, atau coba yang kamu pelajari bersama partner.</string>
-    <string name="notes_about">Catatan singkat yang diperiksa penutur asli. Catatan di jalur belajarmu langsung dihitung saat kamu buka.</string>
+    <string name="notes_about">Catatan singkat yang bisa diperiksa dan diperbaiki penutur asli. Catatan di jalur belajarmu langsung dihitung saat kamu buka.</string>
     <string name="notes_language_empty">Belum ada catatan untuk bahasa ini.</string>
     <string name="feed_first_title">Langkah pertamamu</string>
     <string name="feed_first_progress">%1$d dari 3 · sekitar 5 menit</string>
@@ -682,7 +682,9 @@
     <string name="post_allow_corrections">Izinkan koreksi</string>
     <string name="post_allow_corrections_detail">Siapa saja bisa mengoreksimu</string>
     <string name="post_partners_only">Hanya terlihat oleh partnerku</string>
-    <string name="note_by">%1$s · penutur asli</string>
+    <string name="note_team">Tim Ziko</string>
+    <string name="note_not_reviewed">belum diperiksa penutur asli</string>
+    <string name="note_reviewed_none">Belum diperiksa penutur asli · %1$d mnt</string>
     <string name="note_reviewed">✓ Diperiksa %1$d penutur asli · %2$d kontributor · %3$d mnt</string>
     <string name="note_step">Langkah %1$d jalur %2$s</string>
     <string name="note_improve">Perbaiki</string>

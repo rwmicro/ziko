@@ -54,7 +54,6 @@ import app.kiko.resources.feed_first_step_greet
 import app.kiko.resources.feed_first_step_profile
 import app.kiko.resources.feed_first_title
 import app.kiko.resources.feed_note_minutes
-import app.kiko.resources.feed_note_reviewed
 import app.kiko.resources.feed_partners_online
 import app.kiko.resources.feed_partners_online_detail
 import app.kiko.resources.note_topic_culture
@@ -89,7 +88,6 @@ import app.kiko.ui.components.richText
 import app.kiko.ui.theme.Kiko
 import kotlin.time.ExperimentalTime
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Squelette discret affiché pendant le chargement du fil pour un défilement vivant dès l'ouverture. */
@@ -476,11 +474,7 @@ internal fun NoteCard(
             }
             note.author?.let { author ->
                 Text(
-                    if (note.reviewers > 0) {
-                        pluralStringResource(Res.plurals.feed_note_reviewed, note.reviewers, author, note.reviewers)
-                    } else {
-                        author
-                    },
+                    reviewedBy(author, note.reviewers),
                     style = Kiko.type.micro,
                     color = c.soft,
                     modifier = Modifier.padding(top = 4.dp),
