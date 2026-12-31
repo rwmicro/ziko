@@ -48,7 +48,7 @@ internal fun KeptPage(notebook: NotebookState, onOpenConversation: (String) -> U
     val kept = notebook.kept ?: return
     val card = queue.firstOrNull()
     when {
-        kept.isEmpty() -> MascotLine(KikoMascotMood.Sleep, stringResource(Res.string.kept_review_empty))
+        kept.isEmpty() -> MascotLine(KikoMascotMood.Read, stringResource(Res.string.kept_review_empty))
         card != null -> {
             Text(
                 stringResource(Res.string.kept_review_count, queue.size),

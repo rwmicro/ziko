@@ -91,6 +91,7 @@ import app.kiko.chats.SheetOverlay
 import app.kiko.ui.components.KikoIcons
 import app.kiko.ui.components.KikoLevelBadge
 import app.kiko.ui.components.KikoLinkButton
+import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.components.KikoMascotNote
 import app.kiko.ui.components.KikoPullToRefresh
 import app.kiko.ui.components.KikoScrollable
@@ -369,6 +370,7 @@ private fun NobodyHere(noneAtAll: Boolean, onInvite: () -> Unit, onRetry: () -> 
         KikoEmptyState(
             title = stringResource(Res.string.no_results_title),
             message = stringResource(Res.string.no_results_message),
+            mood = KikoMascotMood.Think,
         )
         return
     }

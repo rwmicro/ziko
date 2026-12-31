@@ -324,7 +324,7 @@ private fun RewardScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Spacer(Modifier.weight(1f))
-        KikoMascot(size = 140.dp, mood = KikoMascotMood.Yay)
+        KikoMascot(size = 140.dp, mood = KikoMascotMood.Jump)
         Text(
             stringResource(Res.string.reward_title, s.partnerName),
             style = Kiko.type.title,

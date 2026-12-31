@@ -48,6 +48,7 @@ import app.kiko.ui.components.KikoFilterChips
 import app.kiko.ui.components.KikoFlag
 import app.kiko.ui.components.KikoFullScreen
 import app.kiko.ui.components.KikoIcons
+import app.kiko.ui.components.KikoMascotMood
 import app.kiko.ui.components.KikoScrollColumn
 import app.kiko.ui.components.KikoSearchField
 import app.kiko.ui.theme.Kiko
@@ -137,6 +138,7 @@ private fun WordsPage(
             modifier,
             action = stringResource(Res.string.word_note),
             onAction = { onSheet(NotebookSheet.Add) },
+            mood = KikoMascotMood.Read,
         )
         return
     }

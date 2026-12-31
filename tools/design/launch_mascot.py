@@ -1,72 +1,50 @@
 #!/usr/bin/env python3
-"""Lézo de l'écran de lancement, tiré de MascotVectors.kt : le même dessin, à la même taille que dans l'app (96 dp).
+"""Lézo de l'écran de lancement : la pose « sourire » de l'app, à la même taille (96 dp).
 
-    python3 tools/design/launch_mascot.py                # drawables Android
-    python3 tools/design/launch_mascot.py lezo.svg       # et le SVG, à rendre en PNG 96/192/288 px
-                                                         # pour iosApp/iosApp/Assets.xcassets/LaunchMascot.imageset
+    python3 tools/design/launch_mascot.py    # après lezo_poses.py
+
+Écrit les drawables Android et les PNG de iosApp/iosApp/Assets.xcassets/LaunchMascot.imageset (avec ImageMagick).
 """
-import re
-import sys
-from pathlib import Path
+import subprocess
 
-ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "composeApp/src/commonMain/kotlin/app/kiko/ui/components/MascotVectors.kt"
+from lezo_poses import ROOT, SVGS, groups
+
 DRAWABLES = ROOT / "androidApp/src/main/res/drawable"
-VIEWPORT = 127
+IMAGESET = ROOT / "iosApp/iosApp/Assets.xcassets/LaunchMascot.imageset"
+POSE = "sourire"
+SIZE = 96
+VIEWPORT = 120
 HEADER = '<?xml version="1.0" encoding="utf-8"?>\n<!-- Généré par tools/design/launch_mascot.py. -->\n'
 
 
-def paths():
-    text = SOURCE.read_text(encoding="utf-8")
-    body = text[text.index("fun ImageVector.Builder.axoBody"):text.index("val Smile")]
-    smile = text[text.index("val Smile"):text.index("val Yay")]
-    for line in (body + smile).splitlines():
-        if ".addPath(" not in line:
-            continue
-        data = re.search(r'addPathNodes\("([^"]+)"\)', line).group(1)
-
-        def color(name):
-            m = re.search(rf"\b{name} = SolidColor\(Color\(0xFF(\w{{6}})\)\)", line)
-            return "#" + m.group(1) if m else None
-
-        def number(name):
-            return float(re.search(rf"\b{name} = ([\d.]+)f", line).group(1))
-
-        yield data, color("fill"), number("fillAlpha"), color("stroke"), number("strokeLineWidth")
-
-
-def android_path(data, fill, alpha, stroke, width, indent):
+def android_path(kind, color, width, data, indent):
+    if kind == "c":
+        x, y, r = (float(n) for n in data.split())
+        data = f"M{x - r:g} {y:g}A{r:g} {r:g} 0 1 0 {x + r:g} {y:g}A{r:g} {r:g} 0 1 0 {x - r:g} {y:g}Z"
     attrs = [f'android:pathData="{data}"']
-    if fill:
-        attrs.append(f'android:fillColor="{fill}"')
-        if alpha < 1:
-            attrs.append(f'android:fillAlpha="{alpha}"')
-    if stroke:
-        attrs += [f'android:strokeColor="{stroke}"', f'android:strokeWidth="{width}"',
+    if kind == "s":
+        attrs += [f'android:strokeColor="#{color}"', f'android:strokeWidth="{width}"',
                   'android:strokeLineCap="round"', 'android:strokeLineJoin="round"']
+    else:
+        attrs.append(f'android:fillColor="#{color}"')
     pad = "\n" + " " * (indent + 4)
     return " " * indent + "<path" + pad + pad.join(attrs) + " />\n"
 
 
 def vector(size, viewport, offset):
     group = f'    <group android:translateX="{offset}" android:translateY="{offset}">\n' if offset else ""
-    body = "".join(android_path(*p, indent=8 if offset else 4) for p in paths())
+    body = "".join(android_path(*layer, indent=8 if offset else 4) for part in groups(POSE) for layer in part)
     return (f'{HEADER}<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
             f'    android:width="{size}dp"\n    android:height="{size}dp"\n'
             f'    android:viewportWidth="{viewport}"\n    android:viewportHeight="{viewport}">\n'
             f'{group}{body}{"    </group>" + chr(10) if offset else ""}</vector>\n')
 
 
-def svg():
-    out = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {VIEWPORT} {VIEWPORT}">'
-    for data, fill, alpha, stroke, width in paths():
-        out += (f'<path d="{data}" fill="{fill or "none"}" fill-opacity="{alpha}" stroke="{stroke or "none"}" '
-                f'stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round"/>')
-    return out + "</svg>"
-
-
-(DRAWABLES / "launch_mascot.xml").write_text(vector(96, VIEWPORT, 0), encoding="utf-8")
+(DRAWABLES / "launch_mascot.xml").write_text(vector(SIZE, VIEWPORT, 0), encoding="utf-8")
 # Android 12+ dessine l'icône de lancement dans un carré de 288 dp : 3 fois 96.
-(DRAWABLES / "launch_icon.xml").write_text(vector(288, 3 * VIEWPORT, VIEWPORT), encoding="utf-8")
-if len(sys.argv) > 1:
-    Path(sys.argv[1]).write_text(svg(), encoding="utf-8")
+(DRAWABLES / "launch_icon.xml").write_text(vector(3 * SIZE, 3 * VIEWPORT, VIEWPORT), encoding="utf-8")
+for scale in (1, 2, 3):
+    target = IMAGESET / f"launch{'' if scale == 1 else f'@{scale}x'}.png"
+    size = SIZE * scale
+    subprocess.run(["magick", "-background", "none", "-density", str(72 * 8), str(SVGS / f"lezo-{POSE}.svg"),
+                    "-resize", f"{size}x{size}", "-depth", "8", "-strip", str(target)], check=True)

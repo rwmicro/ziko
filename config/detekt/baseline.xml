@@ -156,7 +156,6 @@
     <ID>MaxLineLength:LiveTranscription.kt$LiveTranscription$runCatching { channel.sendTranscript(json.encodeToString(TranscriptPacket.serializer(), packet).encodeToByteArray()) }</ID>
     <ID>MaxLineLength:LiveTranscription.kt$LiveTranscription$val audio = Channel&lt;Pair&lt;ByteArray, Int&gt;&gt;(capacity = AUDIO_BUFFER, onBufferOverflow = BufferOverflow.DROP_OLDEST)</ID>
     <ID>MaxLineLength:LiveTranscription.kt$LiveTranscription$val msg = runCatching { json.parseToJsonElement(frame.readText()).jsonObject }.getOrNull() ?: continue</ID>
-    <ID>MaxLineLength:MascotVectors.kt$MascotVectors$.</ID>
     <ID>MaxLineLength:Media.android.kt$AndroidVoiceRecorder$val r = if (Build.VERSION.SDK_INT &gt;= 31) MediaRecorder(context) else @Suppress("DEPRECATION") MediaRecorder()</ID>
     <ID>MaxLineLength:Media.android.kt$val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), recorder::onPermission)</ID>
     <ID>MaxLineLength:Media.wasmJs.kt$WebVoiceRecorder$override suspend fun start(): Boolean</ID>

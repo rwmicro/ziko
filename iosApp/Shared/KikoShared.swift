@@ -238,7 +238,7 @@ enum KikoMood: String {
     }
 }
 
-/// La tête de la mascotte, dessinée dans un carré de 120 (mêmes repères que MascotVectors.kt).
+/// La tête de la mascotte, dessinée dans un carré de 120 (l'ancien dessin, vert : l'app utilise LezoPoses.kt).
 /// Sur l'écran verrouillé, iOS la rend d'une seule teinte : les formes restent lisibles en gris.
 struct MascotHead: View {
     var mood: KikoMood

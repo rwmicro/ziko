@@ -2,7 +2,7 @@
 
 Les éléments visuels de l'app viennent de la maquette `prototype-lezo.html` (dossier design du projet).
 
-## Pictogrammes et mascotte
+## Pictogrammes
 
 `svg2kt.py` convertit un symbole SVG de la maquette en code `ImageVector` Compose :
 
@@ -11,7 +11,16 @@ python3 tools/design/svg2kt.py i-chat mono  chemin/vers/prototype-lezo.html   # 
 python3 tools/design/svg2kt.py axo    color chemin/vers/prototype-lezo.html   # illustration en couleurs
 ```
 
-Le résultat va dans `ui/components/KikoIcons.kt` ou `ui/components/MascotVectors.kt`.
+Le résultat va dans `ui/components/KikoIcons.kt`.
+
+## Lézo
+
+Ses poses sont les SVG de `lezo/`. Après avoir changé un dessin ou une couleur :
+
+```
+python3 tools/design/lezo_poses.py      # ui/components/LezoPoses.kt
+python3 tools/design/launch_mascot.py   # écran de lancement, Android et iPhone (ImageMagick)
+```
 
 ## Police Allo
 

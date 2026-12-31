@@ -162,7 +162,7 @@ private fun ReviewSummary(session: ReviewSession, onRetry: () -> Unit, onBack: (
     } else {
         Text(stringResource(Res.string.review_finished), style = Kiko.type.title, color = Kiko.colors.ink)
         MascotLine(
-            KikoMascotMood.Yay,
+            KikoMascotMood.Jump,
             stringResource(Res.string.review_score, session.known, session.items.size),
         )
     }

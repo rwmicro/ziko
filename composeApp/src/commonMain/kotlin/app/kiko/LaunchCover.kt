@@ -71,7 +71,8 @@ private fun WavingMascot() {
         mood = mood,
         modifier = Modifier.graphicsLayer {
             rotationZ = angle.value
-            transformOrigin = TransformOrigin(pivotFractionX = 0.5f, pivotFractionY = 1f)
+            // Entre ses deux pieds : la queue décale le dessin vers la gauche.
+            transformOrigin = TransformOrigin(pivotFractionX = 0.44f, pivotFractionY = 0.93f)
         },
     )
 }

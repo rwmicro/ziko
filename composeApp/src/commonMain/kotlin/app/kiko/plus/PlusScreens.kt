@@ -132,7 +132,7 @@ private fun GlowingMascot(modifier: Modifier = Modifier) {
                 CircleShape,
             ),
         )
-        KikoMascot(size = 170.dp, mood = KikoMascotMood.Yay)
+        KikoMascot(size = 170.dp, mood = KikoMascotMood.Jump)
         Text(
             "✦",
             color = PlusColors.gold,

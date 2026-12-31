@@ -79,6 +79,7 @@ internal fun LazyListScope.notesPage(
                 stringResource(Res.string.feed_tab_notes),
                 stringResource(if (notes.isEmpty()) Res.string.feed_notes_empty else Res.string.notes_language_empty),
                 Modifier.padding(16.dp),
+                mood = KikoMascotMood.Read,
             )
         }
         return
@@ -184,7 +185,7 @@ private const val TEAM_LABEL = "Ziko"
 private fun AllReadCard(modifier: Modifier) {
     HighlightCard(modifier, onClick = null) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            KikoMascot(size = 56.dp, mood = KikoMascotMood.Yay)
+            KikoMascot(size = 56.dp, mood = KikoMascotMood.Read)
             Column(Modifier.weight(1f)) {
                 Text(stringResource(Res.string.notes_all_read), style = Kiko.type.name, color = Kiko.colors.ink)
                 Text(

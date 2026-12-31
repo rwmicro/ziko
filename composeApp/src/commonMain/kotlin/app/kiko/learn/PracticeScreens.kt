@@ -70,7 +70,7 @@ internal fun CorrectionsPage(notebook: NotebookState) {
     val list = notebook.corrections ?: return
     val start = from
     when {
-        list.isEmpty() -> MascotLine(KikoMascotMood.Sleep, stringResource(Res.string.corrections_empty))
+        list.isEmpty() -> MascotLine(KikoMascotMood.Read, stringResource(Res.string.corrections_empty))
         start != null -> CorrectionsReview(notebook, list, start)
         else -> {
             KikoButton(stringResource(Res.string.corrections_practice), { from = 0 }, Modifier.fillMaxWidth())
@@ -191,13 +191,13 @@ internal fun DrillsPanel(notebook: NotebookState) {
 
     val list = drills ?: return
     if (list.isEmpty()) {
-        MascotLine(KikoMascotMood.Sleep, stringResource(Res.string.drills_empty))
+        MascotLine(KikoMascotMood.Read, stringResource(Res.string.drills_empty))
         return
     }
     val q = list.getOrNull(index)
     if (q == null) {
         MascotLine(
-            if (score * 2 >= list.size) KikoMascotMood.Yay else KikoMascotMood.Sleep,
+            if (score * 2 >= list.size) KikoMascotMood.Yay else KikoMascotMood.Think,
             stringResource(Res.string.drills_score, score, list.size),
         )
         KikoButton(stringResource(Res.string.drills_again), { round++ }, Modifier.fillMaxWidth())
