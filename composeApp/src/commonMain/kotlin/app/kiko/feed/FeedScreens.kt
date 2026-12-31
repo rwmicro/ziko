@@ -121,6 +121,7 @@ internal fun FeedTabScreen(
     val player = rememberVoicePlayer()
     var playing by remember { mutableStateOf<String?>(null) }
     val notesFilter = remember { NotesFilter() }
+    val noteLanguages = state.notes.orEmpty().map { it.language }.distinct()
 
     // Au retour sur l'onglet, et après une publication envoyée.
     LaunchedEffect(refreshKey) { vm.onShown() }
@@ -235,10 +236,11 @@ internal fun FeedTabScreen(
                                         },
                                         sentenceCase = true,
                                     )
-                                    if (state.tab == FilTab.ForYou || state.tab == FilTab.Partners) {
+                                    if (state.tab != FilTab.ToCorrect) {
                                         LearningLanguageTabs(
                                             learningLanguage,
                                             onAdd = { vm.openSheet(FeedSheet.AddLanguage) },
+                                            also = if (state.tab == FilTab.Notes) noteLanguages else emptyList(),
                                         )
                                     }
                                 }
@@ -265,11 +267,12 @@ internal fun FeedTabScreen(
                         }
                         if (state.tab == FilTab.Notes) {
                             val notes = state.notes
+                            val notesLanguage = LearningTabs.selected(learningLanguage, noteLanguages)
                             if (notes != null) {
                                 notesPage(
                                     notes,
-                                    state.path,
-                                    LearningTabs.selected(learningLanguage),
+                                    state.paths[notesLanguage],
+                                    notesLanguage,
                                     notesFilter,
                                 ) { id ->
                                     vm.noteOpened(id)

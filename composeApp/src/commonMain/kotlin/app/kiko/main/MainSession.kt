@@ -57,7 +57,7 @@ internal class MainSession(
     )
     val plusUi = PlusUiState()
     val bookmarks = Bookmarks(services.bookmarks, scope)
-    val notebook = NotebookState(services.learn, services.profile)
+    val notebook = NotebookState(services.learn, services.profile, { learning }, { native })
     val perks = services.perks ?: DemoPerksService { plus.isMember }
     val salon = SalonController(services.salons, scope, services.salonMedia) { pin, language, title ->
         services.learn.addWord(pin.term, language, pin.meaning, source = WordSource.Salon, sourceName = title)

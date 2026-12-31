@@ -90,7 +90,6 @@ internal fun MainTabContent(session: MainSession, nav: MainNavigator, openConver
             NotebookTab(
                 notebook = session.notebook,
                 firstName = session.name,
-                languages = LearningTabs.all(session.learning),
                 unlocked = session.unlocked,
                 // Au retour d'une révision ou d'un parcours, les compteurs ont changé.
                 refreshKey = session.chats.conversations.size to nav.routes.isEmpty(),

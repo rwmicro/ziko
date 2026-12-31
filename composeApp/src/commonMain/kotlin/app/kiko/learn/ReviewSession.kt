@@ -128,7 +128,7 @@ internal fun ReviewScreen(notebook: NotebookState, onBack: () -> Unit) {
 
     KikoFullScreen {
         Column(Modifier.fillMaxSize()) {
-            KikoBackHeader(stringResource(Res.string.me_notebook_review), onBack)
+            KikoBackHeader(stringResource(Res.string.me_notebook_review), onBack) { NotebookFlag(notebook) }
             KikoScrollColumn(Modifier.weight(1f)) {
                 KikoErrorText(notebook.error?.text())
                 val s = session ?: return@KikoScrollColumn

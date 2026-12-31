@@ -23,7 +23,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.kiko.Languages
 import app.kiko.data.NoteSummary
 import app.kiko.data.NoteTopic
 import app.kiko.data.PathView
@@ -38,6 +37,7 @@ import app.kiko.resources.note_step
 import app.kiko.resources.notes_all
 import app.kiko.resources.notes_all_read
 import app.kiko.resources.notes_all_read_detail
+import app.kiko.resources.notes_language_empty
 import app.kiko.resources.notes_level
 import app.kiko.resources.notes_level_read
 import app.kiko.resources.notes_my_level
@@ -61,47 +61,39 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * L'onglet Notes : celle à lire maintenant, puis toutes les autres par niveau, en partant du mien.
- * [learning] : la langue montrée d'abord ; [path] : mon parcours, qui dit mon niveau et la note de l'étape en cours.
+ * [language] : la langue montrée ; [path] : son parcours, qui dit mon niveau et la note de l'étape en cours.
  */
 internal fun LazyListScope.notesPage(
     notes: List<NoteSummary>,
     path: PathView?,
-    learning: String,
+    language: String,
     filter: NotesFilter,
     onOpen: (String) -> Unit,
 ) {
-    if (notes.isEmpty()) {
+    val mine = notes.filter { it.language == language }
+    if (mine.isEmpty()) {
         item(key = "notes-empty") {
             KikoEmptyState(
                 stringResource(Res.string.feed_tab_notes),
-                stringResource(Res.string.feed_notes_empty),
+                stringResource(if (notes.isEmpty()) Res.string.feed_notes_empty else Res.string.notes_language_empty),
                 Modifier.padding(16.dp),
             )
         }
         return
     }
-    val languages = notes.map { it.language }.distinct()
-    val language = listOf(filter.language, learning).firstOrNull { it in languages } ?: languages.first()
-    val mine = notes.filter { it.language == language }
     val topics = NoteTopic.entries.filter { topic -> mine.any { it.topic == topic } }
     val topic = filter.topic?.takeIf { it in topics }
-    val myPath = path?.takeIf { it.language == language }
-    val step = myPath?.current?.takeIf { it.noteId != null }
-    val shelf = notesShelf(mine, myPath?.currentLevel, step?.noteId, topic)
+    val step = path?.current?.takeIf { it.noteId != null }
+    val shelf = notesShelf(mine, path?.currentLevel, step?.noteId, topic)
     val frame = Modifier.widthIn(max = FeedWidth).fillMaxWidth().padding(horizontal = 16.dp)
 
-    if (languages.size > 1) {
-        item(key = "notes-languages") {
-            LanguageChips(languages, language, frame.padding(top = 6.dp)) { filter.language = it }
-        }
-    }
     if (topic == null) {
         item(key = "notes-next") {
             val next = shelf.next
             if (next == null) {
                 AllReadCard(frame.padding(top = 10.dp))
             } else {
-                val place = step?.takeIf { it.noteId == next.id }?.let { it.position to myPath.level }
+                val place = step?.takeIf { it.noteId == next.id }?.let { it.position to path.level }
                 NextNoteCard(next, place, frame.padding(top = 10.dp)) { onOpen(next.id) }
             }
         }
@@ -113,7 +105,7 @@ internal fun LazyListScope.notesPage(
     }
     shelf.levels.forEach { group ->
         item(key = "notes-level-${group.level}") {
-            LevelHeading(group, mine = group.level == myPath?.currentLevel, frame.padding(top = 22.dp, bottom = 4.dp))
+            LevelHeading(group, mine = group.level == path?.currentLevel, frame.padding(top = 22.dp, bottom = 4.dp))
         }
         itemsIndexed(group.notes, key = { _, note -> note.id }) { i, note ->
             Column(frame) {
@@ -122,18 +114,6 @@ internal fun LazyListScope.notesPage(
             }
         }
     }
-}
-
-@Composable
-private fun LanguageChips(languages: List<String>, selected: String, modifier: Modifier, onSelect: (String) -> Unit) {
-    val names = languages.associateWith { Languages.byCode(it)?.displayName() ?: it.uppercase() }
-    KikoFilterChips(
-        names.values.toList(),
-        names.getValue(selected),
-        { chosen -> onSelect(names.entries.first { it.value == chosen }.key) },
-        modifier,
-        flags = names.entries.associate { (code, name) -> name to code },
-    )
 }
 
 @Composable

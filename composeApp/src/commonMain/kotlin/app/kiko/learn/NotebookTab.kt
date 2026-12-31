@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.kiko.challenges.DuoSection
 import app.kiko.i18n.text
+import app.kiko.partners.LearningLanguageTabs
 import app.kiko.resources.Res
 import app.kiko.resources.notebook_section_duo
 import app.kiko.resources.tab_notebook
@@ -56,8 +57,6 @@ import org.jetbrains.compose.resources.stringResource
 internal fun NotebookTab(
     notebook: NotebookState,
     firstName: String,
-    /** Les langues que j'apprends, celle de mon profil d'abord. */
-    languages: List<String>,
     /** Faux avant la première discussion : les parcours et la série à deux attendent. */
     unlocked: Boolean,
     /** Change quand on revient sur l'onglet : la page se met à jour. */
@@ -67,12 +66,12 @@ internal fun NotebookTab(
 ) {
     val bookmarks = LocalBookmarks.current
     var sheet by remember { mutableStateOf<NotebookSheet?>(null) }
-    LaunchedEffect(refreshKey, languages, unlocked) {
+    LaunchedEffect(refreshKey, notebook.languages, unlocked) {
         launch { bookmarks?.load() }
-        notebook.load(languages, unlocked)
+        notebook.load(unlocked)
     }
-    val paths = if (unlocked) notebook.paths(languages) else emptyList()
-    val facts = DayFacts(notebook.words, notebook.kept, paths, notebook.duo, languages, unlocked)
+    val path = notebook.path.takeIf { unlocked }
+    val facts = DayFacts(notebook.words, notebook.kept, path, notebook.duo, notebook.languages, unlocked)
     val plan = if (notebook.ready) dayPlan(facts, Clock.System.now(), TimeZone.currentSystemDefault()) else null
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Kiko.colors.paper).kikoTabInsets()) {
@@ -87,6 +86,13 @@ internal fun NotebookTab(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             TitleRow(roomy) { sheet = NotebookSheet.Add }
+            LearningLanguageTabs(
+                notebook.learning,
+                onAdd = { sheet = NotebookSheet.Languages },
+                also = notebook.wordLanguages,
+                // Avec une seule langue, « Aujourd'hui » le dit déjà.
+                due = notebook.dueByLanguage.takeIf { notebook.languages.size > 1 }.orEmpty(),
+            )
             KikoErrorText(notebook.error?.text())
             val words: @Composable () -> Unit = {
                 WordsSection(notebook.words, actions) { sheet = NotebookSheet.Word(it.id) }
@@ -105,7 +111,7 @@ internal fun NotebookTab(
                 start = {
                     DayPlanCard(plan) { step -> open(step, actions) { sheet = NotebookSheet.Add } }
                     if (!wide) words()
-                    if (unlocked) PathsSection(paths, notebook.ready, actions.onPath)
+                    if (unlocked) PathSection(path, notebook.ready, actions.onPath)
                     if (wide) duo()
                 },
                 end = {
@@ -116,7 +122,7 @@ internal fun NotebookTab(
                 },
             )
         }
-        NotebookSheetLayer(sheet, notebook, languages, onClose = { sheet = null }, onNoted = actions.onNoted)
+        NotebookSheetLayer(sheet, notebook, onClose = { sheet = null }, onNoted = actions.onNoted)
     }
 }
 

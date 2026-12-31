@@ -27,6 +27,8 @@ import app.kiko.data.PostCorrectionPreview
 import app.kiko.data.WordSource
 import app.kiko.feed.CorrectionBlock
 import app.kiko.i18n.text
+import app.kiko.partners.LearningTabs
+import app.kiko.partners.LearningTabsSheet
 import app.kiko.resources.Res
 import app.kiko.resources.notebook_delete
 import app.kiko.resources.notebook_from
@@ -62,6 +64,9 @@ import org.jetbrains.compose.resources.stringResource
 internal sealed interface NotebookSheet {
     data object Add : NotebookSheet
 
+    /** Choisir les langues des onglets. */
+    data object Languages : NotebookSheet
+
     data class Word(val id: String) : NotebookSheet
 }
 
@@ -70,7 +75,6 @@ internal sealed interface NotebookSheet {
 internal fun BoxScope.NotebookSheetLayer(
     sheet: NotebookSheet?,
     notebook: NotebookState,
-    languages: List<String>,
     onClose: () -> Unit,
     onNoted: () -> Unit,
 ) {
@@ -87,10 +91,14 @@ internal fun BoxScope.NotebookSheetLayer(
     }
     when (sheet) {
         null -> Unit
+        NotebookSheet.Languages ->
+            SheetOverlay(onDismiss = onClose) { LearningTabsSheet(notebook.learning, onClose) }
         NotebookSheet.Add ->
             SheetOverlay(onDismiss = onClose) {
-                AddWordSheet(languages, busy, notebook.error?.text()) { term, language, meaning, example ->
+                AddWordSheet(notebook, busy) { term, language, meaning, example ->
                     save(term, language, meaning, example) {
+                        // On montre l'onglet où le mot vient d'aller.
+                        LearningTabs.select(language)
                         onClose()
                         onNoted()
                     }
@@ -122,17 +130,17 @@ private fun Modifier.sheetScroll(): Modifier = heightIn(max = 640.dp).verticalSc
 
 @Composable
 private fun AddWordSheet(
-    languages: List<String>,
+    notebook: NotebookState,
     busy: Boolean,
-    error: String?,
     onSave: (term: String, language: String, meaning: String?, example: String?) -> Unit,
 ) {
     var term by remember { mutableStateOf("") }
     var meaning by remember { mutableStateOf("") }
     var example by remember { mutableStateOf("") }
-    var language by remember { mutableStateOf(languages.first()) }
+    var language by remember { mutableStateOf(notebook.language) }
+    val languages = notebook.languages
     KikoSheet(stringResource(Res.string.word_note), Modifier.sheetScroll()) {
-        KikoErrorText(error)
+        KikoErrorText(notebook.error?.text())
         if (languages.size > 1) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

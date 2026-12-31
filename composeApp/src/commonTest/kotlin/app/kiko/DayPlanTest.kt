@@ -36,9 +36,9 @@ class DayPlanTest {
     private fun step(id: String, status: StepStatus, at: Instant? = null) =
         PathStep(id, 1, StepKind.Note, "n$id", null, "Note $id", 5, status, null, at)
 
-    private fun path(vararg steps: PathStep, language: String = "id"): PathView {
+    private fun path(vararg steps: PathStep): PathView {
         val done = steps.count { it.status == StepStatus.Done }
-        return PathView(language, "A2", "A2", "B1", done, steps.size, steps.toList(), emptyList())
+        return PathView("id", "A2", "A2", "B1", done, steps.size, steps.toList(), emptyList())
     }
 
     private fun duo(meToday: Boolean) =
@@ -47,18 +47,18 @@ class DayPlanTest {
     private fun facts(
         words: List<NotebookEntry>? = listOf(word("1")),
         kept: List<KeptReview>? = emptyList(),
-        paths: List<PathView> = emptyList(),
+        path: PathView? = null,
         duo: DuoView? = null,
         unlocked: Boolean = true,
-    ) = DayFacts(words, kept, paths, duo, listOf("id"), unlocked)
+    ) = DayFacts(words, kept, path, duo, listOf("id"), unlocked)
 
     private fun plan(facts: DayFacts) = dayPlan(facts, now, TimeZone.UTC)
 
     @Test
     fun reviewThenAdvanceThenTalk() {
         val kept = listOf(KeptReview("m", "Apa kabar?", "Budi", due = true))
-        val paths = listOf(path(step("a", StepStatus.Todo)))
-        val steps = plan(facts(listOf(word("1", due = true)), kept, paths, duo(false)))
+        val path = path(step("a", StepStatus.Todo))
+        val steps = plan(facts(listOf(word("1", due = true)), kept, path, duo(false)))
         val review = assertIs<DayStep.Review>(steps[0])
         assertEquals(2, review.due)
         assertIs<DayStep.Advance>(steps[1])
@@ -70,27 +70,24 @@ class DayPlanTest {
     @Test
     fun theDayCanBeFinished() {
         val done = path(step("a", StepStatus.Done, now), step("b", StepStatus.Todo))
-        assertTrue(plan(facts(paths = listOf(done), duo = duo(true))).all { it.done })
+        assertTrue(plan(facts(path = done, duo = duo(true))).all { it.done })
     }
 
     @Test
     fun aStepDoneYesterdayDoesNotCountToday() {
         val yesterday = path(step("a", StepStatus.Done, now - 1.days), step("b", StepStatus.Todo))
-        assertFalse(plan(facts(paths = listOf(yesterday))).first { it is DayStep.Advance }.done)
+        assertFalse(plan(facts(path = yesterday)).first { it is DayStep.Advance }.done)
     }
 
     @Test
-    fun aFinishedPathLeavesRoomForTheNextLanguage() {
+    fun aFinishedPathAsksForNothingMore() {
         val finished = path(step("a", StepStatus.Done, now - 9.days))
-        val other = path(step("b", StepStatus.Todo), language = "en")
-        val advance = plan(facts(paths = listOf(finished, other))).filterIsInstance<DayStep.Advance>().single()
-        assertEquals("en", advance.path.language)
-        assertFalse(advance.done)
+        assertTrue(plan(facts(path = finished)).first { it is DayStep.Advance }.done)
     }
 
     @Test
     fun theFirstDayStartsWithSomeoneToTalkTo() {
-        val steps = plan(facts(emptyList(), emptyList(), listOf(path(step("a", StepStatus.Todo))), unlocked = false))
+        val steps = plan(facts(emptyList(), emptyList(), path(step("a", StepStatus.Todo)), unlocked = false))
         assertEquals(listOf<DayStep>(DayStep.FindPartner, DayStep.FirstWord), steps)
     }
 

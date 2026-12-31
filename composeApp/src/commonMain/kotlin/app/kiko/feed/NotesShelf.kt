@@ -7,11 +7,9 @@ import androidx.compose.runtime.setValue
 import app.kiko.data.NoteSummary
 import app.kiko.data.NoteTopic
 
-/** Ce qu'on regarde dans les notes : une langue, et peut-être un seul thème. */
+/** Ce qu'on regarde dans les notes : tout, ou un seul thème. */
 @Stable
 internal class NotesFilter {
-    /** null : la langue apprise d'abord. */
-    var language by mutableStateOf<String?>(null)
     var topic by mutableStateOf<NoteTopic?>(null)
 }
 

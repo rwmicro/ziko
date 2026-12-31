@@ -47,8 +47,8 @@ internal sealed interface DayStep {
 internal class DayFacts(
     val words: List<NotebookEntry>?,
     val kept: List<KeptReview>?,
-    /** Un parcours par langue apprise, celle du profil d'abord. */
-    val paths: List<PathView>,
+    /** Le parcours de la langue montrée. */
+    val path: PathView?,
     val duo: DuoView?,
     /** Les langues que j'apprends. */
     val languages: List<String>,
@@ -78,12 +78,10 @@ private fun reviewStep(words: List<NotebookEntry>, kept: List<KeptReview>): DayS
         )
     }
 
-/** Une étape faite aujourd'hui suffit, dans n'importe quelle langue ; sinon, le premier parcours à continuer. */
+/** Une étape faite aujourd'hui suffit, comme un parcours terminé. */
 private fun advanceStep(facts: DayFacts, today: LocalDate, zone: TimeZone): DayStep.Advance? {
-    val paths = facts.paths.filter { facts.unlocked && it.total > 0 }
-    val moved = paths.firstOrNull { it.movedOn(today, zone) }
-    val path = moved ?: paths.firstOrNull { it.current != null } ?: paths.firstOrNull()
-    return path?.let { DayStep.Advance(it, done = moved != null || it.current == null) }
+    val path = facts.path?.takeIf { facts.unlocked && it.total > 0 }
+    return path?.let { DayStep.Advance(it, done = it.movedOn(today, zone) || it.current == null) }
 }
 
 private fun PathView.movedOn(day: LocalDate, zone: TimeZone): Boolean =

@@ -26,6 +26,7 @@ import app.kiko.learn.searchWords
 import app.kiko.learn.stage
 import app.kiko.main.Route
 import app.kiko.main.stepRoute
+import app.kiko.partners.LearningTabs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -46,6 +47,9 @@ class NotebookTest {
     private fun word(due: Boolean) = NotebookEntry("w", "id", "makan", "manger", null, null, due)
 
     private fun message(due: Boolean) = KeptReview("m", "Apa kabar?", "Budi", due = due)
+
+    /** J'apprends l'indonésien, ma langue est le français. */
+    private fun notebook(learn: LearnService) = NotebookState(learn, DemoProfileService(), { "id" }, { "fr" })
 
     @Test
     fun reviewGoesThroughWordsThenMessages() {
@@ -129,12 +133,41 @@ class NotebookTest {
 
     @Test
     fun aMeaningCompletesAWordWithoutMovingIt() = runTest {
-        val notebook = NotebookState(DemoLearnService(), DemoProfileService())
-        notebook.load(listOf("id"), unlocked = true)
+        val notebook = notebook(DemoLearnService())
+        notebook.load(unlocked = true)
         assertTrue(notebook.ready)
         val before = notebook.words!!.first { it.meaning == null }
         assertTrue(notebook.addWord(before.term, "id", "bientôt"))
         assertEquals(before.copy(meaning = "bientôt"), notebook.words!!.first { it.id == before.id })
+    }
+
+    @Test
+    fun eachLanguageHasItsOwnNotebook() = runTest {
+        val spanish = word(true).copy(id = "es", language = "es", term = "comer")
+        val french = word(false).copy(id = "fr", language = "fr", term = "manger")
+        val learn = object : LearnService by DemoLearnService() {
+            override suspend fun notebook(dueOnly: Boolean) = listOf(word(true), spanish, french)
+
+            override suspend fun keptReviews() = listOf(message(true), message(true).copy(id = "e", language = "es"))
+        }
+        LearningTabs.reset()
+        val notebook = notebook(learn)
+        notebook.load(unlocked = true)
+        assertEquals(listOf("id", "es"), notebook.languages)
+        // Un mot dans ma langue et un message sans langue restent visibles, dans le premier onglet.
+        assertEquals(listOf("w", "fr"), notebook.words?.map { it.id })
+        assertEquals(listOf("m"), notebook.kept?.map { it.id })
+        assertEquals(mapOf("id" to 2, "es" to 2), notebook.dueByLanguage)
+        assertEquals("id", notebook.path?.language)
+
+        LearningTabs.select("es")
+        assertEquals(listOf("es"), notebook.words?.map { it.id })
+        assertEquals(listOf("e"), notebook.kept?.map { it.id })
+        assertTrue(notebook.corrections!!.isEmpty())
+        assertNull(notebook.path)
+        notebook.answer(spanish, known = true)
+        assertEquals(1, notebook.dueByLanguage["es"])
+        LearningTabs.reset()
     }
 
     @Test
@@ -143,7 +176,7 @@ class NotebookTest {
         val broken = object : LearnService by demo {
             override suspend fun reviewWord(id: String, known: Boolean): Unit = error("hors ligne")
         }
-        val notebook = NotebookState(broken, DemoProfileService())
+        val notebook = notebook(broken)
         notebook.loadCards()
         val due = notebook.words!!.first { it.due }
         notebook.answer(due, known = true)

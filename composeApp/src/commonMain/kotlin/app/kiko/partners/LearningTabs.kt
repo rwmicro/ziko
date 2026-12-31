@@ -2,6 +2,7 @@ package app.kiko.partners
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,12 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -30,6 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.kiko.Languages
 import app.kiko.matches
@@ -40,6 +42,7 @@ import app.kiko.resources.learning_tabs_add
 import app.kiko.resources.learning_tabs_hint
 import app.kiko.resources.learning_tabs_title
 import app.kiko.resources.onb_language_search
+import app.kiko.resources.words_filter_due
 import app.kiko.ui.components.CheckItem
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonStyle
@@ -67,10 +70,15 @@ object LearningTabs {
     /** null : la langue de mon profil. */
     private var chosen by mutableStateOf<String?>(null)
 
-    /** Les onglets : la langue de mon profil d'abord, puis les ajoutées. */
-    fun all(learning: String): List<String> = listOf(learning) + extra.filter { it != learning }
+    /**
+     * Les onglets : la langue de mon profil d'abord, puis les ajoutées. [also] : les langues de ce qu'on montre,
+     * pour que rien ne reste sans onglet.
+     */
+    fun all(learning: String, also: Collection<String> = emptyList()): List<String> =
+        (listOf(learning) + extra + also).distinct()
 
-    fun selected(learning: String): String = chosen?.takeIf { it in all(learning) } ?: learning
+    fun selected(learning: String, also: Collection<String> = emptyList()): String =
+        chosen?.takeIf { it in all(learning, also) } ?: learning
 
     fun select(code: String) {
         chosen = code
@@ -91,6 +99,7 @@ object LearningTabs {
 
 /**
  * La rangée des onglets de langue : drapeau et nom, puis « + » pour en ajouter.
+ * [also] : voir [LearningTabs.all]. [due] : combien de cartes à revoir par langue, dans le Carnet.
  * [trailing] : d'autres pastilles au bout de la rangée (« Disponible » sur Partenaires).
  */
 @Composable
@@ -98,17 +107,20 @@ internal fun LearningLanguageTabs(
     learning: String,
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
+    also: Collection<String> = emptyList(),
+    due: Map<String, Int> = emptyMap(),
     trailing: @Composable () -> Unit = {},
 ) {
     val c = Kiko.colors
-    val selected = LearningTabs.selected(learning)
+    val selected = LearningTabs.selected(learning, also)
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LearningTabs.all(learning).forEach { code ->
-            LanguageTab(Languages.byCode(code)?.displayName() ?: code.uppercase(), code, code == selected) {
+        LearningTabs.all(learning, also).forEach { code ->
+            val name = Languages.byCode(code)?.displayName() ?: code.uppercase()
+            LanguageTab(name, code, code == selected, due[code] ?: 0) {
                 LearningTabs.select(code)
             }
         }
@@ -133,8 +145,9 @@ internal fun LearningLanguageTabs(
 
 /** Un onglet de langue, plus fin qu'une pastille : drapeau et nom, bord d'un trait. */
 @Composable
-private fun LanguageTab(label: String, flag: String, selected: Boolean, onClick: () -> Unit) {
+private fun LanguageTab(label: String, flag: String, selected: Boolean, due: Int, onClick: () -> Unit) {
     val c = Kiko.colors
+    val toReview = stringResource(Res.string.words_filter_due)
     val shape = RoundedCornerShape(16.dp)
     Row(
         Modifier
@@ -149,6 +162,18 @@ private fun LanguageTab(label: String, flag: String, selected: Boolean, onClick:
     ) {
         KikoFlag(flag, width = 16.dp)
         Text(label, style = Kiko.type.caption, color = if (selected) c.primaryDark else c.ink)
+        if (due > 0) {
+            Text(
+                "$due",
+                style = Kiko.type.micro,
+                color = c.onSun,
+                modifier =
+                    Modifier
+                        .background(c.sun, CircleShape)
+                        .padding(horizontal = 6.dp, vertical = 1.dp)
+                        .semantics { contentDescription = "$toReview : $due" },
+            )
+        }
     }
 }
 

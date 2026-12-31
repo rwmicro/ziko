@@ -169,7 +169,7 @@ internal fun RouteHost(
                 onOpenConversation = actions.openConversation,
                 onFindPartner = actions.findPartners,
             )
-        is Route.Notebook, Route.Review -> NotebookRoute(route, notebook, learning, actions)
+        is Route.Notebook, Route.Review -> NotebookRoute(route, notebook, actions)
         Route.Saved ->
             SavedScreen(
                 actions.pop,
@@ -205,13 +205,12 @@ internal fun RouteHost(
 
 /** Le carnet à l'une de ses pages, ou la révision du jour. */
 @Composable
-private fun NotebookRoute(route: Route, notebook: NotebookState, learning: String, actions: RouteActions) {
+private fun NotebookRoute(route: Route, notebook: NotebookState, actions: RouteActions) {
     if (route is Route.Notebook) {
         NotebookScreen(
             notebook,
             route.page,
             route.stage,
-            LearningTabs.all(learning),
             NotebookPageActions(
                 onBack = actions.pop,
                 onReview = { actions.push(Route.Review) },
