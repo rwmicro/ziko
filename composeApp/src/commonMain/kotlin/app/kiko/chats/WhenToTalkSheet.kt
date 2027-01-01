@@ -44,6 +44,7 @@ import app.kiko.resources.golden_loading
 import app.kiko.resources.when_to_talk_footer
 import app.kiko.resources.when_to_talk_my_avail
 import app.kiko.resources.when_to_talk_title
+import app.kiko.ui.components.KikoBackHandler
 import app.kiko.ui.components.KikoButton
 import app.kiko.ui.components.KikoButtonSize
 import app.kiko.ui.components.KikoButtonStyle
@@ -83,6 +84,7 @@ internal fun WhenToTalkSheet(
     onEditAvailability: (() -> Unit)? = null,
 ) {
     val times = TalkTimes(name, now, mine, theirs)
+    KikoBackHandler(onBack = onCancel)
     val suggestions = rememberTalkSuggestions(goldenService, partnerId, uiLanguage)
     val slots = remember(suggestions.result, now.epochSeconds / 60) { times.slots(suggestions) }
     var selectedIndex by remember(slots) { mutableIntStateOf(0) }
