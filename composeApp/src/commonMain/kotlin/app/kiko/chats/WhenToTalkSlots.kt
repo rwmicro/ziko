@@ -19,7 +19,7 @@ import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.plus
-import kotlinx.datetime.offsetAt
+import kotlinx.datetime.offsetIn
 import kotlinx.datetime.toLocalDateTime
 
 internal val TealPartner = Color(0xFF1F8A8C)
@@ -44,7 +44,7 @@ internal data class TalkTimes(val partnerName: String, val now: Instant, val min
 
     /** Son décalage avec moi, à l'heure près. */
     val offsetHours: Int
-        get() = ((theirs.offsetAt(now).totalSeconds - mine.offsetAt(now).totalSeconds) / 3600.0).roundToInt()
+        get() = ((now.offsetIn(theirs).totalSeconds - now.offsetIn(mine).totalSeconds) / 3600.0).roundToInt()
 
     /** Le jour du créneau, chez moi. */
     fun dayOf(slot: DisplaySlot): LocalDate = slot.start.toLocalDateTime(mine).date
