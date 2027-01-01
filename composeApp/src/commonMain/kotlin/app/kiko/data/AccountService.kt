@@ -186,7 +186,12 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
         if (status is SessionStatus.Authenticated) currentUser() else null
     }
 
-    override suspend fun signUp(email: String, password: String, firstName: String, birthDate: LocalDate): SignUpOutcome = guard {
+    override suspend fun signUp(
+        email: String,
+        password: String,
+        firstName: String,
+        birthDate: LocalDate,
+    ): SignUpOutcome = guard {
         client.auth.signUpWith(Email) {
             this.email = email.trim()
             this.password = password
@@ -284,7 +289,11 @@ class SupabaseAccountService(private val client: SupabaseClient) : AccountServic
         null
     }
 
-    override suspend fun signInWithIdToken(provider: SocialProvider, idToken: String, rawNonce: String?): SignedInUser = guard {
+    override suspend fun signInWithIdToken(
+        provider: SocialProvider,
+        idToken: String,
+        rawNonce: String?,
+    ): SignedInUser = guard {
         client.auth.signInWith(IDToken) {
             this.provider = provider.toSupabase()
             this.idToken = idToken
@@ -415,7 +424,8 @@ internal fun friendlyMessage(e: Throwable): UiText {
             Res.string.err_provider_disabled.ui()
         "nonce" in raw || "audience" in raw || "bad_jwt" in raw || "id token" in raw ->
             Res.string.err_token_unverified.ui()
-        "token has expired" in raw || "otp_expired" in raw || "invalid otp" in raw || "token" in raw && "invalid" in raw ->
+        "token has expired" in raw || "otp_expired" in raw || "invalid otp" in raw ||
+            "token" in raw && "invalid" in raw ->
             Res.string.err_bad_code.ui()
         "password" in raw && ("weak" in raw || "at least" in raw || "should be" in raw) ->
             Res.string.err_weak_password.ui()

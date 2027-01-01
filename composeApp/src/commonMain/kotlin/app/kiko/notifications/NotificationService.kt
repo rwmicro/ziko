@@ -40,7 +40,13 @@ data class UpcomingCall(
 /** Le côté serveur des notifications (voir supabase/migrations/20261121000000_notifications.sql). */
 interface NotificationService {
     /** Enregistre le jeton d'un téléphone, ou celui d'une activité en direct de l'iPhone. */
-    suspend fun registerDevice(token: String, platform: String, kind: String = "alert", activity: String? = null, sandbox: Boolean = false)
+    suspend fun registerDevice(
+        token: String,
+        platform: String,
+        kind: String = "alert",
+        activity: String? = null,
+        sandbox: Boolean = false,
+    )
     suspend fun unregisterDevice(token: String)
     suspend fun prefs(): NotificationPrefs
     suspend fun setPrefs(prefs: NotificationPrefs)
@@ -48,7 +54,13 @@ interface NotificationService {
 }
 
 class SupabaseNotificationService(private val client: SupabaseClient) : NotificationService {
-    override suspend fun registerDevice(token: String, platform: String, kind: String, activity: String?, sandbox: Boolean) = guard {
+    override suspend fun registerDevice(
+        token: String,
+        platform: String,
+        kind: String,
+        activity: String?,
+        sandbox: Boolean,
+    ) = guard {
         client.postgrest.rpc(
             "register_push_device",
             buildJsonObject {
@@ -87,7 +99,14 @@ class SupabaseNotificationService(private val client: SupabaseClient) : Notifica
 
     override suspend fun upcomingCalls(): List<UpcomingCall> = guard {
         client.postgrest.rpc("my_upcoming_calls").decodeList<CallRow>().map {
-            UpcomingCall(it.callId, it.conversationId, it.partnerName, it.partnerTimeZone ?: "UTC", Instant.parse(it.startsAt), it.minutes)
+            UpcomingCall(
+                it.callId,
+                it.conversationId,
+                it.partnerName,
+                it.partnerTimeZone ?: "UTC",
+                Instant.parse(it.startsAt),
+                it.minutes,
+            )
         }
     }
 
@@ -123,7 +142,13 @@ class DemoNotificationService : NotificationService {
     private var current = NotificationPrefs()
     private val call = UpcomingCall("demo-call", "ayu", "Ayu", "Asia/Jakarta", Clock.System.now() + 40.minutes, 15)
 
-    override suspend fun registerDevice(token: String, platform: String, kind: String, activity: String?, sandbox: Boolean) = Unit
+    override suspend fun registerDevice(
+        token: String,
+        platform: String,
+        kind: String,
+        activity: String?,
+        sandbox: Boolean,
+    ) = Unit
     override suspend fun unregisterDevice(token: String) = Unit
     override suspend fun prefs(): NotificationPrefs = current
 

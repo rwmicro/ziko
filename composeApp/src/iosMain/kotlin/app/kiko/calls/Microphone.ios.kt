@@ -11,7 +11,9 @@ import kotlin.coroutines.resume
 actual fun rememberMicrophoneAccess(): suspend () -> Boolean = remember {
     suspend {
         suspendCancellableCoroutine { cont ->
-            AVAudioSession.sharedInstance().requestRecordPermission { granted -> if (cont.isActive) cont.resume(granted) }
+            AVAudioSession.sharedInstance().requestRecordPermission { granted ->
+                if (cont.isActive) cont.resume(granted)
+            }
         }
     }
 }

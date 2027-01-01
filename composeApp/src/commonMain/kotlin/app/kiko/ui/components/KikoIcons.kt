@@ -1,3 +1,5 @@
+@file:Suppress("MaxLineLength") // des tracés SVG, écrits par un outil
+
 package app.kiko.ui.components
 
 import androidx.compose.ui.graphics.Color

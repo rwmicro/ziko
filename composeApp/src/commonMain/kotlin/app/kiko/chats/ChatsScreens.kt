@@ -839,7 +839,8 @@ private fun ChatScreen(
                         placeholder = stringResource(Res.string.chat_input_short),
                         // Le logo de traduction : les réglages de traduction de ce chat.
                         onHelp = if (toneService != null && accepted) ({ sheet = ChatSheet.WriteHelp }) else null,
-                        onHelpLongPress = if (toneService != null && accepted) ({ sheet = ChatSheet.WriteHelp }) else null,
+                        onHelpLongPress =
+                            if (toneService != null && accepted) ({ sheet = ChatSheet.WriteHelp }) else null,
                         helpBusy = composeBusy,
                         onVoice = {
                             localError = null

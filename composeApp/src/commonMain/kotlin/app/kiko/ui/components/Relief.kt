@@ -62,5 +62,11 @@ internal fun Modifier.pressableRelief(
     val pressed by interaction.collectIsPressedAsState()
     return this
         .relief(shape, face, edge, depth, pressed && enabled, borderColor, borderWidth)
-        .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = role, onClick = onClick)
+        .clickable(
+            interactionSource = interaction,
+            indication = null,
+            enabled = enabled,
+            role = role,
+            onClick = onClick,
+        )
 }

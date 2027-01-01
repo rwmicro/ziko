@@ -94,7 +94,8 @@ class ChatTranslations(private val translator: Translator?, private val scope: C
     fun toggle(messageId: String, text: String, from: String, to: String, orReverse: Boolean = false) {
         val t = translator ?: return
         when (states[messageId]) {
-            is MessageTranslation.Shown, is MessageTranslation.Failed, is MessageTranslation.Original -> states.remove(messageId)
+            is MessageTranslation.Shown, is MessageTranslation.Failed, is MessageTranslation.Original ->
+                states.remove(messageId)
             MessageTranslation.Loading -> Unit
             null -> {
                 states[messageId] = MessageTranslation.Loading
@@ -123,7 +124,11 @@ class ChatTranslations(private val translator: Translator?, private val scope: C
 
     /** Double toucher sur mon message traduit : son texte d'origine, puis de nouveau rien. */
     fun toggleOriginal(messageId: String, original: String) {
-        if (states[messageId] != null) states.remove(messageId) else states[messageId] = MessageTranslation.Original(original)
+        if (states[messageId] != null) {
+            states.remove(messageId)
+        } else {
+            states[messageId] = MessageTranslation.Original(original)
+        }
     }
 
     fun hide(messageId: String) {

@@ -38,7 +38,8 @@ class OngoingCallService : Service() {
         try {
             ServiceCompat.startForeground(this, CallNotifications.OngoingId, notification, types)
         } catch (e: Exception) {
-            // Démarré depuis l'arrière-plan (décroché depuis la voiture, par exemple) : l'appel continue tant que l'app vit.
+            // Démarré depuis l'arrière-plan (décroché depuis la voiture, par exemple) :
+            // l'appel continue tant que l'app vit.
             stopSelf()
         }
         return START_NOT_STICKY

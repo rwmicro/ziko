@@ -117,7 +117,12 @@ object KikoNotifier {
         when (data["type"]) {
             "message" -> message(context, data)
             "correction" -> correction(context, data)
-            "request", "call", "call_accepted" -> simple(context, data, if (data["type"] == "request") ChannelMessages else ChannelCalls, chatId(data))
+            "request", "call", "call_accepted" -> simple(
+                context,
+                data,
+                if (data["type"] == "request") ChannelMessages else ChannelCalls,
+                chatId(data),
+            )
             "call_soon" -> liveCall(context, data)
             "streak_risk" -> liveStreak(context, data)
             "milestone" -> milestone(context, data)
@@ -138,7 +143,13 @@ object KikoNotifier {
         val id = chatId(data)
         val sender = person(name, data["sender_id"] ?: name)
         val style = activeStyle(context, id) ?: NotificationCompat.MessagingStyle(me(context))
-        style.addMessage(NotificationCompat.MessagingStyle.Message(data["preview"] ?: data["body"].orEmpty(), System.currentTimeMillis(), sender))
+        style.addMessage(
+            NotificationCompat.MessagingStyle.Message(
+                data["preview"] ?: data["body"].orEmpty(),
+                System.currentTimeMillis(),
+                sender,
+            ),
+        )
         pushShortcut(context, conv, name, sender)
         val builder = base(context, ChannelMessages, data)
             .setStyle(style)
@@ -263,7 +274,13 @@ object KikoNotifier {
                 .setRequestPromotedOngoing(true)
                 .setCategory(Notification.CATEGORY_EVENT)
                 .setTimeoutAfter(timeout)
-                .addAction(Notification.Action.Builder(Icon.createWithResource(context, R.drawable.ic_stat_kiko), context.getString(R.string.notif_join), open).build())
+                .addAction(
+                    Notification.Action.Builder(
+                        Icon.createWithResource(context, R.drawable.ic_stat_kiko),
+                        context.getString(R.string.notif_join),
+                        open,
+                    ).build(),
+                )
                 .build()
         } else {
             NotificationCompat.Builder(context, ChannelLive)
@@ -362,9 +379,17 @@ object KikoNotifier {
             .setContentText(data["body"])
             .setAutoCancel(true)
             .setSilent(data["quiet"] == "true")
-            .setPriority(if (data["quiet"] == "true") NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH)
+            .setPriority(
+                if (data["quiet"] == "true") NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH,
+            )
         if (conv == null) builder.setContentIntent(openApp(context, data))
-        if (conv != null) builder.setContentIntent(openChat(context, conv, data["outbox_id"], data["type"], chatId(data) + (data["type"]?.hashCode() ?: 0)))
+        if (conv != null) builder.setContentIntent(openChat(
+            context,
+            conv,
+            data["outbox_id"],
+            data["type"],
+            chatId(data) + (data["type"]?.hashCode() ?: 0),
+        ))
         return builder
     }
 
@@ -394,7 +419,9 @@ object KikoNotifier {
             context,
             data["outbox_id"].hashCode(),
             Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP,
+                )
                 .putExtra(MainActivity.ExtraOutbox, data["outbox_id"])
                 .putExtra(MainActivity.ExtraType, data["type"]),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -405,7 +432,9 @@ object KikoNotifier {
             context,
             request,
             Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP,
+                )
                 .putExtra(MainActivity.ExtraConversation, conv)
                 .putExtra(MainActivity.ExtraOutbox, outbox)
                 .putExtra(MainActivity.ExtraType, type),
@@ -418,15 +447,28 @@ object KikoNotifier {
             context.getString(R.string.notif_reply),
             ActionReceiver.pending(context, ActionReceiver.Reply, conv, id, mutable = true),
         )
-            .addRemoteInput(RemoteInput.Builder(ActionReceiver.KeyReply).setLabel(context.getString(R.string.notif_reply_to_hint, name)).build())
+            .addRemoteInput(
+                RemoteInput.Builder(ActionReceiver.KeyReply)
+                    .setLabel(context.getString(R.string.notif_reply_to_hint, name)).build(),
+            )
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
             .setShowsUserInterface(false)
             .setAllowGeneratedReplies(true)
             .build()
 
-    private fun action(context: Context, kind: String, label: String, conv: String, id: Int): NotificationCompat.Action =
+    private fun action(
+        context: Context,
+        kind: String,
+        label: String,
+        conv: String,
+        id: Int,
+    ): NotificationCompat.Action =
         NotificationCompat.Action.Builder(0, label, ActionReceiver.pending(context, kind, conv, id))
-            .setSemanticAction(if (kind == ActionReceiver.MarkRead) NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ else NotificationCompat.Action.SEMANTIC_ACTION_NONE)
+            .setSemanticAction(if (kind == ActionReceiver.MarkRead) {
+                NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ
+            } else {
+                NotificationCompat.Action.SEMANTIC_ACTION_NONE
+            })
             .setShowsUserInterface(false)
             .build()
 
@@ -465,7 +507,14 @@ object KikoNotifier {
         }
     }
 
-    private val tints = intArrayOf(0xFFF59B4B.toInt(), 0xFF0E9594.toInt(), 0xFFDD3F1A.toInt(), 0xFFC98A12.toInt(), 0xFF8C5A9E.toInt(), 0xFF3F7CAC.toInt())
+    private val tints = intArrayOf(
+        0xFFF59B4B.toInt(),
+        0xFF0E9594.toInt(),
+        0xFFDD3F1A.toInt(),
+        0xFFC98A12.toInt(),
+        0xFF8C5A9E.toInt(),
+        0xFF3F7CAC.toInt(),
+    )
 
     /** L'avatar sans photo de l'app : l'initiale sur une teinte tirée du nom. */
     fun initials(name: String, size: Int = 128): Bitmap {
@@ -477,7 +526,12 @@ object KikoNotifier {
         paint.textSize = size * 0.45f
         paint.textAlign = Paint.Align.CENTER
         paint.typeface = Typeface.DEFAULT_BOLD
-        canvas.drawText(name.trim().take(1).uppercase(), size / 2f, size / 2f - (paint.descent() + paint.ascent()) / 2, paint)
+        canvas.drawText(
+            name.trim().take(1).uppercase(),
+            size / 2f,
+            size / 2f - (paint.descent() + paint.ascent()) / 2,
+            paint,
+        )
         return bitmap
     }
 
@@ -501,9 +555,17 @@ object KikoNotifier {
         if (data["type"] !in setOf("message", "correction", "call", "call_accepted")) return
         val snapshot = WidgetBridge.read(context) ?: return
         val partners = snapshot.partners.map {
-            if (it.conversationId == conv) it.copy(unread = it.unread + 1, lastMessage = data["preview"] ?: it.lastMessage, lastMessageMine = false) else it
+            if (it.conversationId == conv) {
+                val preview = data["preview"] ?: it.lastMessage
+                it.copy(unread = it.unread + 1, lastMessage = preview, lastMessageMine = false)
+            } else {
+                it
+            }
         }
         val streak = snapshot.streak?.let { if (it.conversationId == conv) it.copy(waitingForMe = true) else it }
-        WidgetBridge.write(context, snapshot.copy(partners = partners.sortedByDescending { it.conversationId == conv }, streak = streak))
+        WidgetBridge.write(
+            context,
+            snapshot.copy(partners = partners.sortedByDescending { it.conversationId == conv }, streak = streak),
+        )
     }
 }

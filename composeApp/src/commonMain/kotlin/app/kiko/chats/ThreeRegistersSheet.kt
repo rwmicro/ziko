@@ -126,7 +126,8 @@ internal fun ThreeRegistersSheet(
                 }
 
                 Text(
-                    "${stringResource(Res.string.registers_recommended)} · ${registerLabel(current.recommande)} — ${current.raisonRecommandation}",
+                    "${stringResource(Res.string.registers_recommended)} · " +
+                        "${registerLabel(current.recommande)} — ${current.raisonRecommandation}",
                     style = Kiko.type.caption,
                     color = c.primaryDark,
                     modifier = Modifier

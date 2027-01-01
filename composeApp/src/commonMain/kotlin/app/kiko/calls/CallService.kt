@@ -26,7 +26,13 @@ import kotlinx.serialization.json.put
 
 /** Où en est un appel côté serveur (colonne status de la table calls). */
 enum class CallStatus(val wire: String) {
-    Ringing("ringing"), Active("active"), Declined("declined"), Missed("missed"), Cancelled("cancelled"), Ended("ended");
+    Ringing("ringing"),
+    Active("active"),
+    Declined("declined"),
+    Missed("missed"),
+    Cancelled("cancelled"),
+    Ended("ended"),
+    ;
 
     val isOver: Boolean get() = this != Ringing && this != Active
 

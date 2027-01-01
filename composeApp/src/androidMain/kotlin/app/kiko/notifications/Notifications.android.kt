@@ -31,7 +31,8 @@ actual object PushPlatform {
         val enabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
         if (Build.VERSION.SDK_INT < 33) return if (enabled) PushPermission.Granted else PushPermission.Denied
         return when {
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED && enabled ->
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED &&
+                enabled ->
                 PushPermission.Granted
             LocalStore.get(AskedFlag) != null -> PushPermission.Denied
             else -> PushPermission.NotAsked
@@ -71,7 +72,10 @@ actual object WidgetBridge {
 
     actual fun publish(snapshot: WidgetSnapshot) {
         val context = KikoAndroid.context
-        context.getSharedPreferences(Prefs, Context.MODE_PRIVATE).edit().putString(WidgetSnapshot.Slot, snapshot.encode()).apply()
+        context.getSharedPreferences(Prefs, Context.MODE_PRIVATE)
+            .edit()
+            .putString(WidgetSnapshot.Slot, snapshot.encode())
+            .apply()
         KikoAndroid.onWidgetsChanged?.invoke(context)
     }
 
@@ -83,10 +87,15 @@ actual object WidgetBridge {
 
     /** Lu par les widgets et par le service FCM (qui met à jour le dernier message reçu). */
     fun read(context: Context): WidgetSnapshot? =
-        WidgetSnapshot.decode(context.getSharedPreferences(Prefs, Context.MODE_PRIVATE).getString(WidgetSnapshot.Slot, null))
+        WidgetSnapshot.decode(
+            context.getSharedPreferences(Prefs, Context.MODE_PRIVATE).getString(WidgetSnapshot.Slot, null),
+        )
 
     fun write(context: Context, snapshot: WidgetSnapshot) {
-        context.getSharedPreferences(Prefs, Context.MODE_PRIVATE).edit().putString(WidgetSnapshot.Slot, snapshot.encode()).apply()
+        context.getSharedPreferences(Prefs, Context.MODE_PRIVATE)
+            .edit()
+            .putString(WidgetSnapshot.Slot, snapshot.encode())
+            .apply()
         KikoAndroid.onWidgetsChanged?.invoke(context)
     }
 }

@@ -391,17 +391,29 @@ class DemoGoldenSlotService : GoldenSlotService {
             GoldenSlotChoice(
                 id = "c1",
                 dureeMin = 30,
-                raison = if (isId) "Jam biasanya, pukul 19:00 di tempatnya." else "Votre horaire habituel, 19 h chez elle.",
+                raison = if (isId) {
+                    "Jam biasanya, pukul 19:00 di tempatnya."
+                } else {
+                    "Votre horaire habituel, 19 h chez elle."
+                },
             ),
             GoldenSlotChoice(
                 id = "c3",
                 dureeMin = 45,
-                raison = if (isId) "Akhir pekan, cocok untuk panggilan 45 menit." else "Samedi, idéal pour un appel de 45 min.",
+                raison = if (isId) {
+                    "Akhir pekan, cocok untuk panggilan 45 menit."
+                } else {
+                    "Samedi, idéal pour un appel de 45 min."
+                },
             ),
             GoldenSlotChoice(
                 id = "c2",
                 dureeMin = 30,
-                raison = if (isId) "Singkat tapi nyaman untuk kalian berdua." else "Court mais confortable pour vous deux.",
+                raison = if (isId) {
+                    "Singkat tapi nyaman untuk kalian berdua."
+                } else {
+                    "Court mais confortable pour vous deux."
+                },
             ),
         )
         return GoldenSlotResult(slots = slots, choix = choix)

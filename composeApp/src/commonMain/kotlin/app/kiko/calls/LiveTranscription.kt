@@ -321,7 +321,9 @@ class LiveTranscription(
     }
 
     private fun send(packet: TranscriptPacket) {
-        runCatching { channel.sendTranscript(json.encodeToString(TranscriptPacket.serializer(), packet).encodeToByteArray()) }
+        runCatching {
+            channel.sendTranscript(json.encodeToString(TranscriptPacket.serializer(), packet).encodeToByteArray())
+        }
     }
 
     private fun nextId(): String = "${now()}-${seq++}"

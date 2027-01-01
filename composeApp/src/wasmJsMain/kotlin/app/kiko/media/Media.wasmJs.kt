@@ -34,7 +34,8 @@ actual suspend fun prepareImage(file: PlatformFile): MediaFile? {
 }
 
 private class WebVoiceRecorder : VoiceRecorder {
-    override suspend fun start(): Boolean = runCatching { jsStartRecording().await<JsBoolean>().toBoolean() }.getOrDefault(false)
+    override suspend fun start(): Boolean =
+        runCatching { jsStartRecording().await<JsBoolean>().toBoolean() }.getOrDefault(false)
 
     override suspend fun stop(): MediaFile? {
         val clip = runCatching { jsStopRecording().await<JsAny?>() }.getOrNull() ?: return null

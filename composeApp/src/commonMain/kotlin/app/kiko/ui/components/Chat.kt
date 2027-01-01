@@ -373,7 +373,9 @@ fun KikoCorrectionCard(
                 ) {
                     if (onThanks != null) ActionText(stringResource(Res.string.chat_thanks), onThanks)
                     if (onSave != null) ActionText(stringResource(Res.string.chat_add_to_notebook), onSave)
-                    if (onThreeRegisters != null) ActionText(stringResource(Res.string.registers_action), onThreeRegisters)
+                    if (onThreeRegisters != null) {
+                        ActionText(stringResource(Res.string.registers_action), onThreeRegisters)
+                    }
                     if (footer != null) Text(
                         footer,
                         style = Kiko.type.micro,

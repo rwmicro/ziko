@@ -35,7 +35,7 @@ data class CorrectionPayload(
     }
 }
 
-/** Une proposition d'appel, ou son acceptation (alors [acceptedAt] est rempli et le message répond à la proposition). */
+/** Une proposition d'appel, ou son acceptation : [acceptedAt] est rempli et le message répond à la proposition. */
 @Serializable
 data class CallPayload(
     val at: String? = null,

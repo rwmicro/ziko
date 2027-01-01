@@ -49,21 +49,7 @@ class LiveKitMedia private constructor(
     override fun connect(url: String, token: String, listener: CallMediaListener) {
         scope.launch {
             close()
-            val room = LiveKit.create(
-                app,
-                options = callRoomOptions,
-                overrides = LiveKitOverrides(
-                    audioOptions = AudioOptions(
-                        javaAudioDeviceModuleCustomizer = { builder ->
-                            builder.setSamplesReadyCallback { samples ->
-                                val listener = micListener ?: return@setSamplesReadyCallback
-                                // Mono seulement : la transcription attend une seule voix.
-                                if (samples.channelCount == 1) listener(samples.data, samples.sampleRate)
-                            }
-                        },
-                    ),
-                ),
-            )
+            val room = createCallRoom(app) { micListener }
             room.audioSwitchHandler?.preferredDeviceList = listOf(
                 AudioDevice.BluetoothHeadset::class.java,
                 AudioDevice.WiredHeadset::class.java,
@@ -87,7 +73,8 @@ class LiveKitMedia private constructor(
                                 }
                             is RoomEvent.Reconnecting -> listener.onReconnecting()
                             is RoomEvent.Reconnected -> listener.onReconnected()
-                            is RoomEvent.Disconnected -> if (!closing) listener.onFailed(event.error?.message ?: event.reason.name)
+                            is RoomEvent.Disconnected ->
+                                if (!closing) listener.onFailed(event.error?.message ?: event.reason.name)
                             else -> Unit
                         }
                     }
@@ -170,3 +157,20 @@ private const val TRANSCRIPT_TOPIC = "kiko-subtitles"
 
 /** Le minuteur moitié-moitié (« +2 min », « Passer maintenant »). */
 private const val PLAN_TOPIC = "kiko-halves"
+
+/** [onMic] : qui écoute mon micro, relu à chaque morceau de son. */
+private fun createCallRoom(app: Context, onMic: () -> ((ByteArray, Int) -> Unit)?): Room = LiveKit.create(
+    app,
+    options = callRoomOptions,
+    overrides = LiveKitOverrides(
+        audioOptions = AudioOptions(
+            javaAudioDeviceModuleCustomizer = { builder ->
+                builder.setSamplesReadyCallback { samples ->
+                    val listener = onMic() ?: return@setSamplesReadyCallback
+                    // Mono seulement : la transcription attend une seule voix.
+                    if (samples.channelCount == 1) listener(samples.data, samples.sampleRate)
+                }
+            },
+        ),
+    ),
+)

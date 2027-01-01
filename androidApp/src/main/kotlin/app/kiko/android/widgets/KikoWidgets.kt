@@ -88,12 +88,23 @@ private object W {
     val okLight = Color(0xFFD9F1EF)
     val okInk = Color(0xFF0A5E5D)
     val paper = Color(0xFFFFF9EC)
-    val tints = listOf(Color(0xFFF59B4B), Color(0xFF0E9594), Color(0xFFDD3F1A), Color(0xFFC98A12), Color(0xFF8C5A9E), Color(0xFF3F7CAC))
+    val tints = listOf(
+        Color(0xFFF59B4B),
+        Color(0xFF0E9594),
+        Color(0xFFDD3F1A),
+        Color(0xFFC98A12),
+        Color(0xFF8C5A9E),
+        Color(0xFF3F7CAC),
+    )
     val radius = 28.dp
 }
 
 private fun text(color: Color, size: Float, bold: Boolean = false) =
-    TextStyle(color = ColorProvider(color), fontSize = size.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
+    TextStyle(
+        color = ColorProvider(color),
+        fontSize = size.sp,
+        fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+    )
 
 private fun openApp(context: Context, conversationId: String? = null): Action =
     actionStartActivity(
@@ -138,7 +149,12 @@ private fun Countdown(context: Context, at: Long) {
 @Composable
 private fun SignedOut(context: Context, background: Color) {
     Box(
-        GlanceModifier.fillMaxSize().cornerRadius(W.radius).background(background).padding(16.dp).clickable(openApp(context)),
+        GlanceModifier
+            .fillMaxSize()
+            .cornerRadius(W.radius)
+            .background(background)
+            .padding(16.dp)
+            .clickable(openApp(context)),
         contentAlignment = Alignment.Center,
     ) {
         Text(context.getString(R.string.widget_signed_out), style = text(W.mid, 13f))
@@ -219,12 +235,24 @@ private fun ConversationContent(context: Context, snapshot: WidgetSnapshot?) {
     if (snapshot == null) return SignedOut(context, W.primaryLight)
     if (p == null) {
         Box(
-            GlanceModifier.fillMaxSize().cornerRadius(W.radius).background(W.primaryLight).padding(16.dp).clickable(openApp(context)),
+            GlanceModifier
+                .fillMaxSize()
+                .cornerRadius(W.radius)
+                .background(W.primaryLight)
+                .padding(16.dp)
+                .clickable(openApp(context)),
             contentAlignment = Alignment.Center,
         ) { Text(context.getString(R.string.widget_greet_someone), style = text(W.ink, 14f, bold = true)) }
         return
     }
-    Column(GlanceModifier.fillMaxSize().cornerRadius(W.radius).background(W.primaryLight).padding(14.dp).clickable(openApp(context, p.conversationId))) {
+    Column(
+        GlanceModifier
+            .fillMaxSize()
+            .cornerRadius(W.radius)
+            .background(W.primaryLight)
+            .padding(14.dp)
+            .clickable(openApp(context, p.conversationId)),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Avatar(p.name, 40.dp)
             Spacer(GlanceModifier.width(10.dp))
@@ -238,7 +266,13 @@ private fun ConversationContent(context: Context, snapshot: WidgetSnapshot?) {
             }
         }
         Spacer(GlanceModifier.height(10.dp))
-        Box(GlanceModifier.fillMaxWidth().cornerRadius(18.dp).background(W.surface).padding(horizontal = 12.dp, vertical = 9.dp)) {
+        Box(
+            GlanceModifier
+                .fillMaxWidth()
+                .cornerRadius(18.dp)
+                .background(W.surface)
+                .padding(horizontal = 12.dp, vertical = 9.dp),
+        ) {
             val last = p.lastMessage
             Text(
                 when {
@@ -252,7 +286,11 @@ private fun ConversationContent(context: Context, snapshot: WidgetSnapshot?) {
         }
         Spacer(GlanceModifier.height(8.dp))
         Row(
-            GlanceModifier.fillMaxWidth().cornerRadius(22.dp).background(W.surface).padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            GlanceModifier
+                .fillMaxWidth()
+                .cornerRadius(22.dp)
+                .background(W.surface)
+                .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -260,7 +298,10 @@ private fun ConversationContent(context: Context, snapshot: WidgetSnapshot?) {
                 style = text(W.mid, 14f),
                 modifier = GlanceModifier.defaultWeight(),
             )
-            Box(GlanceModifier.size(30.dp).cornerRadius(15.dp).background(W.primary), contentAlignment = Alignment.Center) {
+            Box(
+                GlanceModifier.size(30.dp).cornerRadius(15.dp).background(W.primary),
+                contentAlignment = Alignment.Center,
+            ) {
                 Text("➤", style = text(Color.White, 13f, bold = true))
             }
         }
@@ -285,7 +326,11 @@ private fun PartnersContent(context: Context, snapshot: WidgetSnapshot?) {
     if (snapshot == null) return SignedOut(context, W.paper)
     val list = snapshot.partners.take(4)
     Row(
-        GlanceModifier.fillMaxSize().cornerRadius(W.radius).background(W.paper).padding(horizontal = 8.dp, vertical = 10.dp),
+        GlanceModifier
+            .fillMaxSize()
+            .cornerRadius(W.radius)
+            .background(W.paper)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (list.isEmpty()) {

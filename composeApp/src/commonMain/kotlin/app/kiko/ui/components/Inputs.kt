@@ -159,7 +159,9 @@ fun KikoCheckRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, text: Str
                 .border(2.dp, if (checked) c.primary else c.hair, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            if (checked) Icon(KikoIcons.Check, contentDescription = null, tint = c.onPrimary, modifier = Modifier.size(16.dp))
+            if (checked) {
+                Icon(KikoIcons.Check, contentDescription = null, tint = c.onPrimary, modifier = Modifier.size(16.dp))
+            }
         }
         Text(text, style = Kiko.type.caption, color = c.ink, modifier = Modifier.weight(1f))
     }
