@@ -38,10 +38,8 @@ import app.kiko.data.ProfileService
 import app.kiko.data.FeedService
 import app.kiko.data.PartnerService
 import app.kiko.data.Partner
-import kotlin.time.ExperimentalTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.stringResource
 
 /** Onglet Discussions : la liste, ou la conversation ouverte. */
