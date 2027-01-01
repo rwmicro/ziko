@@ -1,0 +1,98 @@
+name: Failles du jour
+
+# Une faille peut être publiée sans que notre code change : on repasse donc chaque jour sur les
+# dépendances de l'app et sur l'image Docker des sous-titres (livekit/salon-captions).
+# .github/failles/triage.py trie les résultats par urgence réelle (déjà exploitée, probabilité
+# d'exploitation, correctif disponible). Le job n'échoue que s'il y a une urgence ou si le scan n'a pas
+# pu aboutir : GitHub envoie alors un e-mail, et le détail est dans le résumé du run.
+#
+# N'utilise pas Code scanning : continue donc à marcher si le dépôt devient privé.
+on:
+  schedule:
+    - cron: "17 5 * * *" # chaque jour à 5 h 17 UTC
+  pull_request:
+    paths:
+      - ".github/workflows/daily-vulnerabilities.yml"
+      - ".github/failles/**"
+      - "livekit/salon-captions/Dockerfile"
+      - "livekit/salon-captions/requirements.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: failles-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Trivy 0.77.0, fixé par empreinte.
+  TRIVY: docker.io/aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+
+jobs:
+  failles:
+    name: Failles par urgence
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tester le tri
+        working-directory: .github/failles
+        run: python3 -m unittest test_triage
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
+        with:
+          cache-read-only: true
+      - name: Lister les versions résolues (gradle.lockfile, non commités)
+        run: |
+          ./gradlew --init-script .github/osv-scanner/lock-all.init.gradle.kts \
+            --no-configuration-cache osvResolveAndLockAll --write-locks --stacktrace
+          test -n "$(find . -name gradle.lockfile -not -path './.gradle/*' -print -quit)"
+      - name: Scanner les dépendances
+        # Sort en erreur dès qu'il y a une faille : c'est le tri qui décide. Un rapport absent le fait échouer.
+        # --no-resolve : sans lui, OSV suppose des versions pour les sous-dépendances Python, parfois plus
+        # vieilles que celles installées. Trivy lit les vraies dans l'image.
+        continue-on-error: true
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        with:
+          scan-args: |-
+            --config=osv-scanner.toml
+            --no-resolve
+            --format=json
+            --output-file=osv.json
+            --recursive
+            ./
+
+      - name: Construire l'image des sous-titres
+        run: |
+          mkdir -p "$RUNNER_TEMP/trivy"
+          docker build --pull -t sous-titres livekit/salon-captions
+          docker save -o "$RUNNER_TEMP/trivy/image.tar" sous-titres
+      - name: Scanner l'image
+        run: |
+          docker run --rm -v "$RUNNER_TEMP/trivy:/w" "$TRIVY" image --input /w/image.tar \
+            --scanners vuln --format json --output /w/trivy.json --quiet
+
+      - name: Trier par urgence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Tant que le dépôt est public, les journaux le sont aussi : on n'affiche que les nombres.
+          options=(--discret)
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = true ]; then options=(); fi
+          code=0
+          python3 .github/failles/triage.py --osv osv.json --trivy "$RUNNER_TEMP/trivy/trivy.json" \
+            "${options[@]}" > tri.md || code=$?
+          tee -a "$GITHUB_STEP_SUMMARY" < tri.md
+          case $code in
+            0) ;;
+            1) echo "::error::Au moins une faille urgente, voir le résumé du run." ;;
+            *) echo "::error::Le tri n'a pas pu se faire : aucune conclusion possible aujourd'hui." ;;
+          esac
+          exit "$code"
