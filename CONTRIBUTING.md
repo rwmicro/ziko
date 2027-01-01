@@ -47,4 +47,8 @@ PGHOST=localhost PGUSER=postgres tools/ci/rls-tests.sh                # si supab
 La CI refait tout cela et ajoute detekt (bloquant), ktlint (conseil) et les contrôles de sécurité.
 `config/detekt/baseline.xml` liste d'anciens défauts : on en retire, on n'en ajoute pas.
 
+Chaque matin, `daily-vulnerabilities.yml` cherche les failles des dépendances et de l'image des sous-titres, et
+n'alerte que s'il y en a une urgente. Pour refaire le tri chez soi, avec les rapports JSON des deux scanners (commandes
+dans le workflow) : `python3 .github/failles/triage.py --osv osv.json --trivy trivy.json`.
+
 Une fusion sur `main` met à jour la base et les fonctions de **test**. La production part d'un tag `v*`.
