@@ -1,0 +1,19 @@
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: #fff9ec;
+}
+
+@media (prefers-color-scheme: dark) {
+    html, body {
+        background: #17120f;
+    }
+}
+
+#composeApp {
+    width: 100%;
+    height: 100%;
+}
