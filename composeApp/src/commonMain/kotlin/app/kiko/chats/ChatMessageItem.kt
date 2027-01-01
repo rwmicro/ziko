@@ -354,4 +354,4 @@ private fun photoTile(store: ChatStore, m: ChatMessage, menu: MessageMenuState):
     return KikoPhotoTile(image = decoded.image, status = status, modifier = press, hidden = hidden) to anchor
 }
 
-private const val SLOW_SPEED = 0.75f
+internal const val SLOW_SPEED = 0.75f
