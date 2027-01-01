@@ -19,7 +19,6 @@
     <ID>CyclomaticComplexMethod:SettingsScreens.kt$@Composable private fun EmailChangeSection( profile: ProfileService, info: AccountSecurityInfo?, onEmailUpdated: (String) -&gt; Unit, )</ID>
     <ID>CyclomaticComplexMethod:SettingsScreens.kt$@Composable private fun PasswordChangeSection( profile: ProfileService, info: AccountSecurityInfo?, )</ID>
     <ID>CyclomaticComplexMethod:ThreeRegistersService.kt$DemoThreeRegistersService$override suspend fun explain(request: ThreeRegistersRequest): ThreeRegistersResult</ID>
-    <ID>CyclomaticComplexMethod:WhenToTalkSheet.kt$@Composable internal fun WhenToTalkSheet( name: String, now: Instant, mine: TimeZone, theirs: TimeZone, onSend: (Instant, Int) -&gt; Unit, onCancel: () -&gt; Unit, onCallNow: (() -&gt; Unit)? = null, partnerId: String? = null, uiLanguage: String = "fr", goldenService: GoldenSlotService? = null, onEditAvailability: (() -&gt; Unit)? = null, )</ID>
     <ID>LongMethod:ProfileService.kt$SupabaseProfileService$override suspend fun saveEditableProfile(profile: EditableProfile): Unit</ID>
     <ID>LongMethod:ThreeRegistersService.kt$DemoThreeRegistersService$override suspend fun explain(request: ThreeRegistersRequest): ThreeRegistersResult</ID>
     <ID>LongParameterList:ActionReceiver.kt$ActionReceiver.Companion$( context: Context, action: String, conv: String, notificationId: Int, mutable: Boolean = false, extra: String? = null, )</ID>
