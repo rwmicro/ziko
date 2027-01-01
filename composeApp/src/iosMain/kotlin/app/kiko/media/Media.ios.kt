@@ -32,7 +32,6 @@ import platform.Foundation.NSNumber
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.Foundation.NSUUID
-import platform.Foundation.create
 import platform.Foundation.dataWithContentsOfURL
 import platform.darwin.NSObject
 import platform.posix.memcpy

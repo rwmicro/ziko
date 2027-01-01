@@ -103,6 +103,7 @@ Le script rejoue toutes les migrations sur des bases jetables, vérifie que chaq
 
 | Sujet | Où |
 | --- | --- |
+| Organisation du code, règles, vérifications | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Publier sur Play et l'App Store | [docs/publication-mobile.md](docs/publication-mobile.md) |
 | Notifications, appels, salons, traduction, IA : comptes et secrets | [supabase/functions/README.md](supabase/functions/README.md) |
 | Connexion Apple et Google | [docs/connexion-apple-google.md](docs/connexion-apple-google.md) |

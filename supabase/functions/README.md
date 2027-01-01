@@ -36,11 +36,11 @@ Sans ce compte, l'iPhone n'a ni notifications, ni widgets qui lisent les donnée
 
 1. console.firebase.google.com → nouveau projet (Analytics inutile).
 2. Ajoute une app **Android** avec le nom de paquet `com.nirmata.ziko` (l'`applicationId` ; l'iPhone garde `app.ziko`).
-3. Paramètres du projet → Vos applications → recopie dans `androidApp/firebase.properties` :
-   `app_id` (ID d'application), `api_key` (clé API Web), `project_id`, `sender_id` (numéro du projet).
-   Ce sont des identifiants publics, ils peuvent être commités. Gitleaks risque de signaler la clé API :
-   à toi de choisir entre une exception pour ce fichier ou des variables d'environnement
-   `FIREBASE_APP_ID`, `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`, `FIREBASE_SENDER_ID` dans la CI.
+3. Paramètres du projet → Vos applications → copie `androidApp/firebase.properties` en
+   `androidApp/firebase.local.properties` (ignoré par git) et remplis `app_id` (ID d'application),
+   `api_key` (clé API Web), `project_id`, `sender_id` (numéro du projet). Ce sont des identifiants publics.
+   Dans la CI, ils viennent des variables `FIREBASE_APP_ID`, `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID`,
+   `FIREBASE_SENDER_ID`.
 4. Paramètres du projet → **Comptes de service** → « Générer une nouvelle clé privée » : un fichier JSON.
    **Celui-là est secret.**
 

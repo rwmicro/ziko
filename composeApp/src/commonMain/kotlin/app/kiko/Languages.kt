@@ -70,14 +70,3 @@ fun Language.matches(query: String): Boolean {
         nameId.contains(q, ignoreCase = true) ||
         nativeName.contains(q, ignoreCase = true)
 }
-
-/**
- * Deux personnes forment un échange possible si chacune apprend une langue natale de l'autre.
- * C'est le premier filtre strict de l'algorithme de mise en relation.
- */
-fun isReciprocalExchange(
-    myNative: Set<String>,
-    myLearning: Set<String>,
-    theirNative: Set<String>,
-    theirLearning: Set<String>,
-): Boolean = myLearning.any { it in theirNative } && theirLearning.any { it in myNative }

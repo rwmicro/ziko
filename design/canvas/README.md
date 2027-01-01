@@ -119,7 +119,7 @@ Elle rassemble les catalogues clair et sombre, la palette, la typographie, les e
 
 ## La page Logos & pistes
 
-Elle raconte l'identité visuelle : les 4 pistes A–D, la piste maki, les 5 mascottes (maki, avion, bulle, luciole, tarsier), les 2 assets Play Store, l'illustration `city.svg` et les 17 explorations d'interface. Chaque aperçu ouvre le fichier source correspondant, dans `logo/`, `play-store/`, `design-system/illustrations/` ou `explorations/`.
+Elle raconte l'identité visuelle : les 4 pistes A–D, la piste maki, les 5 mascottes (maki, avion, bulle, luciole, tarsier), les 2 assets Play Store, l'illustration `city.svg` et les 12 explorations d'interface. Chaque aperçu ouvre le fichier source correspondant, dans `logo/`, `play-store/`, `design-system/illustrations/` ou `explorations/`.
 
 ## Journal
 

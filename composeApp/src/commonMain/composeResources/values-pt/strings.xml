@@ -48,19 +48,15 @@
     <string name="call_noted_both">Anotado para vocês dois</string>
     <string name="call_now">Ligar agora</string>
     <string name="call_only_in_app">As chamadas só funcionam no app para iPhone ou Android.</string>
-    <string name="call_other_time">Outro horário</string>
     <string name="call_over">Esta chamada já terminou.</string>
     <string name="call_partner_asleep">É noite para %1$s. Melhor propor uma chamada em um horário em que vocês dois estejam acordados.</string>
-    <string name="call_pick_later">Ou escolha um momento para mais tarde:</string>
     <string name="call_planned">Chamada marcada</string>
     <string name="call_reconnecting">Conexão perdida, tentando de novo…</string>
     <string name="call_ringing">Chamando %1$s…</string>
     <string name="call_ringing_video">Chamada de vídeo: chamando %1$s…</string>
     <string name="call_video_off">As chamadas de vídeo estão desativadas por enquanto. Vocês podem continuar conversando.</string>
-    <string name="call_sheet_minutes">15 min</string>
     <string name="call_slot_detail">%1$s · %2$s para %3$s</string>
     <string name="call_slot_past">Horário já passou</string>
-    <string name="call_slots_note">Estes são momentos em que vocês dois estão acordados. %1$s decide se aceita.</string>
     <string name="call_speaker">Viva-voz</string>
     <string name="call_status_a11y">%1$s: %2$s</string>
     <string name="call_they_propose">%1$s propõe uma chamada de %2$d min</string>
@@ -188,11 +184,9 @@
     <string name="delete_apple_cancelled">Nada foi excluído. Confirme com a Apple para tirar também o acesso do Ziko à sua conta Apple, ou toque de novo para excluir sem essa etapa.</string>
     <string name="delete_busy">Excluindo…</string>
     <string name="delete_button">Excluir</string>
-    <string name="delete_failed">A exclusão não deu certo. Tente de novo.</string>
     <string name="delete_reason_prompt">Antes de ir, conte por quê (opcional):</string>
     <string name="delete_understood">Entendi que é definitivo.</string>
     <string name="delete_warning">Seu perfil, suas conversas, suas fotos e suas mensagens de voz são apagados na hora. Seus parceiros não verão mais as conversas com você. Não dá para recuperar nada.</string>
-    <string name="duo_a_partner">um parceiro</string>
     <string name="duo_choose_other">Escolher outro parceiro</string>
     <string name="duo_choose_partner">Escolher um parceiro</string>
     <string name="duo_each_per_month">cada um, por mês</string>
@@ -251,7 +245,6 @@
     <string name="err_rate_limit">Muitos e-mails enviados por enquanto. Tente em alguns minutos.</string>
     <string name="err_request_already_answered">Este pedido já foi respondido.</string>
     <string name="err_server_no_answer">O servidor não respondeu. Tente de novo.</string>
-    <string name="err_server_unreachable">Não deu para conectar ao servidor.</string>
     <string name="err_sign_in_failed">O login não deu certo. Tente de novo.</string>
     <string name="err_sign_in_with_failed">O login com %1$s não deu certo. Tente de novo.</string>
     <string name="err_store_closed">As compras ainda não estão abertas. Tente em breve.</string>
@@ -316,7 +309,6 @@
     <string name="interest_travel">Viagem</string>
     <string name="interest_video_games">Videogames</string>
     <string name="interest_yoga">Ioga</string>
-    <string name="interests_title">Interesses</string>
     <string name="kind_call">Chamada</string>
     <string name="kind_correction">Correção</string>
     <string name="lesson_done">Feito</string>
@@ -617,7 +609,6 @@
     <string name="feed_tab_notes">Notas</string>
     <string name="feed_tab_to_correct">Para corrigir</string>
     <string name="feed_tab_partners">Parceiros</string>
-    <string name="feed_meta">Escrito em %1$s</string>
     <string name="feed_corrected_by">%1$s · corrigiu</string>
     <string name="feed_correct">Corrigir</string>
     <string name="feed_corrections_title">Correções</string>
@@ -680,10 +671,8 @@
     <string name="post_publish">Publicar</string>
     <string name="post_kind_photo">Foto</string>
     <string name="post_kind_voice">Áudio</string>
-    <string name="post_kind_text">Texto</string>
     <string name="post_caption">Adicione uma legenda…</string>
     <string name="post_text_placeholder">Escreva no idioma que você aprende…</string>
-    <string name="post_photo_pick">Escolher uma foto</string>
     <string name="post_record">Gravar</string>
     <string name="post_record_stop">Parar</string>
     <string name="post_record_hint">Leia seu texto em voz alta e vão corrigir você</string>
@@ -943,7 +932,6 @@
     <string name="me_unblock">Desbloquear</string>
     <string name="me_export">Baixar meus dados</string>
     <string name="me_export_sent">Arquivo pronto</string>
-    <string name="me_path_open">Minha trilha</string>
     <plurals name="profile_posts_count">
         <item quantity="one">publicação</item>
         <item quantity="other">publicações</item>
@@ -969,7 +957,6 @@
     <string name="profile_my_voice">Minha voz · %1$s</string>
     <string name="profile_voice_record">Gravar minha voz</string>
     <string name="profile_voice_hint">Alguns segundos para se apresentar, no idioma que você aprende.</string>
-    <string name="profile_voice_delete">Excluir</string>
     <string name="profile_voice_stop">Parar</string>
     <string name="post_translate">Traduzir</string>
     <string name="post_show_original">Ver o original</string>
@@ -1188,7 +1175,6 @@
     <string name="translate_label">Tradução</string>
     <string name="translate_tag">Traduzido</string>
     <string name="translate_original">Seu texto original</string>
-    <string name="translate_show_original">Ver o original</string>
     <string name="translate_translating">Traduzindo…</string>
     <string name="translate_same">Esta mensagem já está no seu idioma.</string>
     <string name="translate_err_quota">Você traduziu bastante hoje. Tente amanhã, ou tente adivinhar: é assim que se aprende!</string>
@@ -1200,11 +1186,6 @@
     <string name="msg_word_added">Guardada</string>
     <string name="msg_translate_all">Traduzir</string>
     <string name="write_help_action">Ajuda para escrever</string>
-    <string name="write_help_title">Escrever em %1$s</string>
-    <string name="write_help_hint">Escreva o que quer dizer no seu idioma: sugerimos uma versão em %1$s. Coloque na sua mensagem e copie ou adapte: é assim que ela fica na memória.</string>
-    <string name="write_help_mine">No seu idioma…</string>
-    <string name="write_help_propose">Sugerir</string>
-    <string name="write_help_use">Colocar na minha mensagem</string>
     <string name="compose_tr_title">Traduzir minhas mensagens</string>
     <string name="compose_tr_language">Idioma</string>
     <string name="compose_tr_tone">Tom</string>
@@ -1229,7 +1210,6 @@
     <string name="corrections_try">Sua versão (opcional)</string>
     <string name="corrections_reveal">Ver a correção</string>
     <string name="corrections_by">Corrigido por %1$s</string>
-    <string name="corrections_add">Adicionar ao caderno</string>
     <string name="corrections_added">No seu caderno</string>
     <string name="corrections_next">Próxima</string>
     <string name="corrections_done">Todas revistas! Volte amanhã, ou escreva para seus parceiros para receber mais.</string>
@@ -1270,7 +1250,6 @@
     <string name="golden_err_failed">Não deu para calcular os horários. Tente de novo.</string>
     <string name="golden_loading">Procurando os melhores horários…</string>
     <string name="golden_duration_badge">%1$d min</string>
-    <string name="golden_edit_availability">Meus horários livres</string>
     <string name="availability_title">Meus horários livres</string>
     <string name="availability_hint">Diga em uma frase quando você está livre e confira a grade antes de salvar.</string>
     <string name="availability_placeholder">Ex.: À noite durante a semana, menos na quarta, e sábado de manhã</string>
@@ -1279,7 +1258,6 @@
     <string name="availability_grid_title">Sua semana (no seu fuso)</string>
     <string name="availability_empty">Nenhum horário selecionado por enquanto.</string>
     <string name="availability_save">Salvar</string>
-    <string name="availability_saved">Horários salvos.</string>
     <string name="availability_period_morning">Manhã</string>
     <string name="availability_period_noon">Meio-dia</string>
     <string name="availability_period_afternoon">Tarde</string>
@@ -1319,7 +1297,6 @@
     <string name="feed_comment_placeholder">Escrever um comentário…</string>
     <string name="feed_comment_delete">Excluir</string>
     <string name="feed_comment_report">Denunciar</string>
-    <string name="feed_comment_deleted">Comentário excluído.</string>
     <string name="err_comment_too_many">Você comentou bastante hoje. Volte amanhã.</string>
     <string name="err_comment_not_found">Este comentário não existe mais.</string>
     <!-- Onglets de langue (Partenaires, Fil) -->
@@ -1329,7 +1306,6 @@
     <!-- Saluer, dans un écran de discussion -->
     <string name="greet_wave">Mandar um aceno</string>
     <string name="greet_chat_hint">%1$s vai ver sua mensagem nos pedidos.</string>
-    <string name="greet_chat_status">Nenhuma conversa ainda</string>
     <string name="greet_sent_status">Mensagem enviada, aguardando resposta</string>
     <string name="handle_searching">Procurando %1$s…</string>
     <string name="handle_not_found_title">Ninguém com este identificador</string>
@@ -1460,7 +1436,6 @@
     <string name="msg_delete">Excluir</string>
     <string name="msg_delete_confirm">Excluir para vocês dois?</string>
     <string name="msg_words">Entender uma palavra</string>
-    <string name="msg_reaction_mine">Sua reação</string>
     <string name="msg_correct_here">Corrija a frase aqui mesmo e envie.</string>
     <string name="msg_correct_more">Explicar</string>
     <string name="kept_empty_title">Nenhuma mensagem guardada</string>

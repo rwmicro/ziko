@@ -27,7 +27,7 @@ Les captures de toutes les pages de l'app sont visibles dans le canvas (`../canv
 - **Relief** : les éléments cliquables ont une tranche pleine dessous (le `box-shadow: 0 4px 0` des maquettes, ×1,39 = 5,5 dp). On les enfonce à l'appui.
 - **Échelle maquette → app** : les maquettes dessinent un téléphone de 280 px ; l'app est à 390 dp, soit un facteur 1,39 sur toutes les tailles.
 - **Clair et sombre** : chaque couleur a sa version sombre ; l'app suit le réglage du système.
-- **Mascotte** : Lézo (la mascotte verte, nommée « axo » dans la maquette et le code) donne les conseils, les états vides et les encouragements.
+- **Mascotte** : Lézo (la mascotte bleue, nommée « axo » dans la maquette et le code) donne les conseils, les états vides et les encouragements.
 
 ## Couleurs
 
@@ -100,7 +100,7 @@ Tous dans `composeApp/src/commonMain/kotlin/app/kiko/ui/components/`, préfixés
 | `Surfaces.kt` | `KikoCard`, `KikoSectionLabel`, `KikoScreenTitle`, `KikoTip`, `KikoQuestionOfDay`, `KikoEmptyState`, `KikoToast`, `KikoSheet` |
 | `Rows.kt` | `KikoDivider`, `KikoPartnerRow`, `KikoConversationRow`, `KikoCountBadge`, `KikoMenuRow`, `KikoStreakRow`, `KikoLanguageProgress`, `KikoProgressBar`, `KikoNotificationRow`, `KikoPostCard`, `KikoTimeOfDay` |
 | `Lists.kt` | `KikoFlag`, `KikoSelectRow`, `KikoStepList`, `KikoMascotNote`, `KikoCorrectionChip`, `KikoMascot` (Smile, Yay) |
-| `Navigation.kt` | `KikoTopTabs`, `KikoBottomBar` (5 onglets flottants : Partenaires, Discussions, Fil, Défis, Moi), `KikoStepProgress`, `KikoStepHeader`, `KikoTopBar`, `KikoWeekStreak` |
+| `Navigation.kt` | `KikoTopTabs`, `KikoBottomBar` (5 onglets flottants : Partenaires, Discussions, Fil, Défis, Moi), `KikoStepProgress`, `KikoStepHeader`, `KikoWeekStreak` |
 | `Chat.kt` | `KikoChatHeader`, `KikoMessageBubble`, `KikoDayLabel`, `KikoTypingIndicator`, `KikoCorrectionCard`, `KikoChatRequestCard`, `KikoChatInput` |
 | `ChatMedia.kt` | `KikoPhotoBubble`, `KikoVoiceBubble`, `KikoCallCard`, `KikoRecordingBar`, `KikoWordChip` |
 | `KikoIcons.kt` | Pictogrammes : Back, Partners, Chat, Feed, Trophy, Me, Search, Filter, Flame, Wave, Send, Mic, Phone, Notebook, Bell, Settings, Close, More, Check, Chevron, Plus, Photo, Flag, Block, Pencil, Palette, Play, Pause, Stop, Trash |
@@ -115,4 +115,4 @@ Tous dans `composeApp/src/commonMain/kotlin/app/kiko/ui/components/`, préfixés
 
 - **Web / maquettes HTML** : `<link rel="stylesheet" href="tokens.css">`, puis `var(--kiko-primary)`, classes `.kiko-title`, `.kiko-relief-primary`…
 - **Figma ou autre outil** : importer `tokens.json` (plugin Tokens Studio ou équivalent W3C).
-- **App Compose** : passer par `Kiko.colors.*`, `Kiko.type.*`, `KikoSpace`, `KikoRadius`, `KikoDepth`.
+- **App Compose** : passer par `Kiko.colors.*`, `Kiko.type.*`, `KikoDepth`.
